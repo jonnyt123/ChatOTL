@@ -23,9 +23,15 @@ export default function AuthPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setNext(safeNext(new URLSearchParams(window.location.search).get('next')));
+    const params = new URLSearchParams(window.location.search);
+    const resolvedNext = safeNext(params.get('next'));
+    setNext(resolvedNext);
+
+    const queryError = params.get('error');
+    if (queryError) setError(queryError);
+
     supabase.auth.getUser().then(({ data }) => {
-      if (data.user) router.replace(safeNext(new URLSearchParams(window.location.search).get('next')));
+      if (data.user) router.replace(resolvedNext);
     });
   }, [router, supabase]);
 
