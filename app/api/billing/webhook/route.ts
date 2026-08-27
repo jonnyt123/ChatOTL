@@ -1,0 +1,104 @@
+import { NextResponse } from 'next/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { getStripe, planForPriceId, type PaidPlan } from '@/lib/stripe';
+
+export const runtime = 'nodejs';
+
+type SubscriptionLike = {
+  id: string;
+  customer: string | { id?: string };
+  status: string;
+  cancel_at_period_end?: boolean;
+  current_period_end?: number;
+  metadata?: Record<string, string>;
+  items?: {
+    data?: Array<{
+      price?: { id?: string };
+    }>;
+  };
+};
+
+function customerIdOf(subscription: SubscriptionLike) {
+  return typeof subscription.customer === 'string'
+    ? subscription.customer
+    : subscription.customer?.id ?? null;
+}
+
+function planOf(subscription: SubscriptionLike): PaidPlan | null {
+  const metadataPlan = subscription.metadata?.plan;
+  if (metadataPlan === 'pro' || metadataPlan === 'unlimited') return metadataPlan;
+
+  const priceId = subscription.items?.data?.[0]?.price?.id;
+  return planForPriceId(priceId);
+}
+
+async function syncSubscription(subscription: SubscriptionLike) {
+  const userId = subscription.metadata?.userId;
+  const plan = planOf(subscription);
+  const customerId = customerIdOf(subscription);
+  if (!userId || !plan || !customerId) return;
+
+  const admin = createAdminClient();
+  const periodEnd = subscription.current_period_end
+    ? new Date(subscription.current_period_end * 1000).toISOString()
+    : null;
+
+  const { error } = await admin.from('subscriptions').upsert(
+    {
+      user_id: userId,
+      plan,
+      status: subscription.status,
+      stripe_customer_id: customerId,
+      stripe_subscription_id: subscription.id,
+      current_period_end: periodEnd,
+      cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id' },
+  );
+
+  if (error) throw error;
+}
+
+export async function POST(request: Request) {
+  const signature = request.headers.get('stripe-signature');
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+  if (!signature || !webhookSecret) {
+    return NextResponse.json({ error: 'Stripe webhook configuration is incomplete.' }, { status: 400 });
+  }
+
+  try {
+    const stripe = getStripe();
+    const payload = await request.text();
+    const event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
+
+    if (event.type === 'checkout.session.completed') {
+      const session = event.data.object;
+      const subscriptionId =
+        typeof session.subscription === 'string'
+          ? session.subscription
+          : session.subscription?.id;
+
+      if (subscriptionId) {
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+        await syncSubscription(subscription as unknown as SubscriptionLike);
+      }
+    }
+
+    if (
+      event.type === 'customer.subscription.created' ||
+      event.type === 'customer.subscription.updated' ||
+      event.type === 'customer.subscription.deleted'
+    ) {
+      await syncSubscription(event.data.object as unknown as SubscriptionLike);
+    }
+
+    return NextResponse.json({ received: true });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Stripe webhook failed.' },
+      { status: 400 },
+    );
+  }
+}
