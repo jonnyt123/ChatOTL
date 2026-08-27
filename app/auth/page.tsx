@@ -11,27 +11,27 @@ function safeNext(value: string | null) {
   return '/chat';
 }
 
+function getRequestedNext() {
+  if (typeof window === 'undefined') return '/chat';
+  return safeNext(new URLSearchParams(window.location.search).get('next'));
+}
+
 export default function AuthPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [next, setNext] = useState('/chat');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const resolvedNext = safeNext(params.get('next'));
-    setNext(resolvedNext);
-
-    const queryError = params.get('error');
-    if (queryError) setError(queryError);
-
     supabase.auth.getUser().then(({ data }) => {
-      if (data.user) router.replace(resolvedNext);
+      const params = new URLSearchParams(window.location.search);
+      const queryError = params.get('error');
+      if (queryError) setError(queryError);
+      if (data.user) router.replace(safeNext(params.get('next')));
     });
   }, [router, supabase]);
 
@@ -43,6 +43,7 @@ export default function AuthPage() {
     setError(null);
 
     try {
+      const next = getRequestedNext();
       if (mode === 'signup') {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
@@ -74,6 +75,7 @@ export default function AuthPage() {
     setBusy(true);
     setStatus(null);
     setError(null);
+    const next = getRequestedNext();
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
