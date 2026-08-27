@@ -1,7 +1,10 @@
 import Link from 'next/link';
-import { ArrowRight, Brain, Files, GitBranch, Image, Lock, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, Brain, Files, GitBranch, Image, Lock, Search, Sparkles, type LucideIcon } from 'lucide-react';
 
-const features = [
+type Feature = [title: string, body: string, icon: LucideIcon];
+type Plan = [name: string, price: string, tagline: string, bullets: string[]];
+
+const features: Feature[] = [
   ['Combine your chats', 'Pick past conversations and continue in one new chat that already knows the useful context.', Brain],
   ['Ask about files', 'Upload documents, PDFs, images, and supported text files, then ask natural questions.', Files],
   ['Search the web', 'Get current answers with sources when the answer should not come from memory alone.', Search],
@@ -10,7 +13,7 @@ const features = [
   ['Private workspace', 'Chats, files, and saved instructions stay tied to your account.', Lock],
 ];
 
-const plans = [
+const plans: Plan[] = [
   ['Free', '$0', '10 messages per month', ['Private AI chat', 'Full conversation history', 'Standard AI access']],
   ['Pro', '$9.99', '1,000 messages per month', ['Everything in Free', 'Priority access where supported', 'More generous limits']],
   ['Unlimited', '$24.99', 'Fair-use unlimited messaging', ['Everything in Pro', 'Highest usage allowance', 'Unlimited badge']],
@@ -69,7 +72,7 @@ export default function Home() {
 
         <section id="how-it-works" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {features.map(([title, body, Icon]) => (
-            <article key={title as string} className="rounded-3xl border border-white/10 bg-white/[.035] p-6">
+            <article key={title} className="rounded-3xl border border-white/10 bg-white/[.035] p-6">
               <Icon className="mb-5 text-cyan-200" size={24} />
               <h2 className="mb-2 text-xl font-semibold text-white">{title}</h2>
               <p className="leading-7 text-slate-300">{body}</p>
@@ -79,12 +82,12 @@ export default function Home() {
 
         <section className="grid gap-4 lg:grid-cols-3">
           {plans.map(([name, price, tagline, bullets]) => (
-            <article key={name as string} className="rounded-3xl border border-white/10 bg-white/[.035] p-6">
+            <article key={name} className="rounded-3xl border border-white/10 bg-white/[.035] p-6">
               <h3 className="text-2xl font-semibold text-white">{name}</h3>
               <p className="mt-4 text-4xl font-semibold">{price}<span className="text-base text-slate-400">/month</span></p>
               <p className="mt-2 text-slate-300">{tagline}</p>
               <ul className="mt-6 space-y-3 text-sm text-slate-300">
-                {(bullets as string[]).map((bullet) => <li key={bullet}>• {bullet}</li>)}
+                {bullets.map((bullet) => <li key={bullet}>• {bullet}</li>)}
               </ul>
             </article>
           ))}
