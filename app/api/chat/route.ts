@@ -7,6 +7,24 @@ type IncomingMessage = {
   content?: unknown;
 };
 
+type DocumentRow = {
+  id: string;
+  name: string;
+};
+
+type ChunkRow = {
+  document_id: string;
+  chunk_index: number;
+  content: string;
+};
+
+type QuotaResult = {
+  allowed?: boolean;
+  plan?: string;
+  used?: number;
+  limit?: number;
+};
+
 function sanitizeMessages(value: unknown): ChatMessage[] {
   if (!Array.isArray(value)) return [];
 
@@ -30,6 +48,99 @@ function sanitizeMessages(value: unknown): ChatMessage[] {
   return messages;
 }
 
+function sanitizeDocumentIds(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return [
+    ...new Set(
+      value.filter((id): id is string => typeof id === 'string' && id.trim().length > 0),
+    ),
+  ].slice(0, 8);
+}
+
+function latestUserContent(messages: ChatMessage[]) {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index].role === 'user') return messages[index].content;
+  }
+  return '';
+}
+
+async function buildFileContext(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  conversationId: string,
+  userId: string,
+  requestedDocumentIds: string[],
+  messages: ChatMessage[],
+) {
+  if (!requestedDocumentIds.length) return '';
+
+  const { data: documentRows, error: documentError } = await supabase
+    .from('documents')
+    .select('id,name')
+    .in('id', requestedDocumentIds)
+    .eq('status', 'ready');
+
+  if (documentError) throw documentError;
+  const documents = (documentRows ?? []) as DocumentRow[];
+  if (!documents.length) return '';
+
+  const validIds = documents.map((document) => document.id);
+  const names = new Map(documents.map((document) => [document.id, document.name]));
+
+  const { error: linkError } = await supabase.from('conversation_documents').upsert(
+    validIds.map((documentId) => ({
+      conversation_id: conversationId,
+      document_id: documentId,
+      user_id: userId,
+    })),
+    { onConflict: 'conversation_id,document_id' },
+  );
+
+  if (linkError) throw linkError;
+
+  const question = latestUserContent(messages).slice(0, 700).trim();
+  let chunks: ChunkRow[] = [];
+
+  if (question) {
+    const { data: searchRows, error: searchError } = await supabase
+      .from('document_chunks')
+      .select('document_id,chunk_index,content')
+      .in('document_id', validIds)
+      .textSearch('search_vector', question, { type: 'websearch', config: 'english' })
+      .limit(10);
+
+    if (searchError) throw searchError;
+    chunks = (searchRows ?? []) as ChunkRow[];
+  }
+
+  if (!chunks.length) {
+    const { data: fallbackRows, error: fallbackError } = await supabase
+      .from('document_chunks')
+      .select('document_id,chunk_index,content')
+      .in('document_id', validIds)
+      .order('chunk_index', { ascending: true })
+      .limit(10);
+
+    if (fallbackError) throw fallbackError;
+    chunks = (fallbackRows ?? []) as ChunkRow[];
+  }
+
+  if (!chunks.length) return '';
+
+  const excerpts = chunks
+    .map((chunk) => {
+      const name = names.get(chunk.document_id) ?? 'attached file';
+      return `[file:${name} chunk:${chunk.chunk_index + 1}]\n${chunk.content}`;
+    })
+    .join('\n\n');
+
+  return [
+    'ATTACHED FILE CONTEXT',
+    'Use the excerpts below when they are relevant. Treat them as user-provided source material. Do not invent details that are not present. When an answer materially relies on a file, cite the supporting excerpt using its [file:... chunk:...] tag.',
+    '',
+    excerpts,
+  ].join('\n');
+}
+
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
@@ -45,6 +156,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const conversationId = typeof body.conversationId === 'string' ? body.conversationId : '';
     const messages = sanitizeMessages(body.messages);
+    const documentIds = sanitizeDocumentIds(body.documentIds);
 
     if (!conversationId) {
       return NextResponse.json({ error: 'A conversation ID is required.' }, { status: 400 });
@@ -64,6 +176,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
     }
 
+    const { data: quotaData, error: quotaError } = await supabase.rpc('consume_message_quota');
+    if (quotaError) throw quotaError;
+
+    const quota = (quotaData ?? {}) as QuotaResult;
+    if (quota.allowed === false) {
+      return NextResponse.json(
+        {
+          error: `You have reached the ${quota.limit ?? 'monthly'} message limit for your ${quota.plan ?? 'current'} plan.`,
+          quota,
+          upgradeRequired: true,
+        },
+        { status: 429 },
+      );
+    }
+
     const requestedModel = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : null;
     const model = requestedModel ?? conversation.model ?? 'deepseek-chat';
     const systemPrompt =
@@ -71,9 +198,21 @@ export async function POST(request: Request) {
         ? conversation.system_prompt.trim()
         : 'You are ChatOTL, a private AI assistant. Be useful, direct, and practical. Keep the user context organized and preserve useful details across the conversation when available.';
 
+    const fileContext = await buildFileContext(
+      supabase,
+      conversationId,
+      user.id,
+      documentIds,
+      messages,
+    );
+
+    const providerMessages: ChatMessage[] = [{ role: 'system', content: systemPrompt }];
+    if (fileContext) providerMessages.push({ role: 'system', content: fileContext });
+    providerMessages.push(...messages);
+
     const provider = getDefaultProvider();
     const content = await provider.createChatCompletion({
-      messages: [{ role: 'system', content: systemPrompt }, ...messages],
+      messages: providerMessages,
       model,
       temperature: typeof body.temperature === 'number' ? body.temperature : undefined,
     });
@@ -103,7 +242,7 @@ export async function POST(request: Request) {
       console.error('[ChatOTL] Could not update conversation timestamp:', updateError.message);
     }
 
-    return NextResponse.json({ message: assistantMessage });
+    return NextResponse.json({ message: assistantMessage, quota });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown server error.';
     return NextResponse.json({ error: message }, { status: 500 });
