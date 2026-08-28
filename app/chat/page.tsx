@@ -1,9 +1,23 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import NextImage from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowUp, Loader2, Plus, Search, Settings } from 'lucide-react';
+import {
+  ArrowUp,
+  Check,
+  FileText,
+  ImageIcon,
+  Layers3,
+  Loader2,
+  MessageSquare,
+  Paperclip,
+  Plus,
+  Search,
+  Settings,
+  X,
+} from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
 type Conversation = {
@@ -19,7 +33,24 @@ type Message = {
   content: string;
   created_at: string;
   model?: string | null;
+  image_url?: string | null;
 };
+
+type DocumentItem = {
+  id: string;
+  name: string;
+  mime_type: string;
+  size_bytes: number;
+  status: string;
+  created_at: string;
+};
+
+type GeneratedImage = {
+  assistant_message_id?: string | null;
+  url?: string | null;
+};
+
+type ComposerMode = 'chat' | 'image';
 
 function deriveTitle(content: string) {
   const compact = content.replace(/\s+/g, ' ').trim();
@@ -30,12 +61,20 @@ function deriveTitle(content: string) {
 export default function ChatPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [attachedDocumentIds, setAttachedDocumentIds] = useState<string[]>([]);
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
+  const [composerMode, setComposerMode] = useState<ComposerMode>('chat');
+  const [fusionMode, setFusionMode] = useState(false);
+  const [fusionIds, setFusionIds] = useState<string[]>([]);
+  const [fusionBusy, setFusionBusy] = useState(false);
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +86,7 @@ export default function ChatPage() {
   }, [conversations, search]);
 
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
+  const attachedDocuments = documents.filter((document) => attachedDocumentIds.includes(document.id));
 
   useEffect(() => {
     let cancelled = false;
@@ -60,16 +100,25 @@ export default function ChatPage() {
       }
 
       setUserId(data.user.id);
-      const { data: rows, error: conversationError } = await supabase
-        .from('conversations')
-        .select('id,title,model,updated_at')
-        .eq('archived', false)
-        .order('updated_at', { ascending: false })
-        .limit(100);
+      const [conversationResult, filesResponse] = await Promise.all([
+        supabase
+          .from('conversations')
+          .select('id,title,model,updated_at')
+          .eq('archived', false)
+          .order('updated_at', { ascending: false })
+          .limit(100),
+        fetch('/api/files', { cache: 'no-store' }),
+      ]);
 
       if (cancelled) return;
-      if (conversationError) setError(conversationError.message);
-      else setConversations((rows ?? []) as Conversation[]);
+      if (conversationResult.error) setError(conversationResult.error.message);
+      else setConversations((conversationResult.data ?? []) as Conversation[]);
+
+      if (filesResponse.ok) {
+        const filesData = await filesResponse.json();
+        if (!cancelled) setDocuments((filesData.documents ?? []) as DocumentItem[]);
+      }
+
       setHistoryLoading(false);
     }
 
@@ -95,33 +144,125 @@ export default function ChatPage() {
   }
 
   async function loadConversation(conversationId: string) {
-    if (isLoading) return;
+    if (isLoading || fusionBusy) return;
     setHistoryLoading(true);
     setError(null);
     setSelectedConversationId(conversationId);
 
-    const { data, error: messageError } = await supabase
-      .from('messages')
-      .select('id,role,content,created_at,model')
-      .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: true });
+    const [messageResult, linkedResult, imageResponse] = await Promise.all([
+      supabase
+        .from('messages')
+        .select('id,role,content,created_at,model')
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('conversation_documents')
+        .select('document_id')
+        .eq('conversation_id', conversationId),
+      fetch(`/api/images?conversationId=${encodeURIComponent(conversationId)}`, { cache: 'no-store' }),
+    ]);
 
-    if (messageError) {
-      setError(messageError.message);
+    if (linkedResult.error) setError(linkedResult.error.message);
+    else setAttachedDocumentIds((linkedResult.data ?? []).map((row) => row.document_id as string));
+
+    if (messageResult.error) {
+      setError(messageResult.error.message);
       setMessages([]);
     } else {
-      const visible = (data ?? []).filter((message) => message.role === 'user' || message.role === 'assistant') as Message[];
+      const imageMap = new Map<string, string>();
+      if (imageResponse.ok) {
+        const imageData = await imageResponse.json();
+        for (const image of (imageData.images ?? []) as GeneratedImage[]) {
+          if (image.assistant_message_id && image.url) imageMap.set(image.assistant_message_id, image.url);
+        }
+      }
+
+      const visible = (messageResult.data ?? [])
+        .filter((message) => message.role === 'user' || message.role === 'assistant')
+        .map((message) => ({
+          ...(message as Message),
+          image_url: imageMap.get(message.id) ?? null,
+        }));
       setMessages(visible);
     }
     setHistoryLoading(false);
   }
 
   function newChat() {
-    if (isLoading) return;
+    if (isLoading || fusionBusy) return;
     setSelectedConversationId(null);
     setMessages([]);
+    setAttachedDocumentIds([]);
     setInput('');
     setError(null);
+  }
+
+  function toggleDocument(documentId: string) {
+    setAttachedDocumentIds((current) =>
+      current.includes(documentId)
+        ? current.filter((id) => id !== documentId)
+        : [...current, documentId].slice(-8),
+    );
+  }
+
+  async function uploadFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || uploadingFile) return;
+
+    setUploadingFile(true);
+    setError(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (selectedConversationId) formData.append('conversationId', selectedConversationId);
+
+      const response = await fetch('/api/files', { method: 'POST', body: formData });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? 'File upload failed.');
+
+      const document = data.document as DocumentItem;
+      setDocuments((current) => [document, ...current.filter((item) => item.id !== document.id)]);
+      setAttachedDocumentIds((current) => [...current.filter((id) => id !== document.id), document.id].slice(-8));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'File upload failed.');
+    } finally {
+      setUploadingFile(false);
+    }
+  }
+
+  function toggleFusionConversation(conversationId: string) {
+    setFusionIds((current) =>
+      current.includes(conversationId)
+        ? current.filter((id) => id !== conversationId)
+        : [...current, conversationId].slice(-5),
+    );
+  }
+
+  async function combineSelected() {
+    if (fusionIds.length < 2 || fusionBusy) return;
+    setFusionBusy(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/fusion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sourceConversationIds: fusionIds }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? 'Context Fusion failed.');
+
+      const conversation = data.conversation as Conversation;
+      setConversations((current) => [conversation, ...current.filter((item) => item.id !== conversation.id)]);
+      setFusionMode(false);
+      setFusionIds([]);
+      await loadConversation(conversation.id);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Context Fusion failed.');
+    } finally {
+      setFusionBusy(false);
+    }
   }
 
   async function submit(event: FormEvent) {
@@ -174,27 +315,54 @@ export default function ChatPage() {
       const nextMessages: Message[] = [...messages, userMessage as Message];
       setMessages(nextMessages);
 
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          conversationId,
-          model: activeConversation?.model ?? 'deepseek-chat',
-          messages: nextMessages.map(({ role, content: messageContent }) => ({ role, content: messageContent })),
-        }),
-      });
+      if (composerMode === 'image') {
+        const response = await fetch('/api/images', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            conversationId,
+            userMessageId: userMessage.id,
+            prompt: content,
+            width: 1024,
+            height: 1024,
+          }),
+        });
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data?.error ?? 'Chat request failed.');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error ?? 'Image generation failed.');
+
+        const assistantMessage = data.message as Message;
+        if (!assistantMessage?.id) throw new Error('ChatOTL returned an invalid image message.');
+        setMessages([
+          ...nextMessages,
+          {
+            ...assistantMessage,
+            image_url: data.image?.url ?? null,
+          },
+        ]);
+      } else {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            conversationId,
+            model: activeConversation?.model ?? 'deepseek-chat',
+            documentIds: attachedDocumentIds,
+            messages: nextMessages.map(({ role, content: messageContent }) => ({ role, content: messageContent })),
+          }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data?.error ?? 'Chat request failed.');
+
+        const assistantMessage = data?.message as Message | undefined;
+        if (!assistantMessage?.id || assistantMessage.role !== 'assistant') {
+          throw new Error('ChatOTL returned an invalid message response.');
+        }
+
+        setMessages([...nextMessages, assistantMessage]);
       }
 
-      const assistantMessage = data?.message as Message | undefined;
-      if (!assistantMessage?.id || assistantMessage.role !== 'assistant') {
-        throw new Error('ChatOTL returned an invalid message response.');
-      }
-
-      setMessages([...nextMessages, assistantMessage]);
       await refreshConversations();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Something went wrong.');
@@ -204,21 +372,43 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="grid h-screen grid-cols-1 bg-[#080b12] text-white md:grid-cols-[280px_1fr]">
+    <main className="grid h-screen grid-cols-1 bg-[#080b12] text-white md:grid-cols-[300px_1fr]">
       <aside className="hidden border-r border-white/10 bg-white/[.025] p-4 md:flex md:flex-col">
         <Link href="/" className="mb-5 flex items-center gap-3 font-semibold">
           <span className="grid h-9 w-9 place-items-center rounded-2xl border border-cyan-300/30 bg-cyan-300/10 text-cyan-200">OTL</span>
           ChatOTL
         </Link>
 
-        <button
-          type="button"
-          onClick={newChat}
-          disabled={isLoading}
-          className="mb-4 flex items-center justify-center gap-2 rounded-2xl bg-cyan-200 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"
-        >
-          <Plus size={18} /> New chat
-        </button>
+        <div className="mb-4 grid grid-cols-[1fr_auto] gap-2">
+          <button
+            type="button"
+            onClick={newChat}
+            disabled={isLoading || fusionBusy}
+            className="flex items-center justify-center gap-2 rounded-2xl bg-cyan-200 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"
+          >
+            <Plus size={18} /> New chat
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFusionMode((current) => !current);
+              setFusionIds([]);
+              setError(null);
+            }}
+            aria-label="Combine conversations"
+            className={`grid h-12 w-12 place-items-center rounded-2xl border ${
+              fusionMode ? 'border-cyan-200 bg-cyan-200 text-slate-950' : 'border-white/10 bg-white/5 text-slate-300'
+            }`}
+          >
+            <Layers3 size={18} />
+          </button>
+        </div>
+
+        {fusionMode && (
+          <div className="mb-3 rounded-2xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-xs text-cyan-100">
+            Select 2–5 chats, then combine them into one context-aware conversation.
+          </div>
+        )}
 
         <label className="mb-4 flex items-center gap-2 rounded-2xl border border-white/10 px-3 py-2 text-sm text-slate-400">
           <Search size={16} />
@@ -237,38 +427,70 @@ export default function ChatPage() {
           ) : filteredConversations.length === 0 ? (
             <p className="px-2 py-3 text-xs text-slate-500">No conversations yet.</p>
           ) : (
-            filteredConversations.map((conversation) => (
-              <button
-                key={conversation.id}
-                type="button"
-                disabled={isLoading}
-                onClick={() => void loadConversation(conversation.id)}
-                className={`w-full rounded-2xl px-3 py-2 text-left transition ${
-                  selectedConversationId === conversation.id
-                    ? 'bg-white/10 text-white'
-                    : 'text-slate-300 hover:bg-white/5'
-                }`}
-              >
-                <span className="block truncate">{conversation.title}</span>
-              </button>
-            ))
+            filteredConversations.map((conversation) => {
+              const fusionSelected = fusionIds.includes(conversation.id);
+              return (
+                <button
+                  key={conversation.id}
+                  type="button"
+                  disabled={isLoading || fusionBusy}
+                  onClick={() =>
+                    fusionMode
+                      ? toggleFusionConversation(conversation.id)
+                      : void loadConversation(conversation.id)
+                  }
+                  className={`flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-left transition ${
+                    fusionSelected || (!fusionMode && selectedConversationId === conversation.id)
+                      ? 'bg-white/10 text-white'
+                      : 'text-slate-300 hover:bg-white/5'
+                  }`}
+                >
+                  {fusionMode && (
+                    <span className={`grid h-5 w-5 flex-none place-items-center rounded-md border ${fusionSelected ? 'border-cyan-200 bg-cyan-200 text-slate-950' : 'border-white/20'}`}>
+                      {fusionSelected && <Check size={13} />}
+                    </span>
+                  )}
+                  <span className="block min-w-0 truncate">{conversation.title}</span>
+                </button>
+              );
+            })
           )}
         </div>
 
-        <Link href="/settings" className="mt-4 flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
-          <Settings size={16} /> Settings
-        </Link>
+        {fusionMode && (
+          <button
+            type="button"
+            onClick={() => void combineSelected()}
+            disabled={fusionIds.length < 2 || fusionBusy}
+            className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-cyan-200 px-4 py-3 text-sm font-semibold text-slate-950 disabled:opacity-40"
+          >
+            {fusionBusy ? <Loader2 size={16} className="animate-spin" /> : <Layers3 size={16} />}
+            Combine {fusionIds.length ? `(${fusionIds.length})` : ''}
+          </button>
+        )}
+
+        <div className="mt-4 border-t border-white/10 pt-3">
+          <Link href="/pricing" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
+            <ImageIcon size={16} /> Plans & image generation
+          </Link>
+          <Link href="/settings" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
+            <Settings size={16} /> Settings
+          </Link>
+        </div>
       </aside>
 
       <section className="flex min-w-0 flex-col">
         <header className="flex h-16 items-center justify-between border-b border-white/10 px-5">
           <div className="min-w-0">
-            <p className="text-sm text-slate-400">Private AI chat</p>
+            <p className="text-sm text-slate-400">Private AI workspace</p>
             <h1 className="truncate font-semibold">{activeConversation?.title ?? 'New conversation'}</h1>
           </div>
-          <span className="rounded-full border border-cyan-300/20 px-3 py-1 text-sm text-cyan-100">
-            {activeConversation?.model ?? 'deepseek-chat'}
-          </span>
+          <div className="flex items-center gap-2">
+            <Link href="/pricing" className="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 sm:inline">Plans</Link>
+            <span className="rounded-full border border-cyan-300/20 px-3 py-1 text-sm text-cyan-100">
+              {composerMode === 'image' ? 'FLUX.2' : activeConversation?.model ?? 'deepseek-chat'}
+            </span>
+          </div>
         </header>
 
         <div className="chat-scrollbar flex-1 overflow-y-auto px-5 py-6">
@@ -279,7 +501,7 @@ export default function ChatPage() {
           ) : messages.length === 0 ? (
             <div className="mx-auto flex h-full max-w-2xl flex-col justify-center text-center">
               <h2 className="text-4xl font-semibold tracking-tight">What do you want to accomplish?</h2>
-              <p className="mt-4 text-slate-300">Your conversations are saved to your private ChatOTL workspace.</p>
+              <p className="mt-4 text-slate-300">Chat, attach files for grounded answers, combine earlier chats, or switch to image mode.</p>
             </div>
           ) : (
             <div className="mx-auto max-w-3xl space-y-5">
@@ -292,12 +514,23 @@ export default function ChatPage() {
                       : 'max-w-[85%] rounded-3xl border border-white/10 bg-white/[.045] p-4 text-slate-100'
                   }
                 >
+                  {message.image_url && (
+                    <NextImage
+                      src={message.image_url}
+                      alt={message.content}
+                      width={1024}
+                      height={1024}
+                      unoptimized
+                      className="mb-3 h-auto w-full rounded-2xl"
+                    />
+                  )}
                   <p className="whitespace-pre-wrap leading-7">{message.content}</p>
                 </article>
               ))}
               {isLoading && (
                 <div className="flex items-center gap-2 text-sm text-slate-400">
-                  <Loader2 className="animate-spin" size={16} /> ChatOTL is thinking…
+                  <Loader2 className="animate-spin" size={16} />
+                  {composerMode === 'image' ? 'Creating your image…' : 'ChatOTL is thinking…'}
                 </div>
               )}
             </div>
@@ -305,24 +538,110 @@ export default function ChatPage() {
         </div>
 
         {error && (
-          <div className="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-xs text-red-200">{error}</div>
+          <div className="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-xs text-red-200">
+            {error} <Link href="/pricing" className="ml-2 font-semibold underline">View plans</Link>
+          </div>
         )}
 
         <form onSubmit={submit} className="border-t border-white/10 p-4">
-          <div className="mx-auto flex max-w-3xl items-end gap-3 rounded-3xl border border-white/10 bg-white/[.045] p-3">
-            <textarea
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              rows={1}
-              placeholder="Ask ChatOTL anything..."
-              className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-500"
-            />
-            <button
-              disabled={isLoading || !input.trim() || !userId}
-              className="grid h-10 w-10 place-items-center rounded-2xl bg-cyan-200 text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
-            </button>
+          <div className="mx-auto max-w-3xl">
+            {attachedDocuments.length > 0 && composerMode === 'chat' && (
+              <div className="mb-2 flex flex-wrap gap-2">
+                {attachedDocuments.map((document) => (
+                  <button
+                    type="button"
+                    key={document.id}
+                    onClick={() => toggleDocument(document.id)}
+                    className="flex max-w-[220px] items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-xs text-cyan-100"
+                  >
+                    <FileText size={13} /> <span className="truncate">{document.name}</span> <X size={12} />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {documents.length > 0 && composerMode === 'chat' && (
+              <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+                {documents.slice(0, 8).map((document) => {
+                  const selected = attachedDocumentIds.includes(document.id);
+                  return (
+                    <button
+                      type="button"
+                      key={document.id}
+                      onClick={() => toggleDocument(document.id)}
+                      className={`flex max-w-[180px] flex-none items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] ${
+                        selected
+                          ? 'border-cyan-300/30 bg-cyan-300/10 text-cyan-100'
+                          : 'border-white/10 bg-white/[.03] text-slate-400'
+                      }`}
+                    >
+                      <FileText size={12} /> <span className="truncate">{document.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex items-end gap-2 rounded-3xl border border-white/10 bg-white/[.045] p-3">
+              <input
+                ref={fileInputRef}
+                type="file"
+                className="hidden"
+                accept=".pdf,.txt,.md,.markdown,.csv,.json,.js,.jsx,.ts,.tsx,.css,.html,.xml,.yaml,.yml,.py,.java,.c,.cpp,.h,.hpp,.sql"
+                onChange={(event) => void uploadFile(event)}
+              />
+
+              <div className="flex flex-none gap-1">
+                <button
+                  type="button"
+                  onClick={() => setComposerMode('chat')}
+                  aria-label="Chat mode"
+                  className={`grid h-10 w-10 place-items-center rounded-2xl ${composerMode === 'chat' ? 'bg-white/10 text-white' : 'text-slate-500 hover:bg-white/5'}`}
+                >
+                  <MessageSquare size={17} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setComposerMode('image')}
+                  aria-label="Image generation mode"
+                  className={`grid h-10 w-10 place-items-center rounded-2xl ${composerMode === 'image' ? 'bg-violet-300 text-slate-950' : 'text-slate-500 hover:bg-white/5'}`}
+                >
+                  <ImageIcon size={17} />
+                </button>
+                {composerMode === 'chat' && (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadingFile || isLoading}
+                    aria-label="Attach a file"
+                    className="grid h-10 w-10 place-items-center rounded-2xl text-slate-400 hover:bg-white/5 disabled:opacity-40"
+                  >
+                    {uploadingFile ? <Loader2 size={17} className="animate-spin" /> : <Paperclip size={17} />}
+                  </button>
+                )}
+              </div>
+
+              <textarea
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                rows={1}
+                placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : 'Ask ChatOTL anything…'}
+                className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-500"
+              />
+              <button
+                disabled={isLoading || !input.trim() || !userId}
+                className={`grid h-10 w-10 place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-cyan-200'}`}
+              >
+                {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
+              </button>
+            </div>
+            <p className="mt-2 text-center text-[11px] text-slate-600">
+              {composerMode === 'image'
+                ? 'Image generation uses FLUX.2 and requires Pro or Unlimited.'
+                : attachedDocumentIds.length
+                  ? `${attachedDocumentIds.length} file${attachedDocumentIds.length === 1 ? '' : 's'} attached for grounded answers.`
+                  : 'Attach files for grounded answers. ChatOTL can cite the retrieved file chunks it uses.'}
+            </p>
           </div>
         </form>
       </section>
