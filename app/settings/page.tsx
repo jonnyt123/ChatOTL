@@ -101,7 +101,7 @@ export default function SettingsPage() {
       const response = await fetch('/api/billing/portal', { method: 'POST' });
       const data = await response.json();
       if (!response.ok || !data.url) throw new Error(data.error ?? 'Could not open billing portal.');
-      window.location.href = data.url;
+      window.open(data.url, '_self');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not open billing portal.');
       setBillingBusy(false);
