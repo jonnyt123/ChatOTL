@@ -56,12 +56,8 @@ async function extractFileText(file: File) {
     const { extractText, getDocumentProxy } = await import('unpdf');
     const buffer = new Uint8Array(await file.arrayBuffer());
     const pdf = await getDocumentProxy(buffer);
-    try {
-      const result = await extractText(pdf, { mergePages: true });
-      return typeof result.text === 'string' ? result.text : result.text.join('\n');
-    } finally {
-      await pdf.destroy();
-    }
+    const result = await extractText(pdf, { mergePages: true });
+    return result.text;
   }
 
   return file.text();
