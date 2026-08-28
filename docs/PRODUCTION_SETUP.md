@@ -4,20 +4,32 @@ This document covers the external configuration required by the standalone ChatO
 
 ## 1. Supabase migration
 
-Apply the migration in:
+The fresh standalone Supabase project is:
 
-`supabase/migrations/20260827200000_feature_port.sql`
+`hajxcajifomaeiojidah`
 
-It adds the files/RAG, Context Fusion provenance, subscriptions/usage, image-generation metadata, private Storage buckets, RLS policies, and the server-enforced `consume_message_quota()` RPC. It is additive and reuses the existing `conversations` and `messages` tables.
+Production URL:
 
-Do not enable the new production UI until this migration has been applied to the production Supabase project.
+`https://hajxcajifomaeiojidah.supabase.co`
+
+For a brand-new database, apply the checked-in migrations in timestamp order. The current fresh deployment has already applied the full historical schema, the standalone storage bootstrap, the fresh standalone compatibility migration, and the final feature-port migration.
+
+The standalone-specific tail of the migration history is:
+
+- `supabase/migrations/20260827000000_standalone_storage_buckets.sql`
+- `supabase/migrations/20260827190000_fresh_standalone_compat.sql`
+- `supabase/migrations/20260827200000_feature_port.sql`
+
+The compatibility migration reconciles the richer legacy subscription, Context Fusion, and image-generation tables with the current standalone Next.js routes. The feature-port migration adds standalone file/RAG tables, monthly message quota enforcement, private Storage policies, and the current provenance/image fields while reusing existing conversations/messages.
+
+Do not enable production traffic against a different Supabase project unless the same migration history has been applied and verified.
 
 ## 2. Production environment variables
 
 Set the values documented in `.env.example` on the production deployment:
 
 - `NEXT_PUBLIC_SITE_URL=https://chatotl.com`
-- `NEXT_PUBLIC_SUPABASE_URL=https://labgltvrnqpemznwcfrk.supabase.co`
+- `NEXT_PUBLIC_SUPABASE_URL=https://hajxcajifomaeiojidah.supabase.co`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `DEEPSEEK_API_KEY`
@@ -55,9 +67,9 @@ In **Supabase → Authentication → Providers → Google**:
 2. Enter the Google OAuth Client ID.
 3. Enter the Google OAuth Client Secret.
 
-In the matching Google Cloud OAuth Web Client, set the **Authorized redirect URI** to the Supabase Auth callback URL:
+In the matching Google Cloud OAuth Web Client, set the **Authorized redirect URI** to the new Supabase Auth callback URL:
 
-`https://labgltvrnqpemznwcfrk.supabase.co/auth/v1/callback`
+`https://hajxcajifomaeiojidah.supabase.co/auth/v1/callback`
 
 This is deliberately different from ChatOTL's application callback URL.
 
@@ -80,7 +92,7 @@ Expected shape:
   "ok": true,
   "siteUrl": "https://chatotl.com",
   "appCallbackUrl": "https://chatotl.com/auth/callback",
-  "supabaseOAuthCallbackUrl": "https://labgltvrnqpemznwcfrk.supabase.co/auth/v1/callback",
+  "supabaseOAuthCallbackUrl": "https://hajxcajifomaeiojidah.supabase.co/auth/v1/callback",
   "googleProviderEnabled": true
 }
 ```
