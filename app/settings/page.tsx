@@ -3,22 +3,89 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Loader2, LogOut } from 'lucide-react';
+import { CreditCard, Loader2, LogOut } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+
+type Subscription = {
+  plan: 'free' | 'pro' | 'unlimited';
+  status: string;
+  stripe_customer_id: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+};
+
+function effectivePlan(subscription: Subscription | null) {
+  if (
+    subscription &&
+    (subscription.status === 'active' || subscription.status === 'trialing') &&
+    (subscription.plan === 'pro' || subscription.plan === 'unlimited')
+  ) {
+    return subscription.plan;
+  }
+  return 'free' as const;
+}
+
+function messageLimit(plan: 'free' | 'pro' | 'unlimited') {
+  if (plan === 'pro') return 1000;
+  if (plan === 'unlimited') return 100000;
+  return 10;
+}
 
 export default function SettingsPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [email, setEmail] = useState<string>('');
+  const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [messagesUsed, setMessagesUsed] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [billingBusy, setBillingBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const plan = effectivePlan(subscription);
+  const limit = messageLimit(plan);
+  const usagePercent = Math.min(100, Math.round((messagesUsed / limit) * 100));
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setEmail(data.user?.email ?? '');
+    let cancelled = false;
+
+    async function loadAccount() {
+      const { data, error: userError } = await supabase.auth.getUser();
+      if (cancelled) return;
+      if (userError || !data.user) {
+        router.replace('/auth?next=/settings');
+        return;
+      }
+
+      const monthStart = `${new Date().toISOString().slice(0, 7)}-01`;
+      const [subscriptionResult, usageResult] = await Promise.all([
+        supabase
+          .from('subscriptions')
+          .select('plan,status,stripe_customer_id,current_period_end,cancel_at_period_end')
+          .eq('user_id', data.user.id)
+          .maybeSingle(),
+        supabase
+          .from('usage_monthly')
+          .select('messages_used')
+          .eq('user_id', data.user.id)
+          .eq('month_start', monthStart)
+          .maybeSingle(),
+      ]);
+
+      if (cancelled) return;
+      setEmail(data.user.email ?? '');
+      if (subscriptionResult.error) setError(subscriptionResult.error.message);
+      else setSubscription((subscriptionResult.data as Subscription | null) ?? null);
+      if (usageResult.error) setError(usageResult.error.message);
+      else setMessagesUsed(Number(usageResult.data?.messages_used ?? 0));
       setLoading(false);
-    });
-  }, [supabase]);
+    }
+
+    void loadAccount();
+    return () => {
+      cancelled = true;
+    };
+  }, [router, supabase]);
 
   async function signOut() {
     setBusy(true);
@@ -27,22 +94,89 @@ export default function SettingsPage() {
     router.refresh();
   }
 
+  async function manageBilling() {
+    setBillingBusy(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/billing/portal', { method: 'POST' });
+      const data = await response.json();
+      if (!response.ok || !data.url) throw new Error(data.error ?? 'Could not open billing portal.');
+      window.location.href = data.url;
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not open billing portal.');
+      setBillingBusy(false);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-[#080b12] px-4 py-10 text-white">
       <div className="mx-auto max-w-2xl">
         <Link href="/chat" className="text-sm text-cyan-200 hover:text-cyan-100">← Back to chat</Link>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight">Settings</h1>
-        <p className="mt-2 text-slate-400">Manage your ChatOTL account.</p>
+        <p className="mt-2 text-slate-400">Manage your ChatOTL account, plan, and usage.</p>
+
+        {error && <p className="mt-5 rounded-2xl border border-red-300/20 bg-red-300/10 p-3 text-sm text-red-100">{error}</p>}
 
         <section className="mt-8 rounded-3xl border border-white/10 bg-white/[.045] p-6">
           <p className="text-xs uppercase tracking-wider text-slate-500">Signed in as</p>
           <p className="mt-2 text-sm text-slate-200">{loading ? 'Loading…' : email || 'Unknown account'}</p>
+        </section>
 
+        <section className="mt-5 rounded-3xl border border-white/10 bg-white/[.045] p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Current plan</p>
+              <h2 className="mt-2 text-2xl font-semibold capitalize">{loading ? 'Loading…' : plan}</h2>
+              <p className="mt-1 text-sm text-slate-400">
+                {plan === 'free'
+                  ? '10 AI messages per month.'
+                  : plan === 'pro'
+                    ? '1,000 AI messages per month plus image generation.'
+                    : 'Fair-use unlimited messaging plus image generation.'}
+              </p>
+            </div>
+            <Link href="/pricing" className="rounded-2xl bg-cyan-200 px-4 py-2.5 text-sm font-semibold text-slate-950">
+              Compare plans
+            </Link>
+          </div>
+
+          <div className="mt-7">
+            <div className="mb-2 flex justify-between text-xs text-slate-400">
+              <span>This month</span>
+              <span>{messagesUsed.toLocaleString()} / {plan === 'unlimited' ? 'fair-use' : limit.toLocaleString()}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-cyan-200" style={{ width: `${usagePercent}%` }} />
+            </div>
+          </div>
+
+          {subscription?.current_period_end && plan !== 'free' && (
+            <p className="mt-4 text-xs text-slate-500">
+              Current billing period ends {new Date(subscription.current_period_end).toLocaleDateString()}.
+              {subscription.cancel_at_period_end ? ' Your subscription is set to cancel at the end of the period.' : ''}
+            </p>
+          )}
+
+          {subscription?.stripe_customer_id && (
+            <button
+              type="button"
+              disabled={billingBusy}
+              onClick={() => void manageBilling()}
+              className="mt-5 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm font-medium hover:bg-white/15 disabled:opacity-50"
+            >
+              {billingBusy ? <Loader2 size={17} className="animate-spin" /> : <CreditCard size={17} />}
+              Manage billing
+            </button>
+          )}
+        </section>
+
+        <section className="mt-5 rounded-3xl border border-white/10 bg-white/[.045] p-6">
+          <h2 className="font-semibold">Account</h2>
           <button
             type="button"
             disabled={busy}
             onClick={() => void signOut()}
-            className="mt-6 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm font-medium hover:bg-white/15 disabled:opacity-50"
+            className="mt-4 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm font-medium hover:bg-white/15 disabled:opacity-50"
           >
             {busy ? <Loader2 size={17} className="animate-spin" /> : <LogOut size={17} />}
             Sign out
