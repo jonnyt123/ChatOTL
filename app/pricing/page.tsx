@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Check, Loader2, Sparkles } from 'lucide-react';
 
 type PaidPlan = 'pro' | 'unlimited';
@@ -38,6 +39,7 @@ const plans = [
 ] as const;
 
 export default function PricingPage() {
+  const router = useRouter();
   const [busyPlan, setBusyPlan] = useState<PaidPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,11 +56,11 @@ export default function PricingPage() {
       const data = await response.json();
 
       if (response.status === 401) {
-        window.location.href = `/auth?next=${encodeURIComponent('/pricing')}`;
+        router.push(`/auth?next=${encodeURIComponent('/pricing')}`);
         return;
       }
       if (!response.ok || !data.url) throw new Error(data.error ?? 'Could not start checkout.');
-      window.location.href = data.url;
+      window.open(data.url, '_self');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not start checkout.');
       setBusyPlan(null);
