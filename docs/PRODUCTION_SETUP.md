@@ -17,7 +17,7 @@ For a brand-new database, apply the checked-in migrations in timestamp order. Th
 The standalone-specific tail of the migration history is:
 
 - `supabase/migrations/20260827000000_standalone_storage_buckets.sql`
-- `supabase/migrations/20260827190000_fresh_standalone_compat.sql`
+- `supabase/migrations/20260827150000_fresh_standalone_compat.sql`
 - `supabase/migrations/20260827200000_feature_port.sql`
 
 The compatibility migration reconciles the richer legacy subscription, Context Fusion, and image-generation tables with the current standalone Next.js routes. The feature-port migration adds standalone file/RAG tables, monthly message quota enforcement, private Storage policies, and the current provenance/image fields while reusing existing conversations/messages.
