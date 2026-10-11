@@ -179,6 +179,10 @@ export default function AuthPage() {
           >
             {mode === 'signin' ? 'No account yet? Create one' : 'Already have an account? Sign in'}
           </button>
+          <p className="mt-5 text-center text-xs leading-5 text-slate-400">
+            By using ChatOTL, you agree to the <Link href="/terms" className="text-cyan-200 hover:underline">Terms of Service</Link>.
+            {' '}Read our <Link href="/privacy" className="text-cyan-200 hover:underline">Privacy Policy</Link>.
+          </p>
         </section>
       </div>
     </main>

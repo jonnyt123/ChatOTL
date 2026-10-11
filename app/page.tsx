@@ -92,6 +92,14 @@ export default function Home() {
             </article>
           ))}
         </section>
+        <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-sm text-slate-400">
+          <span>ChatOTL · Operated by Jonathan Thompson</span>
+          <nav aria-label="Legal" className="flex flex-wrap gap-5">
+            <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-white">Terms of Service</Link>
+            <a href="mailto:bottinoaks6@gmail.com" className="hover:text-white">Contact</a>
+          </nav>
+        </footer>
       </section>
     </main>
   );
