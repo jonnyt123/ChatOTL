@@ -13,12 +13,12 @@ export function getStripe() {
 }
 
 export type PaidPlan = 'pro' | 'unlimited';
+export type BillingInterval = 'month' | 'year';
 
-export function priceIdForPlan(plan: PaidPlan) {
-  const priceId =
-    plan === 'pro'
-      ? process.env.STRIPE_PRICE_PRO
-      : process.env.STRIPE_PRICE_UNLIMITED;
+export function priceIdForPlan(plan: PaidPlan, interval: BillingInterval = 'month') {
+  const priceId = interval === 'year'
+    ? plan === 'pro' ? process.env.STRIPE_PRICE_PRO_YEARLY : process.env.STRIPE_PRICE_UNLIMITED_YEARLY
+    : plan === 'pro' ? process.env.STRIPE_PRICE_PRO : process.env.STRIPE_PRICE_UNLIMITED;
 
   if (!priceId) {
     throw new Error(`Missing Stripe price ID for ${plan}.`);
@@ -29,7 +29,7 @@ export function priceIdForPlan(plan: PaidPlan) {
 
 export function planForPriceId(priceId: string | null | undefined): PaidPlan | null {
   if (!priceId) return null;
-  if (priceId === process.env.STRIPE_PRICE_PRO) return 'pro';
-  if (priceId === process.env.STRIPE_PRICE_UNLIMITED) return 'unlimited';
+  if (priceId === process.env.STRIPE_PRICE_PRO || priceId === process.env.STRIPE_PRICE_PRO_YEARLY) return 'pro';
+  if (priceId === process.env.STRIPE_PRICE_UNLIMITED || priceId === process.env.STRIPE_PRICE_UNLIMITED_YEARLY) return 'unlimited';
   return null;
 }
