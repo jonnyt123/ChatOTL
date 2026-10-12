@@ -341,9 +341,20 @@ export default function ChatPage() {
           },
         ]);
       } else {
+        const pendingId = `stream-${Date.now()}`;
+        const placeholder: Message = {
+          id: pendingId,
+          role: 'assistant',
+          content: '',
+          created_at: new Date().toISOString(),
+        };
+        setMessages([...nextMessages, placeholder]);
         const response = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/x-ndjson',
+          },
           body: JSON.stringify({
             conversationId,
             model: activeConversation?.model ?? 'deepseek-chat',
@@ -352,15 +363,50 @@ export default function ChatPage() {
           }),
         });
 
-        const data = await response.json();
-        if (!response.ok) throw new Error(data?.error ?? 'Chat request failed.');
-
-        const assistantMessage = data?.message as Message | undefined;
-        if (!assistantMessage?.id || assistantMessage.role !== 'assistant') {
-          throw new Error('ChatOTL returned an invalid message response.');
+        if (!response.ok) {
+          const data = await response.json().catch(() => null);
+          setMessages(nextMessages);
+          throw new Error(data?.error ?? 'Chat request failed.');
         }
-
-        setMessages([...nextMessages, assistantMessage]);
+        if (!response.body) throw new Error('The server returned no response stream.');
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let pending = '';
+        let completed = false;
+        let accumulated = '';
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            pending += decoder.decode(value, { stream: true });
+            const lines = pending.split(new RegExp('\\r?\\n'));
+            pending = lines.pop() ?? '';
+            for (const line of lines) {
+              if (!line.trim()) continue;
+              const event = JSON.parse(line) as {
+                type: 'delta' | 'done' | 'error';
+                text?: string;
+                message?: Message;
+                error?: string;
+              };
+              if (event.type === 'delta') {
+                accumulated += event.text ?? '';
+                setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
+              } else if (event.type === 'done' && event.message?.id) {
+                completed = true;
+                setMessages([...nextMessages, event.message]);
+              } else if (event.type === 'error') {
+                throw new Error(event.error ?? 'AI response failed.');
+              }
+            }
+          }
+        } finally {
+          reader.releaseLock();
+        }
+        if (!completed) {
+          setMessages(nextMessages);
+          throw new Error('The response was interrupted before it could be saved. Please retry.');
+        }
       }
 
       await refreshConversations();
