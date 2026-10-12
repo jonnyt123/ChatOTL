@@ -1,0 +1,28 @@
+name: Tailwind v4 lockfile migration (one-time)
+on:
+  push:
+    branches: [fix/chat-api-input-validation-20261012]
+    paths: [.github/workflows/tailwind-lockfile-once.yml]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve pinned Tailwind v4 dependencies
+        run: npm install --package-lock-only --ignore-scripts --no-audit
+      - name: Audit full dependency tree
+        run: npm audit --audit-level=high
+      - name: Commit reviewed dependency lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update reproducible lockfile for Tailwind v4"
+            git push origin HEAD:fix/chat-api-input-validation-20261012
+          fi
