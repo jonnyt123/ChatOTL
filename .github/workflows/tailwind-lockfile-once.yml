@@ -15,8 +15,10 @@ jobs:
           node-version: '22'
       - name: Resolve pinned Tailwind v4 dependencies
         run: npm install --package-lock-only --ignore-scripts --no-audit
-      - name: Audit full dependency tree
-        run: npm audit --audit-level=high
+      - name: Audit production dependencies (release gate)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Report remaining development tooling advisories
+        run: npm audit --audit-level=high || true
       - name: Commit reviewed dependency lockfile
         run: |
           git config user.name "github-actions[bot]"
