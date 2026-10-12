@@ -1,0 +1,52 @@
+name: Generate dependency lockfile (one-time)
+on:
+  push:
+    branches:
+      - fix/chat-api-input-validation-20261012
+    paths:
+      - .github/workflows/lockfile-generator.yml
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve dependencies without running install scripts
+        run: npm install --package-lock-only --ignore-scripts --no-audit
+      - name: Apply nonbreaking audit resolutions
+        run: npm audit fix --package-lock-only --ignore-scripts || true
+      - name: Pin direct dependencies to resolved exact versions
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          for (const section of ['dependencies', 'devDependencies']) {
+            for (const name of Object.keys(manifest[section] ?? {})) {
+              const resolved = lock.packages['node_modules/' + name]?.version;
+              if (!resolved) throw new Error('No lock version for ' + name);
+              manifest[section][name] = resolved;
+            }
+          }
+          fs.writeFileSync('package.json', JSON.stringify(manifest, null, 2) + '\n');
+          NODE
+          npm install --package-lock-only --ignore-scripts --no-audit
+      - name: Report remaining advisory summary
+        run: npm audit --omit=dev --audit-level=high || true
+      - name: Commit deterministic manifest and lockfile to PR branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Pin npm dependencies and commit reproducible lockfile"
+            git push origin HEAD:fix/chat-api-input-validation-20261012
+          fi
