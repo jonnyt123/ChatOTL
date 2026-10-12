@@ -372,7 +372,10 @@ export default function ChatPage() {
           setMessages(nextMessages);
           throw new Error(data?.error ?? 'Chat request failed.');
         }
-        if (!response.body) throw new Error('The server returned no response stream.');
+        if (!response.body) {
+          setMessages(nextMessages);
+          throw new Error('The server returned no response stream.');
+        }
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let pending = '';
@@ -404,6 +407,9 @@ export default function ChatPage() {
               }
             }
           }
+        } catch (streamError) {
+          setMessages(nextMessages);
+          throw streamError;
         } finally {
           reader.releaseLock();
         }
