@@ -13,6 +13,7 @@ const plans = [
     name: 'Free',
     price: '$0',
     suffix: '/month',
+    yearlyPrice: '$0',
     description: 'A private AI workspace for light everyday use.',
     features: ['10 AI messages per month', 'Conversation history', 'Context Fusion', 'File-grounded chat'],
     cta: 'Start free',
@@ -21,6 +22,7 @@ const plans = [
     id: 'pro',
     name: 'Pro',
     price: '$9.99',
+    yearlyPrice: '$99',
     suffix: '/month',
     description: 'For people who use ChatOTL as a regular assistant.',
     features: ['1,000 AI messages per month', 'Everything in Free', 'FLUX.2 image generation', 'Private file storage and RAG'],
@@ -31,6 +33,7 @@ const plans = [
     id: 'unlimited',
     name: 'Unlimited',
     price: '$24.99',
+    yearlyPrice: '$249',
     suffix: '/month',
     description: 'For heavy daily use with the highest practical allowance.',
     features: ['Fair-use unlimited AI messaging', 'Everything in Pro', 'FLUX.2 image generation', 'Highest usage allowance'],
@@ -40,6 +43,7 @@ const plans = [
 
 export default function PricingPage() {
   const router = useRouter();
+  const [interval, setInterval] = useState<'month' | 'year'>('month');
   const [busyPlan, setBusyPlan] = useState<PaidPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,7 +55,7 @@ export default function PricingPage() {
       const response = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ plan, interval }),
       });
       const data = await response.json();
 
@@ -82,11 +86,20 @@ export default function PricingPage() {
 
         <header className="mx-auto max-w-3xl py-16 text-center">
           <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-4 py-2 text-sm text-cyan-100">
-            <Sparkles size={15} /> Simple monthly plans
+            <Sparkles size={15} /> Simple plans. Monthly or yearly.
           </p>
           <h1 className="mt-6 text-4xl font-semibold tracking-tight sm:text-6xl">Use ChatOTL as much as you actually need.</h1>
           <p className="mt-5 text-lg leading-8 text-slate-300">Your plan controls monthly AI-message limits. Pro and Unlimited also unlock FLUX.2 image generation.</p>
         </header>
+
+        <div className="mb-8 flex justify-center">
+          <div aria-label="Billing frequency" className="inline-flex rounded-2xl border border-white/10 bg-white/5 p-1">
+            <button type="button" aria-pressed={interval === 'month'} onClick={() => setInterval('month')}
+              className={`rounded-xl px-5 py-2 text-sm ${interval === 'month' ? 'bg-cyan-200 font-semibold text-slate-950' : 'text-slate-200'}`}>Monthly</button>
+            <button type="button" aria-pressed={interval === 'year'} onClick={() => setInterval('year')}
+              className={`rounded-xl px-5 py-2 text-sm ${interval === 'year' ? 'bg-cyan-200 font-semibold text-slate-950' : 'text-slate-200'}`}>Yearly · save 17%</button>
+          </div>
+        </div>
 
         {error && <p className="mx-auto mb-5 max-w-2xl rounded-2xl border border-red-300/20 bg-red-300/10 p-3 text-center text-sm text-red-100">{error}</p>}
 
@@ -104,7 +117,7 @@ export default function PricingPage() {
                 <span className="absolute right-6 top-6 rounded-full bg-cyan-200 px-3 py-1 text-xs font-semibold text-slate-950">Most popular</span>
               )}
               <h2 className="text-2xl font-semibold">{plan.name}</h2>
-              <p className="mt-5 text-4xl font-semibold">{plan.price}<span className="text-base font-normal text-slate-400">{plan.suffix}</span></p>
+              <p className="mt-5 text-4xl font-semibold">{interval === 'year' ? plan.yearlyPrice : plan.price}<span className="text-base font-normal text-slate-400">{plan.id === 'free' ? '/month' : interval === 'year' ? '/year' : '/month'}</span></p>
               <p className="mt-3 min-h-14 text-sm leading-6 text-slate-300">{plan.description}</p>
               <ul className="mt-7 space-y-3 text-sm text-slate-200">
                 {plan.features.map((feature) => (
@@ -131,6 +144,25 @@ export default function PricingPage() {
               )}
             </article>
           ))}
+        </section>
+
+        <section aria-labelledby="plan-comparison-heading" className="mt-10">
+          <h2 id="plan-comparison-heading" className="mb-5 text-center text-2xl font-semibold">Compare plans</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {plans.map((plan) => (
+              <article key={plan.id} className="rounded-2xl border border-white/10 bg-white/[.035] p-5">
+                <h3 className="mb-3 font-semibold text-cyan-100">{plan.name}</h3>
+                <ul className="space-y-2 text-sm text-slate-300">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2">
+                      <Check size={15} className="mt-0.5 shrink-0 text-cyan-200" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
         </section>
 
         <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-6 text-slate-500">
