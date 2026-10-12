@@ -30,6 +30,7 @@ export class OpenAICompatibleProvider implements AIProvider {
   async createChatCompletion(input: ChatCompletionRequest): Promise<string> {
     const response = await fetch(`${this.options.baseUrl.replace(/\/$/, '')}/v1/chat/completions`, {
       method: 'POST',
+      signal: AbortSignal.timeout(60_000),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${this.options.apiKey}`,
