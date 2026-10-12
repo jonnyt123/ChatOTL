@@ -25,9 +25,6 @@ function customerIdOf(subscription: SubscriptionLike) {
 }
 
 function planOf(subscription: SubscriptionLike): PaidPlan | null {
-  const metadataPlan = subscription.metadata?.plan;
-  if (metadataPlan === 'pro' || metadataPlan === 'unlimited') return metadataPlan;
-
   const priceId = subscription.items?.data?.[0]?.price?.id;
   return planForPriceId(priceId);
 }
@@ -91,13 +88,19 @@ export async function POST(request: Request) {
       event.type === 'customer.subscription.updated' ||
       event.type === 'customer.subscription.deleted'
     ) {
-      await syncSubscription(event.data.object as unknown as SubscriptionLike);
+      const eventSubscription = event.data.object as unknown as SubscriptionLike;
+      // Re-fetch current state: delayed/out-of-order webhooks must not restore stale entitlements.
+      const current = event.type === 'customer.subscription.deleted'
+        ? eventSubscription
+        : (await stripe.subscriptions.retrieve(eventSubscription.id)) as unknown as SubscriptionLike;
+      await syncSubscription(current);
     }
 
     return NextResponse.json({ received: true });
   } catch (error) {
+    console.error('[ChatOTL] Stripe webhook processing failed:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Stripe webhook failed.' },
+      { error: 'Stripe webhook could not be processed.' },
       { status: 400 },
     );
   }
