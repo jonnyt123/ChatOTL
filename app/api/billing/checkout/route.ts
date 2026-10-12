@@ -71,8 +71,9 @@ export async function POST(request: Request) {
     if (!session.url) throw new Error('Stripe did not return a checkout URL.');
     return NextResponse.json({ url: session.url });
   } catch (error) {
+    console.error('[ChatOTL] Checkout failed:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Could not start checkout.' },
+      { error: 'Could not start checkout.' },
       { status: 500 },
     );
   }
