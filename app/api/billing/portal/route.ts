@@ -33,8 +33,9 @@ export async function POST() {
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
+    console.error('[ChatOTL] Billing portal failed:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Could not open billing portal.' },
+      { error: 'Could not open billing portal.' },
       { status: 500 },
     );
   }
