@@ -197,11 +197,16 @@ export async function POST(request: Request) {
   }
 
   if (typeof conversationId === 'string' && conversationId) {
-    await supabase.from('conversation_documents').upsert({
+    const { error: linkError } = await supabase.from('conversation_documents').upsert({
       conversation_id: conversationId,
       document_id: id,
       user_id: user.id,
     });
+    if (linkError) {
+      await supabase.from('documents').delete().eq('id', id).eq('user_id', user.id);
+      await supabase.storage.from('chatotl-files').remove([storagePath]);
+      return NextResponse.json({ error: 'Could not attach the uploaded document to the conversation.' }, { status: 400 });
+    }
   }
 
   return NextResponse.json({ document }, { status: 201 });
