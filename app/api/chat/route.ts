@@ -32,6 +32,7 @@ function sanitizeMessages(value: unknown): ChatMessage[] {
   let totalCharacters = 0;
 
   for (const item of value.slice(-100)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
     const candidate = item as IncomingMessage;
     if (candidate.role !== 'user' && candidate.role !== 'assistant') continue;
     if (typeof candidate.content !== 'string') continue;
@@ -162,8 +163,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'A conversation ID is required.' }, { status: 400 });
     }
 
-    if (!messages.length) {
-      return NextResponse.json({ error: 'At least one user or assistant message is required.' }, { status: 400 });
+    if (!messages.length || messages[messages.length - 1].role !== 'user') {
+      return NextResponse.json({ error: 'A final user message is required.' }, { status: 400 });
     }
 
     const { data: conversation, error: conversationError } = await supabase
@@ -192,7 +193,11 @@ export async function POST(request: Request) {
     }
 
     const requestedModel = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : null;
+    const allowedModels = new Set(['deepseek-chat', 'deepseek-reasoner']);
     const model = requestedModel ?? conversation.model ?? 'deepseek-chat';
+    if (!allowedModels.has(model)) {
+      return NextResponse.json({ error: 'Unsupported AI model.' }, { status: 400 });
+    }
     const systemPrompt =
       typeof conversation.system_prompt === 'string' && conversation.system_prompt.trim()
         ? conversation.system_prompt.trim()
@@ -244,7 +249,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ message: assistantMessage, quota });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown server error.';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[ChatOTL] Chat request failed:', error);
+    return NextResponse.json({ error: 'Chat request failed. Please try again.' }, { status: 500 });
   }
 }
