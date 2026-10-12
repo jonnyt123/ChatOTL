@@ -5,6 +5,13 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { getStripe, priceIdForPlan, type PaidPlan } from '@/lib/stripe';
 
+export async function GET() {
+  return NextResponse.json(
+    { enabled: checkoutEnabled(process.env.STRIPE_CHECKOUT_ENABLED) },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
+}
+
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
