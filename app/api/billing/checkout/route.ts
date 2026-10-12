@@ -17,9 +17,10 @@ export async function POST(request: Request) {
     const plan = body.plan === 'pro' || body.plan === 'unlimited' ? (body.plan as PaidPlan) : null;
     if (!plan) return NextResponse.json({ error: 'Choose Pro or Unlimited.' }, { status: 400 });
 
+    const interval = body.interval === 'year' ? 'year' : 'month';
     const stripe = getStripe();
     const admin = createAdminClient();
-    const priceId = priceIdForPlan(plan);
+    const priceId = priceIdForPlan(plan, interval);
     const siteUrl = getSiteUrl();
 
     const { data: subscriptionRow } = await admin
