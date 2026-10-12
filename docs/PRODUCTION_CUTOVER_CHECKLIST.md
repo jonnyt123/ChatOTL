@@ -13,6 +13,19 @@ Verified on **2026-10-12**. This checklist distinguishes the **new, deployed Ver
 - Supabase Auth health responds OK from the Vercel hostname and reports Google provider enabled. This **does not** verify authenticated login or historical user data.
 - The connected Stripe account returned zero existing live subscriptions at inspection time; do not infer other accounts or historical subscriptions are absent.
 
+## Read-only migration preflight (requires BOTH account connections)
+
+The apps use different Supabase Auth/databases. **Do not simply repoint the Vercel app at the Lovable database.** The new migration chain has a different single-subscription schema and assumptions, so schema changes and user-ID mappings require validation first.
+
+`npm run cutover:preflight` executes `scripts/cutover-preflight.mjs` using **four environment variables supplied by a private secret manager**, not committed to GitHub:
+
+- `LEGACY_SUPABASE_URL` and `LEGACY_SUPABASE_SERVICE_ROLE_KEY` for project `labgltvrnqpemznwcfrk`.
+- `STANDALONE_SUPABASE_URL` and `STANDALONE_SUPABASE_SERVICE_ROLE_KEY` for project `hajxcajifomaeiojidah`.
+
+Only run from a secure, trusted environment. Never paste service-role keys in a chat, add them to client-side `NEXT_PUBLIC_*` settings, upload them as GitHub artifacts, or print them in logs.
+
+This **read-only** tool confirms each expected project ref, queries aggregate row counts for critical tables, pages through Supabase Auth Admin's user listing, and compares the number of matching email/user ID pairs **in process memory**. It reports totals and errors only; it does not print names, emails, JWTs or keys, and **does not modify either database**. Missing tables, missing accounts, or mismatched IDs must be investigated. A clean result is necessary but **not sufficient** for release: backups, account/password/OAuth migration, schemas and RLS, conversations, storage, Stripe identity reconciliation, and live end-to-end billing tests are still required.
+
 ## Blocking checks before DNS cutover
 
 1. **Account and data continuity — BLOCKING, DIFFERENT DATABASES CONFIRMED:** Public Lovable bundle on `chatotl.com` contains `labgltvrnqpemznwcfrk.supabase.co`, while the Vercel app's live `/api/auth/health` reports `hajxcajifomaeiojidah.supabase.co`. Thus, **the two apps do not share auth/database projects**. Before switching DNS, either carefully migrate legacy auth accounts, conversations, messages, documents, RAG, storage and Stripe identity mappings to the standalone Supabase project, or safely adapt the standalone app to the legacy backend after schema/RLS checks. The currently connected Supabase plugin projects are for **GridFiller** and an **electronic repair** business, not either ChatOTL database. The Lovable project's database is enabled, but read-only count queries via its connector returned 504 twice on 2026-10-12. Connect the correct Supabase account(s) and verify real records before any migration or cutover.
