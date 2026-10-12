@@ -177,21 +177,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
     }
 
-    const { data: quotaData, error: quotaError } = await supabase.rpc('consume_message_quota');
-    if (quotaError) throw quotaError;
-
-    const quota = (quotaData ?? {}) as QuotaResult;
-    if (quota.allowed === false) {
-      return NextResponse.json(
-        {
-          error: `You have reached the ${quota.limit ?? 'monthly'} message limit for your ${quota.plan ?? 'current'} plan.`,
-          quota,
-          upgradeRequired: true,
-        },
-        { status: 429 },
-      );
-    }
-
     const requestedModel = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : null;
     const allowedModels = new Set(['deepseek-chat', 'deepseek-reasoner']);
     if (process.env.AI_MODEL) allowedModels.add(process.env.AI_MODEL);
@@ -217,6 +202,24 @@ export async function POST(request: Request) {
     providerMessages.push(...messages);
 
     const provider = getDefaultProvider();
+
+    // Validate model selection, document access and AI configuration before
+    // charging the user a message credit for the request.
+    const { data: quotaData, error: quotaError } = await supabase.rpc('consume_message_quota');
+    if (quotaError) throw quotaError;
+
+    const quota = (quotaData ?? {}) as QuotaResult;
+    if (quota.allowed === false) {
+      return NextResponse.json(
+        {
+          error: `You have reached the ${quota.limit ?? 'monthly'} message limit for your ${quota.plan ?? 'current'} plan.`,
+          quota,
+          upgradeRequired: true,
+        },
+        { status: 429 },
+      );
+    }
+
     if (request.headers.get('accept')?.includes('application/x-ndjson')) {
       const encoder = new TextEncoder();
       const stream = new ReadableStream<Uint8Array>({

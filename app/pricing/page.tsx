@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, Loader2, Sparkles } from 'lucide-react';
@@ -46,6 +46,19 @@ export default function PricingPage() {
   const [interval, setInterval] = useState<'month' | 'year'>('month');
   const [busyPlan, setBusyPlan] = useState<PaidPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [checkoutAvailable, setCheckoutAvailable] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/api/billing/checkout', { cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const status = (await response.json()) as { enabled?: boolean };
+        setCheckoutAvailable(status.enabled === true);
+      })
+      .catch(() => { /* Fail closed if checkout availability cannot be verified. */ });
+    return () => controller.abort();
+  }, []);
 
   async function checkout(plan: PaidPlan) {
     setBusyPlan(plan);
@@ -101,6 +114,12 @@ export default function PricingPage() {
           </div>
         </div>
 
+        {!checkoutAvailable && (
+          <p role="status" className="mx-auto mb-5 max-w-2xl text-center text-sm text-slate-300">
+            Paid upgrades are temporarily paused on the new ChatOTL app while we finish the billing transition. No payments are being accepted here yet.
+          </p>
+        )}
+
         {error && <p className="mx-auto mb-5 max-w-2xl rounded-2xl border border-red-300/20 bg-red-300/10 p-3 text-center text-sm text-red-100">{error}</p>}
 
         <section className="grid gap-5 lg:grid-cols-3">
@@ -132,14 +151,14 @@ export default function PricingPage() {
               ) : (
                 <button
                   type="button"
-                  disabled={busyPlan !== null}
+                  disabled={busyPlan !== null || !checkoutAvailable}
                   onClick={() => void checkout(plan.id)}
                   className={`mt-8 flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 font-semibold disabled:opacity-50 ${
                     'featured' in plan && plan.featured ? 'bg-cyan-200 text-slate-950' : 'bg-white text-slate-950'
                   }`}
                 >
                   {busyPlan === plan.id && <Loader2 size={16} className="animate-spin" />}
-                  {plan.cta}
+                  {checkoutAvailable ? plan.cta : 'Upgrades temporarily paused'}
                 </button>
               )}
             </article>

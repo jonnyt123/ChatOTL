@@ -1,8 +1,16 @@
 import { NextResponse } from 'next/server';
+import { checkoutEnabled, hasManagedSubscription } from '@/lib/billing/checkout-policy';
 import { getSiteUrl } from '@/lib/site-url';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { getStripe, priceIdForPlan, type PaidPlan } from '@/lib/stripe';
+
+export async function GET() {
+  return NextResponse.json(
+    { enabled: checkoutEnabled(process.env.STRIPE_CHECKOUT_ENABLED) },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
+}
 
 export async function POST(request: Request) {
   try {
@@ -12,6 +20,16 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
 
     if (!user) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
+
+    // The standalone Vercel Stripe endpoint stays disabled until ChatOTL's
+    // legacy Supabase data is migrated and signed webhook delivery is verified.
+    // Do not accept a payment that cannot unlock the customer's subscription.
+    if (!checkoutEnabled(process.env.STRIPE_CHECKOUT_ENABLED)) {
+      return NextResponse.json(
+        { error: 'Checkout is temporarily unavailable while billing is being upgraded. No charge has been made.' },
+        { status: 503, headers: { 'Retry-After': '3600' } },
+      );
+    }
 
     const body = await request.json();
     const plan = body.plan === 'pro' || body.plan === 'unlimited' ? (body.plan as PaidPlan) : null;
@@ -23,18 +41,37 @@ export async function POST(request: Request) {
     const priceId = priceIdForPlan(plan, interval);
     const siteUrl = getSiteUrl();
 
-    const { data: subscriptionRow } = await admin
+    const { data: subscriptionRow, error: subscriptionError } = await admin
       .from('subscriptions')
       .select('stripe_customer_id')
       .eq('user_id', user.id)
       .maybeSingle();
 
+    if (subscriptionError) throw subscriptionError;
+
     let customerId = subscriptionRow?.stripe_customer_id as string | null | undefined;
-    if (!customerId) {
-      const customer = await stripe.customers.create({
-        email: user.email ?? undefined,
-        metadata: { supabase_user_id: user.id },
+    if (customerId) {
+      // Stripe, not a possibly delayed webhook mirror, is the billing source
+      // of truth. Prevent accidental double subscriptions from repeat clicks.
+      const existing = await stripe.subscriptions.list({
+        customer: customerId,
+        status: 'all',
+        limit: 100,
       });
+      if (hasManagedSubscription(existing.data.map((item) => item.status))) {
+        return NextResponse.json(
+          { error: 'You already have a subscription. Manage it from Settings rather than starting another checkout.' },
+          { status: 409 },
+        );
+      }
+    } else {
+      const customer = await stripe.customers.create(
+        {
+          email: user.email ?? undefined,
+          metadata: { supabase_user_id: user.id },
+        },
+        { idempotencyKey: `chatotl-stripe-customer-${user.id}` },
+      );
       customerId = customer.id;
 
       const { error: customerSaveError } = await admin.from('subscriptions').upsert(
