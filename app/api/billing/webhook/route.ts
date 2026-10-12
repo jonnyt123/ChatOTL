@@ -14,6 +14,7 @@ type SubscriptionLike = {
   items?: {
     data?: Array<{
       price?: { id?: string };
+      current_period_end?: number;
     }>;
   };
 };
@@ -30,15 +31,30 @@ function planOf(subscription: SubscriptionLike): PaidPlan | null {
 }
 
 async function syncSubscription(subscription: SubscriptionLike) {
-  const userId = subscription.metadata?.userId;
   const plan = planOf(subscription);
   const customerId = customerIdOf(subscription);
-  if (!userId || !plan || !customerId) return;
+  if (!plan || !customerId) return;
 
   const admin = createAdminClient();
-  const periodEnd = subscription.current_period_end
-    ? new Date(subscription.current_period_end * 1000).toISOString()
-    : null;
+  let userId = subscription.metadata?.userId;
+  if (!userId) {
+    const { data: existingCustomer, error: lookupError } = await admin.from('subscriptions')
+      .select('user_id').eq('stripe_customer_id', customerId).maybeSingle();
+    if (lookupError) throw lookupError;
+    userId = existingCustomer?.user_id;
+  }
+  if (!userId) return;
+
+  // A delayed deletion of an old subscription must not cancel a newer subscription.
+  if (subscription.status === 'canceled') {
+    const { data: existingRow, error: currentError } = await admin.from('subscriptions')
+      .select('stripe_subscription_id').eq('user_id', userId).maybeSingle();
+    if (currentError) throw currentError;
+    if (existingRow?.stripe_subscription_id && existingRow.stripe_subscription_id !== subscription.id) return;
+  }
+
+  const endTimestamp = subscription.current_period_end ?? subscription.items?.data?.[0]?.current_period_end;
+  const periodEnd = endTimestamp ? new Date(endTimestamp * 1000).toISOString() : null;
 
   const { error } = await admin.from('subscriptions').upsert(
     {
