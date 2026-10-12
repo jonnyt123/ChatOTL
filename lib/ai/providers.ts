@@ -56,7 +56,7 @@ export class OpenAICompatibleProvider implements AIProvider {
         const { value, done } = await reader.read();
         if (done) break;
         pending += decoder.decode(value, { stream: true });
-        const lines = pending.split(/\\r?\\n/);
+        const lines = pending.split(new RegExp('\\r?\\n'));
         pending = lines.pop() ?? '';
         for (const line of lines) {
           if (!line.startsWith('data:')) continue;
