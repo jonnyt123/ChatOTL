@@ -29,7 +29,7 @@ export class OpenAICompatibleProvider implements AIProvider {
   ) {}
 
   async *streamChatCompletion(input: ChatCompletionRequest): AsyncGenerator<string> {
-    const response = await fetch(`${this.options.baseUrl.replace(new RegExp('/}/v1/chat/completions`, {
+    const response = await fetch(this.options.baseUrl.replace(/\/$/, '') + '/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
