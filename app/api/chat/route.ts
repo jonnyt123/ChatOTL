@@ -194,6 +194,7 @@ export async function POST(request: Request) {
 
     const requestedModel = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : null;
     const allowedModels = new Set(['deepseek-chat', 'deepseek-reasoner']);
+    if (process.env.AI_MODEL) allowedModels.add(process.env.AI_MODEL);
     const model = requestedModel ?? conversation.model ?? 'deepseek-chat';
     if (!allowedModels.has(model)) {
       return NextResponse.json({ error: 'Unsupported AI model.' }, { status: 400 });
