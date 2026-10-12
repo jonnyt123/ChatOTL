@@ -27,6 +27,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Typecheck
         run: npm run typecheck
+      - name: Check migration preflight syntax (without production secrets)
+        run: node --check scripts/cutover-preflight.mjs
       - name: Unit tests
         run: npm test
       - name: Lint
