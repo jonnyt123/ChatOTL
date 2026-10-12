@@ -32,6 +32,7 @@ function sanitizeMessages(value: unknown): ChatMessage[] {
   let totalCharacters = 0;
 
   for (const item of value.slice(-100)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
     const candidate = item as IncomingMessage;
     if (candidate.role !== 'user' && candidate.role !== 'assistant') continue;
     if (typeof candidate.content !== 'string') continue;
@@ -162,8 +163,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'A conversation ID is required.' }, { status: 400 });
     }
 
-    if (!messages.length) {
-      return NextResponse.json({ error: 'At least one user or assistant message is required.' }, { status: 400 });
+    if (!messages.length || messages[messages.length - 1].role !== 'user') {
+      return NextResponse.json({ error: 'A final user message is required.' }, { status: 400 });
     }
 
     const { data: conversation, error: conversationError } = await supabase
@@ -192,7 +193,12 @@ export async function POST(request: Request) {
     }
 
     const requestedModel = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : null;
+    const allowedModels = new Set(['deepseek-chat', 'deepseek-reasoner']);
+    if (process.env.AI_MODEL) allowedModels.add(process.env.AI_MODEL);
     const model = requestedModel ?? conversation.model ?? 'deepseek-chat';
+    if (!allowedModels.has(model)) {
+      return NextResponse.json({ error: 'Unsupported AI model.' }, { status: 400 });
+    }
     const systemPrompt =
       typeof conversation.system_prompt === 'string' && conversation.system_prompt.trim()
         ? conversation.system_prompt.trim()
@@ -211,6 +217,50 @@ export async function POST(request: Request) {
     providerMessages.push(...messages);
 
     const provider = getDefaultProvider();
+    if (request.headers.get('accept')?.includes('application/x-ndjson')) {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          const emit = (value: unknown) => controller.enqueue(encoder.encode(JSON.stringify(value) + '\n'));
+          let content = '';
+          try {
+            for await (const token of provider.streamChatCompletion({
+              messages: providerMessages,
+              model,
+              temperature: typeof body.temperature === 'number' ? body.temperature : undefined,
+            })) {
+              content += token;
+              if (content.length > 250_000) throw new Error('Response exceeded the size limit.');
+              emit({ type: 'delta', text: token });
+            }
+            if (!content.trim()) throw new Error('AI provider returned an empty response.');
+            const { data: assistantMessage, error: insertError } = await supabase
+              .from('messages')
+              .insert({ conversation_id: conversationId, user_id: user.id, role: 'assistant', content, model })
+              .select('id,role,content,created_at,model')
+              .single();
+            if (insertError || !assistantMessage) throw insertError ?? new Error('Could not save response.');
+            const { error: updateError } = await supabase.from('conversations')
+              .update({ updated_at: new Date().toISOString(), model }).eq('id', conversationId);
+            if (updateError) console.error('[ChatOTL] Conversation update failed:', updateError);
+            emit({ type: 'done', message: assistantMessage, quota });
+          } catch (error) {
+            console.error('[ChatOTL] Streaming chat failed:', error);
+            emit({ type: 'error', error: 'Response failed. Please retry.' });
+          } finally {
+            controller.close();
+          }
+        },
+      });
+      return new Response(stream, {
+        headers: {
+          'Content-Type': 'application/x-ndjson; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
+
     const content = await provider.createChatCompletion({
       messages: providerMessages,
       model,
@@ -244,7 +294,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ message: assistantMessage, quota });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown server error.';
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[ChatOTL] Chat request failed:', error);
+    return NextResponse.json({ error: 'Chat request failed. Please try again.' }, { status: 500 });
   }
 }

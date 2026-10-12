@@ -12,6 +12,7 @@ import {
   Layers3,
   Loader2,
   MessageSquare,
+  Menu,
   Paperclip,
   Plus,
   Search,
@@ -70,6 +71,7 @@ export default function ChatPage() {
   const [attachedDocumentIds, setAttachedDocumentIds] = useState<string[]>([]);
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [composerMode, setComposerMode] = useState<ComposerMode>('chat');
   const [fusionMode, setFusionMode] = useState(false);
   const [fusionIds, setFusionIds] = useState<string[]>([]);
@@ -148,6 +150,7 @@ export default function ChatPage() {
     setHistoryLoading(true);
     setError(null);
     setSelectedConversationId(conversationId);
+    setMobileMenuOpen(false);
 
     const [messageResult, linkedResult, imageResponse] = await Promise.all([
       supabase
@@ -191,6 +194,7 @@ export default function ChatPage() {
   function newChat() {
     if (isLoading || fusionBusy) return;
     setSelectedConversationId(null);
+    setMobileMenuOpen(false);
     setMessages([]);
     setAttachedDocumentIds([]);
     setInput('');
@@ -341,9 +345,20 @@ export default function ChatPage() {
           },
         ]);
       } else {
+        const pendingId = `stream-${Date.now()}`;
+        const placeholder: Message = {
+          id: pendingId,
+          role: 'assistant',
+          content: '',
+          created_at: new Date().toISOString(),
+        };
+        setMessages([...nextMessages, placeholder]);
         const response = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/x-ndjson',
+          },
           body: JSON.stringify({
             conversationId,
             model: activeConversation?.model ?? 'deepseek-chat',
@@ -352,15 +367,56 @@ export default function ChatPage() {
           }),
         });
 
-        const data = await response.json();
-        if (!response.ok) throw new Error(data?.error ?? 'Chat request failed.');
-
-        const assistantMessage = data?.message as Message | undefined;
-        if (!assistantMessage?.id || assistantMessage.role !== 'assistant') {
-          throw new Error('ChatOTL returned an invalid message response.');
+        if (!response.ok) {
+          const data = await response.json().catch(() => null);
+          setMessages(nextMessages);
+          throw new Error(data?.error ?? 'Chat request failed.');
         }
-
-        setMessages([...nextMessages, assistantMessage]);
+        if (!response.body) {
+          setMessages(nextMessages);
+          throw new Error('The server returned no response stream.');
+        }
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let pending = '';
+        let completed = false;
+        let accumulated = '';
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            pending += decoder.decode(value, { stream: true });
+            const lines = pending.split(new RegExp('\\r?\\n'));
+            pending = lines.pop() ?? '';
+            for (const line of lines) {
+              if (!line.trim()) continue;
+              const event = JSON.parse(line) as {
+                type: 'delta' | 'done' | 'error';
+                text?: string;
+                message?: Message;
+                error?: string;
+              };
+              if (event.type === 'delta') {
+                accumulated += event.text ?? '';
+                setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
+              } else if (event.type === 'done' && event.message?.id) {
+                completed = true;
+                setMessages([...nextMessages, event.message]);
+              } else if (event.type === 'error') {
+                throw new Error(event.error ?? 'AI response failed.');
+              }
+            }
+          }
+        } catch (streamError) {
+          setMessages(nextMessages);
+          throw streamError;
+        } finally {
+          reader.releaseLock();
+        }
+        if (!completed) {
+          setMessages(nextMessages);
+          throw new Error('The response was interrupted before it could be saved. Please retry.');
+        }
       }
 
       await refreshConversations();
@@ -373,7 +429,10 @@ export default function ChatPage() {
 
   return (
     <main className="grid h-screen grid-cols-1 bg-[#080b12] text-white md:grid-cols-[300px_1fr]">
-      <aside className="hidden border-r border-white/10 bg-white/[.025] p-4 md:flex md:flex-col">
+      {mobileMenuOpen && (
+        <button type="button" aria-label="Close conversation menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-black/70 md:hidden" />
+      )}
+      <aside className={`${mobileMenuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-white/10 bg-[#0d121d] p-4 shadow-2xl md:static md:z-auto md:flex md:w-auto md:bg-white/[.025] md:shadow-none`}>
         <Link href="/" className="mb-5 flex items-center gap-3 font-semibold">
           <span className="grid h-9 w-9 place-items-center rounded-2xl border border-cyan-300/30 bg-cyan-300/10 text-cyan-200">OTL</span>
           ChatOTL
@@ -481,6 +540,7 @@ export default function ChatPage() {
 
       <section className="flex min-w-0 flex-col">
         <header className="flex h-16 items-center justify-between border-b border-white/10 px-5">
+          <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open conversations" aria-expanded={mobileMenuOpen} className="mr-3 rounded-xl border border-white/10 p-2 text-slate-200 md:hidden"><Menu size={19} /></button>
           <div className="min-w-0">
             <p className="text-sm text-slate-400">Private AI workspace</p>
             <h1 className="truncate font-semibold">{activeConversation?.title ?? 'New conversation'}</h1>
