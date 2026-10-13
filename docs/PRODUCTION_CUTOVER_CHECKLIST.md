@@ -1,46 +1,70 @@
-# ChatOTL public-domain cutover — verified status and go/no-go
+# ChatOTL fresh-start production launch — status and go/no-go
 
-Verified on **2026-10-12**. This checklist distinguishes the **new, deployed Vercel application** from the **legacy site still served by `chatotl.com`**.
+Updated **2026-10-13**. The owner has explicitly confirmed that **legacy customer data does not need to be migrated**. This supersedes the migration requirement in previous revisions of the runbook.
 
-## Completed
+## Decision: launch the independent Vercel version as a fresh application
 
-- PR #1 merged to GitHub `main` as `59e5728423f237f8c0933d192bd89791b1ab602d`. CI was green. Vercel's production deployment of that commit is READY.
-- Chat responses stream tokens, with persisted final messages; billing webhook lifecycle safeguards, annual plan selection, mobile pricing cards, and mobile chat navigation were committed.
-- Tailwind 4.3.3 and `@tailwindcss/postcss` replace Tailwind 3; `package-lock.json` has pinned dependencies. CI runs `npm ci`, TypeScript, tests, lint, build and `npm audit --omit=dev --audit-level=high`.
-- An actual Vercel protected preview at 1440px/390px passed public UI checks; /pricing shows $9.99/month or $99/year Pro, $24.99/month or $249/year Unlimited, and Free.
-- A **new live Stripe webhook** `we_1UPpqkPRxqyqckO2y5qdLbep` is configured but **disabled until the legacy database migration and cutover are verified** at `https://chat-otl.vercel.app/api/billing/webhook`, subscribing to checkout completion and subscription created/updated/deleted. The unique webhook signing secret was saved to Vercel's existing sensitive `STRIPE_WEBHOOK_SECRET` setting and the production deployment was rebuilt.
-- The two older Lovable webhook endpoints remain enabled; don't disable them until the legacy app is decommissioned. Enable the new Vercel endpoint only after target Supabase users/entitlements are reconciled and webhook delivery is ready for real production events. One incomplete test endpoint `we_1UPppbPRxqyqckO2YxaCBw2l` was disabled.
-- Supabase Auth health responds OK from the Vercel hostname and reports Google provider enabled. This **does not** verify authenticated login or historical user data.
-- The connected Stripe account returned zero existing live subscriptions at inspection time; do not infer other accounts or historical subscriptions are absent.
+- Canonical source: [jonnyt123/ChatOTL](https://github.com/jonnyt123/ChatOTL), branch `main`.
+- New deployment: [chat-otl.vercel.app](https://chat-otl.vercel.app), Vercel project `chat-otl`.
+- New Supabase project: `hajxcajifomaeiojidah`. **Use this project only** for the new app. Do not point the Next.js app at the legacy project.
+- Legacy Supabase project: `labgltvrnqpemznwcfrk`. Existing accounts, chat history, storage, and preferences will **not** carry over. Returning users must create a new account. Do not delete the old project or export its records unnecessarily.
+- Previous `npm run cutover:preflight` remains an **optional diagnostic** if the decision changes; it is **not required** for this fresh launch.
+- An old account-data migration is **no longer a launch blocker**. New-project functionality, auth, subscription accounting, and domain ownership remain launch blockers.
 
-## Read-only migration preflight (requires BOTH account connections)
+## Verified by connected services
 
-The apps use different Supabase Auth/databases. **Do not simply repoint the Vercel app at the Lovable database.** The new migration chain has a different single-subscription schema and assumptions, so schema changes and user-ID mappings require validation first.
+- GitHub PR #1 merged, adding tested API/client fixes and dependency updates.
+- GitHub PR #2 merged at `4230f14ee765d969d840572076b911c840ed958d`: paid checkout defaults **disabled** and duplicate subscriptions are guarded against; chat quota validation improved.
+- GitHub PR #3 merged at `7a42b970481add74eb8f984d33404ec81d80b3c5`: optional read-only cross-database preflight and regression tests.
+- Latest merged production branch passed GitHub CI; latest Vercel deployment was **READY** on 2026-10-13.
+- `https://chat-otl.vercel.app/api/auth/health` returned `ok:true`, with the new Supabase Auth callback and Google provider enabled. This checks configuration/reachability, **not actual login**.
+- `GET /api/billing/checkout` returned `{"enabled":false}`. Vercel has `STRIPE_CHECKOUT_ENABLED=false` in **production and preview**. Do not enable checkout until billing is verified.
+- Stripe account `acct_1U1SUtPRxqyqckO2` returned **zero live subscriptions** when checked on 2026-10-13. This does not prove other Stripe accounts or historical transactions have none.
+- The prepared Vercel Stripe live webhook `we_1UPpqkPRxqyqckO2y5qdLbep` is **disabled**, with its matching signing secret stored in Vercel. The incomplete test endpoint `we_1UPppbPRxqyqckO2YxaCBw2l` is also disabled. Both old Lovable endpoints are **enabled** for now.
+- Both `chatotl.com` and `www.chatotl.com` are verified in the Vercel project. However, Vercel reports DNS **misconfigured**; the public apex A record still points to the old site IP `185.158.133.1`. Authoritative nameservers are GoDaddy `ns05.domaincontrol.com` and `ns06.domaincontrol.com`.
 
-`npm run cutover:preflight` executes `scripts/cutover-preflight.mjs` using **four environment variables supplied by a private secret manager**, not committed to GitHub:
+## Launch checks still required
 
-- `LEGACY_SUPABASE_URL` and `LEGACY_SUPABASE_SERVICE_ROLE_KEY` for project `labgltvrnqpemznwcfrk`.
-- `STANDALONE_SUPABASE_URL` and `STANDALONE_SUPABASE_SERVICE_ROLE_KEY` for project `hajxcajifomaeiojidah`.
+### 1. Verify the NEW Supabase project
 
-Only run from a secure, trusted environment. Never paste service-role keys in a chat, add them to client-side `NEXT_PUBLIC_*` settings, upload them as GitHub artifacts, or print them in logs.
+The connected Supabase plugin currently exposes **GridFiller** and **Jonny's Electronic Repair**, not `hajxcajifomaeiojidah`. Connect the **new project only** through the Supabase plugin (or securely run the checks in its Supabase dashboard). The legacy project is not required.
 
-This **read-only** tool confirms each expected project ref, queries aggregate row counts for critical tables, pages through Supabase Auth Admin's user listing, and compares the number of matching email/user ID pairs **in process memory**. It reports totals and errors only; it does not print names, emails, JWTs or keys, and **does not modify either database**. Missing tables, missing accounts, or mismatched IDs must be investigated. A clean result is necessary but **not sufficient** for release: backups, account/password/OAuth migration, schemas and RLS, conversations, storage, Stripe identity reconciliation, and live end-to-end billing tests are still required.
+- Confirm historical and standalone migrations have been applied and that tables, required RPCs, storage buckets, policies, and auth triggers exist.
+- Run Supabase **security and performance advisors**, confirm RLS and storage isolation, and verify there is no service-role key exposed to the browser.
+- Verify email/password signup, confirmation, login, password reset, and Google OAuth using a disposable **test account in the new project** (not a legacy customer account).
+- Verify one real authenticated chat completion, persisted chat history, quota, file upload/retrieval, and image-generation error handling.
+- Verify the final site's allowed Auth redirect URLs in the new Supabase project's dashboard before directing real visitors to the domain.
 
-## Blocking checks before DNS cutover
+### 2. Verify subscription and billing flow
 
-1. **Account and data continuity — BLOCKING, DIFFERENT DATABASES CONFIRMED:** Public Lovable bundle on `chatotl.com` contains `labgltvrnqpemznwcfrk.supabase.co`, while the Vercel app's live `/api/auth/health` reports `hajxcajifomaeiojidah.supabase.co`. Thus, **the two apps do not share auth/database projects**. Before switching DNS, either carefully migrate legacy auth accounts, conversations, messages, documents, RAG, storage and Stripe identity mappings to the standalone Supabase project, or safely adapt the standalone app to the legacy backend after schema/RLS checks. The currently connected Supabase plugin projects are for **GridFiller** and an **electronic repair** business, not either ChatOTL database. The Lovable project's database is enabled, but read-only count queries via its connector returned 504 twice on 2026-10-12. Connect the correct Supabase account(s) and verify real records before any migration or cutover.
-2. **Authentication:** Verify sign-in, signup confirmation, Google OAuth, password resets and Supabase allowed redirect URLs work on the final canonical hostname. The current Vercel deployment's `NEXT_PUBLIC_SITE_URL` is `https://chat-otl.vercel.app`; update it to the final canonical domain **as part of the coordinated cutover**, not in advance.
-3. **Payments:** Perform an authorized test checkout and billing portal flow; verify Stripe's signed webhook deliveries, invoice changes, cancellation, downgrade and entitlements in the actual target Supabase database. Delivery is configured but an end-to-end live transaction was not performed in this audit. Vercel runtime error/trace API was not accessible to the connected account (403).
-4. **DNS:** `chatotl.com` and `www.chatotl.com` are verified in the Vercel project, but both currently resolve to legacy `185.158.133.1` and Vercel reports them misconfigured. Nameservers are GoDaddy `ns05.domaincontrol.com` and `ns06.domaincontrol.com`. Vercel cannot mutate externally hosted GoDaddy DNS records. At cutover time and **after preceding checks**, update the apex A record (`@`) to the exact Vercel-recommended IP (currently `76.76.21.21`). For `www`, remove conflicting A records and create the exact Vercel-recommended CNAME (currently `cname.vercel-dns.com`). Preserve MX, TXT, CAA, and other email/verification records. The project currently redirects apex `chatotl.com` to canonical `www.chatotl.com` using HTTP 308.
-5. After DNS update, verify propagation, valid TLS, redirect behavior, auth callback, prices, streaming, files, subscriptions, SEO/robots and mobile. Retain old-service rollback procedure until at least one complete payment lifecycle is confirmed.
+- Confirm production Price IDs match Stripe's intended product/interval and the new Supabase subscriptions schema.
+- Use Stripe test-mode (not a live credit-card charge) to test checkout, signed webhook delivery, user entitlement, portal, cancellation and renewal. Test-mode webhook uses a **different signing secret**; never overwrite the live Vercel secret for production testing.
+- After validating the deployed endpoint, enable the prepared **live** Stripe webhook in Stripe. Keep the intentionally incomplete duplicate webhook disabled.
+- Only set `STRIPE_CHECKOUT_ENABLED=true` and redeploy after the **new project** correctly records live signed subscription events. Do not enable checkout while the Stripe webhook is disabled.
+- Before retiring old Lovable webhook endpoints, verify there are no old-site purchases or subscriptions requiring their delivery. Do not cancel or abandon real paid obligations.
 
-## Remaining advisories
+### 3. Switch domain at GoDaddy (not managed by Vercel DNS)
 
-- Production dependency audit (`npm audit --omit=dev --audit-level=high`) passes without vulnerabilities.
-- Full development-tooling audit still finds five high-severity dependency-chain alerts via ESLint-config-next -> fast-glob -> micromatch -> `braces <=3.0.3` (GHSA-vfj7-8cjw-p6xm). On 2026-10-12 GitHub lists **no patched version**. This is in development tooling, not the production dependency audit. Do not force an unrelated unsafe downgrade. Review again when an upstream patch exists.
+Current Vercel project routing: `chatotl.com` redirects HTTP **308** to `www.chatotl.com`. Therefore **`https://www.chatotl.com` is the current Vercel canonical host**; preserve that behavior unless the Vercel project domain redirect is intentionally reconfigured.
 
-## Rollback
+In GoDaddy DNS, once the new Supabase Auth settings and app have been verified:
 
-- If the new Vercel build fails, promote or roll back to the previously verified production deployment in Vercel.
-- If GoDaddy DNS is later changed and migration-related issues appear, restoring previous DNS values (after verifying the old service is intact) is a possible rollback; DNS propagation is not instant.
-- Never delete legacy Stripe endpoints or historical user data merely because the Vercel deployment built successfully.
+1. Change the apex `@` **A** record from `185.158.133.1` to Vercel's current recommended value, **`76.76.21.21`** (recheck Vercel immediately before making the change).
+2. Change `www` to a **CNAME** pointing to **`cname.vercel-dns.com`** (recheck the Vercel recommendation); remove conflicting `www` A or CNAME records.
+3. **Preserve** unrelated MX, TXT, SPF, DKIM, DMARC, CAA, and verification records. Never replace the whole zone.
+4. Set `NEXT_PUBLIC_SITE_URL=https://www.chatotl.com` in Vercel production, then **redeploy**, after DNS/certificates are ready. The existing value is `https://chat-otl.vercel.app`; do **not** change it before the new domain actually serves the Vercel app.
+5. Set the new Supabase project's Auth **Site URL** to `https://www.chatotl.com` and allow `https://www.chatotl.com/auth/callback`, plus an intentional fallback on `https://chat-otl.vercel.app/auth/callback`. Configure Google provider redirect to **Supabase** `https://hajxcajifomaeiojidah.supabase.co/auth/v1/callback` (not the app callback).
+6. Verify apex → www redirect, valid TLS, login, callbacks, reset email links, authenticated chat, checkout, mobile UI, SEO and sitemap on the **public domain**.
+
+Vercel's connector **cannot update authoritative GoDaddy DNS** while the name servers belong to GoDaddy. The domain will stay on the previous website until the GoDaddy records change.
+
+## Unresolved verification and rollback
+
+- Preview mobile browser QA previously encountered Vercel authentication and a browser tunnel failure; do **not** claim post-release authenticated mobile UI is fully tested.
+- `npm audit --omit=dev --audit-level=high` has passed; five known unpatched development-tooling advisories were previously seen in the full audit.
+- Keep `https://chat-otl.vercel.app` working for verification. Keep the legacy site and database intact until the new public-domain release is confirmed. Retain rollback guidance for GoDaddy DNS and Vercel deployment promotion.
+- If cutover has a blocker, **do not delete the legacy service, weaken RLS, bypass email confirmation, accept unverified payments, or represent the launch as complete**.
+
+## What no longer needs doing
+
+No old-user export, password migration, legacy conversation import, legacy storage copy, or cross-database identity matching is necessary for this owner-approved fresh launch.
