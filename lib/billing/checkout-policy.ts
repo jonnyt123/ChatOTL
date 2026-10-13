@@ -1,6 +1,6 @@
 /**
- * Until the standalone ChatOTL database and its live Stripe webhook have been
- * verified, checkout must fail closed. This avoids charging customers on an
+ * Until the NEW standalone ChatOTL database and its live Stripe webhook have
+ * passed end-to-end verification, checkout must fail closed. This avoids charging customers on an
  * application that cannot yet grant their paid entitlements.
  */
 export function checkoutEnabled(value: string | undefined) {
