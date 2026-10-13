@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
 
 type Conversation = {
   id: string;
@@ -80,6 +81,7 @@ export default function ChatPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [upgradeRequired, setUpgradeRequired] = useState(false);
 
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -199,6 +201,7 @@ export default function ChatPage() {
     setAttachedDocumentIds([]);
     setInput('');
     setError(null);
+    setUpgradeRequired(false);
   }
 
   function toggleDocument(documentId: string) {
@@ -276,6 +279,7 @@ export default function ChatPage() {
 
     setIsLoading(true);
     setError(null);
+    setUpgradeRequired(false);
     setInput('');
 
     try {
@@ -333,7 +337,10 @@ export default function ChatPage() {
         });
 
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error ?? 'Image generation failed.');
+        if (!response.ok) {
+          setUpgradeRequired(isUpgradeRequired(response.status, data));
+          throw new Error(data.error ?? 'Image generation failed.');
+        }
 
         const assistantMessage = data.message as Message;
         if (!assistantMessage?.id) throw new Error('ChatOTL returned an invalid image message.');
@@ -370,6 +377,7 @@ export default function ChatPage() {
         if (!response.ok) {
           const data = await response.json().catch(() => null);
           setMessages(nextMessages);
+          setUpgradeRequired(isUpgradeRequired(response.status, data));
           throw new Error(data?.error ?? 'Chat request failed.');
         }
         if (!response.body) {
@@ -421,7 +429,7 @@ export default function ChatPage() {
 
       await refreshConversations();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Something went wrong.');
+      setError(chatErrorText(caught));
     } finally {
       setIsLoading(false);
     }
@@ -599,7 +607,7 @@ export default function ChatPage() {
 
         {error && (
           <div className="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-xs text-red-200">
-            {error} <Link href="/pricing" className="ml-2 font-semibold underline">View plans</Link>
+            {error} {upgradeRequired && <Link href="/pricing" className="ml-2 font-semibold underline">View plans</Link>}
           </div>
         )}
 
