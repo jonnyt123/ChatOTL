@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { subscriptionPriceMetadata } from '@/lib/billing/subscription-price-metadata';
 import { getStripe, planForPriceId, type PaidPlan } from '@/lib/stripe';
 
 export const runtime = 'nodejs';
@@ -13,7 +14,7 @@ type SubscriptionLike = {
   metadata?: Record<string, string>;
   items?: {
     data?: Array<{
-      price?: { id?: string };
+      price?: { id?: string; recurring?: { interval?: string | null } | null };
       current_period_end?: number;
     }>;
   };
@@ -53,6 +54,10 @@ async function syncSubscription(subscription: SubscriptionLike) {
     if (existingRow?.stripe_subscription_id && existingRow.stripe_subscription_id !== subscription.id) return;
   }
 
+  const billing = subscriptionPriceMetadata(subscription.items?.data?.[0]?.price, [
+    process.env.STRIPE_PRICE_PRO_YEARLY,
+    process.env.STRIPE_PRICE_UNLIMITED_YEARLY,
+  ]);
   const endTimestamp = subscription.current_period_end ?? subscription.items?.data?.[0]?.current_period_end;
   const periodEnd = endTimestamp ? new Date(endTimestamp * 1000).toISOString() : null;
 
@@ -63,6 +68,8 @@ async function syncSubscription(subscription: SubscriptionLike) {
       status: subscription.status,
       stripe_customer_id: customerId,
       stripe_subscription_id: subscription.id,
+      stripe_price_id: billing.stripe_price_id,
+      billing_interval: billing.billing_interval,
       current_period_end: periodEnd,
       cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
       updated_at: new Date().toISOString(),
