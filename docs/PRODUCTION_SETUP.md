@@ -2,9 +2,11 @@
 
 This document covers the external configuration required by the standalone ChatOTL repository after the code is deployed.
 
-## 1. Supabase migration
+## 1. New Supabase project (fresh launch; no old-customer migration)
 
-The fresh standalone Supabase project is:
+This is a **fresh launch**. The owner confirmed on 2026-10-13 that legacy accounts, conversations and files do not need to be migrated. Do **not** use the old Supabase project. Existing legacy users will need new accounts. Preserve old data without copying or deleting it.
+
+The standalone Supabase project is:
 
 `hajxcajifomaeiojidah`
 
@@ -22,13 +24,15 @@ The standalone-specific tail of the migration history is:
 
 The compatibility migration reconciles the richer legacy subscription, Context Fusion, and image-generation tables with the current standalone Next.js routes. The feature-port migration adds standalone file/RAG tables, monthly message quota enforcement, private Storage policies, and the current provenance/image fields while reusing existing conversations/messages.
 
-Do not enable production traffic against a different Supabase project unless the same migration history has been applied and verified.
+Do not enable production traffic against another Supabase project. The new standalone database must have the checked-in schema and RLS policies verified before launch.
+
+Current Vercel routing redirects `chatotl.com` to `www.chatotl.com` (308); use the **www** hostname consistently for Supabase Auth and production site URLs unless that redirect is deliberately reversed.
 
 ## 2. Production environment variables
 
 Set the values documented in `.env.example` on the production deployment:
 
-- `NEXT_PUBLIC_SITE_URL=https://chatotl.com`
+- `NEXT_PUBLIC_SITE_URL=https://www.chatotl.com`
 - `NEXT_PUBLIC_SUPABASE_URL=https://hajxcajifomaeiojidah.supabase.co`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
@@ -50,7 +54,7 @@ In the Supabase project dashboard, open **Authentication → URL Configuration**
 
 Set the **Site URL** to:
 
-`https://chatotl.com`
+`https://www.chatotl.com`
 
 Add these **Redirect URLs**:
 
@@ -107,6 +111,9 @@ Then test all four auth paths in an incognito browser:
 Also verify that a signed-out request to `/chat` redirects to `/auth?next=/chat` and a signed-out POST to `/api/chat` returns HTTP 401.
 
 ## 6. Stripe
+
+**Billing hold:** `STRIPE_CHECKOUT_ENABLED=false` on Vercel and the new live Stripe webhook is currently disabled. Do not enable checkout until a signed webhook can grant the paid entitlement in the NEW Supabase project. See `docs/PRODUCTION_CUTOVER_CHECKLIST.md` for the verified endpoint IDs and sequence.
+
 
 Create two recurring monthly Stripe Prices and place their IDs in:
 
