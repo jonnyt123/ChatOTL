@@ -21,8 +21,8 @@ export async function POST(request: Request) {
 
     if (!user) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
-    // The standalone Vercel Stripe endpoint stays disabled until ChatOTL's
-    // legacy Supabase data is migrated and signed webhook delivery is verified.
+    // Keep billing disabled until the NEW standalone Supabase project's
+    // subscription entitlements and signed Stripe webhook delivery are verified.
     // Do not accept a payment that cannot unlock the customer's subscription.
     if (!checkoutEnabled(process.env.STRIPE_CHECKOUT_ENABLED)) {
       return NextResponse.json(

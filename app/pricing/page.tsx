@@ -116,7 +116,7 @@ export default function PricingPage() {
 
         {!checkoutAvailable && (
           <p role="status" className="mx-auto mb-5 max-w-2xl text-center text-sm text-slate-300">
-            Paid upgrades are temporarily paused on the new ChatOTL app while we finish the billing transition. No payments are being accepted here yet.
+            Paid upgrades are temporarily paused on the new ChatOTL app while we verify billing for the new site. No payments are being accepted here yet.
           </p>
         )}
 
