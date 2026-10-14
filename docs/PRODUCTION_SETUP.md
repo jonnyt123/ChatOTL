@@ -144,6 +144,8 @@ The webhook, not the browser, is authoritative for subscription state. Paid stat
 
 The migration creates the private `chatotl-files` bucket. Uploaded files are stored under a user-ID-prefixed path and RLS restricts access to the owning user.
 
+As of 2026-10-14, the live standalone bucket enforces `file_size_limit = 15728640` (15 MiB) at the Storage layer (migration `20261014041847_enforce_chatotl_private_file_max_15mib.sql`), so direct API clients cannot bypass the UI's 15 MiB limit. The bucket remains private; user-folder Storage RLS is unchanged.
+
 Supported ingestion formats currently include PDF, plain text, Markdown, CSV, JSON, YAML, HTML/XML, SQL, and common source-code files. PDFs are extracted server-side with `unpdf`.
 
 Retrieval uses PostgreSQL full-text search over generated `tsvector` values. Chat answers receive only retrieved chunks, and the prompt asks the model to preserve `[file:... chunk:...]` source tags when material is used.
