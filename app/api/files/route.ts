@@ -1,35 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { extensionOf, makeUploadPath, parseUploadRegistration, validateUploadFile } from '@/lib/files/upload-contract';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const MAX_FILE_BYTES = 15 * 1024 * 1024;
 const MAX_EXTRACTED_CHARACTERS = 750_000;
-const SUPPORTED_EXTENSIONS = new Set([
-  'pdf',
-  'txt',
-  'md',
-  'markdown',
-  'csv',
-  'json',
-  'js',
-  'jsx',
-  'ts',
-  'tsx',
-  'css',
-  'html',
-  'xml',
-  'yaml',
-  'yml',
-  'py',
-  'java',
-  'c',
-  'cpp',
-  'h',
-  'hpp',
-  'sql',
-]);
 
 type DocumentRow = {
   id: string;
@@ -39,15 +15,6 @@ type DocumentRow = {
   status: string;
   created_at: string;
 };
-
-function extensionOf(name: string) {
-  const index = name.lastIndexOf('.');
-  return index >= 0 ? name.slice(index + 1).toLowerCase() : '';
-}
-
-function safeFileName(name: string) {
-  return name.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 180) || 'upload';
-}
 
 async function extractFileText(file: File) {
   const extension = extensionOf(file.name);
@@ -115,24 +82,67 @@ export async function POST(request: Request) {
 
   if (!user) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
-  const formData = await request.formData();
-  const candidate = formData.get('file');
-  const conversationId = formData.get('conversationId');
+  // New clients put binary data straight into private Supabase Storage.
+  // Only the small registration payload reaches the Vercel Function.
+  // The multipart branch remains temporarily for older open browser tabs.
+  const direct = request.headers.get('content-type')?.includes('application/json') ?? false;
+  let candidate: File;
+  let id: string;
+  let storagePath: string;
+  let conversationId: string | null;
 
-  if (!(candidate instanceof File)) {
-    return NextResponse.json({ error: 'A file is required.' }, { status: 400 });
+  if (direct) {
+    const payload: unknown = await request.json().catch(() => null);
+    const registration = parseUploadRegistration(payload, user.id);
+    if (!registration.value) {
+      return NextResponse.json({ error: registration.error }, { status: 400 });
+    }
+
+    ({ id, storagePath, conversationId } = registration.value);
+    const { name, mimeType, sizeBytes } = registration.value;
+
+    // Retry-safe: do not delete a previously processed upload on a repeat POST.
+    const { data: existing, error: existingError } = await supabase
+      .from('documents')
+      .select('id,name,mime_type,size_bytes,status,created_at')
+      .eq('id', id)
+      .maybeSingle();
+    if (existingError) return NextResponse.json({ error: 'Could not check the upload.' }, { status: 500 });
+    if (existing) return NextResponse.json({ document: existing });
+
+    const { data: stored, error: downloadError } = await supabase.storage
+      .from('chatotl-files')
+      .download(storagePath);
+    if (downloadError || !stored) {
+      return NextResponse.json({ error: 'Uploaded file not found in your private storage.' }, { status: 404 });
+    }
+    if (stored.size !== sizeBytes) {
+      return NextResponse.json({ error: 'Uploaded file size does not match its metadata.' }, { status: 400 });
+    }
+    candidate = new File([stored], name, { type: mimeType });
+  } else {
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return NextResponse.json({ error: 'Invalid file upload.' }, { status: 400 });
+    }
+    const uploadedFile = formData.get('file');
+    if (!(uploadedFile instanceof File)) {
+      return NextResponse.json({ error: 'A file is required.' }, { status: 400 });
+    }
+    candidate = uploadedFile;
+    id = crypto.randomUUID();
+    storagePath = makeUploadPath(user.id, id, candidate.name);
+    const requestedConversationId = formData.get('conversationId');
+    conversationId = typeof requestedConversationId === 'string' && requestedConversationId
+      ? requestedConversationId
+      : null;
   }
 
-  if (candidate.size <= 0 || candidate.size > MAX_FILE_BYTES) {
-    return NextResponse.json({ error: 'Files must be between 1 byte and 15 MB.' }, { status: 400 });
-  }
-
-  const extension = extensionOf(candidate.name);
-  if (!SUPPORTED_EXTENSIONS.has(extension)) {
-    return NextResponse.json(
-      { error: 'Unsupported file type. Upload PDF, text, Markdown, CSV, JSON, or source-code files.' },
-      { status: 415 },
-    );
+  const validationError = validateUploadFile(candidate.name, candidate.size);
+  if (validationError) {
+    return NextResponse.json({ error: validationError }, { status: validationError.startsWith('Unsupported') ? 415 : 400 });
   }
 
   let extractedText: string;
@@ -150,17 +160,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'No readable text was found in this file.' }, { status: 422 });
   }
 
-  const id = crypto.randomUUID();
-  const fileName = safeFileName(candidate.name);
-  const storagePath = `${user.id}/${id}/${fileName}`;
   const mimeType = candidate.type || 'application/octet-stream';
-
-  const { error: uploadError } = await supabase.storage
-    .from('chatotl-files')
-    .upload(storagePath, candidate, { contentType: mimeType, upsert: false });
-
-  if (uploadError) {
-    return NextResponse.json({ error: uploadError.message }, { status: 500 });
+  if (!direct) {
+    const { error: uploadError } = await supabase.storage
+      .from('chatotl-files')
+      .upload(storagePath, candidate, { contentType: mimeType, upsert: false });
+    if (uploadError) {
+      return NextResponse.json({ error: uploadError.message }, { status: 500 });
+    }
   }
 
   const { data: document, error: documentError } = await supabase
@@ -196,7 +203,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: chunksError.message }, { status: 500 });
   }
 
-  if (typeof conversationId === 'string' && conversationId) {
+  if (conversationId) {
     const { error: linkError } = await supabase.from('conversation_documents').upsert({
       conversation_id: conversationId,
       document_id: id,
