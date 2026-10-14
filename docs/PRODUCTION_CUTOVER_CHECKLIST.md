@@ -1,5 +1,10 @@
 # ChatOTL fresh-start production launch — status and go/no-go
 
+> **2026-10-14 current state (supersedes the historical pre-cutover steps below):** DNS migration **COMPLETE**. Both domains are configured on Vercel; https://chatotl.com redirects 308 to https://www.chatotl.com, which serves the standalone Next.js app. Vercel production `NEXT_PUBLIC_SITE_URL=https://www.chatotl.com` and Supabase Auth Site URL and redirect allowlist match. HTTP 200 verified for homepage, pricing, robots, sitemap and Auth health. GitHub PRs #9–#12 passed CI and merged. A disposable account passed email signup, **fresh-link confirmation**, AI streaming reply `VERIFIED`, conversation persistence after refresh and Free usage `1 / 10`. The earlier one-time confirmation token failed, but a fresh single-use link succeeded; failed-link UX improved in PR #12. Signed-out file API returned 401. **Billing remains deliberately disabled** (`STRIPE_CHECKOUT_ENABLED=false`). Password recovery completion, Google OAuth completion, authenticated file upload/grounding/deletion and full test-mode Stripe lifecycle are **NOT VERIFIED**. Supabase leaked-password protection remains disabled. Browser Use credits are exhausted, blocking remaining browser QA. See [active issue #13](https://github.com/jonnyt123/ChatOTL/issues/13) for launch gates. **Do not repeat the GoDaddy DNS steps below or enable payments based on historical pre-cutover instructions.** The old Supabase database is preserved; no data migration is required.
+
+---
+
+
 Updated **2026-10-13**. The owner has explicitly confirmed that **legacy customer data does not need to be migrated**. This supersedes the migration requirement in previous revisions of the runbook.
 
 ## Decision: launch the independent Vercel version as a fresh application
