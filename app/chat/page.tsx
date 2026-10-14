@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
+import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
 
 type Conversation = {
   id: string;
@@ -219,19 +220,53 @@ export default function ChatPage() {
 
     setUploadingFile(true);
     setError(null);
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      if (selectedConversationId) formData.append('conversationId', selectedConversationId);
+    let storagePath: string | null = null;
 
-      const response = await fetch('/api/files', { method: 'POST', body: formData });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? 'File upload failed.');
+    try {
+      if (!userId) throw new Error('Sign in before uploading a file.');
+      const validationError = validateUploadFile(file.name, file.size);
+      if (validationError) throw new Error(validationError);
+
+      // Upload the binary file directly to private Supabase Storage.
+      // Vercel Functions reject request bodies above 4.5 MB, but we allow 15 MB files.
+      const id = crypto.randomUUID();
+      storagePath = makeUploadPath(userId, id, file.name);
+      const { error: uploadError } = await supabase.storage
+        .from('chatotl-files')
+        .upload(storagePath, file, {
+          contentType: file.type || 'application/octet-stream',
+          upsert: false,
+        });
+      if (uploadError) throw uploadError;
+
+      // The application API only receives small, validated metadata and
+      // processes the authenticated user's already-stored file.
+      const response = await fetch('/api/files', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id,
+          name: file.name,
+          sizeBytes: file.size,
+          mimeType: file.type || 'application/octet-stream',
+          storagePath,
+          conversationId: selectedConversationId,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.document) {
+        throw new Error(data?.error ?? 'Could not process the uploaded file.');
+      }
 
       const document = data.document as DocumentItem;
+      storagePath = null;
       setDocuments((current) => [document, ...current.filter((item) => item.id !== document.id)]);
-      setAttachedDocumentIds((current) => [...current.filter((id) => id !== document.id), document.id].slice(-8));
+      setAttachedDocumentIds((current) => [...current.filter((documentId) => documentId !== document.id), document.id].slice(-8));
     } catch (caught) {
+      if (storagePath) {
+        // The path is a fresh UUID inside this user's private Storage folder.
+        await supabase.storage.from('chatotl-files').remove([storagePath]);
+      }
       setError(caught instanceof Error ? caught.message : 'File upload failed.');
     } finally {
       setUploadingFile(false);
