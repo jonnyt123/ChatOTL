@@ -1,15 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-
-function safeNext(value: string | null) {
-  if (value && value.startsWith('/') && !value.startsWith('//')) return value;
-  return '/chat';
-}
+import { safeAuthNext } from '@/lib/auth/safe-next';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code');
-  const next = safeNext(url.searchParams.get('next'));
+  const next = safeAuthNext(url.searchParams.get('next'));
   const providerError = url.searchParams.get('error');
   const providerDescription = url.searchParams.get('error_description');
 
