@@ -240,9 +240,18 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'Document not found.' }, { status: 404 });
   }
 
+  // Remove the private object first. Do not report account-data deletion while
+  // the underlying binary could still exist in Storage.
+  const { error: storageError } = await supabase.storage
+    .from('chatotl-files')
+    .remove([document.storage_path]);
+  if (storageError) {
+    console.error('[ChatOTL] File Storage cleanup failed:', storageError);
+    return NextResponse.json({ error: 'Could not delete the stored file. Please retry.' }, { status: 502 });
+  }
+
+  // Foreign keys cascade to document_chunks and conversation_documents.
   const { error: deleteError } = await supabase.from('documents').delete().eq('id', id);
   if (deleteError) return NextResponse.json({ error: deleteError.message }, { status: 500 });
-
-  await supabase.storage.from('chatotl-files').remove([document.storage_path]);
   return NextResponse.json({ ok: true });
 }
