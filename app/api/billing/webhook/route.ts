@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { subscriptionPriceMetadata } from '@/lib/billing/subscription-price-metadata';
+import { checkoutCanSyncFromPaymentStatus, entitlementSafeSubscriptionStatus, subscriptionIdFromInvoice, type LatestInvoicePayment } from '@/lib/billing/invoice-payment-policy';
 import { shouldApplySubscriptionUpdate, resolveBoundSubscriptionUserId } from '@/lib/billing/webhook-ownership';
 import { getStripe, planForPriceId, type PaidPlan } from '@/lib/stripe';
 
@@ -12,6 +13,7 @@ type SubscriptionLike = {
   status: string;
   cancel_at_period_end?: boolean;
   current_period_end?: number;
+  latest_invoice?: string | ({ id?: string } & NonNullable<LatestInvoicePayment>);
   metadata?: Record<string, string>;
   items?: {
     data?: Array<{
@@ -78,6 +80,17 @@ async function syncSubscription(subscription: SubscriptionLike) {
     process.env.STRIPE_PRICE_PRO_YEARLY,
     process.env.STRIPE_PRICE_UNLIMITED_YEARLY,
   ]);
+  let latestInvoice: LatestInvoicePayment = null;
+  if (subscription.status === 'active') {
+    const invoiceRef = subscription.latest_invoice;
+    if (typeof invoiceRef === 'string') {
+      latestInvoice = await getStripe().invoices.retrieve(invoiceRef);
+    } else if (invoiceRef && typeof invoiceRef === 'object') {
+      latestInvoice = invoiceRef;
+    }
+  }
+  const safeStatus = entitlementSafeSubscriptionStatus(subscription.status, latestInvoice);
+
   const endTimestamp = subscription.current_period_end ?? subscription.items?.data?.[0]?.current_period_end;
   const periodEnd = endTimestamp ? new Date(endTimestamp * 1000).toISOString() : null;
 
@@ -85,7 +98,7 @@ async function syncSubscription(subscription: SubscriptionLike) {
     {
       user_id: userId,
       plan,
-      status: subscription.status,
+      status: safeStatus,
       stripe_customer_id: customerId,
       stripe_subscription_id: subscription.id,
       stripe_price_id: billing.stripe_price_id,
@@ -113,15 +126,22 @@ export async function POST(request: Request) {
     const payload = await request.text();
     const event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
 
-    if (event.type === 'checkout.session.completed') {
+    if (
+      event.type === 'checkout.session.completed' ||
+      event.type === 'checkout.session.async_payment_succeeded'
+    ) {
       const session = event.data.object;
       const subscriptionId =
         typeof session.subscription === 'string'
           ? session.subscription
           : session.subscription?.id;
 
-      if (subscriptionId) {
-        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+      // Checkout may complete while an asynchronous debit is still unpaid.
+      // Never grant paid access until payment succeeds.
+      if (subscriptionId && checkoutCanSyncFromPaymentStatus(event.type, session.payment_status)) {
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
+          expand: ['latest_invoice'],
+        });
         await syncSubscription(subscription as unknown as SubscriptionLike);
       }
     }
@@ -135,8 +155,20 @@ export async function POST(request: Request) {
       // Re-fetch current state: delayed/out-of-order webhooks must not restore stale entitlements.
       const current = event.type === 'customer.subscription.deleted'
         ? eventSubscription
-        : (await stripe.subscriptions.retrieve(eventSubscription.id)) as unknown as SubscriptionLike;
+        : (await stripe.subscriptions.retrieve(eventSubscription.id, {
+            expand: ['latest_invoice'],
+          })) as unknown as SubscriptionLike;
       await syncSubscription(current);
+    }
+
+    if (event.type === 'invoice.paid' || event.type === 'invoice.payment_failed') {
+      const subscriptionId = subscriptionIdFromInvoice(event.data.object);
+      if (subscriptionId) {
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
+          expand: ['latest_invoice'],
+        });
+        await syncSubscription(subscription as unknown as SubscriptionLike);
+      }
     }
 
     return NextResponse.json({ received: true });
