@@ -71,6 +71,34 @@ export default function AuthPage() {
     }
   }
 
+  async function resendConfirmation() {
+    if (busy) return;
+    if (!email.trim()) {
+      setError('Enter your email address above to resend a confirmation link.');
+      return;
+    }
+
+    setBusy(true);
+    setStatus(null);
+    setError(null);
+    try {
+      const next = getRequestedNext();
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        },
+      });
+      if (resendError) throw resendError;
+      setStatus('If this account is awaiting confirmation, a new link has been sent. Check your inbox and spam folder.');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not request another confirmation link.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function signInWithGoogle() {
     setBusy(true);
     setStatus(null);
@@ -157,6 +185,16 @@ export default function AuthPage() {
 
             {status && <p className="rounded-2xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-sm text-emerald-100">{status}</p>}
             {error && <p className="rounded-2xl border border-red-300/20 bg-red-300/10 p-3 text-sm text-red-100">{error}</p>}
+            {(mode === 'signup' || new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search).has('error_code')) && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void resendConfirmation()}
+                className="w-full rounded-xl border border-cyan-300/20 px-3 py-2 text-sm text-cyan-200 hover:bg-cyan-300/5 disabled:opacity-50"
+              >
+                Resend confirmation email
+              </button>
+            )}
 
             <button
               type="submit"
