@@ -25,12 +25,21 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       const params = new URLSearchParams(window.location.search);
+      // Supabase GoTrue may return verification failures as URL fragments.
+      // Fragments never reach the Next.js server callback; handle them here.
+      const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const providerError = fragment.get('error_description') || fragment.get('error');
       const queryError = params.get('error');
-      if (queryError) setError(queryError);
+      if (providerError || queryError) setError(providerError || queryError);
+      setAuthErrorCode(fragment.get('error_code') || params.get('error_code'));
+      if (fragment.has('error') || fragment.has('error_description')) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
       if (data.user) router.replace(safeNext(params.get('next')));
     });
   }, [router, supabase]);
@@ -185,7 +194,7 @@ export default function AuthPage() {
 
             {status && <p className="rounded-2xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-sm text-emerald-100">{status}</p>}
             {error && <p className="rounded-2xl border border-red-300/20 bg-red-300/10 p-3 text-sm text-red-100">{error}</p>}
-            {(mode === 'signup' || new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search).has('error_code')) && (
+            {(mode === 'signup' || Boolean(authErrorCode)) && (
               <button
                 type="button"
                 disabled={busy}
