@@ -1,5 +1,7 @@
 # ChatOTL Production Setup
 
+> **2026-10-14 update:** GoDaddy DNS and Vercel custom domains are switched and verified; `www.chatotl.com` serves the standalone application. Controlled email signup, fresh-link confirmation, AI chat persistence, and Free quota passed. Stripe checkout remains disabled until isolated signed-webhook lifecycle verification, and authenticated file upload/deletion, Google OAuth and password recovery still require full end-to-end tests. Browser Use testing subsequently exhausted project credits. See [launch issue #13](https://github.com/jonnyt123/ChatOTL/issues/13) for current remaining gates. The checked-in `supabase/config.toml` project ID now matches the new standalone project, but never run an unreviewed database migration against production.
+
 This document covers the external configuration required by the standalone ChatOTL repository after the code is deployed.
 
 ## 1. New Supabase project (fresh launch; no old-customer migration)
@@ -58,7 +60,10 @@ Set the **Site URL** to:
 
 Add these **Redirect URLs**:
 
-- `https://chatotl.com/auth/callback`
+- `https://www.chatotl.com/auth/callback`
+- `https://www.chatotl.com/auth/callback?next=**`
+- `https://chat-otl.vercel.app/auth/callback` and `https://chat-otl.vercel.app/auth/callback?next=**` as stable preview/fallback entries
+- `https://chatotl.com/auth/callback` as a temporary apex fallback if required
 - `http://localhost:3000/auth/callback` for local development only
 
 ChatOTL sends the browser to `/auth/callback`, where the application exchanges the PKCE authorization code for a Supabase session.
@@ -78,24 +83,24 @@ In the matching Google Cloud OAuth Web Client, set the **Authorized redirect URI
 This is deliberately different from ChatOTL's application callback URL.
 
 - Google redirects back to Supabase at `/auth/v1/callback`.
-- Supabase then redirects the PKCE flow to the allowed ChatOTL `redirectTo` URL: `https://chatotl.com/auth/callback`.
+- Supabase then redirects the PKCE flow to the allowed ChatOTL `redirectTo` URL: `https://www.chatotl.com/auth/callback`.
 - ChatOTL exchanges the code and establishes the application session.
 
-Do not put `https://chatotl.com/auth/callback` in Google's Authorized redirect URI field in place of the Supabase callback.
+Do not put `https://www.chatotl.com/auth/callback` in Google's Authorized redirect URI field in place of the Supabase callback.
 
 ## 5. Verify production auth
 
 After deploying with the real public Supabase variables, visit:
 
-`https://chatotl.com/api/auth/health`
+`https://www.chatotl.com/api/auth/health`
 
 Expected shape:
 
 ```json
 {
   "ok": true,
-  "siteUrl": "https://chatotl.com",
-  "appCallbackUrl": "https://chatotl.com/auth/callback",
+  "siteUrl": "https://www.chatotl.com",
+  "appCallbackUrl": "https://www.chatotl.com/auth/callback",
   "supabaseOAuthCallbackUrl": "https://hajxcajifomaeiojidah.supabase.co/auth/v1/callback",
   "googleProviderEnabled": true
 }
@@ -122,7 +127,7 @@ Create two recurring monthly Stripe Prices and place their IDs in:
 
 Configure the Stripe webhook destination as:
 
-`https://chatotl.com/api/billing/webhook`
+`https://www.chatotl.com/api/billing/webhook`
 
 Subscribe the endpoint to:
 
