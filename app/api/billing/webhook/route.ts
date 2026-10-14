@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { subscriptionPriceMetadata } from '@/lib/billing/subscription-price-metadata';
-import { isSupersededCancellation, resolveBoundSubscriptionUserId } from '@/lib/billing/webhook-ownership';
+import { shouldApplySubscriptionUpdate, resolveBoundSubscriptionUserId } from '@/lib/billing/webhook-ownership';
 import { getStripe, planForPriceId, type PaidPlan } from '@/lib/stripe';
 
 export const runtime = 'nodejs';
@@ -44,7 +44,7 @@ async function syncSubscription(subscription: SubscriptionLike) {
   // BEFORE creating any Stripe Checkout session. Metadata cannot create a
   // binding or override the verified customer-to-user relationship.
   const { data: existingCustomer, error: lookupError } = await admin.from('subscriptions')
-    .select('user_id,stripe_subscription_id')
+    .select('user_id,stripe_subscription_id,status')
     .eq('stripe_customer_id', customerId)
     .maybeSingle();
   if (lookupError) throw lookupError;
@@ -63,7 +63,14 @@ async function syncSubscription(subscription: SubscriptionLike) {
     throw new Error('A linked ChatOTL subscription has an unknown Stripe price.');
   }
 
-  if (isSupersededCancellation(existingCustomer?.stripe_subscription_id, subscription.id, subscription.status)) {
+  if (!shouldApplySubscriptionUpdate(
+    existingCustomer?.stripe_subscription_id,
+    existingCustomer?.status,
+    subscription.id,
+    subscription.status,
+  )) {
+    // An older subscription's late update/cancellation must not overwrite
+    // a newer subscription. Repeated deliveries are safe (same ID is allowed).
     return;
   }
 

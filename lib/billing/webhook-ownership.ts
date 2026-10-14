@@ -14,13 +14,34 @@ export function resolveBoundSubscriptionUserId(
   return boundUserId;
 }
 
-/** A late cancellation must not downgrade a newer subscription for that user. */
-export function isSupersededCancellation(
+/**
+ * Apply updates for the subscription already recorded for this user.
+ *
+ * A new Stripe subscription can replace a terminated one, but events from any
+ * other subscription must not replace an active, trialing, past-due, paused or
+ * otherwise managed subscription. This also rejects late active/updated events
+ * from a superseded subscription, not just late cancellation events.
+ */
+export function shouldApplySubscriptionUpdate(
   currentSubscriptionId: string | null | undefined,
-  eventSubscriptionId: string,
-  eventStatus: string,
+  currentStatus: string | null | undefined,
+  incomingSubscriptionId: string,
+  incomingStatus: string,
 ): boolean {
-  return eventStatus === 'canceled'
-    && Boolean(currentSubscriptionId)
-    && currentSubscriptionId !== eventSubscriptionId;
+  if (!incomingSubscriptionId) return false;
+  if (currentSubscriptionId === incomingSubscriptionId) return true;
+
+  // Only nonterminal/newly created subscriptions can establish a new binding.
+  // A cancellation for an unknown subscription must not overwrite the user's
+  // Free plan or a previously canceled subscription.
+  const subscribable = [
+    'incomplete', 'trialing', 'active', 'past_due', 'unpaid', 'paused',
+  ].includes(incomingStatus);
+  if (!subscribable) return false;
+
+  if (!currentSubscriptionId) return true;
+
+  // Checkout blocks duplicate managed subscriptions; replacement is allowed
+  // only once the previous subscription has reached a terminal state.
+  return ['canceled', 'incomplete_expired', 'inactive'].includes(currentStatus ?? '');
 }
