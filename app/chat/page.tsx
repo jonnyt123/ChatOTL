@@ -17,6 +17,7 @@ import {
   Plus,
   Search,
   Settings,
+  Trash2,
   X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -79,6 +80,7 @@ export default function ChatPage() {
   const [fusionIds, setFusionIds] = useState<string[]>([]);
   const [fusionBusy, setFusionBusy] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [deletingDocumentId, setDeletingDocumentId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -270,6 +272,29 @@ export default function ChatPage() {
       setError(caught instanceof Error ? caught.message : 'File upload failed.');
     } finally {
       setUploadingFile(false);
+    }
+  }
+
+  async function deleteDocument(document: DocumentItem) {
+    if (deletingDocumentId || uploadingFile || isLoading) return;
+    if (!window.confirm(`Permanently delete "${document.name}" from ChatOTL? It will also be detached from every conversation and this cannot be undone.`)) return;
+
+    setDeletingDocumentId(document.id);
+    setError(null);
+    try {
+      const response = await fetch(`/api/files?id=${encodeURIComponent(document.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        throw new Error(data?.error ?? 'Could not delete this file.');
+      }
+      setDocuments((current) => current.filter((item) => item.id !== document.id));
+      setAttachedDocumentIds((current) => current.filter((id) => id !== document.id));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not delete this file.');
+    } finally {
+      setDeletingDocumentId(null);
     }
   }
 
@@ -664,22 +689,40 @@ export default function ChatPage() {
             )}
 
             {documents.length > 0 && composerMode === 'chat' && (
-              <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
-                {documents.slice(0, 8).map((document) => {
+              <div className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label="Your uploaded files">
+                {documents.map((document) => {
                   const selected = attachedDocumentIds.includes(document.id);
+                  const deleting = deletingDocumentId === document.id;
                   return (
-                    <button
-                      type="button"
+                    <div
                       key={document.id}
-                      onClick={() => toggleDocument(document.id)}
-                      className={`flex max-w-[180px] flex-none items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] ${
+                      className={`flex max-w-[220px] flex-none items-center rounded-xl border text-[11px] ${
                         selected
                           ? 'border-cyan-300/30 bg-cyan-300/10 text-cyan-100'
                           : 'border-white/10 bg-white/[.03] text-slate-400'
                       }`}
                     >
-                      <FileText size={12} /> <span className="truncate">{document.name}</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleDocument(document.id)}
+                        disabled={deleting}
+                        className="flex min-w-0 items-center gap-1.5 px-2.5 py-1.5 disabled:opacity-40"
+                        title={`Attach or detach ${document.name}`}
+                      >
+                        <FileText size={12} className="flex-none" />
+                        <span className="max-w-[130px] truncate">{document.name}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deleteDocument(document)}
+                        disabled={Boolean(deletingDocumentId) || uploadingFile || isLoading}
+                        aria-label={`Permanently delete ${document.name}`}
+                        title={`Permanently delete ${document.name}`}
+                        className="grid h-7 w-7 flex-none place-items-center rounded-r-xl text-slate-400 hover:bg-red-400/10 hover:text-red-200 disabled:opacity-40"
+                      >
+                        {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                      </button>
+                    </div>
                   );
                 })}
               </div>
