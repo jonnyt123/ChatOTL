@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { subscriptionPriceMetadata } from '@/lib/billing/subscription-price-metadata';
+import { isSupersededCancellation, resolveBoundSubscriptionUserId } from '@/lib/billing/webhook-ownership';
 import { getStripe, planForPriceId, type PaidPlan } from '@/lib/stripe';
 
 export const runtime = 'nodejs';
@@ -32,26 +33,38 @@ function planOf(subscription: SubscriptionLike): PaidPlan | null {
 }
 
 async function syncSubscription(subscription: SubscriptionLike) {
-  const plan = planOf(subscription);
   const customerId = customerIdOf(subscription);
-  if (!plan || !customerId) return;
+  if (!customerId) {
+    throw new Error('A signed subscription event did not include a Stripe customer.');
+  }
 
   const admin = createAdminClient();
-  let userId = subscription.metadata?.userId;
+  // This Stripe account also receives events from the old Lovable site.
+  // Checkout registers the authenticated user's customer in the new database
+  // BEFORE creating any Stripe Checkout session. Metadata cannot create a
+  // binding or override the verified customer-to-user relationship.
+  const { data: existingCustomer, error: lookupError } = await admin.from('subscriptions')
+    .select('user_id,stripe_subscription_id')
+    .eq('stripe_customer_id', customerId)
+    .maybeSingle();
+  if (lookupError) throw lookupError;
+  const userId = resolveBoundSubscriptionUserId(existingCustomer?.user_id, subscription.metadata?.userId);
   if (!userId) {
-    const { data: existingCustomer, error: lookupError } = await admin.from('subscriptions')
-      .select('user_id').eq('stripe_customer_id', customerId).maybeSingle();
-    if (lookupError) throw lookupError;
-    userId = existingCustomer?.user_id;
+    // Events from legacy/unrelated Stripe customers must not create accounts
+    // or subscription entitlements in the standalone app.
+    return;
   }
-  if (!userId) return;
 
-  // A delayed deletion of an old subscription must not cancel a newer subscription.
-  if (subscription.status === 'canceled') {
-    const { data: existingRow, error: currentError } = await admin.from('subscriptions')
-      .select('stripe_subscription_id').eq('user_id', userId).maybeSingle();
-    if (currentError) throw currentError;
-    if (existingRow?.stripe_subscription_id && existingRow.stripe_subscription_id !== subscription.id) return;
+  const plan = planOf(subscription);
+  if (!plan) {
+    // An account already bound to ChatOTL purchased an unknown price.
+    // Fail (and allow Stripe's retry policy) rather than silently grant
+    // or acknowledge an incorrect subscription entitlement.
+    throw new Error('A linked ChatOTL subscription has an unknown Stripe price.');
+  }
+
+  if (isSupersededCancellation(existingCustomer?.stripe_subscription_id, subscription.id, subscription.status)) {
+    return;
   }
 
   const billing = subscriptionPriceMetadata(subscription.items?.data?.[0]?.price, [
