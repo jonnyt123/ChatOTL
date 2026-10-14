@@ -5,15 +5,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-
-function safeNext(value: string | null) {
-  if (value && value.startsWith('/') && !value.startsWith('//')) return value;
-  return '/chat';
-}
+import { safeAuthNext } from '@/lib/auth/safe-next';
 
 function getRequestedNext() {
   if (typeof window === 'undefined') return '/chat';
-  return safeNext(new URLSearchParams(window.location.search).get('next'));
+  return safeAuthNext(new URLSearchParams(window.location.search).get('next'));
 }
 
 export default function AuthPage() {
@@ -40,7 +36,7 @@ export default function AuthPage() {
       if (fragment.has('error') || fragment.has('error_description')) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
-      if (data.user) router.replace(safeNext(params.get('next')));
+      if (data.user) router.replace(safeAuthNext(params.get('next')));
     });
   }, [router, supabase]);
 
