@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { checkoutEnabled, hasManagedSubscription } from '@/lib/billing/checkout-policy';
+import { checkoutIdempotencyKey, pendingCheckoutDecision } from '@/lib/billing/pending-checkout';
 import { getSiteUrl } from '@/lib/site-url';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -87,6 +88,30 @@ export async function POST(request: Request) {
       if (customerSaveError) throw customerSaveError;
     }
 
+    // Guard the interval before a paid subscription exists: duplicate clicks
+    // could otherwise create several independent open Checkout links.
+    const pending = await stripe.checkout.sessions.list({
+      customer: customerId,
+      status: 'open',
+      limit: 100,
+    });
+    if (pending.has_more) {
+      return NextResponse.json(
+        { error: 'Too many pending Checkout sessions. Contact support before starting another payment.' },
+        { status: 409 },
+      );
+    }
+    const existingCheckout = pendingCheckoutDecision(pending.data, user.id, plan, interval);
+    if (existingCheckout.kind === 'reuse') {
+      return NextResponse.json({ url: existingCheckout.url });
+    }
+    if (existingCheckout.kind === 'conflict') {
+      return NextResponse.json(
+        { error: 'A different Checkout session is already open for this account. Complete it or allow it to expire before starting another plan.' },
+        { status: 409 },
+      );
+    }
+
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       customer: customerId,
@@ -97,13 +122,17 @@ export async function POST(request: Request) {
       metadata: {
         userId: user.id,
         plan,
+        interval,
       },
       subscription_data: {
         metadata: {
           userId: user.id,
           plan,
+          interval,
         },
       },
+    }, {
+      idempotencyKey: checkoutIdempotencyKey(user.id, plan, interval, Date.now()),
     });
 
     if (!session.url) throw new Error('Stripe did not return a checkout URL.');
