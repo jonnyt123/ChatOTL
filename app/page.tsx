@@ -1,4 +1,9 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 import { ArrowRight, Brain, Files, GitBranch, Image, Lock, Search, Sparkles, type LucideIcon } from 'lucide-react';
 
 type Feature = [title: string, body: string, icon: LucideIcon];
