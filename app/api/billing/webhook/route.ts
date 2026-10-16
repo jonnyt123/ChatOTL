@@ -4,6 +4,7 @@ import { subscriptionPriceMetadata } from '@/lib/billing/subscription-price-meta
 import { checkoutCanSyncFromPaymentStatus, entitlementSafeSubscriptionStatus, subscriptionIdFromInvoice, type LatestInvoicePayment } from '@/lib/billing/invoice-payment-policy';
 import { shouldApplySubscriptionUpdate, resolveBoundSubscriptionUserId } from '@/lib/billing/webhook-ownership';
 import { getStripe, planForPriceId, type PaidPlan } from '@/lib/stripe';
+import { stripeEventMatchesApiMode } from '@/lib/billing/stripe-event-mode';
 
 export const runtime = 'nodejs';
 
@@ -125,6 +126,13 @@ export async function POST(request: Request) {
     const stripe = getStripe();
     const payload = await request.text();
     const event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
+
+    // Stripe test mode and live mode are separate financial environments.
+    // Check mode AFTER cryptographic signature verification, BEFORE any DB
+    // access or Stripe writes; a miswired endpoint must fail closed.
+    if (!stripeEventMatchesApiMode(event.livemode, process.env.STRIPE_SECRET_KEY)) {
+      throw new Error('Signed Stripe event mode does not match the configured API key.');
+    }
 
     if (
       event.type === 'checkout.session.completed' ||
