@@ -20,11 +20,33 @@ Connected test mode `acct_1U1SUtPRxqyqckO2`:
 - Test clock `clock_1UR26qPRxqyqckO2iEVU5Cyi` and disposable trial subscription `sub_1UR27HPRxqyqckO2ovRRZdJO`: Stripe emitted `customer.subscription.created`, a **$0** `invoice.paid` event, and `customer.subscription.deleted` after a test-only cancellation. The subscription is now **canceled**; the clock-advance operation was unavailable through the connected Stripe connector.
 - **Test-mode webhook destination was not present at the time of the audit.** No real signed delivery to ChatOTL's new webhook has been verified. This distinction is critical.
 
+## 2026-10-16 QA environment status
+
+**Created:** a separate Vercel project `chat-otl-billing-qa`, project ID `prj_LnbELrwdv4MtiIpGs0AMZey7GF9N`. It currently has **no deployed application, Git link, custom domain, Stripe secret key, webhook secret, or Supabase credential**. It has `STRIPE_CHECKOUT_ENABLED=false`, `CHATOTL_BILLING_QA=true`, and the four verified dedicated **ChatOTL Stripe sandbox** price IDs. This is an isolated deployment shell, **not** a functional test application and not proof of paid billing.
+
+The dedicated Stripe sandbox `acct_1U1F3bAjz4gjLdDi` contains:
+- Pro monthly `price_1U1SWtAjz4gjLdDi5dxf0iPI` — USD 9.99.
+- Pro yearly `price_1U1SWtAjz4gjLdDir1MTqAU7` — USD 99.
+- Unlimited monthly `price_1U1SWuAjz4gjLdDizRBzi9Bv` — USD 24.99.
+- Unlimited yearly `price_1U1SWuAjz4gjLdDizZNR1ooD` — USD 249.
+
+Existing Lovable sandbox webhook destinations in that Stripe sandbox are still enabled and were **not** touched. Do not repoint, disable, or reuse their signing secrets.
+
+**Blocked dependency:** the currently connected Supabase account returns only a GridFiller project and denies access to production ChatOTL project `hajxcajifomaeiojidah`. Restore the correct ChatOTL Supabase connection and establish a **distinct** QA Supabase project before deploying the real app. New Supabase projects may incur charges; quote and obtain explicit approval for any nonzero cost.
+
+A read-only local gate is available:
+
+```bash
+npm run billing:qa-preflight
+```
+
+It requires the dedicated QA hostname, isolated Supabase URL, `rk_test_` or `sk_test_` Stripe credential, isolated endpoint signing secret, all four sandbox price IDs, and a disabled Checkout switch. It rejects production and legacy Supabase URLs, the public ChatOTL hostname, live Stripe keys and accidentally enabled Checkout; never logs credentials. **Passing is configuration verification only** and does not substitute for signed webhook delivery or payment-lifecycle testing.
+
 ## Configure a genuinely isolated environment before the next paid test
 
-1. Provision a dedicated Vercel project (e.g., `chat-otl-billing-qa`) from the GitHub repo. Do not attach `chatotl.com` or `www.chatotl.com` to it. A normal preview deployment under the existing project is **not enough** while secrets and database are shared.
+1. **Partially done:** the dedicated Vercel project `chat-otl-billing-qa` exists with checkout off and the four sandbox prices set. Once the isolated database credentials are available, connect the existing GitHub repo and deploy there, without attaching `chatotl.com` or `www.chatotl.com`. The normal preview under the live Vercel project is **not enough** while secrets and database are shared.
 2. Use a disposable **QA Supabase project**, restore the reviewed schema/migrations, and point **all** client, server and service-role Supabase variables at QA. Do not reuse the production project `hajxcajifomaeiojidah` for paid testing.
-3. Set QA-only secrets in Vercel **Sensitive** environment variables (not source code, logs, chat or GitHub): `STRIPE_SECRET_KEY` with an appropriate restricted Stripe **test** key (`rk_test_...` where possible), `STRIPE_WEBHOOK_SECRET` from the **new QA-only test webhook endpoint**, `SUPABASE_SERVICE_ROLE_KEY`, and Supabase public keys. Set `NEXT_PUBLIC_SITE_URL` to the QA hostname. Set each of the four `STRIPE_PRICE_*` variables to the corresponding test price ID above. Keep `STRIPE_CHECKOUT_ENABLED=false` during setup.
+3. Set QA-only secrets in Vercel **Sensitive** environment variables (not source code, logs, chat or GitHub): `STRIPE_SECRET_KEY` with an appropriate restricted Stripe **test** key (`rk_test_...` where possible), `STRIPE_WEBHOOK_SECRET` from the **new QA-only test webhook endpoint**, `SUPABASE_SERVICE_ROLE_KEY`, and Supabase public keys. Set `NEXT_PUBLIC_SITE_URL` to the QA hostname. Set each of the four `STRIPE_PRICE_*` variables to the corresponding **dedicated sandbox** price ID in the 2026-10-16 section above. Keep `STRIPE_CHECKOUT_ENABLED=false` during setup.
 4. Create a **test-mode only** Stripe webhook destination pointing precisely to `https://<QA_VERCEL_HOST>/api/billing/webhook`, with event types:
    - `checkout.session.completed`
    - `checkout.session.async_payment_succeeded`
