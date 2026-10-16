@@ -58,6 +58,19 @@ It requires the dedicated QA hostname, isolated Supabase URL, `rk_test_` or `sk_
    - `invoice.payment_failed`
 5. When URLs, credentials and webhook signature verification are isolated and confirmed, **enable `STRIPE_CHECKOUT_ENABLED=true` only in the separate QA project**. Redeploy QA to load the new environment variables. Leave the production and ordinary preview variables untouched.
 
+## Signed webhook HTTP handshake test (once QA app is deployed)
+
+After deploying the isolated QA app with a separate QA Supabase database, **QA-only** `rk_test_` Stripe API key, its **own** `whsec_` webhook signing secret, and all four verified sandbox prices, run:
+
+```bash
+npm run billing:qa-preflight
+npm run billing:qa-webhook-smoke
+```
+
+`billing:qa-webhook-smoke` is locked to `https://chat-otl-billing-qa.vercel.app/api/billing/webhook`. It sends exactly four synthetic requests: (1) valid test-mode signed `invoice.paid` with **no customer or subscription reference**, expecting HTTP 200 and no DB writes; (2) unsigned payload, expecting HTTP 400; (3) signature-tampered payload, expecting 400; and (4) a valid HMAC signature over a `livemode=true` payload to a test-key deployment, expecting 400. It performs the same preflight as `billing:qa-preflight`, refuses production/legacy Supabase URLs or live keys, and never logs signing secrets or response bodies.
+
+**Important:** The first 200 response is proof of HTTP signature verification and mode isolation only. It is NOT evidence of successful delivery from Stripe's webhook service, a paid Checkout, invoice settlement, Supabase entitlements, renewals or cancellations. Continue with the actual Stripe test-mode endpoint and the full lifecycle matrix below. Do not run this script until QA has its own isolated secrets and deployed app.
+
 ## Required end-to-end test matrix
 
 Perform with one or more disposable **QA Supabase** accounts, QA Stripe customers, and Stripe test cards (never live card numbers). Record timestamp, Stripe event ID/delivery status, invoice status, QA subscription row, quota, and UI entitlement after each transition.
