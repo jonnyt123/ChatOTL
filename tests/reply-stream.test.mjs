@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readChatReply } from '../lib/chat/reply-stream.ts';
+
+const saved = { id: 'message-1', role: 'assistant', content: 'Café', created_at: '2026-07-28T00:00:00Z' };
+const encoder = new TextEncoder();
+
+function makeStream(chunks) {
+  return new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(typeof chunk === 'string' ? encoder.encode(chunk) : chunk);
+      controller.close();
+    },
+  });
+}
+
+test('decodes split UTF-8 and a final saved reply without a newline', async () => {
+  const bytes = encoder.encode(JSON.stringify({ type: 'delta', text: 'Café' }) + '\r\n\n' +
+    JSON.stringify({ type: 'done', message: saved }));
+  const split = bytes.indexOf(0xc3) + 1;
+  const deltas = [];
+  const reply = await readChatReply(makeStream([bytes.slice(0, split), bytes.slice(split)]),
+    (delta) => deltas.push(delta));
+  assert.deepEqual(deltas, ['Café']);
+  assert.deepEqual(reply, saved);
+});
+
+test('reports interruption instead of accepting a partial reply', async () => {
+  const deltas = [];
+  await assert.rejects(readChatReply(makeStream(['{"type":"delta","text":"Partial"}\n']),
+    (delta) => deltas.push(delta)), /interrupted/);
+  assert.deepEqual(deltas, ['Partial']);
+});
+
+test('finishes at the persisted reply and releases the stream', async () => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode(JSON.stringify({ type: 'done', message: saved }) + '\n'));
+    },
+    cancel() { cancelled = true; },
+  });
+  assert.deepEqual(await readChatReply(stream, () => assert.fail()), saved);
+  assert.equal(cancelled, true);
+  assert.equal(stream.locked, false);
+});
+
+test('rejects a server error or an invalid completion and releases the lock', async () => {
+  for (const [frame, expected] of [
+    [{ type: 'error', error: 'Try again later.' }, /Try again later/],
+    [{ type: 'done', message: { ...saved, role: 'user' } }, /confirm/],
+    [{ type: 'delta', text: 42 }, /invalid reply/],
+  ]) {
+    const stream = makeStream([JSON.stringify(frame) + '\n']);
+    await assert.rejects(readChatReply(stream, () => assert.fail()), expected);
+    assert.equal(stream.locked, false);
+  }
+});
+
+test('limits unfinished frames', async () => {
+  await assert.rejects(readChatReply(makeStream(['x'.repeat(1_000_001)]), () => assert.fail()), /too large/);
+});

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
+import { readChatReply } from '@/lib/chat/reply-stream';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
 
 type Conversation = {
@@ -67,6 +68,7 @@ export default function ChatPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const historyRequestRef = useRef(0);
+  const submitInProgress = useRef(false);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -348,9 +350,12 @@ export default function ChatPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const content = input.trim();
-    if (!content || isLoading || historyLoading || !userId) return;
+    const originalInput = input;
+    const content = originalInput.trim();
+    if (!content || submitInProgress.current || historyLoading || !userId) return;
 
+    submitInProgress.current = true;
+    let savedMessages: Message[] | null = null;
     setIsLoading(true);
     setError(null);
     setUpgradeRequired(false);
@@ -395,6 +400,7 @@ export default function ChatPage() {
       }
 
       const nextMessages: Message[] = [...messages, userMessage as Message];
+      savedMessages = nextMessages;
       setMessages(nextMessages);
 
       if (composerMode === 'image') {
@@ -433,7 +439,6 @@ export default function ChatPage() {
           content: '',
           created_at: new Date().toISOString(),
         };
-        setMessages([...nextMessages, placeholder]);
         const response = await fetch('/api/chat', {
           method: 'POST',
           headers: {
@@ -450,61 +455,28 @@ export default function ChatPage() {
 
         if (!response.ok) {
           const data = await response.json().catch(() => null);
-          setMessages(nextMessages);
           setUpgradeRequired(isUpgradeRequired(response.status, data));
           throw new Error(data?.error ?? 'Chat request failed.');
         }
         if (!response.body) {
-          setMessages(nextMessages);
           throw new Error('The server returned no response stream.');
         }
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let pending = '';
-        let completed = false;
         let accumulated = '';
-        try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            pending += decoder.decode(value, { stream: true });
-            const lines = pending.split(new RegExp('\\r?\\n'));
-            pending = lines.pop() ?? '';
-            for (const line of lines) {
-              if (!line.trim()) continue;
-              const event = JSON.parse(line) as {
-                type: 'delta' | 'done' | 'error';
-                text?: string;
-                message?: Message;
-                error?: string;
-              };
-              if (event.type === 'delta') {
-                accumulated += event.text ?? '';
-                setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
-              } else if (event.type === 'done' && event.message?.id) {
-                completed = true;
-                setMessages([...nextMessages, event.message]);
-              } else if (event.type === 'error') {
-                throw new Error(event.error ?? 'AI response failed.');
-              }
-            }
-          }
-        } catch (streamError) {
-          setMessages(nextMessages);
-          throw streamError;
-        } finally {
-          reader.releaseLock();
-        }
-        if (!completed) {
-          setMessages(nextMessages);
-          throw new Error('The response was interrupted before it could be saved. Please retry.');
-        }
+        const assistantMessage = await readChatReply(response.body, (token) => {
+          accumulated += token;
+          setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
+        });
+        setMessages([...nextMessages, assistantMessage]);
       }
 
-      await refreshConversations();
+      savedMessages = null;
+      await refreshConversations().catch(() => undefined);
     } catch (caught) {
+      if (savedMessages) setMessages(savedMessages);
+      else setInput((current) => current || originalInput);
       setError(chatErrorText(caught));
     } finally {
+      submitInProgress.current = false;
       setIsLoading(false);
     }
   }
@@ -554,6 +526,7 @@ export default function ChatPage() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="w-full bg-transparent outline-none"
+            aria-label="Search conversations"
             placeholder="Search conversations"
           />
         </label>
@@ -563,7 +536,7 @@ export default function ChatPage() {
           {historyLoading && conversations.length === 0 ? (
             <p className="px-2 py-3 text-xs text-stone-400">Loading history…</p>
           ) : filteredConversations.length === 0 ? (
-            <p className="px-2 py-3 text-xs text-stone-400">No conversations yet.</p>
+            <p className="px-2 py-3 text-xs text-stone-400">{search.trim() ? 'No matching conversations.' : 'No conversations yet.'}</p>
           ) : (
             filteredConversations.map((conversation) => {
               const fusionSelected = fusionIds.includes(conversation.id);
@@ -798,6 +771,12 @@ export default function ChatPage() {
                 aria-label={composerMode === 'image' ? 'Image prompt' : 'Chat message'}
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
                 rows={1}
                 placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : 'Ask ChatOTL anything…'}
                 className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-stone-400"
