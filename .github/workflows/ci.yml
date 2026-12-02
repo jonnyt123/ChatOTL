@@ -40,6 +40,23 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Browser smoke test and screenshots
+        id: browser
+        run: |
+          export CHATOTL_BROWSER_DIR="$RUNNER_TEMP/chatotl-browser"
+          export CHROME_PATH="$(command -v google-chrome)"
+          npm install --prefix "$CHATOTL_BROWSER_DIR" --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
+          node scripts/check-public-browser.mjs
+
+      - name: Upload browser screenshots
+        if: ${{ !cancelled() && (steps.browser.outcome == 'success' || steps.browser.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-public-browser-screenshots
+          path: browser-screenshots/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Audit production dependencies
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm audit --omit=dev --audit-level=high

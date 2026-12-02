@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const { CHATOTL_BROWSER_DIR, CHROME_PATH, CHATOTL_SCREENSHOTS = 'browser-screenshots' } = process.env;
+assert.ok(CHATOTL_BROWSER_DIR && CHROME_PATH, 'Set CHATOTL_BROWSER_DIR and CHROME_PATH.');
+
+const require = createRequire(join(CHATOTL_BROWSER_DIR, 'package.json'));
+const { chromium } = require('playwright-core');
+const origin = 'http://127.0.0.1:3100';
+const server = spawn(process.execPath, [
+  'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100',
+], { stdio: 'inherit' });
+
+async function waitForServer() {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    assert.equal(server.exitCode, null, 'Next.js stopped before it was ready.');
+    const response = await fetch(origin, { signal: AbortSignal.timeout(1000) }).catch(() => null);
+    if (response?.ok) return;
+    await delay(250);
+  }
+  assert.fail('Next.js did not become ready.');
+}
+
+async function openPage(page, path) {
+  const response = await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+  assert.equal(response?.status(), 200, `Expected HTTP 200 for ${path}`);
+}
+
+async function checkWidth(page, label) {
+  const widths = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    viewport: document.documentElement.clientWidth,
+  }));
+  assert.ok(widths.page <= widths.viewport, `${label} overflows its viewport: ${JSON.stringify(widths)}`);
+}
+
+async function checkHome(page, name) {
+  await openPage(page, '/');
+  await page.getByRole('heading', { level: 1, name: 'Make more of what’s on your mind.' }).waitFor();
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await page.keyboard.press('Tab');
+  assert.ok(await skip.evaluate((element) => element === document.activeElement), 'Skip link should receive first focus.');
+  const topics = page.getByRole('group', { name: 'Example topics' });
+  const example = page.getByRole('region', { name: 'Explore example conversations' });
+  for (const [label, question] of [
+    ['Learn', 'Explain compound interest like I’m new to it.'],
+    ['Work', 'Turn these meeting notes into a follow-up.'],
+    ['Create', 'Give me a visual direction for a café poster.'],
+    ['Everyday', 'Help me plan a relaxed Saturday with friends.'],
+  ]) {
+    const button = topics.getByRole('button', { name: label, exact: true });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await topics.getByRole('button', { name: label, exact: true, pressed: true }).waitFor();
+    await example.getByText(question, { exact: true }).waitFor();
+    assert.equal(await topics.locator('[aria-pressed="true"]').count(), 1);
+    await checkWidth(page, `${name} home (${label})`);
+  }
+  await page.getByRole('heading', { name: 'From first question to finished idea.' }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `home-${name}.png`), fullPage: true });
+}
+
+async function checkPricing(page, name) {
+  // Keep browser checks away from production billing and make the paused state deterministic.
+  await page.route('**/api/billing/checkout', (route) => route.fulfill({ json: { enabled: false } }));
+  await openPage(page, '/pricing');
+  const plans = page.getByRole('region', { name: 'Available plans' });
+  await plans.getByText('$9.99', { exact: false }).waitFor();
+  await page.getByRole('button', { name: /yearly/i }).click();
+  await plans.getByText('$99', { exact: false }).waitFor();
+  assert.equal(await page.getByRole('button', { name: /upgrades temporarily paused/i }).count(), 2);
+  assert.equal(await page.getByRole('button', { name: /upgrades temporarily paused/i }).first().isDisabled(), true);
+  await checkWidth(page, `${name} pricing`);
+  await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `pricing-${name}.png`), fullPage: true });
+}
+
+async function checkAccount(page, name) {
+  await openPage(page, '/auth');
+  await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+  await page.getByLabel('Email', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
+  await checkWidth(page, `${name} sign-in`);
+  await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `sign-in-${name}.png`), fullPage: true });
+  await page.getByRole('button', { name: /create one/i }).click();
+  await page.getByRole('heading', { name: 'Create your workspace' }).waitFor();
+  await checkWidth(page, `${name} sign-up`);
+  await page.getByRole('button', { name: /already have an account/i }).click();
+  await page.getByRole('link', { name: 'Forgot password?' }).click();
+  await page.waitForURL(origin + '/auth/forgot-password');
+  await page.getByRole('textbox', { name: 'Email address' }).waitFor();
+  await checkWidth(page, `${name} password recovery`);
+}
+
+let browser;
+try {
+  await mkdir(CHATOTL_SCREENSHOTS, { recursive: true });
+  await waitForServer();
+  browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
+  for (const [name, viewport] of Object.entries({
+    desktop: { width: 1440, height: 900 },
+    mobile: { width: 320, height: 720 },
+  })) {
+    const page = await browser.newPage({ viewport });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await checkHome(page, name);
+    await checkPricing(page, name);
+    await checkAccount(page, name);
+    assert.deepEqual(errors, [], `Browser errors on ${name}`);
+    console.log(`Passed: ${name} homepage examples, pricing, sign-in and recovery, and horizontal overflow checks.`);
+    await page.close();
+  }
+} finally {
+  try {
+    await browser?.close();
+  } finally {
+    server.kill();
+  }
+}
