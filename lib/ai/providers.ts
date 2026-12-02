@@ -18,16 +18,20 @@ export type AIProvider = {
   streamChatCompletion(input: ChatCompletionRequest): AsyncGenerator<string>;
 };
 
+type ProviderOptions = {
+  apiKey: string;
+  baseUrl: string;
+  defaultModel: string;
+};
+
 export class OpenAICompatibleProvider implements AIProvider {
   id = 'openai-compatible';
 
-  constructor(
-    private readonly options: {
-      apiKey: string;
-      baseUrl: string;
-      defaultModel: string;
-    },
-  ) {}
+  private readonly options: ProviderOptions;
+
+  constructor(options: ProviderOptions) {
+    this.options = options;
+  }
 
   async *streamChatCompletion(input: ChatCompletionRequest): AsyncGenerator<string> {
     const response = await this.request(input, true);
