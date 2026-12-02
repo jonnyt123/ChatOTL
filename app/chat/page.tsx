@@ -8,6 +8,8 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowUp,
   Check,
+  Copy,
+  Download,
   FileText,
   ImageIcon,
   Layers3,
@@ -90,6 +92,8 @@ export default function ChatPage() {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+  const [chatActionStatus, setChatActionStatus] = useState('');
 
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -348,6 +352,35 @@ export default function ChatPage() {
     }
   }
 
+  async function copyReply(message: Message) {
+    setCopiedMessageId(null);
+    setChatActionStatus('');
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopiedMessageId(message.id);
+      setChatActionStatus('Reply copied.');
+    } catch {
+      setChatActionStatus('Clipboard access failed. Select the reply text to copy it.');
+    }
+  }
+
+  function downloadConversation() {
+    const title = (activeConversation?.title ?? 'ChatOTL conversation').replace(/\s+/g, ' ').trim();
+    const filename = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+    const transcript = [title, ...messages.map(({ role, content }) =>
+      `${role === 'user' ? 'You' : 'ChatOTL'}:\n${content}`,
+    )].join('\n\n');
+    const url = URL.createObjectURL(new Blob([transcript + '\n'], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${filename || 'chatotl-conversation'}.txt`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setChatActionStatus('Conversation download started.');
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const originalInput = input;
@@ -596,7 +629,13 @@ export default function ChatPage() {
           <div className="min-w-0">
             <h1 className="truncate font-semibold">{activeConversation?.title ?? 'New conversation'}</h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={downloadConversation}
+              disabled={!messages.length || isLoading || historyLoading}
+              title="Download conversation" aria-label="Download conversation"
+              className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-stone-300 hover:bg-white/10 disabled:opacity-40">
+              <Download size={17} aria-hidden="true" />
+            </button>
             <Link href="/pricing" className="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-stone-300 sm:inline">Plans</Link>
             <span className="hidden max-w-40 truncate rounded-full border border-orange-300/20 px-3 py-1 text-xs text-orange-100 sm:inline">
               {composerMode === 'image' ? 'FLUX.2' : activeConversation?.model ?? 'deepseek-chat'}
@@ -649,7 +688,14 @@ export default function ChatPage() {
                       className="mb-3 h-auto w-full rounded-2xl"
                     />
                   )}
-                  <p className="whitespace-pre-wrap leading-7">{message.content}</p>
+                  <p className="whitespace-pre-wrap break-words leading-7">{message.content}</p>
+                  {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (
+                    <button type="button" onClick={() => void copyReply(message)}
+                      className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-stone-300 hover:bg-white/10">
+                      {copiedMessageId === message.id ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                      {copiedMessageId === message.id ? 'Copied' : 'Copy reply'}
+                    </button>
+                  )}
                 </article>
               ))}
               {isLoading && (
@@ -668,6 +714,7 @@ export default function ChatPage() {
           </div>
         )}
 
+        <p role="status" className={chatActionStatus.startsWith('Clipboard access failed') ? 'px-4 py-2 text-center text-sm text-stone-300' : 'sr-only'}>{chatActionStatus}</p>
         <form onSubmit={submit} className="border-t border-white/10 p-4">
           <div className="mx-auto max-w-3xl">
             {attachedDocuments.length > 0 && composerMode === 'chat' && (
