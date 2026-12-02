@@ -31,7 +31,7 @@ function sanitizeMessages(value: unknown): ChatMessage[] {
   const messages: ChatMessage[] = [];
   let totalCharacters = 0;
 
-  for (const item of value.slice(-100)) {
+  for (const item of value.slice(-100).reverse()) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
     const candidate = item as IncomingMessage;
     if (candidate.role !== 'user' && candidate.role !== 'assistant') continue;
@@ -46,7 +46,7 @@ function sanitizeMessages(value: unknown): ChatMessage[] {
     messages.push({ role: candidate.role, content });
   }
 
-  return messages;
+  return messages.reverse();
 }
 
 function sanitizeDocumentIds(value: unknown) {
@@ -154,10 +154,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
     }
 
-    const body = await request.json();
-    const conversationId = typeof body.conversationId === 'string' ? body.conversationId : '';
-    const messages = sanitizeMessages(body.messages);
-    const documentIds = sanitizeDocumentIds(body.documentIds);
+    const body: unknown = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Expected a JSON object.' }, { status: 400 });
+    }
+    const { conversationId: rawId, messages: rawMessages, documentIds: rawDocumentIds,
+      model: rawModel, temperature } = body as Record<string, unknown>;
+    const conversationId = typeof rawId === 'string' ? rawId : '';
+    const messages = sanitizeMessages(rawMessages);
+    const documentIds = sanitizeDocumentIds(rawDocumentIds);
 
     if (!conversationId) {
       return NextResponse.json({ error: 'A conversation ID is required.' }, { status: 400 });
@@ -165,6 +170,11 @@ export async function POST(request: Request) {
 
     if (!messages.length || messages[messages.length - 1].role !== 'user') {
       return NextResponse.json({ error: 'A final user message is required.' }, { status: 400 });
+    }
+
+    if (temperature !== undefined &&
+        (typeof temperature !== 'number' || !Number.isFinite(temperature) || temperature < 0 || temperature > 2)) {
+      return NextResponse.json({ error: 'Temperature must be between 0 and 2.' }, { status: 400 });
     }
 
     const { data: conversation, error: conversationError } = await supabase
@@ -177,7 +187,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
     }
 
-    const requestedModel = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : null;
+    const requestedModel = typeof rawModel === 'string' && rawModel.trim() ? rawModel.trim() : null;
     const allowedModels = new Set(['deepseek-chat', 'deepseek-reasoner']);
     if (process.env.AI_MODEL) allowedModels.add(process.env.AI_MODEL);
     const model = requestedModel ?? conversation.model ?? 'deepseek-chat';
@@ -202,6 +212,7 @@ export async function POST(request: Request) {
     providerMessages.push(...messages);
 
     const provider = getDefaultProvider();
+    const completion = { messages: providerMessages, model, temperature, signal: request.signal };
 
     // Validate model selection, document access and AI configuration before
     // charging the user a message credit for the request.
@@ -220,6 +231,35 @@ export async function POST(request: Request) {
       );
     }
 
+    const userId = user.id;
+    async function saveAssistantMessage(content: string) {
+      const { data: assistantMessage, error: insertError } = await supabase
+        .from('messages')
+        .insert({
+          conversation_id: conversationId,
+          user_id: userId,
+          role: 'assistant',
+          content,
+          model,
+        })
+        .select('id,role,content,created_at,model')
+        .single();
+  
+      if (insertError || !assistantMessage) {
+        throw insertError ?? new Error('Could not save the assistant response.');
+      }
+  
+      const { error: updateError } = await supabase
+        .from('conversations')
+        .update({ updated_at: new Date().toISOString(), model })
+        .eq('id', conversationId);
+  
+      if (updateError) {
+        console.error('[ChatOTL] Could not update conversation timestamp:', updateError.message);
+      }
+      return assistantMessage;
+    }
+
     if (request.headers.get('accept')?.includes('application/x-ndjson')) {
       const encoder = new TextEncoder();
       const stream = new ReadableStream<Uint8Array>({
@@ -227,25 +267,13 @@ export async function POST(request: Request) {
           const emit = (value: unknown) => controller.enqueue(encoder.encode(JSON.stringify(value) + '\n'));
           let content = '';
           try {
-            for await (const token of provider.streamChatCompletion({
-              messages: providerMessages,
-              model,
-              temperature: typeof body.temperature === 'number' ? body.temperature : undefined,
-            })) {
+            for await (const token of provider.streamChatCompletion(completion)) {
               content += token;
               if (content.length > 250_000) throw new Error('Response exceeded the size limit.');
               emit({ type: 'delta', text: token });
             }
             if (!content.trim()) throw new Error('AI provider returned an empty response.');
-            const { data: assistantMessage, error: insertError } = await supabase
-              .from('messages')
-              .insert({ conversation_id: conversationId, user_id: user.id, role: 'assistant', content, model })
-              .select('id,role,content,created_at,model')
-              .single();
-            if (insertError || !assistantMessage) throw insertError ?? new Error('Could not save response.');
-            const { error: updateError } = await supabase.from('conversations')
-              .update({ updated_at: new Date().toISOString(), model }).eq('id', conversationId);
-            if (updateError) console.error('[ChatOTL] Conversation update failed:', updateError);
+            const assistantMessage = await saveAssistantMessage(content);
             emit({ type: 'done', message: assistantMessage, quota });
           } catch (error) {
             console.error('[ChatOTL] Streaming chat failed:', error);
@@ -264,37 +292,10 @@ export async function POST(request: Request) {
       });
     }
 
-    const content = await provider.createChatCompletion({
-      messages: providerMessages,
-      model,
-      temperature: typeof body.temperature === 'number' ? body.temperature : undefined,
-    });
+    const content = await provider.createChatCompletion(completion);
+    if (content.length > 250_000) throw new Error('Response exceeded the size limit.');
 
-    const { data: assistantMessage, error: insertError } = await supabase
-      .from('messages')
-      .insert({
-        conversation_id: conversationId,
-        user_id: user.id,
-        role: 'assistant',
-        content,
-        model,
-      })
-      .select('id,role,content,created_at,model')
-      .single();
-
-    if (insertError || !assistantMessage) {
-      throw insertError ?? new Error('Could not save the assistant response.');
-    }
-
-    const { error: updateError } = await supabase
-      .from('conversations')
-      .update({ updated_at: new Date().toISOString(), model })
-      .eq('id', conversationId);
-
-    if (updateError) {
-      console.error('[ChatOTL] Could not update conversation timestamp:', updateError.message);
-    }
-
+    const assistantMessage = await saveAssistantMessage(content);
     return NextResponse.json({ message: assistantMessage, quota });
   } catch (error) {
     console.error('[ChatOTL] Chat request failed:', error);
