@@ -35,10 +35,10 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#080b12] px-4 text-white">
-      <section className="w-full max-w-md rounded-3xl border border-white/10 bg-white/[.045] p-6">
+    <main className="site-paper site-account">
+      <section className="site-account-card">
         <h1 className="text-2xl font-semibold">Choose a new password</h1>
-        <p className="mt-2 text-sm text-slate-400">Use at least 8 characters.</p>
+        <p className="mt-2 text-sm site-account-muted">Use at least 8 characters.</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <input
             type="password"
@@ -47,8 +47,8 @@ export default function ResetPasswordPage() {
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            aria-label="New password"
             placeholder="New password"
-            className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none focus:border-cyan-300/50"
           />
           <input
             type="password"
@@ -57,11 +57,11 @@ export default function ResetPasswordPage() {
             required
             value={confirm}
             onChange={(event) => setConfirm(event.target.value)}
+            aria-label="Confirm new password"
             placeholder="Confirm new password"
-            className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none focus:border-cyan-300/50"
           />
-          {error && <p className="rounded-2xl border border-red-300/20 bg-red-300/10 p-3 text-sm text-red-100">{error}</p>}
-          <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-200 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">
+          {error && <p role="alert" className="site-form-error">{error}</p>}
+          <button type="submit" disabled={busy} className="site-button site-primary">
             {busy && <Loader2 size={17} className="animate-spin" />}
             Update password
           </button>
