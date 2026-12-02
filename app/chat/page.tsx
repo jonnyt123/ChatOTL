@@ -65,6 +65,7 @@ function deriveTitle(content: string) {
 export default function ChatPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
+  const historyRequestRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -152,38 +153,42 @@ export default function ChatPage() {
 
   async function loadConversation(conversationId: string) {
     if (isLoading || fusionBusy) return;
+    const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     setError(null);
     setSelectedConversationId(conversationId);
     setMobileMenuOpen(false);
+    setMessages([]);
+    setAttachedDocumentIds([]);
 
-    const [messageResult, linkedResult, imageResponse] = await Promise.all([
-      supabase
-        .from('messages')
-        .select('id,role,content,created_at,model')
-        .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('conversation_documents')
-        .select('document_id')
-        .eq('conversation_id', conversationId),
-      fetch(`/api/images?conversationId=${encodeURIComponent(conversationId)}`, { cache: 'no-store' }),
-    ]);
+    try {
+      const [messageResult, linkedResult, imageMap] = await Promise.all([
+        supabase
+          .from('messages')
+          .select('id,role,content,created_at,model')
+          .eq('conversation_id', conversationId)
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('conversation_documents')
+          .select('document_id')
+          .eq('conversation_id', conversationId),
+        fetch(`/api/images?conversationId=${encodeURIComponent(conversationId)}`, { cache: 'no-store' })
+          .then(async (response) => {
+            const images = new Map<string, string>();
+            if (!response.ok) return images;
+            const data = await response.json();
+            for (const image of (data.images ?? []) as GeneratedImage[]) {
+              if (image.assistant_message_id && image.url) images.set(image.assistant_message_id, image.url);
+            }
+            return images;
+          })
+          .catch(() => new Map<string, string>()),
+      ]);
 
-    if (linkedResult.error) setError(linkedResult.error.message);
-    else setAttachedDocumentIds((linkedResult.data ?? []).map((row) => row.document_id as string));
-
-    if (messageResult.error) {
-      setError(messageResult.error.message);
-      setMessages([]);
-    } else {
-      const imageMap = new Map<string, string>();
-      if (imageResponse.ok) {
-        const imageData = await imageResponse.json();
-        for (const image of (imageData.images ?? []) as GeneratedImage[]) {
-          if (image.assistant_message_id && image.url) imageMap.set(image.assistant_message_id, image.url);
-        }
-      }
+      if (historyRequestRef.current !== requestId) return;
+      if (messageResult.error) throw new Error(messageResult.error.message);
+      if (linkedResult.error) setError(linkedResult.error.message);
+      else setAttachedDocumentIds((linkedResult.data ?? []).map((row) => row.document_id as string));
 
       const visible = (messageResult.data ?? [])
         .filter((message) => message.role === 'user' || message.role === 'assistant')
@@ -192,12 +197,19 @@ export default function ChatPage() {
           image_url: imageMap.get(message.id) ?? null,
         }));
       setMessages(visible);
+    } catch (caught) {
+      if (historyRequestRef.current === requestId) {
+        setError(caught instanceof Error ? caught.message : 'Could not load this conversation.');
+      }
+    } finally {
+      if (historyRequestRef.current === requestId) setHistoryLoading(false);
     }
-    setHistoryLoading(false);
   }
 
   function newChat() {
     if (isLoading || fusionBusy) return;
+    historyRequestRef.current++;
+    setHistoryLoading(false);
     setSelectedConversationId(null);
     setMobileMenuOpen(false);
     setMessages([]);
@@ -335,7 +347,7 @@ export default function ChatPage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     const content = input.trim();
-    if (!content || isLoading || !userId) return;
+    if (!content || isLoading || historyLoading || !userId) return;
 
     setIsLoading(true);
     setError(null);
@@ -775,7 +787,7 @@ export default function ChatPage() {
                 className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-500"
               />
               <button
-                disabled={isLoading || !input.trim() || !userId}
+                disabled={isLoading || historyLoading || !input.trim() || !userId}
                 className={`grid h-10 w-10 place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-cyan-200'}`}
               >
                 {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
