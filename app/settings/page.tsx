@@ -109,25 +109,25 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#080b12] px-4 py-10 text-white">
+    <main className="chat-workspace min-h-screen bg-[#211e1b] px-4 py-10 text-white">
       <div className="mx-auto max-w-2xl">
-        <Link href="/chat" className="text-sm text-cyan-200 hover:text-cyan-100">← Back to chat</Link>
+        <Link href="/chat" className="text-sm text-orange-200 hover:text-orange-100">← Back to chat</Link>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight">Settings</h1>
-        <p className="mt-2 text-slate-400">Manage your ChatOTL account, plan, and usage.</p>
+        <p className="mt-2 text-stone-400">Manage your ChatOTL account, plan, and usage.</p>
 
         {error && <p className="mt-5 rounded-2xl border border-red-300/20 bg-red-300/10 p-3 text-sm text-red-100">{error}</p>}
 
         <section className="mt-8 rounded-3xl border border-white/10 bg-white/[.045] p-6">
-          <p className="text-xs uppercase tracking-wider text-slate-500">Signed in as</p>
+          <p className="text-xs uppercase tracking-wider text-stone-400">Signed in as</p>
           <p className="mt-2 text-sm text-slate-200">{loading ? 'Loading…' : email || 'Unknown account'}</p>
         </section>
 
         <section className="mt-5 rounded-3xl border border-white/10 bg-white/[.045] p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-wider text-slate-500">Current plan</p>
+              <p className="text-xs uppercase tracking-wider text-stone-400">Current plan</p>
               <h2 className="mt-2 text-2xl font-semibold capitalize">{loading ? 'Loading…' : plan}</h2>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-stone-400">
                 {plan === 'free'
                   ? '10 AI messages per month.'
                   : plan === 'pro'
@@ -135,23 +135,23 @@ export default function SettingsPage() {
                     : 'Fair-use unlimited messaging plus image generation.'}
               </p>
             </div>
-            <Link href="/pricing" className="rounded-2xl bg-cyan-200 px-4 py-2.5 text-sm font-semibold text-slate-950">
+            <Link href="/pricing" className="rounded-2xl bg-orange-200 px-4 py-2.5 text-sm font-semibold text-stone-950">
               Compare plans
             </Link>
           </div>
 
           <div className="mt-7">
-            <div className="mb-2 flex justify-between text-xs text-slate-400">
+            <div className="mb-2 flex justify-between text-xs text-stone-400">
               <span>This month</span>
               <span>{messagesUsed.toLocaleString()} / {plan === 'unlimited' ? 'fair-use' : limit.toLocaleString()}</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-cyan-200" style={{ width: `${usagePercent}%` }} />
+              <div className="h-full rounded-full bg-orange-200" style={{ width: `${usagePercent}%` }} />
             </div>
           </div>
 
           {subscription?.current_period_end && plan !== 'free' && (
-            <p className="mt-4 text-xs text-slate-500">
+            <p className="mt-4 text-xs text-stone-400">
               Current billing period ends {new Date(subscription.current_period_end).toLocaleDateString()}.
               {subscription.cancel_at_period_end ? ' Your subscription is set to cancel at the end of the period.' : ''}
             </p>

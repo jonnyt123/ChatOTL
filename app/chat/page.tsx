@@ -3,6 +3,7 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import NextImage from 'next/image';
 import Link from 'next/link';
+import { Brand } from '../site-chrome';
 import { useRouter } from 'next/navigation';
 import {
   ArrowUp,
@@ -66,6 +67,7 @@ export default function ChatPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const historyRequestRef = useRef(0);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -508,22 +510,19 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="grid h-screen grid-cols-1 bg-[#080b12] text-white md:grid-cols-[300px_1fr]">
+    <main className="chat-workspace grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)] bg-[#211e1b] text-white md:grid-cols-[18rem_minmax(0,1fr)]">
       {mobileMenuOpen && (
         <button type="button" aria-label="Close conversation menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-black/70 md:hidden" />
       )}
-      <aside className={`${mobileMenuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-white/10 bg-[#0d121d] p-4 shadow-2xl md:static md:z-auto md:flex md:w-auto md:bg-white/[.025] md:shadow-none`}>
-        <Link href="/" className="mb-5 flex items-center gap-3 font-semibold">
-          <span className="grid h-9 w-9 place-items-center rounded-2xl border border-cyan-300/30 bg-cyan-300/10 text-cyan-200">OTL</span>
-          ChatOTL
-        </Link>
+      <aside className={`${mobileMenuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-white/10 bg-[#292420] p-4 shadow-2xl md:static md:z-auto md:flex md:w-auto md:bg-[#292420] md:shadow-none`}>
+        <Link href="/" aria-label="ChatOTL home" className="mb-6 inline-flex w-fit"><Brand /></Link>
 
         <div className="mb-4 grid grid-cols-[1fr_auto] gap-2">
           <button
             type="button"
             onClick={newChat}
             disabled={isLoading || fusionBusy}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-cyan-200 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"
+            className="flex items-center justify-center gap-2 rounded-2xl bg-orange-200 px-4 py-3 font-semibold text-stone-950 disabled:opacity-50"
           >
             <Plus size={18} /> New chat
           </button>
@@ -536,7 +535,7 @@ export default function ChatPage() {
             }}
             aria-label="Combine conversations"
             className={`grid h-12 w-12 place-items-center rounded-2xl border ${
-              fusionMode ? 'border-cyan-200 bg-cyan-200 text-slate-950' : 'border-white/10 bg-white/5 text-slate-300'
+              fusionMode ? 'border-orange-200 bg-orange-200 text-stone-950' : 'border-white/10 bg-white/5 text-stone-300'
             }`}
           >
             <Layers3 size={18} />
@@ -544,12 +543,12 @@ export default function ChatPage() {
         </div>
 
         {fusionMode && (
-          <div className="mb-3 rounded-2xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-xs text-cyan-100">
+          <div className="mb-3 rounded-2xl border border-orange-300/20 bg-orange-300/5 p-3 text-xs text-orange-100">
             Select 2–5 chats, then combine them into one context-aware conversation.
           </div>
         )}
 
-        <label className="mb-4 flex items-center gap-2 rounded-2xl border border-white/10 px-3 py-2 text-sm text-slate-400">
+        <label className="mb-4 flex items-center gap-2 rounded-2xl border border-white/10 px-3 py-2 text-sm text-stone-400">
           <Search size={16} />
           <input
             value={search}
@@ -560,11 +559,11 @@ export default function ChatPage() {
         </label>
 
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto text-sm">
-          <p className="px-2 pb-1 text-xs uppercase tracking-wider text-slate-500">Conversations</p>
+          <p className="px-2 pb-1 text-xs uppercase tracking-wider text-stone-400">Conversations</p>
           {historyLoading && conversations.length === 0 ? (
-            <p className="px-2 py-3 text-xs text-slate-500">Loading history…</p>
+            <p className="px-2 py-3 text-xs text-stone-400">Loading history…</p>
           ) : filteredConversations.length === 0 ? (
-            <p className="px-2 py-3 text-xs text-slate-500">No conversations yet.</p>
+            <p className="px-2 py-3 text-xs text-stone-400">No conversations yet.</p>
           ) : (
             filteredConversations.map((conversation) => {
               const fusionSelected = fusionIds.includes(conversation.id);
@@ -581,11 +580,11 @@ export default function ChatPage() {
                   className={`flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-left transition ${
                     fusionSelected || (!fusionMode && selectedConversationId === conversation.id)
                       ? 'bg-white/10 text-white'
-                      : 'text-slate-300 hover:bg-white/5'
+                      : 'text-stone-300 hover:bg-white/5'
                   }`}
                 >
                   {fusionMode && (
-                    <span className={`grid h-5 w-5 flex-none place-items-center rounded-md border ${fusionSelected ? 'border-cyan-200 bg-cyan-200 text-slate-950' : 'border-white/20'}`}>
+                    <span className={`grid h-5 w-5 flex-none place-items-center rounded-md border ${fusionSelected ? 'border-orange-200 bg-orange-200 text-stone-950' : 'border-white/20'}`}>
                       {fusionSelected && <Check size={13} />}
                     </span>
                   )}
@@ -601,7 +600,7 @@ export default function ChatPage() {
             type="button"
             onClick={() => void combineSelected()}
             disabled={fusionIds.length < 2 || fusionBusy}
-            className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-cyan-200 px-4 py-3 text-sm font-semibold text-slate-950 disabled:opacity-40"
+            className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-orange-200 px-4 py-3 text-sm font-semibold text-stone-950 disabled:opacity-40"
           >
             {fusionBusy ? <Loader2 size={16} className="animate-spin" /> : <Layers3 size={16} />}
             Combine {fusionIds.length ? `(${fusionIds.length})` : ''}
@@ -609,39 +608,52 @@ export default function ChatPage() {
         )}
 
         <div className="mt-4 border-t border-white/10 pt-3">
-          <Link href="/pricing" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
+          <Link href="/pricing" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-stone-300 hover:bg-white/10">
             <ImageIcon size={16} /> Plans & image generation
           </Link>
-          <Link href="/settings" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
+          <Link href="/settings" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-stone-300 hover:bg-white/10">
             <Settings size={16} /> Settings
           </Link>
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-white/10 px-5">
+      <section className="flex min-h-0 min-w-0 flex-col">
+        <header className="flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 sm:px-5">
           <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open conversations" aria-expanded={mobileMenuOpen} className="mr-3 rounded-xl border border-white/10 p-2 text-slate-200 md:hidden"><Menu size={19} /></button>
           <div className="min-w-0">
-            <p className="text-sm text-slate-400">Private AI workspace</p>
             <h1 className="truncate font-semibold">{activeConversation?.title ?? 'New conversation'}</h1>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/pricing" className="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 sm:inline">Plans</Link>
-            <span className="rounded-full border border-cyan-300/20 px-3 py-1 text-sm text-cyan-100">
+            <Link href="/pricing" className="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-stone-300 sm:inline">Plans</Link>
+            <span className="hidden max-w-40 truncate rounded-full border border-orange-300/20 px-3 py-1 text-xs text-orange-100 sm:inline">
               {composerMode === 'image' ? 'FLUX.2' : activeConversation?.model ?? 'deepseek-chat'}
             </span>
           </div>
         </header>
 
-        <div className="chat-scrollbar flex-1 overflow-y-auto px-5 py-6">
+        <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
           {historyLoading && selectedConversationId ? (
-            <div className="mx-auto flex h-full max-w-2xl items-center justify-center gap-2 text-sm text-slate-400">
+            <div className="mx-auto flex h-full max-w-2xl items-center justify-center gap-2 text-sm text-stone-400">
               <Loader2 className="animate-spin" size={16} /> Loading conversation…
             </div>
           ) : messages.length === 0 ? (
-            <div className="mx-auto flex h-full max-w-2xl flex-col justify-center text-center">
-              <h2 className="text-4xl font-semibold tracking-tight">What do you want to accomplish?</h2>
-              <p className="mt-4 text-slate-300">Chat, attach files for grounded answers, combine earlier chats, or switch to image mode.</p>
+            <div className="chat-welcome mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center py-4 text-center">
+              <Brand markOnly />
+              <h2>{composerMode === 'image' ? 'What would you like to create?' : 'What’s on your mind?'}</h2>
+              {composerMode === 'chat' && !input.trim() && (
+                <div className="chat-starters" role="group" aria-label="Suggested first messages">
+                  {[
+                    ['Learn something', 'Explain a topic step by step and ask me what I already know.'],
+                    ['Plan my day', 'Help me plan my day around three priorities and a break.'],
+                    ['Write a first draft', 'Help me turn a few rough notes into a clear first draft.'],
+                    ['Explore an idea', 'Ask me questions to help me develop an idea I’m considering.'],
+                  ].map(([label, prompt]) => (
+                    <button key={label} type="button" onClick={() => { setInput(prompt); composerRef.current?.focus(); }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             <div className="mx-auto max-w-3xl space-y-5">
@@ -650,7 +662,7 @@ export default function ChatPage() {
                   key={message.id}
                   className={
                     message.role === 'user'
-                      ? 'ml-auto max-w-[85%] rounded-3xl bg-cyan-200 p-4 text-slate-950'
+                      ? 'ml-auto max-w-[85%] rounded-3xl bg-orange-200 p-4 text-stone-950'
                       : 'max-w-[85%] rounded-3xl border border-white/10 bg-white/[.045] p-4 text-slate-100'
                   }
                 >
@@ -668,7 +680,7 @@ export default function ChatPage() {
                 </article>
               ))}
               {isLoading && (
-                <div className="flex items-center gap-2 text-sm text-slate-400">
+                <div className="flex items-center gap-2 text-sm text-stone-400">
                   <Loader2 className="animate-spin" size={16} />
                   {composerMode === 'image' ? 'Creating your image…' : 'ChatOTL is thinking…'}
                 </div>
@@ -678,7 +690,7 @@ export default function ChatPage() {
         </div>
 
         {error && (
-          <div className="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-xs text-red-200">
+          <div role="alert" className="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-sm text-red-200">
             {error} {upgradeRequired && <Link href="/pricing" className="ml-2 font-semibold underline">View plans</Link>}
           </div>
         )}
@@ -692,7 +704,7 @@ export default function ChatPage() {
                     type="button"
                     key={document.id}
                     onClick={() => toggleDocument(document.id)}
-                    className="flex max-w-[220px] items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-xs text-cyan-100"
+                    className="flex max-w-[220px] items-center gap-2 rounded-full border border-orange-300/20 bg-orange-300/10 px-3 py-1.5 text-xs text-orange-100"
                   >
                     <FileText size={13} /> <span className="truncate">{document.name}</span> <X size={12} />
                   </button>
@@ -710,8 +722,8 @@ export default function ChatPage() {
                       key={document.id}
                       className={`flex max-w-[220px] flex-none items-center rounded-xl border text-[11px] ${
                         selected
-                          ? 'border-cyan-300/30 bg-cyan-300/10 text-cyan-100'
-                          : 'border-white/10 bg-white/[.03] text-slate-400'
+                          ? 'border-orange-300/30 bg-orange-300/10 text-orange-100'
+                          : 'border-white/10 bg-white/[.03] text-stone-400'
                       }`}
                     >
                       <button
@@ -730,7 +742,7 @@ export default function ChatPage() {
                         disabled={Boolean(deletingDocumentId) || uploadingFile || isLoading}
                         aria-label={`Permanently delete ${document.name}`}
                         title={`Permanently delete ${document.name}`}
-                        className="grid h-7 w-7 flex-none place-items-center rounded-r-xl text-slate-400 hover:bg-red-400/10 hover:text-red-200 disabled:opacity-40"
+                        className="grid h-7 w-7 flex-none place-items-center rounded-r-xl text-stone-400 hover:bg-red-400/10 hover:text-red-200 disabled:opacity-40"
                       >
                         {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                       </button>
@@ -740,7 +752,7 @@ export default function ChatPage() {
               </div>
             )}
 
-            <div className="flex items-end gap-2 rounded-3xl border border-white/10 bg-white/[.045] p-3">
+            <div className="chat-composer flex flex-wrap items-end gap-2 rounded-2xl border border-white/10 bg-white/[.06] p-2 sm:flex-nowrap sm:p-3">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -754,7 +766,8 @@ export default function ChatPage() {
                   type="button"
                   onClick={() => setComposerMode('chat')}
                   aria-label="Chat mode"
-                  className={`grid h-10 w-10 place-items-center rounded-2xl ${composerMode === 'chat' ? 'bg-white/10 text-white' : 'text-slate-500 hover:bg-white/5'}`}
+                  aria-pressed={composerMode === 'chat'}
+                  className={`grid h-10 w-10 place-items-center rounded-2xl ${composerMode === 'chat' ? 'bg-white/10 text-white' : 'text-stone-400 hover:bg-white/5'}`}
                 >
                   <MessageSquare size={17} />
                 </button>
@@ -762,7 +775,8 @@ export default function ChatPage() {
                   type="button"
                   onClick={() => setComposerMode('image')}
                   aria-label="Image generation mode"
-                  className={`grid h-10 w-10 place-items-center rounded-2xl ${composerMode === 'image' ? 'bg-violet-300 text-slate-950' : 'text-slate-500 hover:bg-white/5'}`}
+                  aria-pressed={composerMode === 'image'}
+                  className={`grid h-10 w-10 place-items-center rounded-2xl ${composerMode === 'image' ? 'bg-violet-300 text-stone-950' : 'text-stone-400 hover:bg-white/5'}`}
                 >
                   <ImageIcon size={17} />
                 </button>
@@ -772,7 +786,7 @@ export default function ChatPage() {
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploadingFile || isLoading}
                     aria-label="Attach a file"
-                    className="grid h-10 w-10 place-items-center rounded-2xl text-slate-400 hover:bg-white/5 disabled:opacity-40"
+                    className="grid h-10 w-10 place-items-center rounded-2xl text-stone-400 hover:bg-white/5 disabled:opacity-40"
                   >
                     {uploadingFile ? <Loader2 size={17} className="animate-spin" /> : <Paperclip size={17} />}
                   </button>
@@ -780,20 +794,24 @@ export default function ChatPage() {
               </div>
 
               <textarea
+                ref={composerRef}
+                aria-label={composerMode === 'image' ? 'Image prompt' : 'Chat message'}
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 rows={1}
                 placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : 'Ask ChatOTL anything…'}
-                className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-500"
+                className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-stone-400"
               />
               <button
+                type="submit"
+                aria-label={composerMode === 'image' ? 'Generate image' : 'Send message'}
                 disabled={isLoading || historyLoading || !input.trim() || !userId}
-                className={`grid h-10 w-10 place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-cyan-200'}`}
+                className={`grid h-10 w-10 place-items-center rounded-2xl text-stone-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-orange-200'}`}
               >
                 {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
               </button>
             </div>
-            <p className="mt-2 text-center text-[11px] text-slate-600">
+            <p className="mt-2 text-center text-[11px] text-stone-400">
               {composerMode === 'image'
                 ? 'Image generation uses FLUX.2 and requires Pro or Unlimited.'
                 : attachedDocumentIds.length
