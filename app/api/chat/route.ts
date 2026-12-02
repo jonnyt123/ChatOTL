@@ -244,16 +244,16 @@ export async function POST(request: Request) {
         })
         .select('id,role,content,created_at,model')
         .single();
-  
+
       if (insertError || !assistantMessage) {
         throw insertError ?? new Error('Could not save the assistant response.');
       }
-  
+
       const { error: updateError } = await supabase
         .from('conversations')
         .update({ updated_at: new Date().toISOString(), model })
         .eq('id', conversationId);
-  
+
       if (updateError) {
         console.error('[ChatOTL] Could not update conversation timestamp:', updateError.message);
       }
@@ -262,25 +262,36 @@ export async function POST(request: Request) {
 
     if (request.headers.get('accept')?.includes('application/x-ndjson')) {
       const encoder = new TextEncoder();
+      const cancellation = new AbortController();
+      const signal = AbortSignal.any([request.signal, cancellation.signal]);
       const stream = new ReadableStream<Uint8Array>({
         async start(controller) {
-          const emit = (value: unknown) => controller.enqueue(encoder.encode(JSON.stringify(value) + '\n'));
+          const emit = (value: unknown) => {
+            if (!cancellation.signal.aborted) {
+              controller.enqueue(encoder.encode(JSON.stringify(value) + '\n'));
+            }
+          };
           let content = '';
           try {
-            for await (const token of provider.streamChatCompletion(completion)) {
+            for await (const token of provider.streamChatCompletion({ ...completion, signal })) {
               content += token;
               if (content.length > 250_000) throw new Error('Response exceeded the size limit.');
               emit({ type: 'delta', text: token });
             }
+            signal.throwIfAborted();
             if (!content.trim()) throw new Error('AI provider returned an empty response.');
             const assistantMessage = await saveAssistantMessage(content);
             emit({ type: 'done', message: assistantMessage, quota });
           } catch (error) {
+            if (signal.aborted) return;
             console.error('[ChatOTL] Streaming chat failed:', error);
             emit({ type: 'error', error: 'Response failed. Please retry.' });
           } finally {
-            controller.close();
+            if (!cancellation.signal.aborted) controller.close();
           }
+        },
+        cancel() {
+          cancellation.abort();
         },
       });
       return new Response(stream, {
