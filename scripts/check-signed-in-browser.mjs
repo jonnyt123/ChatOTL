@@ -450,7 +450,20 @@ try {
 
     await composer.fill('A draft typed during generation');
     await page.getByRole('button', { name: 'Stop reply', exact: true }).click();
-    await page.getByText('Reply stopped. Your message was saved.', { exact: true }).waitFor({ timeout: 8_000 });
+    try {
+      await page.getByText('Reply stopped. Your message was saved.', { exact: true }).waitFor({ timeout: 8_000 });
+    } catch (error) {
+      console.error('Stop reply state:', {
+        urls: { path: new URL(page.url()).pathname },
+        statuses: await page.getByRole('status').allTextContents(),
+        alerts: await page.getByRole('alert').allTextContents(),
+        stopButtons: await page.getByRole('button', { name: 'Stop reply', exact: true }).count(),
+        partial: await partialReply.count(),
+        draftPreserved: await composer.inputValue() === 'A draft typed during generation',
+        providerStopped,
+      });
+      throw error;
+    }
     await partialReply.waitFor({ state: 'hidden' });
     assert.equal(await composer.inputValue(), 'A draft typed during generation');
     assert.ok(await composer.evaluate((element) => element === document.activeElement));
@@ -460,6 +473,7 @@ try {
     assert.equal(await page.getByRole('alert').count(), 0);
     assert.ok(messages.some(({ content }) => content === 'Stop the fixture reply'));
     assert.ok(!messages.some(({ content }) => content === 'Partial reply to discard.'));
+    assert.ok(!messages.some(({ content }) => content === 'A draft typed during generation'));
 
     await plugins.click();
     await picker.getByRole('button', { name: /web search/i }).click();

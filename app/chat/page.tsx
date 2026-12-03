@@ -437,7 +437,8 @@ export default function ChatPage() {
     setChatActionStatus('Conversation download started.');
   }
 
-  function stopReply() {
+  function stopReply(event: React.MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
     const controller = replyController.current;
     if (!controller) return;
     controller.abort();
@@ -960,12 +961,13 @@ export default function ChatPage() {
                 className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-400"
               />
               {canStopReply ? (
-                <button type="button" aria-label="Stop reply" title="Stop reply" onClick={stopReply}
+                <button key="stop-reply" type="button" aria-label="Stop reply" title="Stop reply" onClick={stopReply}
                   className="grid h-10 w-10 flex-none place-items-center rounded-2xl bg-teal-200 text-slate-950">
                   <Square size={16} fill="currentColor" aria-hidden="true" />
                 </button>
               ) : (
                 <button
+                  key="send-reply"
                   type="submit"
                   aria-label={composerMode === 'image' ? 'Generate image' : 'Send message'}
                   disabled={isLoading || historyLoading || !input.trim() || !userId}
