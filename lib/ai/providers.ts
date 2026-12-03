@@ -41,6 +41,7 @@ export class OpenAICompatibleProvider implements AIProvider {
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let pending = '';
+    let finished = false;
     try {
       while (true) {
         const { value, done } = await reader.read();
@@ -52,17 +53,26 @@ export class OpenAICompatibleProvider implements AIProvider {
           const data = line.slice(5).trim();
           if (!data) continue;
           if (data === '[DONE]') return;
-          let frame: { error?: unknown; choices?: Array<{ delta?: { content?: unknown } }> } | null;
+          let frame: { error?: unknown; choices?: Array<{ delta?: { content?: unknown }; finish_reason?: unknown }> } | null;
           try {
             frame = JSON.parse(data);
           } catch {
             throw new Error('AI provider returned an invalid stream frame.');
           }
           if (frame?.error) throw new Error('AI provider reported a streaming error.');
-          const token = frame?.choices?.[0]?.delta?.content;
+          const choice = frame?.choices?.[0];
+          const finishReason = choice?.finish_reason;
+          if (typeof finishReason === 'string' && finishReason !== 'stop') {
+            throw new Error('AI provider ended the reply before it was complete.');
+          }
+          if (finishReason === 'stop') finished = true;
+          const token = choice?.delta?.content;
           if (typeof token === 'string' && token) yield token;
         }
-        if (done) break;
+        if (done) {
+          if (!finished) throw new Error('AI provider stream ended before confirming completion.');
+          return;
+        }
         if (pending.length > 256_000) throw new Error('AI provider stream frame exceeded the size limit.');
       }
     } finally {

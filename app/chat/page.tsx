@@ -8,6 +8,8 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowUp,
   Check,
+  Copy,
+  Download,
   FileText,
   ImageIcon,
   Layers3,
@@ -23,6 +25,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
+import { readChatReply } from '@/lib/chat/reply-stream';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
 
 type Conversation = {
@@ -67,6 +70,7 @@ export default function ChatPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const historyRequestRef = useRef(0);
+  const submitInProgress = useRef(false);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -88,6 +92,8 @@ export default function ChatPage() {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+  const [chatActionStatus, setChatActionStatus] = useState('');
 
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -346,11 +352,43 @@ export default function ChatPage() {
     }
   }
 
+  async function copyReply(message: Message) {
+    setCopiedMessageId(null);
+    setChatActionStatus('');
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopiedMessageId(message.id);
+      setChatActionStatus('Reply copied.');
+    } catch {
+      setChatActionStatus('Clipboard access failed. Select the reply text to copy it.');
+    }
+  }
+
+  function downloadConversation() {
+    const title = (activeConversation?.title ?? 'ChatOTL conversation').replace(/\s+/g, ' ').trim();
+    const filename = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+    const transcript = [title, ...messages.map(({ role, content }) =>
+      `${role === 'user' ? 'You' : 'ChatOTL'}:\n${content}`,
+    )].join('\n\n');
+    const url = URL.createObjectURL(new Blob([transcript + '\n'], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${filename || 'chatotl-conversation'}.txt`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setChatActionStatus('Conversation download started.');
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const content = input.trim();
-    if (!content || isLoading || historyLoading || !userId) return;
+    const originalInput = input;
+    const content = originalInput.trim();
+    if (!content || submitInProgress.current || historyLoading || !userId) return;
 
+    submitInProgress.current = true;
+    let savedMessages: Message[] | null = null;
     setIsLoading(true);
     setError(null);
     setUpgradeRequired(false);
@@ -395,6 +433,7 @@ export default function ChatPage() {
       }
 
       const nextMessages: Message[] = [...messages, userMessage as Message];
+      savedMessages = nextMessages;
       setMessages(nextMessages);
 
       if (composerMode === 'image') {
@@ -433,7 +472,6 @@ export default function ChatPage() {
           content: '',
           created_at: new Date().toISOString(),
         };
-        setMessages([...nextMessages, placeholder]);
         const response = await fetch('/api/chat', {
           method: 'POST',
           headers: {
@@ -450,61 +488,28 @@ export default function ChatPage() {
 
         if (!response.ok) {
           const data = await response.json().catch(() => null);
-          setMessages(nextMessages);
           setUpgradeRequired(isUpgradeRequired(response.status, data));
           throw new Error(data?.error ?? 'Chat request failed.');
         }
         if (!response.body) {
-          setMessages(nextMessages);
           throw new Error('The server returned no response stream.');
         }
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let pending = '';
-        let completed = false;
         let accumulated = '';
-        try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            pending += decoder.decode(value, { stream: true });
-            const lines = pending.split(new RegExp('\\r?\\n'));
-            pending = lines.pop() ?? '';
-            for (const line of lines) {
-              if (!line.trim()) continue;
-              const event = JSON.parse(line) as {
-                type: 'delta' | 'done' | 'error';
-                text?: string;
-                message?: Message;
-                error?: string;
-              };
-              if (event.type === 'delta') {
-                accumulated += event.text ?? '';
-                setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
-              } else if (event.type === 'done' && event.message?.id) {
-                completed = true;
-                setMessages([...nextMessages, event.message]);
-              } else if (event.type === 'error') {
-                throw new Error(event.error ?? 'AI response failed.');
-              }
-            }
-          }
-        } catch (streamError) {
-          setMessages(nextMessages);
-          throw streamError;
-        } finally {
-          reader.releaseLock();
-        }
-        if (!completed) {
-          setMessages(nextMessages);
-          throw new Error('The response was interrupted before it could be saved. Please retry.');
-        }
+        const assistantMessage = await readChatReply(response.body, (token) => {
+          accumulated += token;
+          setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
+        });
+        setMessages([...nextMessages, assistantMessage]);
       }
 
-      await refreshConversations();
+      savedMessages = null;
+      await refreshConversations().catch(() => undefined);
     } catch (caught) {
+      if (savedMessages) setMessages(savedMessages);
+      else setInput((current) => current || originalInput);
       setError(chatErrorText(caught));
     } finally {
+      submitInProgress.current = false;
       setIsLoading(false);
     }
   }
@@ -554,6 +559,7 @@ export default function ChatPage() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="w-full bg-transparent outline-none"
+            aria-label="Search conversations"
             placeholder="Search conversations"
           />
         </label>
@@ -563,7 +569,7 @@ export default function ChatPage() {
           {historyLoading && conversations.length === 0 ? (
             <p className="px-2 py-3 text-xs text-stone-400">Loading history…</p>
           ) : filteredConversations.length === 0 ? (
-            <p className="px-2 py-3 text-xs text-stone-400">No conversations yet.</p>
+            <p className="px-2 py-3 text-xs text-stone-400">{search.trim() ? 'No matching conversations.' : 'No conversations yet.'}</p>
           ) : (
             filteredConversations.map((conversation) => {
               const fusionSelected = fusionIds.includes(conversation.id);
@@ -623,7 +629,13 @@ export default function ChatPage() {
           <div className="min-w-0">
             <h1 className="truncate font-semibold">{activeConversation?.title ?? 'New conversation'}</h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={downloadConversation}
+              disabled={!messages.length || isLoading || historyLoading}
+              title="Download conversation" aria-label="Download conversation"
+              className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-stone-300 hover:bg-white/10 disabled:opacity-40">
+              <Download size={17} aria-hidden="true" />
+            </button>
             <Link href="/pricing" className="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-stone-300 sm:inline">Plans</Link>
             <span className="hidden max-w-40 truncate rounded-full border border-orange-300/20 px-3 py-1 text-xs text-orange-100 sm:inline">
               {composerMode === 'image' ? 'FLUX.2' : activeConversation?.model ?? 'deepseek-chat'}
@@ -676,7 +688,14 @@ export default function ChatPage() {
                       className="mb-3 h-auto w-full rounded-2xl"
                     />
                   )}
-                  <p className="whitespace-pre-wrap leading-7">{message.content}</p>
+                  <p className="whitespace-pre-wrap break-words leading-7">{message.content}</p>
+                  {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (
+                    <button type="button" onClick={() => void copyReply(message)}
+                      className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-stone-300 hover:bg-white/10">
+                      {copiedMessageId === message.id ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                      {copiedMessageId === message.id ? 'Copied' : 'Copy reply'}
+                    </button>
+                  )}
                 </article>
               ))}
               {isLoading && (
@@ -695,6 +714,7 @@ export default function ChatPage() {
           </div>
         )}
 
+        <p role="status" className={chatActionStatus.startsWith('Clipboard access failed') ? 'px-4 py-2 text-center text-sm text-stone-300' : 'sr-only'}>{chatActionStatus}</p>
         <form onSubmit={submit} className="border-t border-white/10 p-4">
           <div className="mx-auto max-w-3xl">
             {attachedDocuments.length > 0 && composerMode === 'chat' && (
@@ -798,6 +818,12 @@ export default function ChatPage() {
                 aria-label={composerMode === 'image' ? 'Image prompt' : 'Chat message'}
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
                 rows={1}
                 placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : 'Ask ChatOTL anything…'}
                 className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-stone-400"

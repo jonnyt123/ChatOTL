@@ -26,7 +26,7 @@ function streamResponse(chunks) {
 
 test('stream preserves split UTF-8 and the last frame without a newline', async (t) => {
   const encoder = new TextEncoder();
-  const bytes = encoder.encode('data: {"choices":[{"delta":{"content":"é"}}]}\r\ndata: {"choices":[{"delta":{"content":"last"}}]}');
+  const bytes = encoder.encode('data: {"choices":[{"delta":{"content":"é"}}]}\r\ndata: {"choices":[{"delta":{"content":"last"},"finish_reason":"stop"}]}');
   const split = bytes.indexOf(0xc3) + 1;
   t.mock.method(globalThis, 'fetch', async () => streamResponse([bytes.slice(0, split), bytes.slice(split)]));
   assert.deepEqual(await collect(provider.streamChatCompletion(input)), ['é', 'last']);
@@ -63,4 +63,30 @@ test('caller cancellation reaches the provider request', async (t) => {
   await assert.rejects(provider.createChatCompletion({ ...input, signal: controller.signal }), {
     name: 'AbortError',
   });
+});
+
+test('rejects an upstream disconnect after partial text', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => streamResponse([
+    new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Hello! How can I"},"finish_reason":null}]}\n\n'),
+  ]));
+  await assert.rejects(collect(provider.streamChatCompletion(input)), /ended before confirming completion/);
+});
+
+test('rejects a reply that hits the provider output limit', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => streamResponse([
+    new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Partial reply"},"finish_reason":"length"}]}\n\ndata: [DONE]\n\n'),
+  ]));
+  await assert.rejects(collect(provider.streamChatCompletion(input)), /ended the reply before it was complete/);
+});
+
+test('accepts a complete fragmented greeting with the provider end marker', async (t) => {
+  const parts = ['Hello', '! How', ' can I', ' help you today?'];
+  const sse = parts.map((content) => 'data: ' + JSON.stringify({
+    choices: [{ delta: { content }, finish_reason: null }],
+  }) + '\r\n\r\n').join('') + 'data: [DONE]\r\n\r\n';
+  const bytes = new TextEncoder().encode(sse);
+  const chunks = [];
+  for (let offset = 0; offset < bytes.length; offset += 7) chunks.push(bytes.slice(offset, offset + 7));
+  t.mock.method(globalThis, 'fetch', async () => streamResponse(chunks));
+  assert.equal((await collect(provider.streamChatCompletion(input))).join(''), 'Hello! How can I help you today?');
 });
