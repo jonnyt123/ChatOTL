@@ -35,6 +35,11 @@ let chunks = [];
 let linkedDocs = [];
 let fusionSources = [];
 const storage = new Map();
+const imageStorage = new Map();
+let imageGenerations = [];
+let imageRequests = [];
+let subscription = null;
+const imageBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ioAAAAASUVORK5CYII=', 'base64');
 const fixtureFileText = 'The tide pool schedule starts at 8 a.m.';
 const fixtureInstructions = 'Always give a one-sentence summary first.';
 const fixtureSource = 'https://example.test/today';
@@ -95,7 +100,48 @@ const fixture = createServer(async (request, response) => {
       else response.end(lines('A saved ') + lines('fixture reply.') + 'data: [DONE]\n\n');
       return;
     }
-    if (request.headers.authorization !== 'Bearer ' + session.access_token) { json({ message: 'Unauthorized' }, 401); return; }
+    if (pathname === '/fixture/bfl-submit' || pathname === '/fixture/bfl-poll') {
+      if (request.headers['x-key'] !== 'fixture-image-token') { json({ message: 'Invalid fixture token' }, 401); return; }
+      if (pathname === '/fixture/bfl-submit') {
+        imageRequests.push(await readBody(request));
+        json({ id: 'fixture-generation', polling_url: fixtureOrigin + '/fixture/bfl-poll' });
+      } else {
+        json({ status: 'Ready', result: { sample: fixtureOrigin + '/fixture/bfl-image' } });
+      }
+      return;
+    }
+    if (pathname === '/fixture/bfl-image') {
+      response.writeHead(200, { 'content-type': 'image/png' }).end(imageBytes);
+      return;
+    }
+    const signedImage = '/storage/v1/object/sign/generated-images/';
+    if (pathname.startsWith(signedImage) && request.method === 'GET') {
+      const bytes = imageStorage.get(pathname.slice(signedImage.length));
+      if (url.searchParams.get('token') !== 'fixture-image-read' || !bytes) {
+        json({ message: 'Image unavailable' }, 404); return;
+      }
+      response.writeHead(200, { 'content-type': 'image/png' }).end(bytes);
+      return;
+    }
+    const userAuthorized = request.headers.authorization === 'Bearer ' + session.access_token;
+    const adminAuthorized = request.headers.authorization === 'Bearer fixture-service-role';
+    const imageUpload = '/storage/v1/object/generated-images/';
+    if (pathname.startsWith(imageUpload) && request.method === 'POST' && adminAuthorized) {
+      const parts = [];
+      for await (const part of request) parts.push(part);
+      const path = pathname.slice(imageUpload.length);
+      imageStorage.set(path, Buffer.concat(parts));
+      json({ Key: 'generated-images/' + path }, 201); return;
+    }
+    if (pathname.startsWith(signedImage) && request.method === 'POST' && (userAuthorized || adminAuthorized)) {
+      json({ signedURL: pathname.slice('/storage/v1'.length) + '?token=fixture-image-read' }); return;
+    }
+    if (pathname === '/rest/v1/image_generations' && request.method === 'PATCH' && (userAuthorized || adminAuthorized)) {
+      const image = imageGenerations.find(({ id }) => url.searchParams.get('id') === 'eq.' + id);
+      if (image) Object.assign(image, await readBody(request));
+      response.writeHead(204).end(); return;
+    }
+    if (!userAuthorized) { json({ message: 'Unauthorized' }, 401); return; }
     if (pathname === '/auth/v1/user') { json(user); return; }
     if (pathname === '/rest/v1/rpc/consume_message_quota') { json({ allowed: true, plan: 'free' }); return; }
     const object = pathname.match(/^\/storage\/v1\/object\/(?:authenticated\/)?chatotl-files\/(.+)$/);
@@ -211,9 +257,15 @@ const fixture = createServer(async (request, response) => {
     if (pathname === '/rest/v1/context_fusion_sources' && request.method === 'POST') {
       fusionSources.push(...await readBody(request)); response.writeHead(201).end(); return;
     }
-    if (['generated_images', 'subscriptions'].some(
-      (table) => pathname === '/rest/v1/' + table,
-    )) { json([]); return; }
+    if (pathname === '/rest/v1/subscriptions') { select(subscription ? [subscription] : []); return; }
+    if (pathname === '/rest/v1/image_generations') {
+      if (request.method === 'POST') {
+        imageGenerations.push(await readBody(request));
+        response.writeHead(201).end();
+      } else select(imageGenerations.filter(({ conversation_id, status }) =>
+        matches('conversation_id', conversation_id) && matches('status', status)));
+      return;
+    }
     json({ message: 'Unexpected fixture request' }, 404);
   } catch (error) {
     console.error(error);
@@ -231,7 +283,7 @@ const app = spawn(process.execPath, [
   'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100',
 ], { stdio: 'inherit', env: {
   ...process.env, AI_BASE_URL: fixtureOrigin, WEB_SEARCH_ENABLED: 'true',
-  BRAVE_SEARCH_API_KEY: 'fixture-search-token', IMAGE_GENERATION_ENABLED: 'true', BFL_API_KEY: 'fixture-image-token',
+  BRAVE_SEARCH_API_KEY: 'fixture-search-token', IMAGE_GENERATION_ENABLED: 'true', BFL_API_KEY: 'fixture-image-token', BFL_IMAGE_MODEL: 'flux-2-pro',
   SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role',
 } });
 
@@ -256,6 +308,10 @@ try {
     linkedDocs = [];
     fusionSources = [];
     storage.clear();
+    imageStorage.clear();
+    imageGenerations = [];
+    imageRequests = [];
+    subscription = null;
     const context = await browser.newContext({ viewport, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
     const errors = [];
@@ -373,10 +429,35 @@ try {
     assert.ok(chunks.some(({ content }) => content === fixtureFileText));
     await sendText('What does my file say?');
     await page.getByText('The file provides a tide pool schedule. [file:fixture.txt chunk:1]', { exact: true }).waitFor();
+    const fusionTitle = conversations[0].title;
+    await plugins.click();
+    await picker.getByRole('button', { name: 'Image generation', exact: false }).click();
+    const imagePrompt = page.getByRole('textbox', { name: 'Image prompt' });
+    const generate = page.getByRole('button', { name: 'Generate image' });
+    await imagePrompt.fill('A fixture postcard');
+    await generate.click();
+    await page.getByText('Image generation is available on Pro and Unlimited plans.', { exact: false }).waitFor();
+    assert.deepEqual(imageRequests, [], 'A free request must stop before contacting the image provider.');
+
+    subscription = { plan: 'pro', status: 'active' };
+    await imagePrompt.fill('A fixture postcard');
+    await generate.click();
+    const image = page.getByRole('img', { name: 'Generated image: A fixture postcard', exact: true });
+    await image.waitFor();
+    await image.evaluate((element) => element.decode());
+    assert.deepEqual(imageRequests, [{ prompt: 'A fixture postcard', width: 1024, height: 1024 }]);
+    assert.equal(imageGenerations[0].status, 'ready');
+    assert.deepEqual([...imageStorage.values()], [imageBytes]);
+    await page.reload();
+    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    await page.getByRole('button', { name: fusionTitle, exact: true }).click();
+    await image.waitFor();
+    await image.evaluate((element) => element.decode());
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, and recovery.`);
     await context.close();
   }
 } finally {
