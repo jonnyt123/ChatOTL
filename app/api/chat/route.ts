@@ -145,6 +145,12 @@ async function buildFileContext(
   ].join('\n');
 }
 
+const STREAM_HEADERS = {
+  'Content-Type': 'application/x-ndjson; charset=utf-8',
+  'Cache-Control': 'no-cache, no-transform',
+  'X-Content-Type-Options': 'nosniff',
+};
+
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
@@ -162,7 +168,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Expected a JSON object.' }, { status: 400 });
     }
     const { conversationId: rawId, messages: rawMessages, documentIds: rawDocumentIds,
-      model: rawModel, temperature, webSearch } = body as Record<string, unknown>;
+      model: rawModel, temperature, webSearch, replyId } = body as Record<string, unknown>;
     const conversationId = typeof rawId === 'string' ? rawId : '';
     const messages = sanitizeMessages(rawMessages);
     const documentIds = sanitizeDocumentIds(rawDocumentIds);
@@ -178,10 +184,9 @@ export async function POST(request: Request) {
     if (webSearch !== undefined && typeof webSearch !== 'boolean') {
       return NextResponse.json({ error: 'Invalid web search selection.' }, { status: 400 });
     }
-    const webSearchKey = webSearch === true && getPluginAvailability().webSearch
-      ? process.env.BRAVE_SEARCH_API_KEY?.trim() : undefined;
-    if (webSearch === true && !webSearchKey) {
-      return NextResponse.json({ error: 'Web Search is currently unavailable.' }, { status: 503 });
+    if (replyId !== undefined &&
+        (typeof replyId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(replyId))) {
+      return NextResponse.json({ error: 'Invalid reply identifier.' }, { status: 400 });
     }
 
     if (temperature !== undefined &&
@@ -197,6 +202,32 @@ export async function POST(request: Request) {
 
     if (conversationError || !conversation) {
       return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
+    }
+
+    const userId = user.id;
+    const streaming = request.headers.get('accept')?.includes('application/x-ndjson');
+    async function findSavedReply(id: string) {
+      const { data, error } = await supabase.from('messages')
+        .select('id,role,content,created_at,model,metadata')
+        .eq('id', id).eq('conversation_id', conversationId).eq('user_id', userId)
+        .eq('role', 'assistant').maybeSingle();
+      if (error) throw error;
+      return data;
+    }
+
+    if (replyId) {
+      const saved = await findSavedReply(replyId);
+      if (saved) {
+        return streaming
+          ? new Response(JSON.stringify({ type: 'done', message: saved }) + '\n', { headers: STREAM_HEADERS })
+          : NextResponse.json({ message: saved });
+      }
+    }
+
+    const webSearchKey = webSearch === true && getPluginAvailability().webSearch
+      ? process.env.BRAVE_SEARCH_API_KEY?.trim() : undefined;
+    if (webSearch === true && !webSearchKey) {
+      return NextResponse.json({ error: 'Web Search is currently unavailable.' }, { status: 503 });
     }
 
     const requestedModel = typeof rawModel === 'string' && rawModel.trim() ? rawModel.trim() : null;
@@ -272,12 +303,11 @@ export async function POST(request: Request) {
     const sources = results.map(({ title, url }) => ({ title, url }));
     providerMessages.push(...messages);
     const completion = { messages: providerMessages, model, temperature, signal: request.signal };
-    const userId = user.id;
-
     async function saveAssistantMessage(content: string) {
       const { data: assistantMessage, error: insertError } = await supabase
         .from('messages')
         .insert({
+          ...(replyId ? { id: replyId } : {}),
           conversation_id: conversationId,
           user_id: userId,
           role: 'assistant',
@@ -288,6 +318,10 @@ export async function POST(request: Request) {
         .select('id,role,content,created_at,model,metadata')
         .single();
 
+      if (replyId && insertError?.code === '23505') {
+        const saved = await findSavedReply(replyId);
+        if (saved) return saved;
+      }
       if (insertError || !assistantMessage) {
         throw insertError ?? new Error('Could not save the assistant response.');
       }
@@ -303,7 +337,7 @@ export async function POST(request: Request) {
       return assistantMessage;
     }
 
-    if (request.headers.get('accept')?.includes('application/x-ndjson')) {
+    if (streaming) {
       const encoder = new TextEncoder();
       const cancellation = new AbortController();
       const signal = AbortSignal.any([request.signal, cancellation.signal]);
@@ -337,13 +371,7 @@ export async function POST(request: Request) {
           cancellation.abort();
         },
       });
-      return new Response(stream, {
-        headers: {
-          'Content-Type': 'application/x-ndjson; charset=utf-8',
-          'Cache-Control': 'no-cache, no-transform',
-          'X-Content-Type-Options': 'nosniff',
-        },
-      });
+      return new Response(stream, { headers: STREAM_HEADERS });
     }
 
     const content = await provider.createChatCompletion(completion);

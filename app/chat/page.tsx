@@ -22,6 +22,7 @@ import {
   Paperclip,
   Plug,
   Plus,
+  RotateCcw,
   Search,
   Settings,
   Square,
@@ -67,6 +68,15 @@ type GeneratedImage = {
 
 type ComposerMode = 'chat' | 'image' | 'web';
 
+type ReplyAttempt = {
+  id: string;
+  conversationId: string;
+  model: string;
+  documentIds: string[];
+  webSearch: boolean;
+  messages: Message[];
+};
+
 function deriveTitle(content: string) {
   const compact = content.replace(/\s+/g, ' ').trim();
   if (!compact) return 'New chat';
@@ -106,6 +116,7 @@ export default function ChatPage() {
   const [chatActionStatus, setChatActionStatus] = useState('');
   const [canStopReply, setCanStopReply] = useState(false);
   const [replyStopped, setReplyStopped] = useState(false);
+  const [retryAttempt, setRetryAttempt] = useState<ReplyAttempt | null>(null);
 
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -189,6 +200,7 @@ export default function ChatPage() {
     if (isLoading || fusionBusy) return;
     const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
+    setRetryAttempt(null);
     setReplyStopped(false);
     setError(null);
     setSelectedConversationId(conversationId);
@@ -247,6 +259,7 @@ export default function ChatPage() {
     setHistoryLoading(false);
     setSelectedConversationId(null);
     setComposerMode('chat');
+    setRetryAttempt(null);
     setReplyStopped(false);
     setMobileMenuOpen(false);
     setMessages([]);
@@ -448,6 +461,83 @@ export default function ChatPage() {
     composerRef.current?.focus();
   }
 
+  async function generateReply(attempt: ReplyAttempt) {
+    const controller = new AbortController();
+    replyController.current = controller;
+    setCanStopReply(true);
+    let retryAllowed = true;
+    const placeholder: Message = {
+      id: `stream-${attempt.id}`,
+      role: 'assistant',
+      content: '',
+      created_at: new Date().toISOString(),
+    };
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/x-ndjson',
+        },
+        body: JSON.stringify({
+          conversationId: attempt.conversationId,
+          replyId: attempt.id,
+          model: attempt.model,
+          documentIds: attempt.documentIds,
+          ...(attempt.webSearch ? { webSearch: true } : {}),
+          messages: attempt.messages.map(({ role, content }) => ({ role, content })),
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        const upgrade = isUpgradeRequired(response.status, data);
+        setUpgradeRequired(upgrade);
+        retryAllowed = !upgrade && (response.status === 422 || response.status === 429 || response.status >= 500);
+        throw new Error(data?.error ?? 'Chat request failed.');
+      }
+      if (!response.body) throw new Error('The server returned no response stream.');
+
+      let accumulated = '';
+      const assistant = await readChatReply(response.body, (token) => {
+        accumulated += token;
+        setMessages([...attempt.messages, { ...placeholder, content: accumulated }]);
+      }, controller.signal);
+      replyController.current = null;
+      setCanStopReply(false);
+      setMessages([...attempt.messages, assistant]);
+      await refreshConversations().catch(() => undefined);
+    } catch (caught) {
+      setMessages(attempt.messages);
+      if (retryAllowed) setRetryAttempt(attempt);
+      if (controller.signal.aborted) setReplyStopped(true);
+      else setError(chatErrorText(caught));
+    } finally {
+      replyController.current = null;
+      setCanStopReply(false);
+    }
+  }
+
+  async function retryReply() {
+    if (!retryAttempt || retryAttempt.conversationId !== selectedConversationId ||
+        submitInProgress.current || historyLoading || !userId || composerMode === 'image') return;
+    submitInProgress.current = true;
+    setRetryAttempt(null);
+    setReplyStopped(false);
+    setError(null);
+    setUpgradeRequired(false);
+    setIsLoading(true);
+    composerRef.current?.focus();
+    try {
+      await generateReply({ ...retryAttempt, documentIds: attachedDocumentIds, webSearch: composerMode === 'web' });
+    } finally {
+      submitInProgress.current = false;
+      setIsLoading(false);
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const originalInput = input;
@@ -456,6 +546,7 @@ export default function ChatPage() {
 
     submitInProgress.current = true;
     let savedMessages: Message[] | null = null;
+    setRetryAttempt(null);
     setReplyStopped(false);
     setIsLoading(true);
     setError(null);
@@ -533,48 +624,15 @@ export default function ChatPage() {
           },
         ]);
       } else {
-        const controller = new AbortController();
-        replyController.current = controller;
-        setCanStopReply(true);
-        const pendingId = `stream-${Date.now()}`;
-        const placeholder: Message = {
-          id: pendingId,
-          role: 'assistant',
-          content: '',
-          created_at: new Date().toISOString(),
-        };
-        const response = await fetch('/api/chat', {
-          method: 'POST',
-          signal: controller.signal,
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/x-ndjson',
-          },
-          body: JSON.stringify({
-            conversationId,
-            model: activeConversation?.model ?? 'deepseek-chat',
-            documentIds: attachedDocumentIds,
-            ...(composerMode === 'web' ? { webSearch: true } : {}),
-            messages: nextMessages.map(({ role, content: messageContent }) => ({ role, content: messageContent })),
-          }),
+        await generateReply({
+          id: crypto.randomUUID(),
+          conversationId,
+          model: activeConversation?.model ?? 'deepseek-chat',
+          documentIds: attachedDocumentIds,
+          webSearch: composerMode === 'web',
+          messages: nextMessages,
         });
-
-        if (!response.ok) {
-          const data = await response.json().catch(() => null);
-          setUpgradeRequired(isUpgradeRequired(response.status, data));
-          throw new Error(data?.error ?? 'Chat request failed.');
-        }
-        if (!response.body) {
-          throw new Error('The server returned no response stream.');
-        }
-        let accumulated = '';
-        const assistantMessage = await readChatReply(response.body, (token) => {
-          accumulated += token;
-          setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
-        }, controller.signal);
-        setMessages([...nextMessages, assistantMessage]);
-        replyController.current = null;
-        setCanStopReply(false);
+        return;
       }
 
       savedMessages = null;
@@ -582,11 +640,8 @@ export default function ChatPage() {
     } catch (caught) {
       if (savedMessages) setMessages(savedMessages);
       else setInput((current) => current || originalInput);
-      if (replyController.current?.signal.aborted) setReplyStopped(true);
-      else setError(chatErrorText(caught));
+      setError(chatErrorText(caught));
     } finally {
-      replyController.current = null;
-      setCanStopReply(false);
       submitInProgress.current = false;
       setIsLoading(false);
     }
@@ -809,10 +864,16 @@ export default function ChatPage() {
           </div>
         )}
 
-        {replyStopped && (
-          <p role="status" className="px-4 py-2 text-center text-sm text-slate-300">
-            Reply stopped. Your message was saved.
-          </p>
+        {(replyStopped || (retryAttempt && composerMode !== 'image')) && (
+          <div className="flex flex-wrap items-center justify-center gap-2 px-4 py-2 text-sm text-slate-300">
+            {replyStopped && <p role="status">Reply stopped. Your message was saved.</p>}
+            {retryAttempt && composerMode !== 'image' && (
+              <button type="button" onClick={() => void retryReply()} disabled={isLoading || historyLoading}
+                className="inline-flex items-center gap-2 rounded-lg border border-teal-300/25 px-3 py-1.5 text-teal-200 hover:bg-teal-300/10 disabled:opacity-50">
+                <RotateCcw size={15} aria-hidden="true" /> {composerMode === 'web' ? 'Retry with Web Search' : 'Retry reply'}
+              </button>
+            )}
+          </div>
         )}
         <p role="status" className={chatActionStatus.startsWith('Clipboard access failed') ? 'px-4 py-2 text-center text-sm text-slate-300' : 'sr-only'}>{chatActionStatus}</p>
         <form onSubmit={submit} className="border-t border-white/10 p-4">

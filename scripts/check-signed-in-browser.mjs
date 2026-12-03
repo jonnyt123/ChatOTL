@@ -31,6 +31,8 @@ let messages = [];
 let personalInstructions = '';
 let searchQueries = [];
 let providerStopped = false;
+let stoppedReplyRequests = 0;
+let lostReplyRequests = 0;
 const oauthCodes = new Map();
 let documents = [];
 let chunks = [];
@@ -107,8 +109,14 @@ const fixture = createServer(async (request, response) => {
       const lines = (content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       if (question === 'Stop the fixture reply') {
-        response.write(lines('Partial reply to discard.'));
-        response.once('close', () => { providerStopped = true; });
+        stoppedReplyRequests += 1;
+        if (stoppedReplyRequests === 1) {
+          response.write(lines('Partial reply to discard.'));
+          response.once('close', () => { providerStopped = true; });
+        } else response.end(lines('Recovered fixture reply.') + 'data: [DONE]\n\n');
+      } else if (question === 'Lose response after saving') {
+        lostReplyRequests += 1;
+        response.end(lines('Reply already saved by the server.') + 'data: [DONE]\n\n');
       } else if (question === 'Interrupt the fixture reply') response.end(lines('Unfinished fixture text'));
       else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
@@ -225,7 +233,7 @@ const fixture = createServer(async (request, response) => {
     if (pathname === '/rest/v1/messages' && request.method === 'GET') {
       const latest = url.searchParams.get('created_at')?.replace(/^lte\./, '');
       select(messages.filter((row) => matches('conversation_id', row.conversation_id) &&
-        matches('id', row.id) && matches('role', row.role) &&
+        matches('id', row.id) && matches('role', row.role) && matches('user_id', row.user_id) &&
         (!latest || Date.parse(row.created_at) <= Date.parse(latest))));
       return;
     }
@@ -235,6 +243,9 @@ const fixture = createServer(async (request, response) => {
       const rows = (Array.isArray(data) ? data : [data]).map((record) => ({
         id: randomUUID(), created_at: new Date().toISOString(), ...record,
       }));
+      if (rows.some(({ id }) => messages.some((message) => message.id === id))) {
+        json({ code: '23505', message: 'Duplicate message ID.' }, 409); return;
+      }
       messages.push(...rows);
       if (Array.isArray(data)) response.writeHead(201).end();
       else json(rows[0], 201);
@@ -357,6 +368,8 @@ try {
     personalInstructions = '';
     searchQueries = [];
     providerStopped = false;
+    stoppedReplyRequests = 0;
+    lostReplyRequests = 0;
     documents = [];
     chunks = [];
     linkedDocs = [];
@@ -462,6 +475,31 @@ try {
     assert.ok(!messages.some(({ content }) => content === 'Partial reply to discard.'));
     assert.ok(!messages.some(({ content }) => content === 'A draft typed during generation'));
 
+    const retryReply = page.getByRole('button', { name: 'Retry reply', exact: true });
+    await retryReply.click();
+    await page.getByText('Recovered fixture reply.', { exact: true }).waitFor();
+    assert.equal(stoppedReplyRequests, 2);
+    assert.equal(messages.filter(({ content }) => content === 'Stop the fixture reply').length, 1);
+    assert.equal(await composer.inputValue(), 'A draft typed during generation');
+
+    const dropConfirmedReply = async (route) => {
+      const response = await route.fetch();
+      assert.ok(response.ok(), 'The app must save the reply before losing its delivery.');
+      const ndjson = (await response.text()).trim().split('\n');
+      assert.equal(JSON.parse(ndjson.at(-1)).type, 'done');
+      await route.abort('failed');
+    };
+    await page.route('**/api/chat', dropConfirmedReply, { times: 1 });
+    await sendText('Lose response after saving');
+    await retryReply.waitFor();
+    const recorded = messages.find(({ content }) => content === 'Reply already saved by the server.');
+    assert.ok(recorded, 'The assistant reply should already be durable.');
+    await retryReply.click();
+    await page.getByText('Reply already saved by the server.', { exact: true }).waitFor();
+    assert.equal(lostReplyRequests, 1, 'Recovery must reuse the saved reply before calling the provider.');
+    assert.deepEqual(messages.filter(({ content }) => content === 'Reply already saved by the server.').map(({ id }) => id), [recorded.id]);
+    assert.equal(messages.filter(({ content }) => content === 'Lose response after saving').length, 1);
+
     await plugins.click();
     await picker.getByRole('button', { name: /web search/i }).click();
     await page.getByText('Web Search is on. Your current message is sent to Brave Search.', { exact: true }).waitFor();
@@ -536,7 +574,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, user cancellation, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, cancellation, retry, and recovery of previously saved replies.`);
     await context.close();
   }
 } finally {
