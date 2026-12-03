@@ -14,7 +14,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     env:
-      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3101
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
       DEEPSEEK_API_KEY: ci-placeholder
       AI_BASE_URL: https://api.deepseek.com
@@ -47,6 +47,7 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome)"
           npm install --prefix "$CHATOTL_BROWSER_DIR" --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
           node scripts/check-public-browser.mjs
+          node scripts/check-signed-in-browser.mjs
 
       - name: Upload browser screenshots
         if: ${{ !cancelled() && (steps.browser.outcome == 'success' || steps.browser.outcome == 'failure') }}
