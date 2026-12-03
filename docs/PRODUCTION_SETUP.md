@@ -182,3 +182,19 @@ After migration and secrets are configured:
 8. Generate an image and reload the conversation; verify the image still appears from private Supabase Storage.
 9. Open Stripe Billing Portal from Settings.
 10. Run the repository CI workflow and require typecheck, lint, and production build to pass before release.
+
+## Web Search and feature availability
+
+Web Search requires `WEB_SEARCH_ENABLED=true` and a server-side
+`BRAVE_SEARCH_API_KEY`. Leave the flag off until
+the integration can be verified with an approved test account. No database
+migration is needed. Source links are saved in the existing message metadata.
+On an enabled search, the server sends up to 400 characters of the current
+message to Brave after the normal chat allowance check. Standard chat does not
+call Brave. The AI provider receives the search excerpts as untrusted context.
+
+Before advertising Web Search in a live release, confirm that a signed-in
+user can enable it, open the source links, and reopen the saved conversation.
+Check that a provider outage gives a helpful error and that regular chat still
+works. Likewise, verify paid image generation and the Stripe lifecycle in the
+approved environments before presenting either as generally available.

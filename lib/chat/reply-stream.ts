@@ -4,6 +4,7 @@ export type SavedChatReply = {
   content: string;
   created_at: string;
   model?: string | null;
+  metadata?: unknown;
 };
 
 const MAX_FRAME_LENGTH = 1_000_000;

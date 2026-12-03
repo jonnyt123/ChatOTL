@@ -24,7 +24,7 @@ const plans = [
     price: '$9.99',
     yearlyPrice: '$99',
     description: 'For people who use ChatOTL as a regular assistant.',
-    features: ['1,000 AI messages per month', 'Everything in Free', 'FLUX.2 image generation', 'Private file storage and RAG'],
+    features: ['1,000 AI messages per month', 'Everything in Free'],
     cta: 'Choose Pro',
     featured: true,
   },
@@ -34,7 +34,7 @@ const plans = [
     price: '$24.99',
     yearlyPrice: '$249',
     description: 'For heavy daily use with the highest practical allowance.',
-    features: ['Fair-use unlimited AI messaging', 'Everything in Pro', 'FLUX.2 image generation', 'Highest usage allowance'],
+    features: ['Up to 100,000 AI messages per month', 'Everything in Pro'],
     cta: 'Choose Unlimited',
   },
 ] as const;
@@ -45,6 +45,7 @@ export default function PricingPage() {
   const [busyPlan, setBusyPlan] = useState<PaidPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checkoutAvailable, setCheckoutAvailable] = useState(false);
+  const [imageGeneration, setImageGeneration] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,6 +56,12 @@ export default function PricingPage() {
         setCheckoutAvailable(status.enabled === true);
       })
       .catch(() => { /* Fail closed if checkout availability cannot be verified. */ });
+    void fetch('/api/plugins', { cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const status = (await response.json()) as { imageGeneration?: boolean };
+        if (!controller.signal.aborted) setImageGeneration(status.imageGeneration === true);
+      }).catch(() => undefined);
     return () => controller.abort();
   }, []);
 
@@ -89,7 +96,7 @@ export default function PricingPage() {
       <main id="main-content" className="site-wrap site-pricing-body">
         <header className="site-pricing-head">
           <h1>A plan for how you use AI.</h1>
-          <p>Start with a free workspace. Upgrade if you need more messages or want to create images.</p>
+          <p>Start with a free workspace. Paid plans have higher monthly message limits.</p>
         </header>
         <div role="group" aria-label="Billing frequency" className="site-billing-toggle">
           <button type="button" className="site-button" aria-pressed={interval === 'month'} onClick={() => setInterval('month')}>Monthly</button>
@@ -113,7 +120,7 @@ export default function PricingPage() {
                 </p>
                 <p>{plan.description}</p>
                 <ul>
-                  {plan.features.map((feature) => (
+                  {(plan.id !== 'free' && imageGeneration ? [...plan.features, 'Image generation'] : plan.features).map((feature) => (
                     <li key={feature}><Check size={17} aria-hidden="true" /> {feature}</li>
                   ))}
                 </ul>

@@ -38,6 +38,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>Service providers and sharing</h2>
+        <p>When you choose Web Search, ChatOTL sends up to 400 characters of your current message to Brave Search. The search provider does not receive the rest of your conversation or your attached files. Links and excerpts from search may be sent to the AI provider to help answer your question. Source links are saved with the reply.</p>
         <p>ChatOTL uses external services to provide its features:</p>
         <ul className="mt-3">
           <li>Supabase provides authentication, database storage, and file storage.</li>
