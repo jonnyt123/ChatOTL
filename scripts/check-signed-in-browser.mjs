@@ -450,7 +450,7 @@ try {
 
     await composer.fill('A draft typed during generation');
     await page.getByRole('button', { name: 'Stop reply', exact: true }).click();
-    await page.getByText('Reply stopped. Your message was saved.', { exact: true }).waitFor();
+    await page.getByText('Reply stopped. Your message was saved.', { exact: true }).waitFor({ timeout: 8_000 });
     await partialReply.waitFor({ state: 'hidden' });
     assert.equal(await composer.inputValue(), 'A draft typed during generation');
     assert.ok(await composer.evaluate((element) => element === document.activeElement));

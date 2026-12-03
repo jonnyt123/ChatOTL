@@ -438,8 +438,12 @@ export default function ChatPage() {
   }
 
   function stopReply() {
-    replyController.current?.abort();
+    const controller = replyController.current;
+    if (!controller) return;
+    controller.abort();
     setCanStopReply(false);
+    setMessages((current) => current.filter(({ id }) => !id.startsWith('stream-')));
+    setReplyStopped(true);
     composerRef.current?.focus();
   }
 
@@ -566,7 +570,7 @@ export default function ChatPage() {
         const assistantMessage = await readChatReply(response.body, (token) => {
           accumulated += token;
           setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
-        });
+        }, controller.signal);
         setMessages([...nextMessages, assistantMessage]);
         replyController.current = null;
         setCanStopReply(false);

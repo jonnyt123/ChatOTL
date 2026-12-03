@@ -34,14 +34,19 @@ function isSavedReply(value: unknown): value is SavedChatReply {
 export async function readChatReply(
   stream: ReadableStream<Uint8Array>,
   onDelta: (delta: string) => void,
+  signal?: AbortSignal,
 ): Promise<SavedChatReply> {
   const reader = stream.getReader();
   const decoder = new TextDecoder();
   let pending = '';
+  const cancel = () => { void reader.cancel().catch(() => undefined); };
+  signal?.addEventListener('abort', cancel, { once: true });
 
   try {
+    signal?.throwIfAborted();
     while (true) {
       const { value, done } = await reader.read();
+      signal?.throwIfAborted();
       pending += decoder.decode(value, { stream: !done });
       const lines = pending.split('\n');
       pending = done ? '' : (lines.pop() ?? '');
@@ -76,7 +81,9 @@ export async function readChatReply(
       if (done) throw new Error('The reply was interrupted before it could be confirmed.');
     }
   } finally {
-    await reader.cancel().catch(() => undefined);
+    signal?.removeEventListener('abort', cancel);
+    if (signal?.aborted) cancel();
+    else await reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
 }
