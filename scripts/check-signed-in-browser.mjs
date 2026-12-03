@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { unzipSync, strFromU8 } from 'fflate';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
@@ -102,7 +103,10 @@ const fixture = createServer(async (request, response) => {
       assert.equal(body.model, tier === 'pro' ? 'deepseek-flash' : 'deepseek-v4-pro');
       assert.equal(body.reasoning_effort, tier === 'pro' ? 'low' : 'high');
       assert.equal(task.brief.goal, workspaceGoal);
-      if (task.step > 1) assert.equal(task.previous.artifact, 'Initial fixture draft');
+      if (task.step > 1) {
+        assert.equal(task.previous.artifact, 'Initial fixture draft');
+        assert.ok(task.previous.files.some(({ path }) => path === 'README.md'));
+      }
       projectModelCalls.push({ model: body.model, step: task.step, webSearch: task.reference !== null });
       const more = tier === 'pro' && task.step === 1;
       const content = JSON.stringify({
@@ -110,6 +114,14 @@ const fixture = createServer(async (request, response) => {
         artifact: more ? 'Initial fixture draft' : 'Fixture project ready for review',
         nextStep: more ? 'Review the checklist' : '',
         readyForReview: !more,
+        files: more ? [
+          { path: 'README.md', content: '# Fixture project' },
+          { path: 'src/index.js', content: 'export const status = "draft";' },
+          { path: 'temporary.txt', content: 'Remove this rough note.' },
+        ] : [
+          { path: 'src/index.js', content: 'export const status = "review";' },
+        ],
+        removeFiles: more ? [] : ['temporary.txt'],
       });
       json({ choices: [{ finish_reason: 'stop', message: { content } }] }); return;
     }
@@ -274,7 +286,7 @@ const fixture = createServer(async (request, response) => {
     };
     const select = (rows) => json(request.headers.accept?.includes('vnd.pgrst.object') ? (rows[0] ?? null) : rows);
     if (pathname === '/rest/v1/project_workspace_runs' && request.method === 'GET') {
-      select(workspaceRuns.filter((row) => matches('workspace_id', row.workspace_id) && matches('user_id', row.user_id)));
+      select(workspaceRuns.filter((row) => matches('id', row.id) && matches('workspace_id', row.workspace_id) && matches('user_id', row.user_id)));
       return;
     }
     if (pathname === '/rest/v1/project_workspaces' && request.method === 'GET') {
@@ -659,6 +671,24 @@ try {
     await page.goto(appOrigin + '/workspaces');
     await page.getByText('Ready for your review · 2 of 3 attempts', { exact: true }).waitFor();
     await page.getByText('Fixture project ready for review', { exact: true }).waitFor();
+    const projectFiles = page.getByRole('list', { name: 'Project files', exact: true });
+    assert.deepEqual(await projectFiles.getByRole('listitem').allTextContents(), ['README.md', 'src/index.js']);
+    const downloadZip = page.getByRole('link', { name: 'Download ZIP', exact: true });
+    const archivePath = await downloadZip.getAttribute('href');
+    const signedOutArchive = await fetch(appOrigin + archivePath);
+    assert.equal(signedOutArchive.status, 401);
+    const zipPromise = page.waitForEvent('download');
+    await downloadZip.click();
+    const downloadedZip = await zipPromise;
+    assert.equal(downloadedZip.suggestedFilename(), 'fixture-workspace.zip');
+    const zipStream = await downloadedZip.createReadStream();
+    const archiveChunks = [];
+    for await (const chunk of zipStream) archiveChunks.push(Buffer.from(chunk));
+    const archive = unzipSync(Buffer.concat(archiveChunks));
+    assert.deepEqual(Object.keys(archive).sort(), ['WORKSPACE-REVIEW.md', 'project/README.md', 'project/src/index.js']);
+    assert.match(strFromU8(archive['WORKSPACE-REVIEW.md']), /Fixture project ready for review/);
+    assert.equal(strFromU8(archive['project/README.md']), '# Fixture project');
+    assert.equal(strFromU8(archive['project/src/index.js']), 'export const status = "review";');
     assert.deepEqual(projectModelCalls, [
       { model: 'deepseek-flash', step: 1, webSearch: true },
       { model: 'deepseek-flash', step: 2, webSearch: false },
@@ -676,7 +706,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, DeepSeek background runs, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, DeepSeek background runs, ZIP export, and recovery.`);
     await context.close();
   }
 } finally {

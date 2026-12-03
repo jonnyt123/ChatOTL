@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ExternalLink, Pause, Play } from 'lucide-react';
+import { Download, ExternalLink, Pause, Play } from 'lucide-react';
 import type { ProjectRun } from '@/lib/workspaces/run-state';
 
 const LABELS: Record<ProjectRun['state'], string> = {
@@ -117,6 +117,15 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
           </ol>
           {item.steps.at(-1) && (
             <>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-slate-300">{item.steps.at(-1)?.files?.length ?? 0} project files</p>
+                <a href={`/api/workspaces/runs/${item.id}/archive`} className={actionClass}>
+                  <Download size={15} aria-hidden="true" /> Download ZIP
+                </a>
+              </div>
+              <ul aria-label="Project files" className="mt-2 space-y-1 break-all font-mono text-xs text-slate-400">
+                {item.steps.at(-1)?.files?.map(({ path }) => <li key={path}>{path}</li>)}
+              </ul>
               <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/25 p-3 text-sm">{item.steps.at(-1)?.artifact}</pre>
               {item.steps.at(-1)?.nextStep && <p className="mt-3 text-sm text-slate-300">{item.steps.at(-1)?.nextStep}</p>}
               {item.steps.at(-1)?.sources.map(({ title, url }) => (

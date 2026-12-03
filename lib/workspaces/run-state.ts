@@ -1,3 +1,5 @@
+import type { ProjectFile } from '@/lib/workspaces/project-files';
+
 export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at';
 
 export const WORKSPACE_MODELS = {
@@ -11,6 +13,7 @@ export type RunStep = {
   nextStep: string;
   readyForReview: boolean;
   sources: { title: string; url: string }[];
+  files?: ProjectFile[];
 };
 
 export type ProjectRun = {
@@ -32,7 +35,7 @@ export function canRunWorkspaceJobs(env: NodeJS.ProcessEnv) {
     (env.CRON_SECRET?.length ?? 0) >= 16;
 }
 
-export function readRunStep(content: string): Omit<RunStep, 'sources'> {
+export function readRunStep(content: string) {
   const value = JSON.parse(content) as Record<string, unknown> | null;
   if (!value || Array.isArray(value) ||
       typeof value.summary !== 'string' || !value.summary.trim() || value.summary.length > 1000 ||
@@ -41,7 +44,11 @@ export function readRunStep(content: string): Omit<RunStep, 'sources'> {
       typeof value.readyForReview !== 'boolean' || (!value.readyForReview && !value.nextStep.trim())) {
     throw new Error('DeepSeek returned an invalid project step.');
   }
-  return { summary: value.summary, artifact: value.artifact, nextStep: value.nextStep, readyForReview: value.readyForReview };
+  return {
+    step: { summary: value.summary, artifact: value.artifact, nextStep: value.nextStep, readyForReview: value.readyForReview },
+    changedFiles: value.files,
+    removedPaths: value.removeFiles,
+  };
 }
 
 export function nextRunState(run: Pick<ProjectRun, 'attempts' | 'max_steps'>, step: Pick<RunStep, 'readyForReview'>): ProjectRun['state'] {

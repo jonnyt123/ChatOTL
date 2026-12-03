@@ -1,0 +1,60 @@
+export type ProjectFile = { path: string; content: string };
+
+const MAX_FILES = 24;
+const MAX_FILE_BYTES = 24_000;
+const MAX_TOTAL_BYTES = 60_000;
+const encoder = new TextEncoder();
+
+function projectPath(value: unknown): string {
+  if (typeof value !== 'string' || value.length > 160) throw new Error('Invalid project file path.');
+  const components = value.split('/');
+  if (components.some((part) => !/^[A-Za-z0-9._-]{1,64}$/.test(part) || part.endsWith('.') ||
+      part.toLowerCase() === '.git' || /^\.(?:env)(?:\.|$)/i.test(part) && !/^\.env\.example$/i.test(part) ||
+      /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i.test(part))) {
+    throw new Error('Invalid project file path.');
+  }
+  return value;
+}
+
+function fileList(value: unknown): ProjectFile[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_FILES) throw new Error('Invalid project file list.');
+  const paths = new Set<string>();
+  return value.map((entry: unknown) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error('Invalid project file.');
+    const { path: rawPath, content } = entry as Record<string, unknown>;
+    const path = projectPath(rawPath);
+    if (paths.has(path.toLowerCase()) || typeof content !== 'string' || content.includes('\0') ||
+        encoder.encode(content).byteLength > MAX_FILE_BYTES) throw new Error('Invalid project file content.');
+    paths.add(path.toLowerCase());
+    return { path, content };
+  });
+}
+
+export function mergeProjectFiles(previous: unknown, changed?: unknown, removed?: unknown): ProjectFile[] {
+  const files = new Map(fileList(previous).map((file) => [file.path, file]));
+  const updates = fileList(changed);
+  if (removed !== undefined && (!Array.isArray(removed) || removed.length > MAX_FILES)) {
+    throw new Error('Invalid project file removal list.');
+  }
+  for (const entry of removed ?? []) {
+    const path = projectPath(entry);
+    if (updates.some((file) => file.path === path)) throw new Error('Conflicting project file changes.');
+    files.delete(path);
+  }
+  for (const file of updates) files.set(file.path, file);
+
+  const snapshot = [...files.values()].sort((first, second) => first.path.localeCompare(second.path, 'en'));
+  const paths = new Set(snapshot.map(({ path }) => path.toLowerCase()));
+  if (paths.size !== snapshot.length || snapshot.length > MAX_FILES ||
+      snapshot.reduce((size, file) => size + encoder.encode(file.content).byteLength, 0) > MAX_TOTAL_BYTES) {
+    throw new Error('Project files exceed the workspace archive limits.');
+  }
+  for (const path of paths) {
+    const components = path.split('/');
+    for (let index = 1; index < components.length; index += 1) {
+      if (paths.has(components.slice(0, index).join('/'))) throw new Error('Conflicting project file paths.');
+    }
+  }
+  return snapshot;
+}
