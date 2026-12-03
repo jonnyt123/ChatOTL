@@ -30,6 +30,12 @@ let conversations = [];
 let messages = [];
 let personalInstructions = '';
 let searchQueries = [];
+let documents = [];
+let chunks = [];
+let linkedDocs = [];
+let fusionSources = [];
+const storage = new Map();
+const fixtureFileText = 'The tide pool schedule starts at 8 a.m.';
 const fixtureInstructions = 'Always give a one-sentence summary first.';
 const fixtureSource = 'https://example.test/today';
 
@@ -69,6 +75,12 @@ const fixture = createServer(async (request, response) => {
       if (request.headers.authorization !== 'Bearer ci-placeholder') { json({ error: 'Unauthorized' }, 401); return; }
       const body = await readBody(request);
       const question = body.messages.at(-1)?.content;
+      if (body.stream !== true) {
+        json({ choices: [{ message: { content: 'Fixture combined context.' } }] }); return;
+      }
+      if (question === 'What does my file say?' && !body.messages.some(({ content }) => content.includes(fixtureFileText))) {
+        json({ error: 'Missing uploaded file context' }, 400); return;
+      }
       if (question === 'Find today’s fixture news' && !body.messages.some(({ content }) => content.includes('A source excerpt'))) {
         json({ error: 'Missing search context' }, 400); return;
       }
@@ -78,6 +90,7 @@ const fixture = createServer(async (request, response) => {
       const lines = (content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       if (question === 'Interrupt the fixture reply') response.end(lines('Unfinished fixture text'));
+      else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
       else response.end(lines('A saved ') + lines('fixture reply.') + 'data: [DONE]\n\n');
       return;
@@ -85,7 +98,39 @@ const fixture = createServer(async (request, response) => {
     if (request.headers.authorization !== 'Bearer ' + session.access_token) { json({ message: 'Unauthorized' }, 401); return; }
     if (pathname === '/auth/v1/user') { json(user); return; }
     if (pathname === '/rest/v1/rpc/consume_message_quota') { json({ allowed: true, plan: 'free' }); return; }
+    const object = pathname.match(/^\/storage\/v1\/object\/(?:authenticated\/)?chatotl-files\/(.+)$/);
+    if (object && request.method === 'POST') {
+      const buffers = [];
+      for await (const chunk of request) buffers.push(Buffer.from(chunk));
+      let value = Buffer.concat(buffers);
+      const type = request.headers['content-type'];
+      if (type?.startsWith('multipart/form-data')) {
+        const data = await new Response(value, { headers: { 'content-type': type } }).formData();
+        const file = [...data.values()].find((item) => typeof item !== 'string');
+        if (!file) { json({ message: 'Missing attachment' }, 400); return; }
+        value = Buffer.from(await file.arrayBuffer());
+      }
+      storage.set(decodeURIComponent(object[1]), value);
+      json({ Key: object[1] }, 201); return;
+    }
+    if (object && request.method === 'GET') {
+      const file = storage.get(decodeURIComponent(object[1]));
+      if (!file) { json({ message: 'Missing attachment' }, 404); return; }
+      response.writeHead(200, { 'content-type': 'text/plain' }).end(file);
+      return;
+    }
+    if (pathname === '/storage/v1/object/chatotl-files' && request.method === 'DELETE') {
+      const body = await readBody(request);
+      for (const name of body.prefixes) storage.delete(name);
+      json([]); return;
+    }
     const filter = (field) => url.searchParams.get(field)?.replace(/^eq\./, '');
+    const matches = (field, value) => {
+      const condition = filter(field);
+      if (!condition) return true;
+      if (condition.startsWith('in.(')) return condition.slice(4, -1).split(',').includes(value);
+      return condition === value;
+    };
     const select = (rows) => json(request.headers.accept?.includes('vnd.pgrst.object') ? (rows[0] ?? null) : rows);
     if (pathname === '/rest/v1/user_settings') {
       if (request.method === 'GET') select([{ user_id: user.id, system_instructions: personalInstructions }]);
@@ -98,7 +143,7 @@ const fixture = createServer(async (request, response) => {
     }
     if (pathname === '/rest/v1/usage_monthly') { select([]); return; }
     if (pathname === '/rest/v1/conversations' && request.method === 'GET') {
-      select(filter('id') ? conversations.filter(({ id }) => id === filter('id')) : conversations); return;
+      select(conversations.filter(({ id }) => matches('id', id))); return;
     }
     if (pathname === '/rest/v1/conversations' && request.method === 'POST') {
       const data = await readBody(request);
@@ -118,8 +163,8 @@ const fixture = createServer(async (request, response) => {
     }
     if (pathname === '/rest/v1/messages' && request.method === 'GET') {
       const latest = url.searchParams.get('created_at')?.replace(/^lte\./, '');
-      select(messages.filter((row) => (!filter('conversation_id') || row.conversation_id === filter('conversation_id')) &&
-        (!filter('id') || row.id === filter('id')) && (!filter('role') || filter('role').startsWith('in.') || row.role === filter('role')) &&
+      select(messages.filter((row) => matches('conversation_id', row.conversation_id) &&
+        matches('id', row.id) && matches('role', row.role) &&
         (!latest || Date.parse(row.created_at) <= Date.parse(latest))));
       return;
     }
@@ -134,7 +179,39 @@ const fixture = createServer(async (request, response) => {
       else json(rows[0], 201);
       return;
     }
-    if (['documents', 'generated_images', 'conversation_documents', 'subscriptions'].some(
+    if (pathname === '/rest/v1/documents') {
+      if (request.method === 'POST') {
+        const row = { ...await readBody(request), created_at: new Date().toISOString() };
+        documents.push(row);
+        json(row, 201);
+      } else if (request.method === 'DELETE') {
+        documents = documents.filter(({ id }) => id !== filter('id'));
+        chunks = chunks.filter(({ document_id }) => document_id !== filter('id'));
+        linkedDocs = linkedDocs.filter(({ document_id }) => document_id !== filter('id'));
+        response.writeHead(204).end();
+      } else select(documents.filter(({ id }) => matches('id', id)));
+      return;
+    }
+    if (pathname === '/rest/v1/document_chunks') {
+      if (request.method === 'POST') {
+        chunks.push(...await readBody(request)); response.writeHead(201).end();
+      } else select(chunks.filter(({ document_id }) => matches('document_id', document_id)));
+      return;
+    }
+    if (pathname === '/rest/v1/conversation_documents') {
+      if (request.method === 'POST') {
+        const data = await readBody(request);
+        linkedDocs.push(...(Array.isArray(data) ? data : [data])); response.writeHead(201).end();
+      } else select(linkedDocs.filter(({ conversation_id }) => matches('conversation_id', conversation_id)));
+      return;
+    }
+    if (pathname === '/rest/v1/context_fusions' && request.method === 'POST') {
+      await readBody(request); json({ id: randomUUID() }, 201); return;
+    }
+    if (pathname === '/rest/v1/context_fusion_sources' && request.method === 'POST') {
+      fusionSources.push(...await readBody(request)); response.writeHead(201).end(); return;
+    }
+    if (['generated_images', 'subscriptions'].some(
       (table) => pathname === '/rest/v1/' + table,
     )) { json([]); return; }
     json({ message: 'Unexpected fixture request' }, 404);
@@ -174,6 +251,11 @@ try {
     messages = [];
     personalInstructions = '';
     searchQueries = [];
+    documents = [];
+    chunks = [];
+    linkedDocs = [];
+    fusionSources = [];
+    storage.clear();
     const context = await browser.newContext({ viewport, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
     const errors = [];
@@ -272,10 +354,28 @@ try {
     assert.deepEqual(messages.filter(({ conversation_id }) => conversation_id === branch.id).map(({ content }) => content),
       ['My first fixture message', 'A saved fixture reply.']);
     assert.ok(messages.some(({ content, conversation_id }) => conversation_id === sourceConversation && content === 'Fixture news [1].'));
+    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    await page.getByRole('button', { name: 'Combine conversations', exact: true }).click();
+    await page.getByRole('button', { name: 'My first fixture message', exact: true }).click();
+    await page.getByRole('button', { name: 'Branch: My first fixture message', exact: true }).click();
+    await page.getByRole('button', { name: 'Combine (2)', exact: true }).click();
+    await page.getByText(/Context Fusion is ready/).waitFor();
+    assert.equal(fusionSources.length, 2);
+
+    await plugins.click();
+    const uploadPicker = page.waitForEvent('filechooser');
+    await picker.getByRole('button', { name: /attach a file/i }).click();
+    const upload = await uploadPicker;
+    await upload.setFiles({ name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from(fixtureFileText) });
+    await page.getByRole('button', { name: /fixture\.txt/ }).first().waitFor();
+    assert.equal(storage.size, 1);
+    assert.ok(chunks.some(({ content }) => content === fixtureFileText));
+    await sendText('What does my file say?');
+    await page.getByText('The file provides a tide pool schedule. [file:fixture.txt chunk:1]', { exact: true }).waitFor();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, and recovery.`);
     await context.close();
   }
 } finally {
