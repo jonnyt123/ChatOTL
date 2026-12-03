@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -30,6 +30,7 @@ let conversations = [];
 let messages = [];
 let personalInstructions = '';
 let searchQueries = [];
+const oauthCodes = new Map();
 let documents = [];
 let chunks = [];
 let linkedDocs = [];
@@ -61,6 +62,16 @@ const fixture = createServer(async (request, response) => {
     const json = (data, code = 200) => response.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(data));
     if (pathname === '/auth/v1/token' && request.method === 'POST') {
       const body = await readBody(request);
+      if (url.searchParams.get('grant_type') === 'pkce') {
+        const hash = createHash('sha256').update(body?.code_verifier ?? '').digest('base64url');
+        if (!oauthCodes.has(body?.auth_code) || oauthCodes.get(body.auth_code) !== hash) {
+          json({ message: 'code challenge does not match previously saved code verifier' }, 400);
+        } else {
+          oauthCodes.delete(body.auth_code);
+          json(session);
+        }
+        return;
+      }
       if (body?.email !== user.email || body.password !== 'fixture-only-password') {
         json({ message: 'Invalid credentials' }, 400);
       } else json(session);
@@ -298,6 +309,44 @@ try {
   }
   await mkdir(screenshotDir, { recursive: true });
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
+  // Next normalizes the local route-handler origin to localhost.
+  const oauthOrigin = 'http://localhost:3100';
+  const oauthContext = await browser.newContext();
+  try {
+    const start = async (next) => {
+      const login = await oauthContext.request.get(oauthOrigin + '/auth/google?next=' + encodeURIComponent(next), { maxRedirects: 0 });
+      assert.equal(login.status(), 307);
+      const provider = new URL(login.headers().location);
+      assert.equal(provider.origin, fixtureOrigin);
+      assert.equal(provider.searchParams.get('provider'), 'google');
+      const callback = new URL(provider.searchParams.get('redirect_to'));
+      assert.equal(callback.origin, oauthOrigin);
+      assert.equal(callback.searchParams.get('next'), next);
+      const code = randomUUID();
+      const challenge = provider.searchParams.get('code_challenge');
+      assert.ok(challenge);
+      oauthCodes.set(code, challenge);
+      callback.searchParams.set('code', code);
+      return callback.href;
+    };
+    const older = await start('/chat');
+    const newer = await start('/settings');
+    for (const [link, next] of [[older, '/chat'], [newer, '/settings']]) {
+      const finish = await oauthContext.request.get(link, { maxRedirects: 0 });
+      assert.equal(finish.status(), 307);
+      assert.equal(finish.headers().location, oauthOrigin + next);
+    }
+    const replay = await oauthContext.request.get(older, { maxRedirects: 0 });
+    assert.equal(replay.status(), 307);
+    const retry = new URL(replay.headers().location);
+    assert.equal(retry.pathname, '/auth');
+    assert.equal(retry.searchParams.get('next'), '/chat');
+    assert.match(retry.searchParams.get('error'), /Start a new Google sign-in/);
+    console.log('Google callback passed for two overlapping PKCE attempts and an expired code.');
+  } finally {
+    await oauthContext.close();
+  }
+
   for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 720 }]) {
     conversations = [];
     messages = [];
