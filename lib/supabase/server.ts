@@ -16,19 +16,37 @@ function serverConfig() {
   return { url, key }
 }
 
-export async function createClient() {
+export async function createClient(oauthAttempt?: string) {
   const cookieStore = await cookies()
   const { url, key } = serverConfig()
+
+  const verifierName = /-auth-token-code-verifier(?:\.\d+)?$/;
+  const attemptPrefix = 'chatotl-oauth-' + oauthAttempt + '-';
 
   return createServerClient(url, key, {
     cookies: {
       getAll() {
-        return cookieStore.getAll()
+        const all = cookieStore.getAll()
+        if (!oauthAttempt) return all
+        // Keep the normal session cookies. Only this attempt's verifier is visible to the SDK.
+        return all.flatMap(({ name, value }) => {
+          if (name.startsWith(attemptPrefix)) return [{ name: name.slice(attemptPrefix.length), value }]
+          return verifierName.test(name) ? [] : [{ name, value }]
+        })
       },
       setAll(cookiesToSet) {
         try {
           cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options)
+            if (oauthAttempt && verifierName.test(name)) {
+              cookieStore.set(attemptPrefix + name, value, {
+                ...options,
+                httpOnly: true,
+                sameSite: 'lax',
+                maxAge: value ? 600 : 0,
+              })
+            } else {
+              cookieStore.set(name, value, options)
+            }
           })
         } catch {
           // Server Components cannot always mutate cookies. proxy.ts refreshes

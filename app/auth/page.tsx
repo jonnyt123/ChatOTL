@@ -105,21 +105,11 @@ export default function AuthPage() {
     }
   }
 
-  async function signInWithGoogle() {
+  function signInWithGoogle() {
+    if (busy) return;
     setBusy(true);
-    setStatus(null);
-    setError(null);
     const next = getRequestedNext();
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-      },
-    });
-    if (oauthError) {
-      setError(oauthError.message);
-      setBusy(false);
-    }
+    window.location.assign('/auth/google?next=' + encodeURIComponent(next));
   }
 
   return (
@@ -139,7 +129,7 @@ export default function AuthPage() {
 
           <button
             type="button"
-            onClick={() => void signInWithGoogle()}
+            onClick={signInWithGoogle}
             disabled={busy}
             className="mt-6 site-button site-quiet"
           >
