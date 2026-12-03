@@ -23,6 +23,7 @@ export function pendingCheckoutDecision(
   userId: string,
   plan: PaidPlan,
   interval: BillingInterval,
+  priceId: string,
 ): PendingCheckoutDecision {
   const open = sessions.filter((session) =>
     session.status === 'open' && session.mode === 'subscription',
@@ -35,7 +36,8 @@ export function pendingCheckoutDecision(
     session.url &&
     session.metadata?.userId === userId &&
     session.metadata?.plan === plan &&
-    session.metadata?.interval === interval
+    session.metadata?.interval === interval &&
+    session.metadata?.priceId === priceId
   ) {
     return { kind: 'reuse', url: session.url };
   }

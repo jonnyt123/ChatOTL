@@ -1,14 +1,22 @@
 import { NextResponse } from 'next/server';
-import { checkoutEnabled, hasManagedSubscription } from '@/lib/billing/checkout-policy';
+import { checkoutEnabled, hasManagedSubscription, parseCheckoutSelection, stripePriceMatches } from '@/lib/billing/checkout-policy';
+import { PAID_PRICE_USD_CENTS } from '@/lib/billing/plan-prices';
+import { modeFromStripeApiKey } from '@/lib/billing/stripe-event-mode';
 import { checkoutIdempotencyKey, pendingCheckoutDecision } from '@/lib/billing/pending-checkout';
 import { getSiteUrl } from '@/lib/site-url';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
-import { getStripe, priceIdForPlan, type PaidPlan } from '@/lib/stripe';
+import { getStripe, hasCheckoutConfiguration, priceIdForPlan } from '@/lib/stripe';
+
+function checkoutAvailable() {
+  return checkoutEnabled(process.env.STRIPE_CHECKOUT_ENABLED) &&
+    modeFromStripeApiKey(process.env.STRIPE_SECRET_KEY) !== null &&
+    hasCheckoutConfiguration(process.env);
+}
 
 export async function GET() {
   return NextResponse.json(
-    { enabled: checkoutEnabled(process.env.STRIPE_CHECKOUT_ENABLED) },
+    { enabled: checkoutAvailable() },
     { headers: { 'Cache-Control': 'no-store' } },
   );
 }
@@ -25,21 +33,31 @@ export async function POST(request: Request) {
     // Keep billing disabled until the NEW standalone Supabase project's
     // subscription entitlements and signed Stripe webhook delivery are verified.
     // Do not accept a payment that cannot unlock the customer's subscription.
-    if (!checkoutEnabled(process.env.STRIPE_CHECKOUT_ENABLED)) {
+    if (!checkoutAvailable()) {
       return NextResponse.json(
         { error: 'Checkout is temporarily unavailable while billing is being upgraded. No charge has been made.' },
         { status: 503, headers: { 'Retry-After': '3600' } },
       );
     }
 
-    const body = await request.json();
-    const plan = body.plan === 'pro' || body.plan === 'unlimited' ? (body.plan as PaidPlan) : null;
-    if (!plan) return NextResponse.json({ error: 'Choose Pro or Unlimited.' }, { status: 400 });
+    const selection = parseCheckoutSelection(await request.json().catch(() => null));
+    if (!selection) {
+      return NextResponse.json({ error: 'Choose Pro or Unlimited and a monthly or yearly term.' }, { status: 400 });
+    }
 
-    const interval = body.interval === 'year' ? 'year' : 'month';
+    const { plan, interval } = selection;
     const stripe = getStripe();
-    const admin = createAdminClient();
     const priceId = priceIdForPlan(plan, interval);
+    const price = await stripe.prices.retrieve(priceId);
+    if (!stripePriceMatches(price, PAID_PRICE_USD_CENTS[plan][interval], interval)) {
+      console.error('[ChatOTL] Checkout price does not match the published plan:', plan, interval);
+      return NextResponse.json(
+        { error: 'This plan is temporarily unavailable. No checkout was started.' },
+        { status: 503 },
+      );
+    }
+
+    const admin = createAdminClient();
     const siteUrl = getSiteUrl();
 
     const { data: subscriptionRow, error: subscriptionError } = await admin
@@ -101,7 +119,7 @@ export async function POST(request: Request) {
         { status: 409 },
       );
     }
-    const existingCheckout = pendingCheckoutDecision(pending.data, user.id, plan, interval);
+    const existingCheckout = pendingCheckoutDecision(pending.data, user.id, plan, interval, priceId);
     if (existingCheckout.kind === 'reuse') {
       return NextResponse.json({ url: existingCheckout.url });
     }
@@ -123,6 +141,7 @@ export async function POST(request: Request) {
         userId: user.id,
         plan,
         interval,
+        priceId,
       },
       subscription_data: {
         metadata: {
