@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { billingFixtureEnv, createBillingFixture } from './fixtures/stripe-billing.mjs';
 
 const appOrigin = 'http://127.0.0.1:3100';
 const fixtureOrigin = 'http://127.0.0.1:3101';
@@ -39,6 +40,7 @@ const imageStorage = new Map();
 let imageGenerations = [];
 let imageRequests = [];
 let subscription = null;
+let billing = createBillingFixture(user);
 const imageBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAAD0lEQVR4AQEEAPv/ACiglgJSAV+JsaD+AAAAAElFTkSuQmCC', 'base64');
 const fixtureFileText = 'The tide pool schedule starts at 8 a.m.';
 const fixtureInstructions = 'Always give a one-sentence summary first.';
@@ -64,6 +66,10 @@ const fixture = createServer(async (request, response) => {
       if (body?.email !== user.email || body.password !== 'fixture-only-password') {
         json({ message: 'Invalid credentials' }, 400);
       } else json(session);
+      return;
+    }
+    if (pathname.startsWith('/fixture/stripe/')) {
+      await billing.handleStripe(request, url, json);
       return;
     }
     if (pathname === '/fixture/web-search') {
@@ -140,6 +146,21 @@ const fixture = createServer(async (request, response) => {
       const image = imageGenerations.find(({ id }) => url.searchParams.get('id') === 'eq.' + id);
       if (image) Object.assign(image, await readBody(request));
       response.writeHead(204).end(); return;
+    }
+    if (pathname === '/rest/v1/subscriptions' && (userAuthorized || adminAuthorized)) {
+      if (request.method === 'POST' && adminAuthorized) {
+        const next = await readBody(request);
+        assert.equal(next.user_id, user.id);
+        subscription = { ...subscription, ...next };
+        response.writeHead(201).end();
+      } else if (request.method === 'GET') {
+        const filters = ['user_id', 'stripe_customer_id'].map((field) => [field, url.searchParams.get(field)]);
+        const matched = subscription && filters.every(([field, condition]) => !condition ||
+          condition === 'eq.' + (subscription[field] ?? (field === 'user_id' ? user.id : '')));
+        const single = request.headers.accept?.includes('vnd.pgrst.object');
+        json(single ? (matched ? subscription : null) : (matched ? [subscription] : []));
+      } else json({ message: 'Unauthorized' }, 401);
+      return;
     }
     if (!userAuthorized) { json({ message: 'Unauthorized' }, 401); return; }
     if (pathname === '/auth/v1/user') { json(user); return; }
@@ -257,7 +278,6 @@ const fixture = createServer(async (request, response) => {
     if (pathname === '/rest/v1/context_fusion_sources' && request.method === 'POST') {
       fusionSources.push(...await readBody(request)); response.writeHead(201).end(); return;
     }
-    if (pathname === '/rest/v1/subscriptions') { select(subscription ? [subscription] : []); return; }
     if (pathname === '/rest/v1/image_generations') {
       if (request.method === 'POST') {
         imageGenerations.push(await readBody(request));
@@ -280,9 +300,10 @@ await new Promise((resolve, reject) => {
 });
 const app = spawn(process.execPath, [
   '--import', fileURLToPath(new URL('./fixtures/redirect-web-search.mjs', import.meta.url)),
+  '--import', fileURLToPath(new URL('./fixtures/redirect-stripe.mjs', import.meta.url)),
   'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100',
 ], { stdio: 'inherit', env: {
-  ...process.env, AI_BASE_URL: fixtureOrigin, WEB_SEARCH_ENABLED: 'true',
+  ...process.env, ...billingFixtureEnv, NEXT_PUBLIC_SITE_URL: appOrigin, AI_BASE_URL: fixtureOrigin, WEB_SEARCH_ENABLED: 'true',
   BRAVE_SEARCH_API_KEY: 'fixture-search-token', IMAGE_GENERATION_ENABLED: 'true', BFL_API_KEY: 'fixture-image-token', BFL_IMAGE_MODEL: 'flux-2-pro',
   SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role',
 } });
@@ -312,6 +333,7 @@ try {
     imageGenerations = [];
     imageRequests = [];
     subscription = null;
+    billing = createBillingFixture(user);
     const context = await browser.newContext({ viewport, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
     const errors = [];
@@ -456,6 +478,10 @@ try {
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
+    if (viewport.width === 1440) {
+      subscription = null;
+      await billing.verifyLifecycle(page, appOrigin);
+    }
     assert.deepEqual(errors, []);
     console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, and recovery.`);
     await context.close();
