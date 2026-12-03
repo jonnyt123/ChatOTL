@@ -1,0 +1,7 @@
+export function getPluginAvailability() {
+  return {
+    webSearch: process.env.WEB_SEARCH_ENABLED === 'true' && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+    imageGeneration: process.env.IMAGE_GENERATION_ENABLED === 'true' &&
+      Boolean(process.env.BFL_API_KEY?.trim() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()),
+  };
+}

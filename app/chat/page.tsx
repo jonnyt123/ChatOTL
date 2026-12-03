@@ -3,17 +3,24 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import NextImage from 'next/image';
 import Link from 'next/link';
+import { Brand } from '../site-chrome';
 import { useRouter } from 'next/navigation';
 import {
   ArrowUp,
   Check,
+  Copy,
+  CreditCard,
+  Download,
   FileText,
+  GitBranch,
+  Globe,
   ImageIcon,
   Layers3,
   Loader2,
   MessageSquare,
   Menu,
   Paperclip,
+  Plug,
   Plus,
   Search,
   Settings,
@@ -22,6 +29,8 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
+import { readChatReply } from '@/lib/chat/reply-stream';
+import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
 
 type Conversation = {
@@ -38,6 +47,7 @@ type Message = {
   created_at: string;
   model?: string | null;
   image_url?: string | null;
+  metadata?: unknown;
 };
 
 type DocumentItem = {
@@ -54,7 +64,7 @@ type GeneratedImage = {
   url?: string | null;
 };
 
-type ComposerMode = 'chat' | 'image';
+type ComposerMode = 'chat' | 'image' | 'web';
 
 function deriveTitle(content: string) {
   const compact = content.replace(/\s+/g, ' ').trim();
@@ -65,6 +75,10 @@ function deriveTitle(content: string) {
 export default function ChatPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
+  const historyRequestRef = useRef(0);
+  const submitInProgress = useRef(false);
+  const pluginDialogRef = useRef<HTMLDialogElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -76,6 +90,7 @@ export default function ChatPage() {
   const [search, setSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [composerMode, setComposerMode] = useState<ComposerMode>('chat');
+  const [plugins, setPlugins] = useState({ webSearch: false, imageGeneration: false });
   const [fusionMode, setFusionMode] = useState(false);
   const [fusionIds, setFusionIds] = useState<string[]>([]);
   const [fusionBusy, setFusionBusy] = useState(false);
@@ -85,6 +100,8 @@ export default function ChatPage() {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+  const [chatActionStatus, setChatActionStatus] = useState('');
 
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -94,6 +111,18 @@ export default function ChatPage() {
 
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
   const attachedDocuments = documents.filter((document) => attachedDocumentIds.includes(document.id));
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/api/plugins', { signal: controller.signal, cache: 'no-store' }).then(async (response) => {
+      if (!response.ok) return;
+      const data = await response.json() as { webSearch?: boolean; imageGeneration?: boolean };
+      if (!controller.signal.aborted) {
+        setPlugins({ webSearch: data.webSearch === true, imageGeneration: data.imageGeneration === true });
+      }
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -152,38 +181,42 @@ export default function ChatPage() {
 
   async function loadConversation(conversationId: string) {
     if (isLoading || fusionBusy) return;
+    const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     setError(null);
     setSelectedConversationId(conversationId);
     setMobileMenuOpen(false);
+    setMessages([]);
+    setAttachedDocumentIds([]);
 
-    const [messageResult, linkedResult, imageResponse] = await Promise.all([
-      supabase
-        .from('messages')
-        .select('id,role,content,created_at,model')
-        .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('conversation_documents')
-        .select('document_id')
-        .eq('conversation_id', conversationId),
-      fetch(`/api/images?conversationId=${encodeURIComponent(conversationId)}`, { cache: 'no-store' }),
-    ]);
+    try {
+      const [messageResult, linkedResult, imageMap] = await Promise.all([
+        supabase
+          .from('messages')
+          .select('id,role,content,created_at,model,metadata')
+          .eq('conversation_id', conversationId)
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('conversation_documents')
+          .select('document_id')
+          .eq('conversation_id', conversationId),
+        fetch(`/api/images?conversationId=${encodeURIComponent(conversationId)}`, { cache: 'no-store' })
+          .then(async (response) => {
+            const images = new Map<string, string>();
+            if (!response.ok) return images;
+            const data = await response.json();
+            for (const image of (data.images ?? []) as GeneratedImage[]) {
+              if (image.assistant_message_id && image.url) images.set(image.assistant_message_id, image.url);
+            }
+            return images;
+          })
+          .catch(() => new Map<string, string>()),
+      ]);
 
-    if (linkedResult.error) setError(linkedResult.error.message);
-    else setAttachedDocumentIds((linkedResult.data ?? []).map((row) => row.document_id as string));
-
-    if (messageResult.error) {
-      setError(messageResult.error.message);
-      setMessages([]);
-    } else {
-      const imageMap = new Map<string, string>();
-      if (imageResponse.ok) {
-        const imageData = await imageResponse.json();
-        for (const image of (imageData.images ?? []) as GeneratedImage[]) {
-          if (image.assistant_message_id && image.url) imageMap.set(image.assistant_message_id, image.url);
-        }
-      }
+      if (historyRequestRef.current !== requestId) return;
+      if (messageResult.error) throw new Error(messageResult.error.message);
+      if (linkedResult.error) setError(linkedResult.error.message);
+      else setAttachedDocumentIds((linkedResult.data ?? []).map((row) => row.document_id as string));
 
       const visible = (messageResult.data ?? [])
         .filter((message) => message.role === 'user' || message.role === 'assistant')
@@ -192,13 +225,21 @@ export default function ChatPage() {
           image_url: imageMap.get(message.id) ?? null,
         }));
       setMessages(visible);
+    } catch (caught) {
+      if (historyRequestRef.current === requestId) {
+        setError(caught instanceof Error ? caught.message : 'Could not load this conversation.');
+      }
+    } finally {
+      if (historyRequestRef.current === requestId) setHistoryLoading(false);
     }
-    setHistoryLoading(false);
   }
 
   function newChat() {
     if (isLoading || fusionBusy) return;
+    historyRequestRef.current++;
+    setHistoryLoading(false);
     setSelectedConversationId(null);
+    setComposerMode('chat');
     setMobileMenuOpen(false);
     setMessages([]);
     setAttachedDocumentIds([]);
@@ -332,11 +373,70 @@ export default function ChatPage() {
     }
   }
 
+  async function branchFrom(message: Message) {
+    if (!selectedConversationId || submitInProgress.current || isLoading || historyLoading || fusionBusy) return;
+    submitInProgress.current = true;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/chat/branch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conversationId: selectedConversationId, messageId: message.id }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.conversation?.id) throw new Error(result?.error ?? 'Could not branch this conversation.');
+      const branch = result.conversation as Conversation;
+      setConversations((current) => [branch, ...current]);
+      await loadConversation(branch.id);
+      composerRef.current?.focus();
+    } catch (caught) {
+      setError(chatErrorText(caught));
+    } finally {
+      submitInProgress.current = false;
+      setIsLoading(false);
+    }
+  }
+
+  async function copyReply(message: Message) {
+    setCopiedMessageId(null);
+    setChatActionStatus('');
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopiedMessageId(message.id);
+      setChatActionStatus('Reply copied.');
+    } catch {
+      setChatActionStatus('Clipboard access failed. Select the reply text to copy it.');
+    }
+  }
+
+  function downloadConversation() {
+    const title = (activeConversation?.title ?? 'ChatOTL conversation').replace(/\s+/g, ' ').trim();
+    const filename = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+    const transcript = [title, ...messages.map(({ role, content, metadata }) => {
+      const sources = webSourcesFromMetadata(metadata);
+      const sourceLines = sources.map(({ title, url }, index) => `[${index + 1}] ${title} — ${url}`);
+      return [`${role === 'user' ? 'You' : 'ChatOTL'}:\n${content}`, ...sourceLines].join('\n');
+    })].join('\n\n');
+    const url = URL.createObjectURL(new Blob([transcript + '\n'], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${filename || 'chatotl-conversation'}.txt`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setChatActionStatus('Conversation download started.');
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const content = input.trim();
-    if (!content || isLoading || !userId) return;
+    const originalInput = input;
+    const content = originalInput.trim();
+    if (!content || submitInProgress.current || historyLoading || !userId) return;
 
+    submitInProgress.current = true;
+    let savedMessages: Message[] | null = null;
     setIsLoading(true);
     setError(null);
     setUpgradeRequired(false);
@@ -381,6 +481,7 @@ export default function ChatPage() {
       }
 
       const nextMessages: Message[] = [...messages, userMessage as Message];
+      savedMessages = nextMessages;
       setMessages(nextMessages);
 
       if (composerMode === 'image') {
@@ -419,7 +520,6 @@ export default function ChatPage() {
           content: '',
           created_at: new Date().toISOString(),
         };
-        setMessages([...nextMessages, placeholder]);
         const response = await fetch('/api/chat', {
           method: 'POST',
           headers: {
@@ -430,88 +530,53 @@ export default function ChatPage() {
             conversationId,
             model: activeConversation?.model ?? 'deepseek-chat',
             documentIds: attachedDocumentIds,
+            ...(composerMode === 'web' ? { webSearch: true } : {}),
             messages: nextMessages.map(({ role, content: messageContent }) => ({ role, content: messageContent })),
           }),
         });
 
         if (!response.ok) {
           const data = await response.json().catch(() => null);
-          setMessages(nextMessages);
           setUpgradeRequired(isUpgradeRequired(response.status, data));
           throw new Error(data?.error ?? 'Chat request failed.');
         }
         if (!response.body) {
-          setMessages(nextMessages);
           throw new Error('The server returned no response stream.');
         }
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let pending = '';
-        let completed = false;
         let accumulated = '';
-        try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            pending += decoder.decode(value, { stream: true });
-            const lines = pending.split(new RegExp('\\r?\\n'));
-            pending = lines.pop() ?? '';
-            for (const line of lines) {
-              if (!line.trim()) continue;
-              const event = JSON.parse(line) as {
-                type: 'delta' | 'done' | 'error';
-                text?: string;
-                message?: Message;
-                error?: string;
-              };
-              if (event.type === 'delta') {
-                accumulated += event.text ?? '';
-                setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
-              } else if (event.type === 'done' && event.message?.id) {
-                completed = true;
-                setMessages([...nextMessages, event.message]);
-              } else if (event.type === 'error') {
-                throw new Error(event.error ?? 'AI response failed.');
-              }
-            }
-          }
-        } catch (streamError) {
-          setMessages(nextMessages);
-          throw streamError;
-        } finally {
-          reader.releaseLock();
-        }
-        if (!completed) {
-          setMessages(nextMessages);
-          throw new Error('The response was interrupted before it could be saved. Please retry.');
-        }
+        const assistantMessage = await readChatReply(response.body, (token) => {
+          accumulated += token;
+          setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
+        });
+        setMessages([...nextMessages, assistantMessage]);
       }
 
-      await refreshConversations();
+      savedMessages = null;
+      await refreshConversations().catch(() => undefined);
     } catch (caught) {
+      if (savedMessages) setMessages(savedMessages);
+      else setInput((current) => current || originalInput);
       setError(chatErrorText(caught));
     } finally {
+      submitInProgress.current = false;
       setIsLoading(false);
     }
   }
 
   return (
-    <main className="grid h-screen grid-cols-1 bg-[#080b12] text-white md:grid-cols-[300px_1fr]">
+    <main className="chat-workspace grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)] bg-[#090d14] text-white md:grid-cols-[18rem_minmax(0,1fr)]">
       {mobileMenuOpen && (
         <button type="button" aria-label="Close conversation menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-black/70 md:hidden" />
       )}
-      <aside className={`${mobileMenuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-white/10 bg-[#0d121d] p-4 shadow-2xl md:static md:z-auto md:flex md:w-auto md:bg-white/[.025] md:shadow-none`}>
-        <Link href="/" className="mb-5 flex items-center gap-3 font-semibold">
-          <span className="grid h-9 w-9 place-items-center rounded-2xl border border-cyan-300/30 bg-cyan-300/10 text-cyan-200">OTL</span>
-          ChatOTL
-        </Link>
+      <aside className={`${mobileMenuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-white/10 bg-[#101723] p-4 shadow-2xl md:static md:z-auto md:flex md:w-auto md:bg-[#101723] md:shadow-none`}>
+        <Link href="/" aria-label="ChatOTL home" className="mb-6 inline-flex w-fit"><Brand /></Link>
 
         <div className="mb-4 grid grid-cols-[1fr_auto] gap-2">
           <button
             type="button"
             onClick={newChat}
             disabled={isLoading || fusionBusy}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-cyan-200 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"
+            className="flex items-center justify-center gap-2 rounded-2xl bg-teal-200 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"
           >
             <Plus size={18} /> New chat
           </button>
@@ -524,7 +589,7 @@ export default function ChatPage() {
             }}
             aria-label="Combine conversations"
             className={`grid h-12 w-12 place-items-center rounded-2xl border ${
-              fusionMode ? 'border-cyan-200 bg-cyan-200 text-slate-950' : 'border-white/10 bg-white/5 text-slate-300'
+              fusionMode ? 'border-teal-200 bg-teal-200 text-slate-950' : 'border-white/10 bg-white/5 text-slate-300'
             }`}
           >
             <Layers3 size={18} />
@@ -532,7 +597,7 @@ export default function ChatPage() {
         </div>
 
         {fusionMode && (
-          <div className="mb-3 rounded-2xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-xs text-cyan-100">
+          <div className="mb-3 rounded-2xl border border-teal-300/20 bg-teal-300/5 p-3 text-xs text-teal-100">
             Select 2–5 chats, then combine them into one context-aware conversation.
           </div>
         )}
@@ -543,16 +608,17 @@ export default function ChatPage() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="w-full bg-transparent outline-none"
+            aria-label="Search conversations"
             placeholder="Search conversations"
           />
         </label>
 
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto text-sm">
-          <p className="px-2 pb-1 text-xs uppercase tracking-wider text-slate-500">Conversations</p>
+          <p className="px-2 pb-1 text-xs uppercase tracking-wider text-slate-400">Conversations</p>
           {historyLoading && conversations.length === 0 ? (
-            <p className="px-2 py-3 text-xs text-slate-500">Loading history…</p>
+            <p className="px-2 py-3 text-xs text-slate-400">Loading history…</p>
           ) : filteredConversations.length === 0 ? (
-            <p className="px-2 py-3 text-xs text-slate-500">No conversations yet.</p>
+            <p className="px-2 py-3 text-xs text-slate-400">{search.trim() ? 'No matching conversations.' : 'No conversations yet.'}</p>
           ) : (
             filteredConversations.map((conversation) => {
               const fusionSelected = fusionIds.includes(conversation.id);
@@ -573,7 +639,7 @@ export default function ChatPage() {
                   }`}
                 >
                   {fusionMode && (
-                    <span className={`grid h-5 w-5 flex-none place-items-center rounded-md border ${fusionSelected ? 'border-cyan-200 bg-cyan-200 text-slate-950' : 'border-white/20'}`}>
+                    <span className={`grid h-5 w-5 flex-none place-items-center rounded-md border ${fusionSelected ? 'border-teal-200 bg-teal-200 text-slate-950' : 'border-white/20'}`}>
                       {fusionSelected && <Check size={13} />}
                     </span>
                   )}
@@ -589,7 +655,7 @@ export default function ChatPage() {
             type="button"
             onClick={() => void combineSelected()}
             disabled={fusionIds.length < 2 || fusionBusy}
-            className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-cyan-200 px-4 py-3 text-sm font-semibold text-slate-950 disabled:opacity-40"
+            className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-teal-200 px-4 py-3 text-sm font-semibold text-slate-950 disabled:opacity-40"
           >
             {fusionBusy ? <Loader2 size={16} className="animate-spin" /> : <Layers3 size={16} />}
             Combine {fusionIds.length ? `(${fusionIds.length})` : ''}
@@ -598,7 +664,7 @@ export default function ChatPage() {
 
         <div className="mt-4 border-t border-white/10 pt-3">
           <Link href="/pricing" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
-            <ImageIcon size={16} /> Plans & image generation
+            <CreditCard size={16} /> Plans & pricing
           </Link>
           <Link href="/settings" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
             <Settings size={16} /> Settings
@@ -606,39 +672,60 @@ export default function ChatPage() {
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-white/10 px-5">
+      <section className="flex min-h-0 min-w-0 flex-col">
+        <header className="flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 sm:px-5">
           <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open conversations" aria-expanded={mobileMenuOpen} className="mr-3 rounded-xl border border-white/10 p-2 text-slate-200 md:hidden"><Menu size={19} /></button>
           <div className="min-w-0">
-            <p className="text-sm text-slate-400">Private AI workspace</p>
             <h1 className="truncate font-semibold">{activeConversation?.title ?? 'New conversation'}</h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={downloadConversation}
+              disabled={!messages.length || isLoading || historyLoading}
+              title="Download conversation" aria-label="Download conversation"
+              className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-40">
+              <Download size={17} aria-hidden="true" />
+            </button>
             <Link href="/pricing" className="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 sm:inline">Plans</Link>
-            <span className="rounded-full border border-cyan-300/20 px-3 py-1 text-sm text-cyan-100">
-              {composerMode === 'image' ? 'FLUX.2' : activeConversation?.model ?? 'deepseek-chat'}
+            <span className="hidden max-w-40 truncate rounded-full border border-teal-300/20 px-3 py-1 text-xs text-teal-100 sm:inline">
+              {composerMode === 'image' ? 'FLUX.2' : composerMode === 'web' ? 'Web Search' : activeConversation?.model ?? 'deepseek-chat'}
             </span>
           </div>
         </header>
 
-        <div className="chat-scrollbar flex-1 overflow-y-auto px-5 py-6">
+        <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
           {historyLoading && selectedConversationId ? (
             <div className="mx-auto flex h-full max-w-2xl items-center justify-center gap-2 text-sm text-slate-400">
               <Loader2 className="animate-spin" size={16} /> Loading conversation…
             </div>
           ) : messages.length === 0 ? (
-            <div className="mx-auto flex h-full max-w-2xl flex-col justify-center text-center">
-              <h2 className="text-4xl font-semibold tracking-tight">What do you want to accomplish?</h2>
-              <p className="mt-4 text-slate-300">Chat, attach files for grounded answers, combine earlier chats, or switch to image mode.</p>
+            <div className="chat-welcome mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center py-4 text-center">
+              <Brand markOnly />
+              <h2>{composerMode === 'image' ? 'What would you like to create?' : 'What’s on your mind?'}</h2>
+              {composerMode === 'chat' && !input.trim() && (
+                <div className="chat-starters" role="group" aria-label="Suggested first messages">
+                  {[
+                    ['Learn something', 'Explain a topic step by step and ask me what I already know.'],
+                    ['Plan my day', 'Help me plan my day around three priorities and a break.'],
+                    ['Write a first draft', 'Help me turn a few rough notes into a clear first draft.'],
+                    ['Explore an idea', 'Ask me questions to help me develop an idea I’m considering.'],
+                  ].map(([label, prompt]) => (
+                    <button key={label} type="button" onClick={() => { setInput(prompt); composerRef.current?.focus(); }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             <div className="mx-auto max-w-3xl space-y-5">
-              {messages.map((message) => (
+              {messages.map((message) => {
+                const sources = webSourcesFromMetadata(message.metadata);
+                return (
                 <article
                   key={message.id}
                   className={
                     message.role === 'user'
-                      ? 'ml-auto max-w-[85%] rounded-3xl bg-cyan-200 p-4 text-slate-950'
+                      ? 'ml-auto max-w-[85%] rounded-3xl bg-teal-200 p-4 text-slate-950'
                       : 'max-w-[85%] rounded-3xl border border-white/10 bg-white/[.045] p-4 text-slate-100'
                   }
                 >
@@ -652,9 +739,31 @@ export default function ChatPage() {
                       className="mb-3 h-auto w-full rounded-2xl"
                     />
                   )}
-                  <p className="whitespace-pre-wrap leading-7">{message.content}</p>
+                  <p className="whitespace-pre-wrap break-words leading-7">{message.content}</p>
+                  {sources.length > 0 && (
+                    <ol aria-label="Web sources" className="mt-3 list-decimal space-y-1 border-t border-white/10 pt-3 pl-5 text-sm">
+                      {sources.map(({ url, title }) => (
+                        <li key={url}><a href={url} target="_blank" rel="noopener noreferrer nofollow" className="text-teal-200 underline">{title}</a></li>
+                      ))}
+                    </ol>
+                  )}
+                  {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                    <button type="button" onClick={() => void copyReply(message)}
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10">
+                      {copiedMessageId === message.id ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                      {copiedMessageId === message.id ? 'Copied' : 'Copy reply'}
+                    </button>
+                    <button type="button" onClick={() => void branchFrom(message)}
+                      disabled={isLoading || fusionBusy || historyLoading}
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10 disabled:opacity-40">
+                      <GitBranch size={14} aria-hidden="true" /> Branch text from here
+                    </button>
+                    </div>
+                  )}
                 </article>
-              ))}
+                );
+              })}
               {isLoading && (
                 <div className="flex items-center gap-2 text-sm text-slate-400">
                   <Loader2 className="animate-spin" size={16} />
@@ -666,21 +775,22 @@ export default function ChatPage() {
         </div>
 
         {error && (
-          <div className="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-xs text-red-200">
+          <div role="alert" className="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-sm text-red-200">
             {error} {upgradeRequired && <Link href="/pricing" className="ml-2 font-semibold underline">View plans</Link>}
           </div>
         )}
 
+        <p role="status" className={chatActionStatus.startsWith('Clipboard access failed') ? 'px-4 py-2 text-center text-sm text-slate-300' : 'sr-only'}>{chatActionStatus}</p>
         <form onSubmit={submit} className="border-t border-white/10 p-4">
           <div className="mx-auto max-w-3xl">
-            {attachedDocuments.length > 0 && composerMode === 'chat' && (
+            {attachedDocuments.length > 0 && composerMode !== 'image' && (
               <div className="mb-2 flex flex-wrap gap-2">
                 {attachedDocuments.map((document) => (
                   <button
                     type="button"
                     key={document.id}
                     onClick={() => toggleDocument(document.id)}
-                    className="flex max-w-[220px] items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-xs text-cyan-100"
+                    className="flex max-w-[220px] items-center gap-2 rounded-full border border-teal-300/20 bg-teal-300/10 px-3 py-1.5 text-xs text-teal-100"
                   >
                     <FileText size={13} /> <span className="truncate">{document.name}</span> <X size={12} />
                   </button>
@@ -688,7 +798,7 @@ export default function ChatPage() {
               </div>
             )}
 
-            {documents.length > 0 && composerMode === 'chat' && (
+            {documents.length > 0 && composerMode !== 'image' && (
               <div className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label="Your uploaded files">
                 {documents.map((document) => {
                   const selected = attachedDocumentIds.includes(document.id);
@@ -698,7 +808,7 @@ export default function ChatPage() {
                       key={document.id}
                       className={`flex max-w-[220px] flex-none items-center rounded-xl border text-[11px] ${
                         selected
-                          ? 'border-cyan-300/30 bg-cyan-300/10 text-cyan-100'
+                          ? 'border-teal-300/30 bg-teal-300/10 text-teal-100'
                           : 'border-white/10 bg-white/[.03] text-slate-400'
                       }`}
                     >
@@ -728,7 +838,7 @@ export default function ChatPage() {
               </div>
             )}
 
-            <div className="flex items-end gap-2 rounded-3xl border border-white/10 bg-white/[.045] p-3">
+            <div className="chat-composer flex flex-wrap items-end gap-2 rounded-2xl border border-white/10 bg-white/[.06] p-2 sm:flex-nowrap sm:p-3">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -737,55 +847,101 @@ export default function ChatPage() {
                 onChange={(event) => void uploadFile(event)}
               />
 
-              <div className="flex flex-none gap-1">
-                <button
-                  type="button"
-                  onClick={() => setComposerMode('chat')}
-                  aria-label="Chat mode"
-                  className={`grid h-10 w-10 place-items-center rounded-2xl ${composerMode === 'chat' ? 'bg-white/10 text-white' : 'text-slate-500 hover:bg-white/5'}`}
-                >
-                  <MessageSquare size={17} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setComposerMode('image')}
-                  aria-label="Image generation mode"
-                  className={`grid h-10 w-10 place-items-center rounded-2xl ${composerMode === 'image' ? 'bg-violet-300 text-slate-950' : 'text-slate-500 hover:bg-white/5'}`}
-                >
-                  <ImageIcon size={17} />
-                </button>
-                {composerMode === 'chat' && (
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploadingFile || isLoading}
-                    aria-label="Attach a file"
-                    className="grid h-10 w-10 place-items-center rounded-2xl text-slate-400 hover:bg-white/5 disabled:opacity-40"
-                  >
-                    {uploadingFile ? <Loader2 size={17} className="animate-spin" /> : <Paperclip size={17} />}
+              <button
+                type="button"
+                className="plugin-trigger flex-none"
+                aria-haspopup="dialog"
+                aria-controls="chat-plugin-picker"
+                disabled={isLoading || historyLoading}
+                onClick={() => pluginDialogRef.current?.showModal()}
+              >
+                <Plug size={17} aria-hidden="true" /> Plugins
+              </button>
+              <dialog ref={pluginDialogRef} id="chat-plugin-picker" className="plugin-dialog" aria-labelledby="chat-plugin-title">
+                <header>
+                  <h2 id="chat-plugin-title">Plugins</h2>
+                  <button type="button" className="plugin-close" aria-label="Close plugins"
+                    onClick={() => pluginDialogRef.current?.close()}>
+                    <X size={19} aria-hidden="true" />
                   </button>
-                )}
-              </div>
+                </header>
+                <div className="plugin-options">
+                  <button type="button" aria-pressed={composerMode === 'chat'}
+                    onClick={() => {
+                      setComposerMode('chat');
+                      pluginDialogRef.current?.close();
+                      composerRef.current?.focus();
+                    }}>
+                    <MessageSquare size={18} aria-hidden="true" />
+                    <span><strong>Regular chat</strong><small>Ask a question or work through an idea.</small></span>
+                    {composerMode === 'chat' && <Check size={16} aria-hidden="true" />}
+                  </button>
+                  <button type="button" disabled={uploadingFile}
+                    onClick={() => {
+                      setComposerMode('chat');
+                      pluginDialogRef.current?.close();
+                      fileInputRef.current?.click();
+                    }}>
+                    <Paperclip size={18} aria-hidden="true" />
+                    <span><strong>Attach a file</strong><small>Ask questions about a PDF or text-based file.</small></span>
+                  </button>
+                  {plugins.webSearch && (
+                    <button type="button" aria-pressed={composerMode === 'web'} onClick={() => {
+                      setComposerMode('web');
+                      pluginDialogRef.current?.close();
+                      composerRef.current?.focus();
+                    }}>
+                      <Globe size={18} aria-hidden="true" />
+                      <span><strong>Web Search</strong><small>Send your current message to Brave Search for sources.</small></span>
+                      {composerMode === 'web' && <Check size={16} aria-hidden="true" />}
+                    </button>
+                  )}
+                  {plugins.imageGeneration && (
+                  <button type="button" aria-pressed={composerMode === 'image'}
+                    onClick={() => {
+                      setComposerMode('image');
+                      pluginDialogRef.current?.close();
+                      composerRef.current?.focus();
+                    }}>
+                    <ImageIcon size={18} aria-hidden="true" />
+                    <span><strong>Image generation</strong><small>Create an image from a prompt. Pro and Unlimited.</small></span>
+                    {composerMode === 'image' && <Check size={16} aria-hidden="true" />}
+                  </button>
+                  )}
+                </div>
+              </dialog>
 
               <textarea
+                ref={composerRef}
+                aria-label={composerMode === 'image' ? 'Image prompt' : 'Chat message'}
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
                 rows={1}
-                placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : 'Ask ChatOTL anything…'}
-                className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-500"
+                placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : composerMode === 'web' ? 'Search the web…' : 'Ask ChatOTL anything…'}
+                className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-400"
               />
               <button
-                disabled={isLoading || !input.trim() || !userId}
-                className={`grid h-10 w-10 place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-cyan-200'}`}
+                type="submit"
+                aria-label={composerMode === 'image' ? 'Generate image' : 'Send message'}
+                disabled={isLoading || historyLoading || !input.trim() || !userId}
+                className={`grid h-10 w-10 place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
               >
                 {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
               </button>
             </div>
-            <p className="mt-2 text-center text-[11px] text-slate-600">
+            <p className="mt-2 text-center text-[11px] text-slate-400">
               {composerMode === 'image'
                 ? 'Image generation uses FLUX.2 and requires Pro or Unlimited.'
-                : attachedDocumentIds.length
-                  ? `${attachedDocumentIds.length} file${attachedDocumentIds.length === 1 ? '' : 's'} attached for grounded answers.`
+                : composerMode === 'web'
+                  ? 'Web Search is on. Your current message is sent to Brave Search.'
+                  : attachedDocumentIds.length
+                    ? `${attachedDocumentIds.length} file${attachedDocumentIds.length === 1 ? '' : 's'} attached for grounded answers.`
                   : 'Attach files for grounded answers. ChatOTL can cite the retrieved file chunks it uses.'}
             </p>
           </div>

@@ -9,6 +9,7 @@ export type ChatCompletionRequest = {
   messages: ChatMessage[];
   model?: string;
   temperature?: number;
+  signal?: AbortSignal;
 };
 
 export type AIProvider = {
@@ -17,57 +18,62 @@ export type AIProvider = {
   streamChatCompletion(input: ChatCompletionRequest): AsyncGenerator<string>;
 };
 
+type ProviderOptions = {
+  apiKey: string;
+  baseUrl: string;
+  defaultModel: string;
+};
+
 export class OpenAICompatibleProvider implements AIProvider {
   id = 'openai-compatible';
 
-  constructor(
-    private readonly options: {
-      apiKey: string;
-      baseUrl: string;
-      defaultModel: string;
-    },
-  ) {}
+  private readonly options: ProviderOptions;
+
+  constructor(options: ProviderOptions) {
+    this.options = options;
+  }
 
   async *streamChatCompletion(input: ChatCompletionRequest): AsyncGenerator<string> {
-    const response = await fetch(this.options.baseUrl.replace(/\/$/, '') + '/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.options.apiKey}`,
-      },
-      signal: AbortSignal.timeout(90_000),
-      body: JSON.stringify({
-        model: input.model ?? this.options.defaultModel,
-        messages: input.messages,
-        temperature: input.temperature ?? 0.7,
-        stream: true,
-      }),
-    });
+    const response = await this.request(input, true);
 
-    if (!response.ok || !response.body) {
-      throw new Error(`AI streaming request failed (HTTP ${response.status}).`);
-    }
+    if (!response.body) throw new Error('AI provider returned no response stream.');
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let pending = '';
+    let finished = false;
     try {
       while (true) {
         const { value, done } = await reader.read();
-        if (done) break;
-        pending += decoder.decode(value, { stream: true });
-        const lines = pending.split(new RegExp('\\r?\\n'));
-        pending = lines.pop() ?? '';
+        pending += decoder.decode(value, { stream: !done });
+        const lines = pending.split(/\r?\n/);
+        pending = done ? '' : (lines.pop() ?? '');
         for (const line of lines) {
           if (!line.startsWith('data:')) continue;
           const data = line.slice(5).trim();
-          if (!data || data === '[DONE]') continue;
-          let parsed: unknown;
-          try { parsed = JSON.parse(data); } catch { continue; }
-          const token = (parsed as { choices?: Array<{ delta?: { content?: unknown } }> })
-            .choices?.[0]?.delta?.content;
+          if (!data) continue;
+          if (data === '[DONE]') return;
+          let frame: { error?: unknown; choices?: Array<{ delta?: { content?: unknown }; finish_reason?: unknown }> } | null;
+          try {
+            frame = JSON.parse(data);
+          } catch {
+            throw new Error('AI provider returned an invalid stream frame.');
+          }
+          if (frame?.error) throw new Error('AI provider reported a streaming error.');
+          const choice = frame?.choices?.[0];
+          const finishReason = choice?.finish_reason;
+          if (typeof finishReason === 'string' && finishReason !== 'stop') {
+            throw new Error('AI provider ended the reply before it was complete.');
+          }
+          if (finishReason === 'stop') finished = true;
+          const token = choice?.delta?.content;
           if (typeof token === 'string' && token) yield token;
         }
+        if (done) {
+          if (!finished) throw new Error('AI provider stream ended before confirming completion.');
+          return;
+        }
+        if (pending.length > 256_000) throw new Error('AI provider stream frame exceeded the size limit.');
       }
     } finally {
       await reader.cancel().catch(() => undefined);
@@ -75,30 +81,36 @@ export class OpenAICompatibleProvider implements AIProvider {
     }
   }
 
-  async createChatCompletion(input: ChatCompletionRequest): Promise<string> {
+  private async request(input: ChatCompletionRequest, stream: boolean): Promise<Response> {
+    const timeout = AbortSignal.timeout(stream ? 90_000 : 60_000);
     const response = await fetch(`${this.options.baseUrl.replace(/\/$/, '')}/v1/chat/completions`, {
       method: 'POST',
-      signal: AbortSignal.timeout(60_000),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${this.options.apiKey}`,
       },
+      signal: input.signal ? AbortSignal.any([input.signal, timeout]) : timeout,
       body: JSON.stringify({
         model: input.model ?? this.options.defaultModel,
         messages: input.messages,
         temperature: input.temperature ?? 0.7,
+        ...(stream ? { stream: true } : {}),
       }),
     });
 
     if (!response.ok) {
-      const detail = await response.text();
-      throw new Error(`AI provider failed: ${response.status} ${detail}`);
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(`AI provider request failed (HTTP ${response.status}).`);
     }
+    return response;
+  }
 
+  async createChatCompletion(input: ChatCompletionRequest): Promise<string> {
+    const response = await this.request(input, false);
     const data = await response.json();
     const content = data?.choices?.[0]?.message?.content;
 
-    if (typeof content !== 'string') {
+    if (typeof content !== 'string' || !content.trim()) {
       throw new Error('AI provider returned an invalid response shape.');
     }
 
@@ -107,7 +119,7 @@ export class OpenAICompatibleProvider implements AIProvider {
 }
 
 export function getDefaultProvider(): AIProvider {
-  const apiKey = process.env.DEEPSEEK_API_KEY;
+  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
 
   if (!apiKey) {
     throw new Error('Missing DEEPSEEK_API_KEY.');

@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
+import { Brand } from '../site-chrome';
 import { createClient } from '@/lib/supabase/client';
 import { safeAuthNext } from '@/lib/auth/safe-next';
 
@@ -122,18 +123,15 @@ export default function AuthPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#080b12] px-4 py-12 text-white">
-      <div className="w-full max-w-md">
-        <Link href="/" className="mb-8 flex items-center justify-center gap-3 font-semibold">
-          <span className="grid h-10 w-10 place-items-center rounded-2xl border border-cyan-300/30 bg-cyan-300/10 text-sm text-cyan-200">OTL</span>
-          ChatOTL
-        </Link>
+    <main className="site-paper site-account">
+      <div className="w-full max-w-[27.5rem]">
+        <Link href="/" className="mb-5 inline-flex" aria-label="ChatOTL home"><Brand /></Link>
 
-        <section className="rounded-3xl border border-white/10 bg-white/[.045] p-6 shadow-2xl shadow-black/20">
+        <section className="site-account-card">
           <h1 className="text-2xl font-semibold tracking-tight">
             {mode === 'signin' ? 'Sign in' : 'Create your workspace'}
           </h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm site-account-muted">
             {mode === 'signin'
               ? 'Continue to your private AI workspace.'
               : 'Create your ChatOTL account and keep your conversations synced.'}
@@ -143,15 +141,15 @@ export default function AuthPage() {
             type="button"
             onClick={() => void signInWithGoogle()}
             disabled={busy}
-            className="mt-6 w-full rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm font-medium hover:bg-white/15 disabled:opacity-50"
+            className="mt-6 site-button site-quiet"
           >
             Continue with Google
           </button>
 
-          <div className="my-5 flex items-center gap-3 text-xs text-slate-500">
-            <span className="h-px flex-1 bg-white/10" />
+          <div className="my-5 flex items-center gap-3 text-xs site-account-muted">
+            <span className="site-account-divider" />
             or
-            <span className="h-px flex-1 bg-white/10" />
+            <span className="site-account-divider" />
           </div>
 
           <form onSubmit={submit} className="space-y-4">
@@ -163,7 +161,7 @@ export default function AuthPage() {
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="mt-2 w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none focus:border-cyan-300/50"
+                className="mt-2"
               />
             </label>
 
@@ -176,26 +174,26 @@ export default function AuthPage() {
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="mt-2 w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none focus:border-cyan-300/50"
+                className="mt-2"
               />
             </label>
 
             {mode === 'signin' && (
               <div className="text-right">
-                <Link href="/auth/forgot-password" className="text-xs text-cyan-200 hover:text-cyan-100">
+                <Link href="/auth/forgot-password" className="site-account-link">
                   Forgot password?
                 </Link>
               </div>
             )}
 
-            {status && <p className="rounded-2xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-sm text-emerald-100">{status}</p>}
-            {error && <p className="rounded-2xl border border-red-300/20 bg-red-300/10 p-3 text-sm text-red-100">{error}</p>}
+            {status && <p role="status" className="site-form-status">{status}</p>}
+            {error && <p role="alert" className="site-form-error">{error}</p>}
             {(mode === 'signup' || Boolean(authErrorCode)) && (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void resendConfirmation()}
-                className="w-full rounded-xl border border-cyan-300/20 px-3 py-2 text-sm text-cyan-200 hover:bg-cyan-300/5 disabled:opacity-50"
+                className="site-button site-quiet"
               >
                 Resend confirmation email
               </button>
@@ -204,7 +202,7 @@ export default function AuthPage() {
             <button
               type="submit"
               disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-200 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"
+              className="site-button site-primary"
             >
               {busy && <Loader2 size={17} className="animate-spin" />}
               {mode === 'signin' ? 'Sign in' : 'Create account'}
@@ -218,13 +216,13 @@ export default function AuthPage() {
               setStatus(null);
               setError(null);
             }}
-            className="mt-5 w-full text-center text-xs text-slate-400 hover:text-white"
+            className="mt-5 w-full text-center text-xs site-account-muted"
           >
             {mode === 'signin' ? 'No account yet? Create one' : 'Already have an account? Sign in'}
           </button>
-          <p className="mt-5 text-center text-xs leading-5 text-slate-400">
-            By using ChatOTL, you agree to the <Link href="/terms" className="text-cyan-200 hover:underline">Terms of Service</Link>.
-            {' '}Read our <Link href="/privacy" className="text-cyan-200 hover:underline">Privacy Policy</Link>.
+          <p className="mt-5 text-center text-xs leading-5 site-account-muted">
+            By using ChatOTL, you agree to the <Link href="/terms" className="site-account-link">Terms of Service</Link>.
+            {' '}Read our <Link href="/privacy" className="site-account-link">Privacy Policy</Link>.
           </p>
         </section>
       </div>

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 
@@ -71,6 +72,10 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
+
+  if (!getPluginAvailability().imageGeneration) {
+    return NextResponse.json({ error: 'Image generation is currently unavailable.' }, { status: 503 });
+  }
 
   let generationId: string | null = null;
 

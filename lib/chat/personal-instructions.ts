@@ -1,0 +1,1 @@
+export const MAX_PERSONAL_INSTRUCTIONS = 2000;
