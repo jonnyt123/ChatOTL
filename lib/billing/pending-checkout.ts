@@ -44,16 +44,7 @@ export function pendingCheckoutDecision(
   return { kind: 'conflict' };
 }
 
-/** Collapse near-simultaneous double-clicks and retry requests into one Checkout session. */
-export function checkoutIdempotencyKey(
-  userId: string,
-  plan: PaidPlan,
-  interval: BillingInterval,
-  timestampMilliseconds: number,
-) {
-  if (!Number.isFinite(timestampMilliseconds) || timestampMilliseconds < 0) {
-    throw new Error('Invalid Checkout creation timestamp.');
-  }
-  const minuteBucket = Math.floor(timestampMilliseconds / 60_000);
-  return `chatotl-checkout-${userId}-${plan}-${interval}-${minuteBucket}`;
+/** Concurrent selections for one customer and one observed session share a Stripe key. */
+export function checkoutIdempotencyKey(customerId: string, latestSessionId?: string) {
+  return `chatotl-checkout-v2-${customerId}-${latestSessionId ?? 'first'}`;
 }

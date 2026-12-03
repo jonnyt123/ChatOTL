@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import Stripe from 'stripe';
 import { checkoutEnabled, hasManagedSubscription, parseCheckoutSelection, stripePriceMatches } from '@/lib/billing/checkout-policy';
 import { PAID_PRICE_USD_CENTS } from '@/lib/billing/plan-prices';
 import { modeFromStripeApiKey } from '@/lib/billing/stripe-event-mode';
@@ -12,6 +13,12 @@ function checkoutAvailable() {
   return checkoutEnabled(process.env.STRIPE_CHECKOUT_ENABLED) &&
     modeFromStripeApiKey(process.env.STRIPE_SECRET_KEY) !== null &&
     hasCheckoutConfiguration(process.env);
+}
+
+function checkoutConflict() {
+  return NextResponse.json({
+    error: 'A checkout is already open or starting for this account. Retry shortly or use the existing Checkout link.',
+  }, { status: 409 });
 }
 
 export async function GET() {
@@ -60,75 +67,85 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const siteUrl = getSiteUrl();
 
-    const { data: subscriptionRow, error: subscriptionError } = await admin
-      .from('subscriptions')
-      .select('stripe_customer_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
+    const userId = user.id;
+    function lookupCustomer() {
+      return admin.from('subscriptions').select('stripe_customer_id').eq('user_id', userId).maybeSingle();
+    }
 
+    const { data: subscriptionRow, error: subscriptionError } = await lookupCustomer();
     if (subscriptionError) throw subscriptionError;
 
-    let customerId = subscriptionRow?.stripe_customer_id as string | null | undefined;
-    if (customerId) {
-      // Stripe, not a possibly delayed webhook mirror, is the billing source
-      // of truth. Prevent accidental double subscriptions from repeat clicks.
-      const existing = await stripe.subscriptions.list({
-        customer: customerId,
-        status: 'all',
-        limit: 100,
-      });
-      if (hasManagedSubscription(existing.data.map((item) => item.status))) {
-        return NextResponse.json(
-          { error: 'You already have a subscription. Manage it from Settings rather than starting another checkout.' },
-          { status: 409 },
-        );
-      }
-    } else {
+    let customerId: string | null = subscriptionRow?.stripe_customer_id ?? null;
+    if (!customerId) {
       const customer = await stripe.customers.create(
         {
           email: user.email ?? undefined,
-          metadata: { supabase_user_id: user.id },
+          metadata: { supabase_user_id: userId },
         },
-        { idempotencyKey: `chatotl-stripe-customer-${user.id}` },
+        { idempotencyKey: `chatotl-stripe-customer-${userId}` },
       );
-      customerId = customer.id;
 
-      const { error: customerSaveError } = await admin.from('subscriptions').upsert(
-        {
-          user_id: user.id,
+      if (!subscriptionRow) {
+        const { error: insertError } = await admin.from('subscriptions').upsert({
+          user_id: userId,
           plan: 'free',
           status: 'inactive',
-          stripe_customer_id: customerId,
+          stripe_customer_id: customer.id,
           updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'user_id' },
-      );
-      if (customerSaveError) throw customerSaveError;
+        }, { onConflict: 'user_id', ignoreDuplicates: true });
+        if (insertError) throw insertError;
+      }
+
+      // Fill a missing binding without overwriting a plan changed by a concurrent webhook.
+      const { error: bindError } = await admin.from('subscriptions')
+        .update({ stripe_customer_id: customer.id, updated_at: new Date().toISOString() })
+        .eq('user_id', userId)
+        .is('stripe_customer_id', null);
+      if (bindError) throw bindError;
+
+      const { data: bound, error: lookupError } = await lookupCustomer();
+      if (lookupError || !bound?.stripe_customer_id) throw lookupError ?? new Error('Could not bind Stripe customer.');
+      customerId = bound.stripe_customer_id;
     }
 
-    // Guard the interval before a paid subscription exists: duplicate clicks
-    // could otherwise create several independent open Checkout links.
+    // Stripe lists the newest Checkout first. The observed session anchors
+    // creation across plan changes and retries, rather than a changing time bucket.
+    const latest = (await stripe.checkout.sessions.list({ customer: customerId, limit: 1 })).data[0];
     const pending = await stripe.checkout.sessions.list({
       customer: customerId,
       status: 'open',
       limit: 100,
     });
+
+    // Check the authoritative subscription after the session reads. If an
+    // observed Checkout completed meanwhile, its subscription blocks a second one.
+    const existing = await stripe.subscriptions.list({
+      customer: customerId,
+      status: 'all',
+      limit: 100,
+    });
+    if (existing.has_more || hasManagedSubscription(existing.data.map((item) => item.status))) {
+      return NextResponse.json(
+        { error: 'Check your existing subscriptions in Settings before starting another checkout.' },
+        { status: 409 },
+      );
+    }
+
     if (pending.has_more) {
       return NextResponse.json(
         { error: 'Too many pending Checkout sessions. Contact support before starting another payment.' },
         { status: 409 },
       );
     }
-    const existingCheckout = pendingCheckoutDecision(pending.data, user.id, plan, interval, priceId);
+    const openSessions = pending.data;
+    const observedSessions = latest && !openSessions.some(({ id }) => id === latest.id)
+      ? [...openSessions, latest]
+      : openSessions;
+    const existingCheckout = pendingCheckoutDecision(observedSessions, userId, plan, interval, priceId);
     if (existingCheckout.kind === 'reuse') {
       return NextResponse.json({ url: existingCheckout.url });
     }
-    if (existingCheckout.kind === 'conflict') {
-      return NextResponse.json(
-        { error: 'A different Checkout session is already open for this account. Complete it or allow it to expire before starting another plan.' },
-        { status: 409 },
-      );
-    }
+    if (existingCheckout.kind === 'conflict') return checkoutConflict();
 
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
@@ -151,12 +168,16 @@ export async function POST(request: Request) {
         },
       },
     }, {
-      idempotencyKey: checkoutIdempotencyKey(user.id, plan, interval, Date.now()),
+      idempotencyKey: checkoutIdempotencyKey(customerId, latest?.id),
     });
 
     if (!session.url) throw new Error('Stripe did not return a checkout URL.');
     return NextResponse.json({ url: session.url });
   } catch (error) {
+    if (error instanceof Stripe.errors.StripeError &&
+        (error.type === 'StripeIdempotencyError' || error.code === 'idempotency_key_in_use')) {
+      return checkoutConflict();
+    }
     console.error('[ChatOTL] Checkout failed:', error);
     return NextResponse.json(
       { error: 'Could not start checkout.' },

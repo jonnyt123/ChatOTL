@@ -14,7 +14,6 @@ export const billingFixtureEnv = {
 };
 
 const customerId = 'cus_fixture';
-const checkoutId = 'cs_test_fixture';
 const checkoutUrl = 'https://checkout.stripe.test/session';
 const portalUrl = 'https://billing.stripe.test/manage';
 const prices = new Map([
@@ -27,6 +26,8 @@ const prices = new Map([
 export function createBillingFixture(user) {
   let checkout = null;
   let customerCreated = false;
+  const checkoutCreations = new Map();
+  let concurrentOpenChecks = null;
   let priceMismatch = false;
   let upstreamSubscription = null;
   const jsonList = (data) => ({ object: 'list', data, has_more: false });
@@ -53,7 +54,22 @@ export function createBillingFixture(user) {
       }
       if (path === '/fixture/stripe/v1/checkout/sessions') {
         assert.equal(url.searchParams.get('customer'), customerId);
-        json(jsonList(checkout?.status === 'open' ? [checkout] : []));
+        if (url.searchParams.get('status') !== 'open') {
+          json(jsonList(checkout ? [checkout] : []));
+          return;
+        }
+        const open = checkout?.status === 'open' ? [checkout] : [];
+        if (concurrentOpenChecks) {
+          await new Promise((resolve) => {
+            concurrentOpenChecks.push(resolve);
+            if (concurrentOpenChecks.length === 2) {
+              const waiting = concurrentOpenChecks;
+              concurrentOpenChecks = null;
+              waiting.forEach((release) => release());
+            }
+          });
+        }
+        json(jsonList(open));
         return;
       }
       if (upstreamSubscription && path === '/fixture/stripe/v1/subscriptions/' + upstreamSubscription.id) {
@@ -66,23 +82,34 @@ export function createBillingFixture(user) {
       for await (const chunk of request) raw += chunk;
       const form = new URLSearchParams(raw);
       if (path === '/fixture/stripe/v1/customers') {
-        assert.equal(customerCreated, false, 'Checkout must reuse the registered customer.');
+        assert.equal(request.headers['idempotency-key'], 'chatotl-stripe-customer-' + user.id);
         assert.equal(form.get('metadata[supabase_user_id]'), user.id);
         customerCreated = true;
         json({ id: customerId });
         return;
       }
       if (path === '/fixture/stripe/v1/checkout/sessions') {
-        assert.equal(checkout, null, 'A repeat checkout must reuse the open session.');
         assert.equal(form.get('mode'), 'subscription');
         assert.equal(form.get('customer'), customerId);
-        assert.equal(form.get('line_items[0][price]'), billingFixtureEnv.STRIPE_PRICE_PRO_YEARLY);
         assert.equal(form.get('metadata[userId]'), user.id);
         assert.equal(form.get('subscription_data[metadata][userId]'), user.id);
+        const priceId = form.get('line_items[0][price]');
+        assert.ok(prices.has(priceId));
+        assert.equal(form.get('metadata[priceId]'), priceId);
+        const key = request.headers['idempotency-key'];
+        assert.ok(key);
+        const cached = checkoutCreations.get(key);
+        if (cached) {
+          if (cached.metadata.priceId !== priceId) json({ error: { type: 'idempotency_error', message: 'Conflicting Checkout parameters.' } }, 400);
+          else json(cached);
+          return;
+        }
         checkout = {
-          id: checkoutId, url: checkoutUrl, status: 'open', mode: 'subscription',
-          metadata: { userId: user.id, plan: 'pro', interval: 'year', priceId: form.get('metadata[priceId]') },
+          id: 'cs_test_fixture' + (checkoutCreations.size + 1),
+          url: checkoutUrl, status: 'open', mode: 'subscription',
+          metadata: { userId: user.id, plan: form.get('metadata[plan]'), interval: form.get('metadata[interval]'), priceId },
         };
+        checkoutCreations.set(key, checkout);
         json(checkout);
         return;
       }
@@ -96,9 +123,8 @@ export function createBillingFixture(user) {
   }
 
   async function verifyLifecycle(page, appOrigin) {
-    const checkoutRequest = () => page.request.post(appOrigin + '/api/billing/checkout', {
-      data: { plan: 'pro', interval: 'year' },
-    });
+    const checkoutRequest = (selection = { plan: 'pro', interval: 'year' }) =>
+      page.request.post(appOrigin + '/api/billing/checkout', { data: selection });
     priceMismatch = true;
     const mismatch = await checkoutRequest();
     assert.equal(mismatch.status(), 503, await mismatch.text());
@@ -106,12 +132,28 @@ export function createBillingFixture(user) {
     assert.equal(checkout, null, 'A price mismatch must stop checkout before creating a session.');
     priceMismatch = false;
 
-    const first = await checkoutRequest();
-    assert.equal(first.status(), 200, await first.text());
-    assert.equal((await first.json()).url, checkoutUrl);
-    const retry = await checkoutRequest();
+    concurrentOpenChecks = [];
+    const competing = await Promise.all([
+      checkoutRequest(),
+      checkoutRequest({ plan: 'unlimited', interval: 'month' }),
+    ]);
+    assert.deepEqual(competing.map((response) => response.status()).sort(), [200, 409]);
+    assert.equal(checkoutCreations.size, 1, 'Competing plan selections may create only one Checkout.');
+    const winner = competing.find((response) => response.ok());
+    assert.equal((await winner.json()).url, checkoutUrl);
+    const selection = { plan: checkout.metadata.plan, interval: checkout.metadata.interval };
+    const priceId = checkout.metadata.priceId;
+    const originalId = checkout.id;
+    const retry = await checkoutRequest(selection);
     assert.equal(retry.status(), 200, await retry.text());
     assert.equal((await retry.json()).url, checkoutUrl);
+    assert.equal(checkoutCreations.size, 1);
+
+    checkout.status = 'expired';
+    const replacement = await checkoutRequest(selection);
+    assert.equal(replacement.status(), 200, await replacement.text());
+    assert.equal(checkoutCreations.size, 2, 'A new Checkout may start after expiration.');
+    assert.notEqual(checkout.id, originalId);
     await page.goto(appOrigin + '/settings?billing=success');
     await page.getByText('Checking whether your paid plan is active…', { exact: true }).waitFor();
     const plan = (name) => page.getByRole('heading', { name, exact: true });
@@ -132,7 +174,7 @@ export function createBillingFixture(user) {
     upstreamSubscription = {
       id: 'sub_fixture', customer: customerId, status: 'active',
       latest_invoice: { status: 'open' }, metadata: { userId: user.id },
-      items: { data: [{ price: { id: billingFixtureEnv.STRIPE_PRICE_PRO_YEARLY, recurring: { interval: 'year' } },
+      items: { data: [{ price: { id: priceId, recurring: { interval: selection.interval } },
         current_period_end: periodEnd }] },
     };
     checkout.status = 'complete';
@@ -157,12 +199,12 @@ export function createBillingFixture(user) {
     assert.equal(granted.status(), 200, await granted.text());
     const replayed = await deliverPaid();
     assert.equal(replayed.status(), 200, await replayed.text());
-    await plan('pro').waitFor();
+    await plan(selection.plan).waitFor();
     await page.getByText('Your paid plan is active.', { exact: true }).waitFor();
     const portal = await page.request.post(appOrigin + '/api/billing/portal');
     assert.equal(portal.status(), 200, await portal.text());
     assert.equal((await portal.json()).url, portalUrl);
-    const duplicate = await checkoutRequest();
+    const duplicate = await checkoutRequest(selection);
     assert.equal(duplicate.status(), 409, await duplicate.text());
 
     upstreamSubscription.status = 'canceled';
@@ -170,7 +212,7 @@ export function createBillingFixture(user) {
     assert.equal(canceled.status(), 200, await canceled.text());
     await page.reload();
     await plan('free').waitFor();
-    console.log('Billing lifecycle passed: price mismatch, Checkout reuse, unpaid and invalid-signature rejection, paid entitlement, billing portal, duplicate protection, and cancellation.');
+    console.log('Billing lifecycle passed: price mismatch, simultaneous different-plan checkout, replacement after expiration, Checkout reuse, unpaid and invalid-signature rejection, paid entitlement, billing portal, duplicate protection, and cancellation.');
   }
 
   return { handleStripe, verifyLifecycle };

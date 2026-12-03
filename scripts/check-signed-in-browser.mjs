@@ -162,8 +162,16 @@ const fixture = createServer(async (request, response) => {
       if (request.method === 'POST' && adminAuthorized) {
         const next = await readBody(request);
         assert.equal(next.user_id, user.id);
-        subscription = { ...subscription, ...next };
+        if (!subscription || !request.headers.prefer?.includes('resolution=ignore-duplicates')) {
+          subscription = { ...subscription, ...next };
+        }
         response.writeHead(201).end();
+      } else if (request.method === 'PATCH' && adminAuthorized) {
+        const next = await readBody(request);
+        assert.equal(url.searchParams.get('user_id'), 'eq.' + user.id);
+        assert.equal(url.searchParams.get('stripe_customer_id'), 'is.null');
+        if (subscription && !subscription.stripe_customer_id) Object.assign(subscription, next);
+        response.writeHead(204).end();
       } else if (request.method === 'GET') {
         const filters = ['user_id', 'stripe_customer_id'].map((field) => [field, url.searchParams.get(field)]);
         const matched = subscription && filters.every(([field, condition]) => !condition ||
