@@ -196,5 +196,7 @@ call Brave. The AI provider receives the search excerpts as untrusted context.
 Before advertising Web Search in a live release, confirm that a signed-in
 user can enable it, open the source links, and reopen the saved conversation.
 Check that a provider outage gives a helpful error and that regular chat still
-works. Likewise, verify paid image generation and the Stripe lifecycle in the
-approved environments before presenting either as generally available.
+works. Image Generation requires `IMAGE_GENERATION_ENABLED=true`, a BFL key,
+and the Supabase service role. Enable it in an isolated test environment first
+and verify paid image creation and saved output. Keep production Stripe checkout
+paused until the live entitlement and billing lifecycle are verified.

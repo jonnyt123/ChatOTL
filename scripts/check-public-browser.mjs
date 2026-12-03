@@ -61,6 +61,8 @@ async function checkHome(page, name) {
     await checkWidth(page, `${name} home (${label})`);
   }
   await page.getByRole('heading', { name: 'From first question to finished idea.' }).waitFor();
+  assert.equal(await page.getByRole('heading', { name: 'Search the web', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('heading', { name: 'Create something visual', exact: true }).count(), 0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `home-${name}.png`), fullPage: true });
 }
@@ -71,6 +73,7 @@ async function checkPricing(page, name) {
   await openPage(page, '/pricing');
   const plans = page.getByRole('region', { name: 'Available plans' });
   await plans.getByText('$9.99', { exact: false }).waitFor();
+  await plans.getByText('Up to 100,000 AI messages per month', { exact: true }).waitFor();
   await page.getByRole('button', { name: /yearly/i }).click();
   await plans.getByText('$99', { exact: false }).waitFor();
   assert.equal(await page.getByRole('button', { name: /upgrades temporarily paused/i }).count(), 2);

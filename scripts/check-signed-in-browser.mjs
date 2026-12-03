@@ -154,7 +154,7 @@ const app = spawn(process.execPath, [
   'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100',
 ], { stdio: 'inherit', env: {
   ...process.env, AI_BASE_URL: fixtureOrigin, WEB_SEARCH_ENABLED: 'true',
-  BRAVE_SEARCH_API_KEY: 'fixture-search-token', BFL_API_KEY: 'fixture-image-token',
+  BRAVE_SEARCH_API_KEY: 'fixture-search-token', IMAGE_GENERATION_ENABLED: 'true', BFL_API_KEY: 'fixture-image-token',
   SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role',
 } });
 
