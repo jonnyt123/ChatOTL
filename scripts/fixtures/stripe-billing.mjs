@@ -80,7 +80,7 @@ export function createBillingFixture(user) {
         assert.equal(form.get('subscription_data[metadata][userId]'), user.id);
         checkout = {
           id: checkoutId, url: checkoutUrl, status: 'open', mode: 'subscription',
-          metadata: { userId: user.id, plan: 'pro', interval: 'year' },
+          metadata: { userId: user.id, plan: 'pro', interval: 'year', priceId: form.get('metadata[priceId]') },
         };
         json(checkout);
         return;
