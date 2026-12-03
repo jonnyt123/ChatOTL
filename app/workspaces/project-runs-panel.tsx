@@ -71,7 +71,10 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
       const result = await response.json() as { run?: ProjectRun; error?: string };
       if (!response.ok || !result.run) throw new Error(result.error ?? 'Could not update the run.');
       const next = result.run;
-      if (!action) setFeedback('');
+      if (!action) {
+        setFeedback('');
+        setUseWebSearch(false);
+      }
       setRuns((current) => [next, ...current.filter(({ id }) => id !== next.id)]);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not update the run.');
