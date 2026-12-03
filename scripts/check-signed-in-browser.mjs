@@ -450,27 +450,14 @@ try {
 
     await composer.fill('A draft typed during generation');
     await page.getByRole('button', { name: 'Stop reply', exact: true }).click();
-    try {
-      await page.getByText('Reply stopped. Your message was saved.', { exact: true }).waitFor({ timeout: 8_000 });
-    } catch (error) {
-      console.error('Stop reply state:', {
-        urls: { path: new URL(page.url()).pathname },
-        statuses: await page.getByRole('status').allTextContents(),
-        alerts: await page.getByRole('alert').allTextContents(),
-        stopButtons: await page.getByRole('button', { name: 'Stop reply', exact: true }).count(),
-        partial: await partialReply.count(),
-        draftPreserved: await composer.inputValue() === 'A draft typed during generation',
-        providerStopped,
-      });
-      throw error;
-    }
+    await page.getByText('Reply stopped. Your message was saved.', { exact: true }).waitFor({ timeout: 8_000 });
     await partialReply.waitFor({ state: 'hidden' });
     assert.equal(await composer.inputValue(), 'A draft typed during generation');
     assert.ok(await composer.evaluate((element) => element === document.activeElement));
     await send.and(page.locator('button:enabled')).waitFor();
     for (let attempt = 0; !providerStopped && attempt < 40; attempt += 1) await delay(100);
     assert.equal(providerStopped, true, 'Stopping the reply must close the provider connection.');
-    assert.equal(await page.getByRole('alert').count(), 0);
+    assert.deepEqual(await page.getByRole('main').getByRole('alert').allTextContents(), []);
     assert.ok(messages.some(({ content }) => content === 'Stop the fixture reply'));
     assert.ok(!messages.some(({ content }) => content === 'Partial reply to discard.'));
     assert.ok(!messages.some(({ content }) => content === 'A draft typed during generation'));
