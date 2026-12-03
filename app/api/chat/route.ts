@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getDefaultProvider, type ChatMessage } from '@/lib/ai/providers';
 import { createClient } from '@/lib/supabase/server';
+import { searchWeb, webSearchContext, type WebResult } from '@/lib/chat/web-sources';
+import { getPluginAvailability } from '@/lib/chat/plugin-availability';
+import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
 
 type IncomingMessage = {
   role?: unknown;
@@ -159,7 +162,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Expected a JSON object.' }, { status: 400 });
     }
     const { conversationId: rawId, messages: rawMessages, documentIds: rawDocumentIds,
-      model: rawModel, temperature } = body as Record<string, unknown>;
+      model: rawModel, temperature, webSearch } = body as Record<string, unknown>;
     const conversationId = typeof rawId === 'string' ? rawId : '';
     const messages = sanitizeMessages(rawMessages);
     const documentIds = sanitizeDocumentIds(rawDocumentIds);
@@ -170,6 +173,15 @@ export async function POST(request: Request) {
 
     if (!messages.length || messages[messages.length - 1].role !== 'user') {
       return NextResponse.json({ error: 'A final user message is required.' }, { status: 400 });
+    }
+
+    if (webSearch !== undefined && typeof webSearch !== 'boolean') {
+      return NextResponse.json({ error: 'Invalid web search selection.' }, { status: 400 });
+    }
+    const webSearchKey = webSearch === true && getPluginAvailability().webSearch
+      ? process.env.BRAVE_SEARCH_API_KEY?.trim() : undefined;
+    if (webSearch === true && !webSearchKey) {
+      return NextResponse.json({ error: 'Web Search is currently unavailable.' }, { status: 503 });
     }
 
     if (temperature !== undefined &&
@@ -208,11 +220,20 @@ export async function POST(request: Request) {
     );
 
     const providerMessages: ChatMessage[] = [{ role: 'system', content: systemPrompt }];
+    const { data: preferences, error: preferencesError } = await supabase
+      .from('user_settings')
+      .select('system_instructions')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (preferencesError) throw preferencesError;
+    const personalInstructions = typeof preferences?.system_instructions === 'string'
+      ? preferences.system_instructions.trim().slice(0, MAX_PERSONAL_INSTRUCTIONS) : '';
+    if (personalInstructions) {
+      providerMessages.push({ role: 'system', content: 'Personal instructions from this user:\n' + personalInstructions });
+    }
     if (fileContext) providerMessages.push({ role: 'system', content: fileContext });
-    providerMessages.push(...messages);
 
     const provider = getDefaultProvider();
-    const completion = { messages: providerMessages, model, temperature, signal: request.signal };
 
     // Validate model selection, document access and AI configuration before
     // charging the user a message credit for the request.
@@ -231,7 +252,25 @@ export async function POST(request: Request) {
       );
     }
 
+    let results: WebResult[] = [];
+    if (webSearchKey) {
+      try {
+        results = await searchWeb(latestUserContent(messages), webSearchKey, request.signal);
+      } catch (error) {
+        console.error('[ChatOTL] Web search request failed:', error instanceof Error ? error.name : 'unknown');
+        return NextResponse.json({ error: 'Web Search is temporarily unavailable. Turn it off to send a regular chat.' }, { status: 502 });
+      }
+      if (!results.length) {
+        return NextResponse.json({ error: 'Web Search found no usable sources. Try a different question or turn it off.' }, { status: 422 });
+      }
+      providerMessages.push({ role: 'system', content: webSearchContext(results) });
+    }
+
+    const sources = results.map(({ title, url }) => ({ title, url }));
+    providerMessages.push(...messages);
+    const completion = { messages: providerMessages, model, temperature, signal: request.signal };
     const userId = user.id;
+
     async function saveAssistantMessage(content: string) {
       const { data: assistantMessage, error: insertError } = await supabase
         .from('messages')
@@ -241,8 +280,9 @@ export async function POST(request: Request) {
           role: 'assistant',
           content,
           model,
+          ...(sources.length ? { metadata: { web_sources: sources } } : {}),
         })
-        .select('id,role,content,created_at,model')
+        .select('id,role,content,created_at,model,metadata')
         .single();
 
       if (insertError || !assistantMessage) {

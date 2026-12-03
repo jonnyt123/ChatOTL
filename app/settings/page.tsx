@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CreditCard, Loader2, LogOut } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
 
 type Subscription = {
   plan: 'free' | 'pro' | 'unlimited';
@@ -34,6 +35,11 @@ function messageLimit(plan: 'free' | 'pro' | 'unlimited') {
 export default function SettingsPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [instructions, setInstructions] = useState('');
+  const [savingInstructions, setSavingInstructions] = useState(false);
+  const [instructionsStatus, setInstructionsStatus] = useState('');
+  const [instructionsUnavailable, setInstructionsUnavailable] = useState(false);
   const [email, setEmail] = useState<string>('');
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [messagesUsed, setMessagesUsed] = useState(0);
@@ -58,7 +64,7 @@ export default function SettingsPage() {
       }
 
       const monthStart = `${new Date().toISOString().slice(0, 7)}-01`;
-      const [subscriptionResult, usageResult] = await Promise.all([
+      const [subscriptionResult, usageResult, preferencesResult] = await Promise.all([
         supabase
           .from('subscriptions')
           .select('plan,status,stripe_customer_id,current_period_end,cancel_at_period_end')
@@ -70,9 +76,17 @@ export default function SettingsPage() {
           .eq('user_id', data.user.id)
           .eq('month_start', monthStart)
           .maybeSingle(),
+        supabase.from('user_settings').select('system_instructions').eq('user_id', data.user.id).maybeSingle(),
       ]);
 
       if (cancelled) return;
+      setUserId(data.user.id);
+      if (preferencesResult.error) {
+        setInstructionsUnavailable(true);
+        setInstructionsStatus('Instructions could not be loaded. Reload before editing.');
+      } else {
+        setInstructions(preferencesResult.data?.system_instructions ?? '');
+      }
       setEmail(data.user.email ?? '');
       if (subscriptionResult.error) setError(subscriptionResult.error.message);
       else setSubscription((subscriptionResult.data as Subscription | null) ?? null);
@@ -86,6 +100,24 @@ export default function SettingsPage() {
       cancelled = true;
     };
   }, [router, supabase]);
+
+  async function saveInstructions(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!userId || savingInstructions || instructionsUnavailable) return;
+    setSavingInstructions(true);
+    setInstructionsStatus('');
+    try {
+      const { error: saveError } = await supabase.from('user_settings').upsert({
+        user_id: userId,
+        system_instructions: instructions.trim().slice(0, MAX_PERSONAL_INSTRUCTIONS),
+      }, { onConflict: 'user_id' });
+      setInstructionsStatus(saveError ? 'Could not save instructions. Please try again.' : 'Instructions saved.');
+    } catch {
+      setInstructionsStatus('Could not save instructions. Please try again.');
+    } finally {
+      setSavingInstructions(false);
+    }
+  }
 
   async function signOut() {
     setBusy(true);
@@ -131,8 +163,8 @@ export default function SettingsPage() {
                 {plan === 'free'
                   ? '10 AI messages per month.'
                   : plan === 'pro'
-                    ? '1,000 AI messages per month plus image generation.'
-                    : 'Fair-use unlimited messaging plus image generation.'}
+                    ? '1,000 AI messages per month.'
+                    : 'Up to 100,000 AI messages per month under the fair-use limit.'}
               </p>
             </div>
             <Link href="/pricing" className="rounded-2xl bg-teal-200 px-4 py-2.5 text-sm font-semibold text-slate-950">
@@ -143,7 +175,7 @@ export default function SettingsPage() {
           <div className="mt-7">
             <div className="mb-2 flex justify-between text-xs text-slate-400">
               <span>This month</span>
-              <span>{messagesUsed.toLocaleString()} / {plan === 'unlimited' ? 'fair-use' : limit.toLocaleString()}</span>
+              <span>{messagesUsed.toLocaleString()} / {limit.toLocaleString()}</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-white/10">
               <div className="h-full rounded-full bg-teal-200" style={{ width: `${usagePercent}%` }} />
@@ -170,6 +202,27 @@ export default function SettingsPage() {
           )}
         </section>
 
+        <section className="mt-5 rounded-3xl border border-white/10 bg-white/[.045] p-6" aria-labelledby="instructions-heading">
+          <h2 id="instructions-heading" className="font-semibold">Personal instructions</h2>
+          <form onSubmit={saveInstructions} className="mt-3 space-y-3">
+            <label className="block text-sm text-slate-300" htmlFor="personal-instructions">How should ChatOTL respond?</label>
+            <p id="instructions-hint" className="text-sm text-slate-400">
+              For example, ask for short replies or plain language. Applies to your text chat replies.
+            </p>
+            <textarea id="personal-instructions" aria-describedby="instructions-hint" rows={4}
+              maxLength={MAX_PERSONAL_INSTRUCTIONS} value={instructions}
+              disabled={loading || savingInstructions || instructionsUnavailable}
+              onChange={(event) => { setInstructions(event.target.value); setInstructionsStatus(''); }}
+              className="w-full rounded-xl border border-white/15 bg-black/20 p-3 text-sm" />
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="submit" disabled={loading || savingInstructions || instructionsUnavailable || !userId}
+                className="rounded-xl bg-teal-200 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
+                {savingInstructions ? 'Saving…' : 'Save instructions'}
+              </button>
+              <p role="status" className="text-sm text-slate-300">{instructionsStatus}</p>
+            </div>
+          </form>
+        </section>
         <section className="mt-5 rounded-3xl border border-white/10 bg-white/[.045] p-6">
           <h2 className="font-semibold">Account</h2>
           <button

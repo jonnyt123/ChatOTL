@@ -7,11 +7,11 @@ const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   title: 'ChatOTL — Private AI for everyday life',
-  description: 'A private AI workspace for conversations, files, images, and ideas.',
+  description: 'A private AI workspace for conversations, files, and ideas.',
   metadataBase: new URL(siteUrl),
   openGraph: {
     title: 'ChatOTL — Private AI chat',
-    description: 'Make sense of files, create images, and pick up ideas where you left off.',
+    description: 'Make sense of files and pick up ideas where you left off.',
     url: siteUrl,
     siteName: 'ChatOTL',
     type: 'website',

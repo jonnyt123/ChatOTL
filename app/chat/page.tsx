@@ -9,8 +9,11 @@ import {
   ArrowUp,
   Check,
   Copy,
+  CreditCard,
   Download,
   FileText,
+  GitBranch,
+  Globe,
   ImageIcon,
   Layers3,
   Loader2,
@@ -27,6 +30,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
 import { readChatReply } from '@/lib/chat/reply-stream';
+import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
 
 type Conversation = {
@@ -43,6 +47,7 @@ type Message = {
   created_at: string;
   model?: string | null;
   image_url?: string | null;
+  metadata?: unknown;
 };
 
 type DocumentItem = {
@@ -59,7 +64,7 @@ type GeneratedImage = {
   url?: string | null;
 };
 
-type ComposerMode = 'chat' | 'image';
+type ComposerMode = 'chat' | 'image' | 'web';
 
 function deriveTitle(content: string) {
   const compact = content.replace(/\s+/g, ' ').trim();
@@ -85,6 +90,7 @@ export default function ChatPage() {
   const [search, setSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [composerMode, setComposerMode] = useState<ComposerMode>('chat');
+  const [plugins, setPlugins] = useState({ webSearch: false, imageGeneration: false });
   const [fusionMode, setFusionMode] = useState(false);
   const [fusionIds, setFusionIds] = useState<string[]>([]);
   const [fusionBusy, setFusionBusy] = useState(false);
@@ -105,6 +111,18 @@ export default function ChatPage() {
 
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
   const attachedDocuments = documents.filter((document) => attachedDocumentIds.includes(document.id));
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/api/plugins', { signal: controller.signal, cache: 'no-store' }).then(async (response) => {
+      if (!response.ok) return;
+      const data = await response.json() as { webSearch?: boolean; imageGeneration?: boolean };
+      if (!controller.signal.aborted) {
+        setPlugins({ webSearch: data.webSearch === true, imageGeneration: data.imageGeneration === true });
+      }
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -175,7 +193,7 @@ export default function ChatPage() {
       const [messageResult, linkedResult, imageMap] = await Promise.all([
         supabase
           .from('messages')
-          .select('id,role,content,created_at,model')
+          .select('id,role,content,created_at,model,metadata')
           .eq('conversation_id', conversationId)
           .order('created_at', { ascending: true }),
         supabase
@@ -221,6 +239,7 @@ export default function ChatPage() {
     historyRequestRef.current++;
     setHistoryLoading(false);
     setSelectedConversationId(null);
+    setComposerMode('chat');
     setMobileMenuOpen(false);
     setMessages([]);
     setAttachedDocumentIds([]);
@@ -354,6 +373,31 @@ export default function ChatPage() {
     }
   }
 
+  async function branchFrom(message: Message) {
+    if (!selectedConversationId || submitInProgress.current || isLoading || historyLoading || fusionBusy) return;
+    submitInProgress.current = true;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/chat/branch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conversationId: selectedConversationId, messageId: message.id }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.conversation?.id) throw new Error(result?.error ?? 'Could not branch this conversation.');
+      const branch = result.conversation as Conversation;
+      setConversations((current) => [branch, ...current]);
+      await loadConversation(branch.id);
+      composerRef.current?.focus();
+    } catch (caught) {
+      setError(chatErrorText(caught));
+    } finally {
+      submitInProgress.current = false;
+      setIsLoading(false);
+    }
+  }
+
   async function copyReply(message: Message) {
     setCopiedMessageId(null);
     setChatActionStatus('');
@@ -369,9 +413,11 @@ export default function ChatPage() {
   function downloadConversation() {
     const title = (activeConversation?.title ?? 'ChatOTL conversation').replace(/\s+/g, ' ').trim();
     const filename = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
-    const transcript = [title, ...messages.map(({ role, content }) =>
-      `${role === 'user' ? 'You' : 'ChatOTL'}:\n${content}`,
-    )].join('\n\n');
+    const transcript = [title, ...messages.map(({ role, content, metadata }) => {
+      const sources = webSourcesFromMetadata(metadata);
+      const sourceLines = sources.map(({ title, url }, index) => `[${index + 1}] ${title} — ${url}`);
+      return [`${role === 'user' ? 'You' : 'ChatOTL'}:\n${content}`, ...sourceLines].join('\n');
+    })].join('\n\n');
     const url = URL.createObjectURL(new Blob([transcript + '\n'], { type: 'text/plain;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -484,6 +530,7 @@ export default function ChatPage() {
             conversationId,
             model: activeConversation?.model ?? 'deepseek-chat',
             documentIds: attachedDocumentIds,
+            ...(composerMode === 'web' ? { webSearch: true } : {}),
             messages: nextMessages.map(({ role, content: messageContent }) => ({ role, content: messageContent })),
           }),
         });
@@ -617,7 +664,7 @@ export default function ChatPage() {
 
         <div className="mt-4 border-t border-white/10 pt-3">
           <Link href="/pricing" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
-            <ImageIcon size={16} /> Plans & image generation
+            <CreditCard size={16} /> Plans & pricing
           </Link>
           <Link href="/settings" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
             <Settings size={16} /> Settings
@@ -640,7 +687,7 @@ export default function ChatPage() {
             </button>
             <Link href="/pricing" className="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 sm:inline">Plans</Link>
             <span className="hidden max-w-40 truncate rounded-full border border-teal-300/20 px-3 py-1 text-xs text-teal-100 sm:inline">
-              {composerMode === 'image' ? 'FLUX.2' : activeConversation?.model ?? 'deepseek-chat'}
+              {composerMode === 'image' ? 'FLUX.2' : composerMode === 'web' ? 'Web Search' : activeConversation?.model ?? 'deepseek-chat'}
             </span>
           </div>
         </header>
@@ -671,7 +718,9 @@ export default function ChatPage() {
             </div>
           ) : (
             <div className="mx-auto max-w-3xl space-y-5">
-              {messages.map((message) => (
+              {messages.map((message) => {
+                const sources = webSourcesFromMetadata(message.metadata);
+                return (
                 <article
                   key={message.id}
                   className={
@@ -691,15 +740,30 @@ export default function ChatPage() {
                     />
                   )}
                   <p className="whitespace-pre-wrap break-words leading-7">{message.content}</p>
+                  {sources.length > 0 && (
+                    <ol aria-label="Web sources" className="mt-3 list-decimal space-y-1 border-t border-white/10 pt-3 pl-5 text-sm">
+                      {sources.map(({ url, title }) => (
+                        <li key={url}><a href={url} target="_blank" rel="noopener noreferrer nofollow" className="text-teal-200 underline">{title}</a></li>
+                      ))}
+                    </ol>
+                  )}
                   {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (
+                    <div className="mt-2 flex flex-wrap gap-1">
                     <button type="button" onClick={() => void copyReply(message)}
-                      className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10">
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10">
                       {copiedMessageId === message.id ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
                       {copiedMessageId === message.id ? 'Copied' : 'Copy reply'}
                     </button>
+                    <button type="button" onClick={() => void branchFrom(message)}
+                      disabled={isLoading || fusionBusy || historyLoading}
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10 disabled:opacity-40">
+                      <GitBranch size={14} aria-hidden="true" /> Branch text from here
+                    </button>
+                    </div>
                   )}
                 </article>
-              ))}
+                );
+              })}
               {isLoading && (
                 <div className="flex items-center gap-2 text-sm text-slate-400">
                   <Loader2 className="animate-spin" size={16} />
@@ -719,7 +783,7 @@ export default function ChatPage() {
         <p role="status" className={chatActionStatus.startsWith('Clipboard access failed') ? 'px-4 py-2 text-center text-sm text-slate-300' : 'sr-only'}>{chatActionStatus}</p>
         <form onSubmit={submit} className="border-t border-white/10 p-4">
           <div className="mx-auto max-w-3xl">
-            {attachedDocuments.length > 0 && composerMode === 'chat' && (
+            {attachedDocuments.length > 0 && composerMode !== 'image' && (
               <div className="mb-2 flex flex-wrap gap-2">
                 {attachedDocuments.map((document) => (
                   <button
@@ -734,7 +798,7 @@ export default function ChatPage() {
               </div>
             )}
 
-            {documents.length > 0 && composerMode === 'chat' && (
+            {documents.length > 0 && composerMode !== 'image' && (
               <div className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label="Your uploaded files">
                 {documents.map((document) => {
                   const selected = attachedDocumentIds.includes(document.id);
@@ -819,8 +883,20 @@ export default function ChatPage() {
                       fileInputRef.current?.click();
                     }}>
                     <Paperclip size={18} aria-hidden="true" />
-                    <span><strong>Attach a file</strong><small>Ask questions about a document you choose.</small></span>
+                    <span><strong>Attach a file</strong><small>Ask questions about a PDF or text-based file.</small></span>
                   </button>
+                  {plugins.webSearch && (
+                    <button type="button" aria-pressed={composerMode === 'web'} onClick={() => {
+                      setComposerMode('web');
+                      pluginDialogRef.current?.close();
+                      composerRef.current?.focus();
+                    }}>
+                      <Globe size={18} aria-hidden="true" />
+                      <span><strong>Web Search</strong><small>Send your current message to Brave Search for sources.</small></span>
+                      {composerMode === 'web' && <Check size={16} aria-hidden="true" />}
+                    </button>
+                  )}
+                  {plugins.imageGeneration && (
                   <button type="button" aria-pressed={composerMode === 'image'}
                     onClick={() => {
                       setComposerMode('image');
@@ -831,6 +907,7 @@ export default function ChatPage() {
                     <span><strong>Image generation</strong><small>Create an image from a prompt. Pro and Unlimited.</small></span>
                     {composerMode === 'image' && <Check size={16} aria-hidden="true" />}
                   </button>
+                  )}
                 </div>
               </dialog>
 
@@ -846,7 +923,7 @@ export default function ChatPage() {
                   }
                 }}
                 rows={1}
-                placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : 'Ask ChatOTL anything…'}
+                placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : composerMode === 'web' ? 'Search the web…' : 'Ask ChatOTL anything…'}
                 className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-400"
               />
               <button
@@ -861,8 +938,10 @@ export default function ChatPage() {
             <p className="mt-2 text-center text-[11px] text-slate-400">
               {composerMode === 'image'
                 ? 'Image generation uses FLUX.2 and requires Pro or Unlimited.'
-                : attachedDocumentIds.length
-                  ? `${attachedDocumentIds.length} file${attachedDocumentIds.length === 1 ? '' : 's'} attached for grounded answers.`
+                : composerMode === 'web'
+                  ? 'Web Search is on. Your current message is sent to Brave Search.'
+                  : attachedDocumentIds.length
+                    ? `${attachedDocumentIds.length} file${attachedDocumentIds.length === 1 ? '' : 's'} attached for grounded answers.`
                   : 'Attach files for grounded answers. ChatOTL can cite the retrieved file chunks it uses.'}
             </p>
           </div>
