@@ -61,3 +61,24 @@ jobs:
       - name: Audit production dependencies
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm audit --omit=dev --audit-level=high
+
+  workspace-schema:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: chatotl-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify workspace transaction, plan access, and row privacy
+        env:
+          PGPASSWORD: chatotl-test
+        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f scripts/fixtures/check-project-workspaces.sql

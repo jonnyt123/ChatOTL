@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { searchWeb, webSearchContext, type WebResult } from '@/lib/chat/web-sources';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
+import { isProjectId } from '@/lib/workspaces/project';
 
 type IncomingMessage = {
   role?: unknown;
@@ -162,7 +163,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Expected a JSON object.' }, { status: 400 });
     }
     const { conversationId: rawId, messages: rawMessages, documentIds: rawDocumentIds,
-      model: rawModel, temperature, webSearch } = body as Record<string, unknown>;
+      model: rawModel, temperature, webSearch, workspaceId } = body as Record<string, unknown>;
     const conversationId = typeof rawId === 'string' ? rawId : '';
     const messages = sanitizeMessages(rawMessages);
     const documentIds = sanitizeDocumentIds(rawDocumentIds);
@@ -232,6 +233,21 @@ export async function POST(request: Request) {
       providerMessages.push({ role: 'system', content: 'Personal instructions from this user:\n' + personalInstructions });
     }
     if (fileContext) providerMessages.push({ role: 'system', content: fileContext });
+    if (workspaceId !== undefined) {
+      if (!getPluginAvailability().workspaces || !isProjectId(workspaceId)) {
+        return NextResponse.json({ error: 'This project workspace is unavailable.' }, { status: 404 });
+      }
+      const { data: workspace, error: workspaceError } = await supabase.from('project_workspaces')
+        .select('goal,completion_criteria').eq('id', workspaceId).eq('conversation_id', conversationId)
+        .eq('user_id', user.id).maybeSingle();
+      if (workspaceError) throw workspaceError;
+      if (!workspace) return NextResponse.json({ error: 'Project workspace not found.' }, { status: 404 });
+      providerMessages.push({
+        role: 'system',
+        content: 'User-provided project context. Use it as background for this conversation.\n' +
+          JSON.stringify({ goal: workspace.goal, completionCriteria: workspace.completion_criteria }),
+      });
+    }
 
     const provider = getDefaultProvider();
 

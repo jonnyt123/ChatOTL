@@ -1,6 +1,6 @@
 'use client';
 
-import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import NextImage from 'next/image';
 import Link from 'next/link';
 import { Brand } from '../site-chrome';
@@ -12,6 +12,7 @@ import {
   CreditCard,
   Download,
   FileText,
+  Folder,
   GitBranch,
   Globe,
   ImageIcon,
@@ -32,6 +33,7 @@ import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
 import { readChatReply } from '@/lib/chat/reply-stream';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
+import { isProjectId, type ProjectWorkspace } from '@/lib/workspaces/project';
 
 type Conversation = {
   id: string;
@@ -65,6 +67,16 @@ type GeneratedImage = {
 };
 
 type ComposerMode = 'chat' | 'image' | 'web';
+type ProjectChat = { workspace: ProjectWorkspace | null; webSearchAvailable: boolean };
+
+async function projectChat(conversationId: string): Promise<ProjectChat | null> {
+  try {
+    const response = await fetch('/api/workspaces?conversation=' + encodeURIComponent(conversationId), { cache: 'no-store' });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
 
 function deriveTitle(content: string) {
   const compact = content.replace(/\s+/g, ' ').trim();
@@ -90,7 +102,8 @@ export default function ChatPage() {
   const [search, setSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [composerMode, setComposerMode] = useState<ComposerMode>('chat');
-  const [plugins, setPlugins] = useState({ webSearch: false, imageGeneration: false });
+  const [plugins, setPlugins] = useState({ webSearch: false, imageGeneration: false, workspaces: false });
+  const [activeWorkspace, setActiveWorkspace] = useState<ProjectWorkspace | null>(null);
   const [fusionMode, setFusionMode] = useState(false);
   const [fusionIds, setFusionIds] = useState<string[]>([]);
   const [fusionBusy, setFusionBusy] = useState(false);
@@ -116,13 +129,15 @@ export default function ChatPage() {
     const controller = new AbortController();
     void fetch('/api/plugins', { signal: controller.signal, cache: 'no-store' }).then(async (response) => {
       if (!response.ok) return;
-      const data = await response.json() as { webSearch?: boolean; imageGeneration?: boolean };
+      const data = await response.json() as Partial<typeof plugins>;
       if (!controller.signal.aborted) {
-        setPlugins({ webSearch: data.webSearch === true, imageGeneration: data.imageGeneration === true });
+        setPlugins({ webSearch: data.webSearch === true, imageGeneration: data.imageGeneration === true, workspaces: data.workspaces === true });
       }
     }).catch(() => undefined);
     return () => controller.abort();
   }, []);
+
+  const openInitialProjectChat = useEffectEvent((id: string, settings: ProjectChat) => loadConversation(id, settings));
 
   useEffect(() => {
     let cancelled = false;
@@ -155,6 +170,16 @@ export default function ChatPage() {
         if (!cancelled) setDocuments((filesData.documents ?? []) as DocumentItem[]);
       }
 
+      const requested = new URLSearchParams(window.location.search).get('workspaceChat');
+      if (isProjectId(requested)) {
+        const settings = await projectChat(requested);
+        if (cancelled) return;
+        if (settings?.workspace) {
+          await openInitialProjectChat(requested, settings);
+          return;
+        }
+        setError('Could not open this project chat.');
+      }
       setHistoryLoading(false);
     }
 
@@ -179,18 +204,20 @@ export default function ChatPage() {
     setConversations((data ?? []) as Conversation[]);
   }
 
-  async function loadConversation(conversationId: string) {
+  async function loadConversation(conversationId: string, project?: ProjectChat) {
     if (isLoading || fusionBusy) return;
     const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     setError(null);
     setSelectedConversationId(conversationId);
+    setActiveWorkspace(null);
+    if (activeWorkspace) setComposerMode('chat');
     setMobileMenuOpen(false);
     setMessages([]);
     setAttachedDocumentIds([]);
 
     try {
-      const [messageResult, linkedResult, imageMap] = await Promise.all([
+      const [messageResult, linkedResult, imageMap, projectSettings] = await Promise.all([
         supabase
           .from('messages')
           .select('id,role,content,created_at,model,metadata')
@@ -211,6 +238,7 @@ export default function ChatPage() {
             return images;
           })
           .catch(() => new Map<string, string>()),
+        project ?? (plugins.workspaces ? projectChat(conversationId) : null),
       ]);
 
       if (historyRequestRef.current !== requestId) return;
@@ -224,6 +252,11 @@ export default function ChatPage() {
           ...(message as Message),
           image_url: imageMap.get(message.id) ?? null,
         }));
+      const workspace = projectSettings?.workspace ?? null;
+      if (workspace || activeWorkspace) {
+        setComposerMode(workspace?.web_search_enabled && projectSettings?.webSearchAvailable ? 'web' : 'chat');
+      }
+      setActiveWorkspace(workspace);
       setMessages(visible);
     } catch (caught) {
       if (historyRequestRef.current === requestId) {
@@ -239,6 +272,7 @@ export default function ChatPage() {
     historyRequestRef.current++;
     setHistoryLoading(false);
     setSelectedConversationId(null);
+    setActiveWorkspace(null);
     setComposerMode('chat');
     setMobileMenuOpen(false);
     setMessages([]);
@@ -531,6 +565,7 @@ export default function ChatPage() {
             model: activeConversation?.model ?? 'deepseek-chat',
             documentIds: attachedDocumentIds,
             ...(composerMode === 'web' ? { webSearch: true } : {}),
+            ...(activeWorkspace ? { workspaceId: activeWorkspace.id } : {}),
             messages: nextMessages.map(({ role, content: messageContent }) => ({ role, content: messageContent })),
           }),
         });
@@ -663,6 +698,11 @@ export default function ChatPage() {
         )}
 
         <div className="mt-4 border-t border-white/10 pt-3">
+          {plugins.workspaces && (
+            <Link href="/workspaces" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
+              <Folder size={16} aria-hidden="true" /> Workspaces
+            </Link>
+          )}
           <Link href="/pricing" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
             <CreditCard size={16} /> Plans & pricing
           </Link>
@@ -676,7 +716,7 @@ export default function ChatPage() {
         <header className="flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 sm:px-5">
           <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open conversations" aria-expanded={mobileMenuOpen} className="mr-3 rounded-xl border border-white/10 p-2 text-slate-200 md:hidden"><Menu size={19} /></button>
           <div className="min-w-0">
-            <h1 className="truncate font-semibold">{activeConversation?.title ?? 'New conversation'}</h1>
+            <h1 className="truncate font-semibold">{activeWorkspace?.title ?? activeConversation?.title ?? 'New conversation'}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={downloadConversation}

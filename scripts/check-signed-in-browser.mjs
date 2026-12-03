@@ -27,6 +27,7 @@ const signature = createHmac('sha256', randomBytes(32)).update(jwtHeader + '.' +
 const session = { access_token: [jwtHeader, jwtBody, signature].join('.'), refresh_token: 'fixture-refresh',
   expires_in: 3600, expires_at: claims.exp, token_type: 'bearer', user };
 let conversations = [];
+let workspaces = [];
 let messages = [];
 let personalInstructions = '';
 let searchQueries = [];
@@ -43,6 +44,8 @@ let subscription = null;
 const imageBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAAD0lEQVR4AQEEAPv/ACiglgJSAV+JsaD+AAAAAElFTkSuQmCC', 'base64');
 const fixtureFileText = 'The tide pool schedule starts at 8 a.m.';
 const fixtureInstructions = 'Always give a one-sentence summary first.';
+const workspaceGoal = 'Build a fixture project guide.';
+const workspaceCriteria = 'Include a checklist and a review step.';
 const fixtureSource = 'https://example.test/today';
 
 async function readBody(request) {
@@ -103,11 +106,16 @@ const fixture = createServer(async (request, response) => {
       if (question === 'Find today’s fixture news' && !body.messages.some(({ content }) => content.includes(fixtureInstructions))) {
         json({ error: 'Missing personal instructions' }, 400); return;
       }
+      if (question === 'Review the fixture project' && !body.messages.some(({ content }) =>
+        content.includes(workspaceGoal) && content.includes(workspaceCriteria))) {
+        json({ error: 'Missing project context' }, 400); return;
+      }
       const lines = (content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       if (question === 'Interrupt the fixture reply') response.end(lines('Unfinished fixture text'));
       else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
+      else if (question === 'Review the fixture project') response.end(lines('The fixture project has a review step. [1]') + 'data: [DONE]\n\n');
       else response.end(lines('A saved ') + lines('fixture reply.') + 'data: [DONE]\n\n');
       return;
     }
@@ -152,6 +160,24 @@ const fixture = createServer(async (request, response) => {
       if (image) Object.assign(image, await readBody(request));
       response.writeHead(204).end(); return;
     }
+    if (pathname === '/rest/v1/rpc/create_project_workspace' && request.method === 'POST' && adminAuthorized) {
+      const body = await readBody(request);
+      assert.equal(body.p_user_id, user.id);
+      const conversation = { id: randomUUID(), title: body.p_title, model: 'deepseek-chat', updated_at: new Date().toISOString() };
+      conversations.unshift(conversation);
+      const workspace = { id: randomUUID(), user_id: user.id, conversation_id: conversation.id,
+        title: body.p_title, goal: body.p_goal, completion_criteria: body.p_completion_criteria,
+        web_search_enabled: body.p_web_search_enabled, status: 'in_progress',
+      };
+      workspaces.unshift(workspace);
+      json(workspace, 201); return;
+    }
+    if (pathname === '/rest/v1/project_workspaces' && request.method === 'PATCH' && adminAuthorized) {
+      const workspace = workspaces.find((row) => url.searchParams.get('id') === 'eq.' + row.id &&
+        url.searchParams.get('user_id') === 'eq.' + row.user_id);
+      if (workspace) Object.assign(workspace, await readBody(request));
+      json(request.headers.accept?.includes('vnd.pgrst.object') ? (workspace ?? null) : (workspace ? [workspace] : [])); return;
+    }
     if (!userAuthorized) { json({ message: 'Unauthorized' }, 401); return; }
     if (pathname === '/auth/v1/user') { json(user); return; }
     if (pathname === '/rest/v1/rpc/consume_message_quota') { json({ allowed: true, plan: 'free' }); return; }
@@ -189,6 +215,11 @@ const fixture = createServer(async (request, response) => {
       return condition === value;
     };
     const select = (rows) => json(request.headers.accept?.includes('vnd.pgrst.object') ? (rows[0] ?? null) : rows);
+    if (pathname === '/rest/v1/project_workspaces' && request.method === 'GET') {
+      select(workspaces.filter((row) => matches('id', row.id) &&
+        matches('user_id', row.user_id) && matches('conversation_id', row.conversation_id)));
+      return;
+    }
     if (pathname === '/rest/v1/user_settings') {
       if (request.method === 'GET') select([{ user_id: user.id, system_instructions: personalInstructions }]);
       else {
@@ -295,7 +326,7 @@ const app = spawn(process.execPath, [
 ], { stdio: 'inherit', env: {
   ...process.env, AI_BASE_URL: fixtureOrigin, WEB_SEARCH_ENABLED: 'true',
   BRAVE_SEARCH_API_KEY: 'fixture-search-token', IMAGE_GENERATION_ENABLED: 'true', BFL_API_KEY: 'fixture-image-token', BFL_IMAGE_MODEL: 'flux-2-pro',
-  SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role',
+  SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role', PROJECT_WORKSPACES_ENABLED: 'true',
 } });
 
 let browser;
@@ -349,6 +380,7 @@ try {
 
   for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 720 }]) {
     conversations = [];
+    workspaces = [];
     messages = [];
     personalInstructions = '';
     searchQueries = [];
@@ -503,10 +535,44 @@ try {
     await image.waitFor();
     await image.evaluate((element) => element.decode());
 
+    subscription = null;
+    await page.goto(appOrigin + '/workspaces');
+    await page.getByText('Workspaces are available with Pro and Unlimited.', { exact: false }).waitFor();
+    const denied = await page.request.post(appOrigin + '/api/workspaces', {
+      data: { title: 'Fixture workspace', goal: workspaceGoal, completion_criteria: workspaceCriteria, web_search_enabled: false },
+    });
+    assert.equal(denied.status(), 403, await denied.text());
+    assert.equal(workspaces.length, 0);
+
+    subscription = { plan: 'pro', status: 'active' };
+    await page.reload();
+    await page.getByLabel('Project name').fill('Fixture workspace');
+    await page.getByLabel('Goal', { exact: true }).fill(workspaceGoal);
+    await page.getByLabel('Completion criteria').fill(workspaceCriteria);
+    const webPreference = page.getByLabel('Web Search by default');
+    await webPreference.check();
+    await page.getByRole('button', { name: 'Save workspace' }).click();
+    await page.getByText('Workspace saved.', { exact: true }).waitFor();
+    assert.equal(workspaces.length, 1);
+    await page.reload();
+    await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
+    assert.equal(await webPreference.isChecked(), true);
+    await page.getByLabel('Project status').selectOption('complete');
+    await page.getByRole('button', { name: 'Save workspace' }).click();
+    await page.getByText('Workspace saved.', { exact: true }).waitFor();
+    assert.equal(workspaces[0].status, 'complete');
+    await page.getByRole('link', { name: 'Open project chat' }).click();
+    await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
+    await page.getByText('Web Search is on. Your current message is sent to Brave Search.', { exact: true }).waitFor();
+    await sendText('Review the fixture project');
+    await page.getByText('The fixture project has a review step. [1]', { exact: true }).waitFor();
+    assert.equal(searchQueries.at(-1), 'Review the fixture project');
+    await page.getByRole('link', { name: 'Fixture News', exact: true }).waitFor();
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, and recovery.`);
     await context.close();
   }
 } finally {
