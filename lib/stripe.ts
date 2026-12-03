@@ -1,5 +1,4 @@
 import Stripe from 'stripe';
-import { stripePriceIds } from '@/lib/billing/checkout-policy';
 
 let stripeClient: Stripe | null = null;
 
@@ -15,6 +14,25 @@ export function getStripe() {
 
 export type PaidPlan = 'pro' | 'unlimited';
 export type BillingInterval = 'month' | 'year';
+
+function stripePriceIds(env: NodeJS.ProcessEnv) {
+  return {
+    pro: { month: env.STRIPE_PRICE_PRO, year: env.STRIPE_PRICE_PRO_YEARLY },
+    unlimited: { month: env.STRIPE_PRICE_UNLIMITED, year: env.STRIPE_PRICE_UNLIMITED_YEARLY },
+  };
+}
+
+export function hasCheckoutConfiguration(env: NodeJS.ProcessEnv) {
+  const { pro, unlimited } = stripePriceIds(env);
+  const prices = [pro.month, pro.year, unlimited.month, unlimited.year];
+  return Boolean(
+    env.STRIPE_SECRET_KEY?.trim() &&
+    /^whsec_[a-zA-Z0-9]+$/.test(env.STRIPE_WEBHOOK_SECRET ?? '') &&
+    env.SUPABASE_SERVICE_ROLE_KEY?.trim() &&
+    prices.every((price) => /^price_[a-zA-Z0-9]+$/.test(price ?? '')) &&
+    new Set(prices).size === prices.length,
+  );
+}
 
 export function priceIdForPlan(plan: PaidPlan, interval: BillingInterval = 'month') {
   const priceId = stripePriceIds(process.env)[plan][interval];

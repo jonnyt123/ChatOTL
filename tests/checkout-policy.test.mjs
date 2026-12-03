@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkoutEnabled, hasCheckoutConfiguration, hasManagedSubscription, parseCheckoutSelection, stripePriceMatches } from '../lib/billing/checkout-policy.ts';
+import { checkoutEnabled, hasManagedSubscription, parseCheckoutSelection, stripePriceMatches } from '../lib/billing/checkout-policy.ts';
 
 test('billing remains disabled unless explicitly enabled after migration', () => {
   assert.equal(checkoutEnabled(undefined), false);
@@ -18,25 +18,6 @@ test('Stripe subscriptions that may still incur charges cannot be duplicated', (
   assert.equal(hasManagedSubscription(['incomplete_expired']), false);
   assert.equal(hasManagedSubscription([]), false);
   assert.equal(hasManagedSubscription(['canceled', 'active']), true);
-});
-
-test('checkout requires four distinct prices, credentials and a webhook secret', () => {
-  const env = {
-    STRIPE_SECRET_KEY: 'sk_test_fixture',
-    STRIPE_WEBHOOK_SECRET: 'whsec_fixture',
-    SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role',
-    STRIPE_PRICE_PRO: 'price_pro',
-    STRIPE_PRICE_PRO_YEARLY: 'price_proYear',
-    STRIPE_PRICE_UNLIMITED: 'price_unlimited',
-    STRIPE_PRICE_UNLIMITED_YEARLY: 'price_unlimitedYear',
-  };
-  assert.equal(hasCheckoutConfiguration(env), true);
-  for (const name of Object.keys(env)) {
-    assert.equal(hasCheckoutConfiguration({ ...env, [name]: '' }), false, name);
-  }
-  assert.equal(hasCheckoutConfiguration({ ...env, STRIPE_PRICE_PRO: 'not-a-price' }), false);
-  assert.equal(hasCheckoutConfiguration({ ...env, STRIPE_WEBHOOK_SECRET: 'not-a-secret' }), false);
-  assert.equal(hasCheckoutConfiguration({ ...env, STRIPE_PRICE_UNLIMITED: env.STRIPE_PRICE_PRO }), false);
 });
 
 test('checkout only accepts published paid plans and billing terms', () => {

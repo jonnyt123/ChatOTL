@@ -7,25 +7,6 @@ export function checkoutEnabled(value: string | undefined) {
   return value === 'true';
 }
 
-export function stripePriceIds(env: NodeJS.ProcessEnv) {
-  return {
-    pro: { month: env.STRIPE_PRICE_PRO, year: env.STRIPE_PRICE_PRO_YEARLY },
-    unlimited: { month: env.STRIPE_PRICE_UNLIMITED, year: env.STRIPE_PRICE_UNLIMITED_YEARLY },
-  };
-}
-
-export function hasCheckoutConfiguration(env: NodeJS.ProcessEnv) {
-  const { pro, unlimited } = stripePriceIds(env);
-  const prices = [pro.month, pro.year, unlimited.month, unlimited.year];
-  return Boolean(
-    env.STRIPE_SECRET_KEY?.trim() &&
-    /^whsec_[a-zA-Z0-9]+$/.test(env.STRIPE_WEBHOOK_SECRET ?? '') &&
-    env.SUPABASE_SERVICE_ROLE_KEY?.trim() &&
-    prices.every((price) => /^price_[a-zA-Z0-9]+$/.test(price ?? '')) &&
-    new Set(prices).size === prices.length,
-  );
-}
-
 export function parseCheckoutSelection(body: unknown) {
   if (!body || typeof body !== 'object') return null;
   const { plan, interval = 'month' } = body as Record<string, unknown>;

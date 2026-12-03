@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { checkoutEnabled, hasCheckoutConfiguration, hasManagedSubscription, parseCheckoutSelection, stripePriceMatches } from '@/lib/billing/checkout-policy';
+import { checkoutEnabled, hasManagedSubscription, parseCheckoutSelection, stripePriceMatches } from '@/lib/billing/checkout-policy';
 import { PAID_PRICE_USD_CENTS } from '@/lib/billing/plan-prices';
 import { modeFromStripeApiKey } from '@/lib/billing/stripe-event-mode';
 import { checkoutIdempotencyKey, pendingCheckoutDecision } from '@/lib/billing/pending-checkout';
 import { getSiteUrl } from '@/lib/site-url';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
-import { getStripe, priceIdForPlan } from '@/lib/stripe';
+import { getStripe, hasCheckoutConfiguration, priceIdForPlan } from '@/lib/stripe';
 
 function checkoutAvailable() {
   return checkoutEnabled(process.env.STRIPE_CHECKOUT_ENABLED) &&
