@@ -24,6 +24,7 @@ import {
   Plus,
   Search,
   Settings,
+  Square,
   Trash2,
   X,
 } from 'lucide-react';
@@ -77,6 +78,7 @@ export default function ChatPage() {
   const supabase = useMemo(() => createClient(), []);
   const historyRequestRef = useRef(0);
   const submitInProgress = useRef(false);
+  const replyController = useRef<AbortController | null>(null);
   const pluginDialogRef = useRef<HTMLDialogElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -102,6 +104,8 @@ export default function ChatPage() {
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [chatActionStatus, setChatActionStatus] = useState('');
+  const [canStopReply, setCanStopReply] = useState(false);
+  const [replyStopped, setReplyStopped] = useState(false);
 
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -111,6 +115,8 @@ export default function ChatPage() {
 
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
   const attachedDocuments = documents.filter((document) => attachedDocumentIds.includes(document.id));
+
+  useEffect(() => () => replyController.current?.abort(), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -183,6 +189,7 @@ export default function ChatPage() {
     if (isLoading || fusionBusy) return;
     const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
+    setReplyStopped(false);
     setError(null);
     setSelectedConversationId(conversationId);
     setMobileMenuOpen(false);
@@ -240,6 +247,7 @@ export default function ChatPage() {
     setHistoryLoading(false);
     setSelectedConversationId(null);
     setComposerMode('chat');
+    setReplyStopped(false);
     setMobileMenuOpen(false);
     setMessages([]);
     setAttachedDocumentIds([]);
@@ -413,7 +421,7 @@ export default function ChatPage() {
   function downloadConversation() {
     const title = (activeConversation?.title ?? 'ChatOTL conversation').replace(/\s+/g, ' ').trim();
     const filename = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
-    const transcript = [title, ...messages.map(({ role, content, metadata }) => {
+    const transcript = [title, ...messages.filter(({ id }) => !id.startsWith('stream-')).map(({ role, content, metadata }) => {
       const sources = webSourcesFromMetadata(metadata);
       const sourceLines = sources.map(({ title, url }, index) => `[${index + 1}] ${title} — ${url}`);
       return [`${role === 'user' ? 'You' : 'ChatOTL'}:\n${content}`, ...sourceLines].join('\n');
@@ -429,6 +437,12 @@ export default function ChatPage() {
     setChatActionStatus('Conversation download started.');
   }
 
+  function stopReply() {
+    replyController.current?.abort();
+    setCanStopReply(false);
+    composerRef.current?.focus();
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const originalInput = input;
@@ -437,6 +451,7 @@ export default function ChatPage() {
 
     submitInProgress.current = true;
     let savedMessages: Message[] | null = null;
+    setReplyStopped(false);
     setIsLoading(true);
     setError(null);
     setUpgradeRequired(false);
@@ -513,6 +528,9 @@ export default function ChatPage() {
           },
         ]);
       } else {
+        const controller = new AbortController();
+        replyController.current = controller;
+        setCanStopReply(true);
         const pendingId = `stream-${Date.now()}`;
         const placeholder: Message = {
           id: pendingId,
@@ -522,6 +540,7 @@ export default function ChatPage() {
         };
         const response = await fetch('/api/chat', {
           method: 'POST',
+          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/x-ndjson',
@@ -549,6 +568,8 @@ export default function ChatPage() {
           setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
         });
         setMessages([...nextMessages, assistantMessage]);
+        replyController.current = null;
+        setCanStopReply(false);
       }
 
       savedMessages = null;
@@ -556,8 +577,11 @@ export default function ChatPage() {
     } catch (caught) {
       if (savedMessages) setMessages(savedMessages);
       else setInput((current) => current || originalInput);
-      setError(chatErrorText(caught));
+      if (replyController.current?.signal.aborted) setReplyStopped(true);
+      else setError(chatErrorText(caught));
     } finally {
+      replyController.current = null;
+      setCanStopReply(false);
       submitInProgress.current = false;
       setIsLoading(false);
     }
@@ -680,7 +704,7 @@ export default function ChatPage() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={downloadConversation}
-              disabled={!messages.length || isLoading || historyLoading}
+              disabled={!messages.length || historyLoading || (isLoading && !canStopReply)}
               title="Download conversation" aria-label="Download conversation"
               className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-40">
               <Download size={17} aria-hidden="true" />
@@ -780,6 +804,11 @@ export default function ChatPage() {
           </div>
         )}
 
+        {replyStopped && (
+          <p role="status" className="px-4 py-2 text-center text-sm text-slate-300">
+            Reply stopped. Your message was saved.
+          </p>
+        )}
         <p role="status" className={chatActionStatus.startsWith('Clipboard access failed') ? 'px-4 py-2 text-center text-sm text-slate-300' : 'sr-only'}>{chatActionStatus}</p>
         <form onSubmit={submit} className="border-t border-white/10 p-4">
           <div className="mx-auto max-w-3xl">
@@ -926,14 +955,21 @@ export default function ChatPage() {
                 placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : composerMode === 'web' ? 'Search the web…' : 'Ask ChatOTL anything…'}
                 className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-400"
               />
-              <button
-                type="submit"
-                aria-label={composerMode === 'image' ? 'Generate image' : 'Send message'}
-                disabled={isLoading || historyLoading || !input.trim() || !userId}
-                className={`grid h-10 w-10 place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
-              >
-                {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
-              </button>
+              {canStopReply ? (
+                <button type="button" aria-label="Stop reply" title="Stop reply" onClick={stopReply}
+                  className="grid h-10 w-10 flex-none place-items-center rounded-2xl bg-teal-200 text-slate-950">
+                  <Square size={16} fill="currentColor" aria-hidden="true" />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  aria-label={composerMode === 'image' ? 'Generate image' : 'Send message'}
+                  disabled={isLoading || historyLoading || !input.trim() || !userId}
+                  className={`grid h-10 w-10 place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
+                >
+                  {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
+                </button>
+              )}
             </div>
             <p className="mt-2 text-center text-[11px] text-slate-400">
               {composerMode === 'image'

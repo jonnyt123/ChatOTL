@@ -237,6 +237,7 @@ export async function POST(request: Request) {
 
     // Validate model selection, document access and AI configuration before
     // charging the user a message credit for the request.
+    if (request.signal.aborted) return new Response(null, { status: 499 });
     const { data: quotaData, error: quotaError } = await supabase.rpc('consume_message_quota');
     if (quotaError) throw quotaError;
 
@@ -252,11 +253,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (request.signal.aborted) return new Response(null, { status: 499 });
     let results: WebResult[] = [];
     if (webSearchKey) {
       try {
         results = await searchWeb(latestUserContent(messages), webSearchKey, request.signal);
       } catch (error) {
+        if (request.signal.aborted) return new Response(null, { status: 499 });
         console.error('[ChatOTL] Web search request failed:', error instanceof Error ? error.name : 'unknown');
         return NextResponse.json({ error: 'Web Search is temporarily unavailable. Turn it off to send a regular chat.' }, { status: 502 });
       }

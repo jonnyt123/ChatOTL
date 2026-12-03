@@ -30,6 +30,7 @@ let conversations = [];
 let messages = [];
 let personalInstructions = '';
 let searchQueries = [];
+let providerStopped = false;
 const oauthCodes = new Map();
 let documents = [];
 let chunks = [];
@@ -105,7 +106,10 @@ const fixture = createServer(async (request, response) => {
       }
       const lines = (content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
       response.writeHead(200, { 'content-type': 'text/event-stream' });
-      if (question === 'Interrupt the fixture reply') response.end(lines('Unfinished fixture text'));
+      if (question === 'Stop the fixture reply') {
+        response.write(lines('Partial reply to discard.'));
+        response.once('close', () => { providerStopped = true; });
+      } else if (question === 'Interrupt the fixture reply') response.end(lines('Unfinished fixture text'));
       else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
       else response.end(lines('A saved ') + lines('fixture reply.') + 'data: [DONE]\n\n');
@@ -352,6 +356,7 @@ try {
     messages = [];
     personalInstructions = '';
     searchQueries = [];
+    providerStopped = false;
     documents = [];
     chunks = [];
     linkedDocs = [];
@@ -432,6 +437,30 @@ try {
     assert.deepEqual(messages.filter(({ role }) => role === 'assistant').map(({ content }) => content),
       ['A saved fixture reply.']);
 
+    await sendText('Stop the fixture reply');
+    const partialReply = page.getByText('Partial reply to discard.', { exact: true });
+    await partialReply.waitFor();
+    const pendingDownload = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download conversation' }).click();
+    const pendingTranscript = await (await pendingDownload).createReadStream();
+    let exported = '';
+    for await (const chunk of pendingTranscript) exported += chunk.toString();
+    assert.match(exported, /Stop the fixture reply/);
+    assert.doesNotMatch(exported, /Partial reply to discard/);
+
+    await composer.fill('A draft typed during generation');
+    await page.getByRole('button', { name: 'Stop reply', exact: true }).click();
+    await page.getByText('Reply stopped. Your message was saved.', { exact: true }).waitFor();
+    await partialReply.waitFor({ state: 'hidden' });
+    assert.equal(await composer.inputValue(), 'A draft typed during generation');
+    assert.ok(await composer.evaluate((element) => element === document.activeElement));
+    await send.and(page.locator('button:enabled')).waitFor();
+    for (let attempt = 0; !providerStopped && attempt < 40; attempt += 1) await delay(100);
+    assert.equal(providerStopped, true, 'Stopping the reply must close the provider connection.');
+    assert.equal(await page.getByRole('alert').count(), 0);
+    assert.ok(messages.some(({ content }) => content === 'Stop the fixture reply'));
+    assert.ok(!messages.some(({ content }) => content === 'Partial reply to discard.'));
+
     await plugins.click();
     await picker.getByRole('button', { name: /web search/i }).click();
     await page.getByText('Web Search is on. Your current message is sent to Brave Search.', { exact: true }).waitFor();
@@ -506,7 +535,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, user cancellation, and recovery.`);
     await context.close();
   }
 } finally {
