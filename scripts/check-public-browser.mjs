@@ -40,7 +40,7 @@ async function checkWidth(page, label) {
 
 async function checkHome(page, name) {
   await openPage(page, '/');
-  await page.getByRole('heading', { level: 1, name: 'Make more of what’s on your mind.' }).waitFor();
+  await page.getByRole('heading', { level: 1, name: 'A space for your ideas.' }).waitFor();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await page.keyboard.press('Tab');
   assert.ok(await skip.evaluate((element) => element === document.activeElement), 'Skip link should receive first focus.');

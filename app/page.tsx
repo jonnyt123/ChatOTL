@@ -1,22 +1,22 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowDown, ArrowRight, ArrowUpRight, Files, GitBranch, Image, Lock, Search, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Files, GitBranch, Image, Lock, Plug, Sparkles } from 'lucide-react';
 import { Brand, PublicHeader, PublicFooter } from './site-chrome';
 import ExamplePreview from './example-preview';
 
 export const metadata: Metadata = {
   title: 'ChatOTL — Private AI for everyday life',
-  description: 'Make sense of files, find answers on the web, create visuals, and pick up ideas where you left off.',
+  description: 'A private AI workspace for conversations, files, and ideas.',
   alternates: { canonical: '/' },
 };
 
 const features = [
-  { title: 'Make sense of files', copy: 'Drop in a PDF or document and ask for the key points, an explanation, or a next step.', icon: Files, tone: 'peach' },
-  { title: 'Find current answers', copy: 'Search the web when a question needs up-to-date information and sources you can check.', icon: Search, tone: 'mint' },
-  { title: 'Create something visual', copy: 'Turn a written idea into an image without leaving the conversation. Available on paid plans.', icon: Image, tone: 'lilac' },
-  { title: 'Bring chats together', copy: 'Use Context Fusion to pull ideas from separate conversations into one new chat.', icon: Sparkles, tone: 'lilac' },
-  { title: 'Try a different direction', copy: 'Branch from an earlier reply to explore an alternative and keep the original thread.', icon: GitBranch, tone: 'peach' },
-  { title: 'Keep a private workspace', copy: 'Your conversations, files, and saved instructions stay tied to your account.', icon: Lock, tone: 'mint' },
+  { title: 'Make sense of files', copy: 'Drop in a PDF or document and ask for the key points, an explanation, or a next step.', icon: Files, tone: 'aqua' },
+  { title: 'Choose your tools', copy: 'Open Plugins in the composer to attach a file, create an image, or return to regular chat.', icon: Plug, tone: 'green' },
+  { title: 'Create something visual', copy: 'Turn a written idea into an image without leaving the conversation. Available on paid plans.', icon: Image, tone: 'periwinkle' },
+  { title: 'Bring chats together', copy: 'Use Context Fusion to pull ideas from separate conversations into one new chat.', icon: Sparkles, tone: 'periwinkle' },
+  { title: 'Try a different direction', copy: 'Branch from an earlier reply to explore an alternative and keep the original thread.', icon: GitBranch, tone: 'aqua' },
+  { title: 'Keep a private workspace', copy: 'Your conversations, files, and saved instructions stay tied to your account.', icon: Lock, tone: 'green' },
 ] as const;
 
 export default function Home() {
@@ -27,8 +27,9 @@ export default function Home() {
       <main id="main-content">
         <section className="site-wrap site-hero" aria-labelledby="home-heading">
           <div className="site-hero-copy">
-            <h1 id="home-heading">Make more of <em>what’s on your mind.</em></h1>
-            <p>Get unstuck, learn something new, or make something from scratch. ChatOTL brings your AI chats, files, and ideas together in one private workspace.</p>
+            <div className="site-privacy-note"><Lock size={16} aria-hidden="true" /> Private AI workspace</div>
+            <h1 id="home-heading">A space for <em>your ideas.</em></h1>
+            <p>Chat, work through a file, or create an image. Pick the tool you need and keep the conversation in your workspace.</p>
             <div className="site-actions">
               <Link href="/chat" className="site-button site-primary">Start chatting free <ArrowRight size={19} aria-hidden="true" /></Link>
               <a href="#examples" className="site-button site-quiet">See examples <ArrowDown size={17} aria-hidden="true" /></a>

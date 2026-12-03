@@ -122,6 +122,23 @@ try {
     await page.getByLabel('Password', { exact: true }).fill('fixture-only-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.waitForURL(appOrigin + '/chat');
+    const plugins = page.getByRole('button', { name: 'Plugins', exact: true });
+    const picker = page.getByRole('dialog', { name: 'Plugins' });
+    await plugins.focus();
+    await page.keyboard.press('Enter');
+    await picker.waitFor();
+    await page.keyboard.press('Escape');
+    await picker.waitFor({ state: 'hidden' });
+    assert.ok(await plugins.evaluate((button) => button === document.activeElement), 'Escape restores focus.');
+    await plugins.click();
+    await picker.getByRole('button', { name: /image generation/i }).click();
+    await page.getByRole('textbox', { name: 'Image prompt' }).waitFor();
+    await plugins.click();
+    const fileChooser = page.waitForEvent('filechooser');
+    await picker.getByRole('button', { name: /attach a file/i }).click();
+    await fileChooser;
+    await plugins.click();
+    await picker.getByRole('button', { name: /regular chat/i, pressed: true }).click();
     const composer = page.getByRole('textbox', { name: 'Chat message' });
     const send = page.getByRole('button', { name: 'Send message' });
     const sendText = async (text) => {
@@ -159,7 +176,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: send, copy, download, recover, reload.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: plugins, send, copy, download, recover, reload.`);
     await context.close();
   }
 } finally {
