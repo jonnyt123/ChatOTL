@@ -127,6 +127,7 @@ try {
     await page.waitForURL(appOrigin + '/chat');
     const plugins = page.getByRole('button', { name: 'Plugins', exact: true });
     const picker = page.getByRole('dialog', { name: 'Plugins' });
+    await plugins.and(page.locator('button:enabled')).waitFor();
     await plugins.focus();
     await page.keyboard.press('Enter');
     await picker.waitFor();
