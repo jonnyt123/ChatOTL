@@ -355,6 +355,7 @@ try {
       ['My first fixture message', 'A saved fixture reply.']);
     assert.ok(messages.some(({ content, conversation_id }) => conversation_id === sourceConversation && content === 'Fixture news [1].'));
     if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    await page.getByRole('link', { name: 'Plans & pricing', exact: true }).waitFor();
     await page.getByRole('button', { name: 'Combine conversations', exact: true }).click();
     await page.getByRole('button', { name: 'My first fixture message', exact: true }).click();
     await page.getByRole('button', { name: 'Branch: My first fixture message', exact: true }).click();

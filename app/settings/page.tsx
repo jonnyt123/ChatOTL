@@ -207,7 +207,7 @@ export default function SettingsPage() {
           <form onSubmit={saveInstructions} className="mt-3 space-y-3">
             <label className="block text-sm text-slate-300" htmlFor="personal-instructions">How should ChatOTL respond?</label>
             <p id="instructions-hint" className="text-sm text-slate-400">
-              For example, ask for short replies or plain language. Applies to chat replies, including Web Search.
+              For example, ask for short replies or plain language. Applies to your text chat replies.
             </p>
             <textarea id="personal-instructions" aria-describedby="instructions-hint" rows={4}
               maxLength={MAX_PERSONAL_INSTRUCTIONS} value={instructions}

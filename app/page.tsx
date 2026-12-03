@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 const features = [
-  { title: 'Make sense of files', copy: 'Drop in a PDF or document and ask for the key points, an explanation, or a next step.', icon: Files, tone: 'aqua' },
+  { title: 'Make sense of files', copy: 'Upload a PDF with selectable text, a CSV, or another supported text-based file and ask questions about it.', icon: Files, tone: 'aqua' },
   { title: 'Choose your tools', copy: 'Open Plugins in the composer to choose the tools available for your workspace.', icon: Plug, tone: 'green' },
   { title: 'Create something visual', copy: 'Turn a written idea into an image without leaving the conversation. Available on paid plans.', icon: Image, tone: 'periwinkle' },
   { title: 'Bring chats together', copy: 'Use Context Fusion to pull ideas from separate conversations into one new chat.', icon: Sparkles, tone: 'periwinkle' },

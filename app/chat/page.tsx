@@ -9,6 +9,7 @@ import {
   ArrowUp,
   Check,
   Copy,
+  CreditCard,
   Download,
   FileText,
   GitBranch,
@@ -663,7 +664,7 @@ export default function ChatPage() {
 
         <div className="mt-4 border-t border-white/10 pt-3">
           <Link href="/pricing" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
-            <ImageIcon size={16} /> Plans & image generation
+            <CreditCard size={16} /> Plans & pricing
           </Link>
           <Link href="/settings" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
             <Settings size={16} /> Settings
@@ -882,7 +883,7 @@ export default function ChatPage() {
                       fileInputRef.current?.click();
                     }}>
                     <Paperclip size={18} aria-hidden="true" />
-                    <span><strong>Attach a file</strong><small>Ask questions about a document you choose.</small></span>
+                    <span><strong>Attach a file</strong><small>Ask questions about a PDF or text-based file.</small></span>
                   </button>
                   {plugins.webSearch && (
                     <button type="button" aria-pressed={composerMode === 'web'} onClick={() => {
