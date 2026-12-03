@@ -204,6 +204,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
     }
 
+    const savedReplyId = typeof replyId === 'string' ? replyId : undefined;
     const userId = user.id;
     const streaming = request.headers.get('accept')?.includes('application/x-ndjson');
     async function findSavedReply(id: string) {
@@ -215,8 +216,8 @@ export async function POST(request: Request) {
       return data;
     }
 
-    if (replyId) {
-      const saved = await findSavedReply(replyId);
+    if (savedReplyId) {
+      const saved = await findSavedReply(savedReplyId);
       if (saved) {
         return streaming
           ? new Response(JSON.stringify({ type: 'done', message: saved }) + '\n', { headers: STREAM_HEADERS })
@@ -307,7 +308,7 @@ export async function POST(request: Request) {
       const { data: assistantMessage, error: insertError } = await supabase
         .from('messages')
         .insert({
-          ...(replyId ? { id: replyId } : {}),
+          ...(savedReplyId ? { id: savedReplyId } : {}),
           conversation_id: conversationId,
           user_id: userId,
           role: 'assistant',
@@ -318,8 +319,8 @@ export async function POST(request: Request) {
         .select('id,role,content,created_at,model,metadata')
         .single();
 
-      if (replyId && insertError?.code === '23505') {
-        const saved = await findSavedReply(replyId);
+      if (savedReplyId && insertError?.code === '23505') {
+        const saved = await findSavedReply(savedReplyId);
         if (saved) return saved;
       }
       if (insertError || !assistantMessage) {
