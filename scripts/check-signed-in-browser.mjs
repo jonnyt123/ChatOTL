@@ -143,7 +143,7 @@ try {
     assert.match(transcript, /ChatOTL:\nA saved fixture reply\./);
 
     await sendText('Preserve my unsaved draft');
-    await page.getByRole('alert').waitFor();
+    await page.getByText('Could not send your message. Please try again.', { exact: true }).waitFor();
     assert.equal(await composer.inputValue(), 'Preserve my unsaved draft');
     await sendText('Interrupt the fixture reply');
     await page.getByText('Response failed. Please retry.', { exact: true }).waitFor();
