@@ -105,8 +105,8 @@ export function createBillingFixture(user) {
     assert.equal(retry.status(), 200, await retry.text());
     assert.equal((await retry.json()).url, checkoutUrl);
     await page.goto(appOrigin + '/settings');
-    const plan = (name) => page.getByRole('heading', { name: new RegExp('^' + name + '
-    await plan('Free').waitFor();
+    const plan = (name) => page.getByRole('heading', { name, exact: true });
+    await plan('free').waitFor();
 
     const signer = new Stripe(billingFixtureEnv.STRIPE_SECRET_KEY);
     async function sendEvent(type, object, secret = billingFixtureEnv.STRIPE_WEBHOOK_SECRET, id = 'evt_' + randomUUID()) {
@@ -133,14 +133,14 @@ export function createBillingFixture(user) {
     const openInvoice = await sendEvent('customer.subscription.updated', upstreamSubscription);
     assert.equal(openInvoice.status(), 200, await openInvoice.text());
     await page.reload();
-    await plan('Free').waitFor();
+    await plan('free').waitFor();
 
     upstreamSubscription.latest_invoice.status = 'paid';
     const paid = { ...completion, payment_status: 'paid' };
     const badSignature = await sendEvent('checkout.session.async_payment_succeeded', paid, 'whsec_WrongFixtureSecret');
     assert.equal(badSignature.status(), 400);
     await page.reload();
-    await plan('Free').waitFor();
+    await plan('free').waitFor();
 
     const deliverPaid = () => sendEvent('checkout.session.async_payment_succeeded', paid,
       billingFixtureEnv.STRIPE_WEBHOOK_SECRET, 'evt_fixture_payment');
@@ -149,7 +149,7 @@ export function createBillingFixture(user) {
     const replayed = await deliverPaid();
     assert.equal(replayed.status(), 200, await replayed.text());
     await page.reload();
-    await plan('Pro').waitFor();
+    await plan('pro').waitFor();
     const portal = await page.request.post(appOrigin + '/api/billing/portal');
     assert.equal(portal.status(), 200, await portal.text());
     assert.equal((await portal.json()).url, portalUrl);
@@ -160,66 +160,7 @@ export function createBillingFixture(user) {
     const canceled = await sendEvent('customer.subscription.deleted', upstreamSubscription);
     assert.equal(canceled.status(), 200, await canceled.text());
     await page.reload();
-    await plan('Free').waitFor();
-    console.log('Billing lifecycle passed: Checkout reuse, unpaid and invalid-signature rejection, paid entitlement, billing portal, duplicate protection, and cancellation.');
-  }
-
-  return { handleStripe, verifyLifecycle };
-}
-, 'i') });
-    await plan('Free').waitFor();
-
-    const signer = new Stripe(billingFixtureEnv.STRIPE_SECRET_KEY);
-    async function sendEvent(type, object, secret = billingFixtureEnv.STRIPE_WEBHOOK_SECRET) {
-      const payload = JSON.stringify({
-        id: 'evt_' + randomUUID(), object: 'event', type, livemode: false, data: { object },
-      });
-      const signature = signer.webhooks.generateTestHeaderString({ payload, secret });
-      return page.request.post(appOrigin + '/api/billing/webhook', {
-        headers: { 'Content-Type': 'application/json', 'Stripe-Signature': signature },
-        data: payload,
-      });
-    }
-    const periodEnd = Math.floor(Date.now() / 1000) + 86400;
-    upstreamSubscription = {
-      id: 'sub_fixture', customer: customerId, status: 'active',
-      latest_invoice: { status: 'open' }, metadata: { userId: user.id },
-      items: { data: [{ price: { id: billingFixtureEnv.STRIPE_PRICE_PRO_YEARLY, recurring: { interval: 'year' } },
-        current_period_end: periodEnd }] },
-    };
-    checkout.status = 'complete';
-    const completion = { ...checkout, subscription: upstreamSubscription.id, payment_status: 'unpaid' };
-    const unpaid = await sendEvent('checkout.session.completed', completion);
-    assert.equal(unpaid.status(), 200, await unpaid.text());
-    const openInvoice = await sendEvent('customer.subscription.updated', upstreamSubscription);
-    assert.equal(openInvoice.status(), 200, await openInvoice.text());
-    await page.reload();
-    await plan('Free').waitFor();
-
-    upstreamSubscription.latest_invoice.status = 'paid';
-    const paid = { ...completion, payment_status: 'paid' };
-    const badSignature = await sendEvent('checkout.session.async_payment_succeeded', paid, 'whsec_WrongFixtureSecret');
-    assert.equal(badSignature.status(), 400);
-    await page.reload();
-    await plan('Free').waitFor();
-
-    const granted = await sendEvent('checkout.session.async_payment_succeeded', paid);
-    assert.equal(granted.status(), 200, await granted.text());
-    const replayed = await sendEvent('checkout.session.async_payment_succeeded', paid);
-    assert.equal(replayed.status(), 200, await replayed.text());
-    await page.reload();
-    await plan('Pro').waitFor();
-    const portal = await page.request.post(appOrigin + '/api/billing/portal');
-    assert.equal(portal.status(), 200, await portal.text());
-    assert.equal((await portal.json()).url, portalUrl);
-    const duplicate = await checkoutRequest();
-    assert.equal(duplicate.status(), 409, await duplicate.text());
-
-    upstreamSubscription.status = 'canceled';
-    const canceled = await sendEvent('customer.subscription.deleted', upstreamSubscription);
-    assert.equal(canceled.status(), 200, await canceled.text());
-    await page.reload();
-    await plan('Free').waitFor();
+    await plan('free').waitFor();
     console.log('Billing lifecycle passed: Checkout reuse, unpaid and invalid-signature rejection, paid entitlement, billing portal, duplicate protection, and cancellation.');
   }
 
