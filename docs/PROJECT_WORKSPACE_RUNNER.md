@@ -1,6 +1,6 @@
 # DeepSeek workspace runner
 
-Project runs generate review notes and named project files when appropriate. Each step keeps unchanged files and applies explicit file updates and removals. Download ZIP includes the last saved project files under `project/` and the review notes in `WORKSPACE-REVIEW.md`. They stop at a draft for user review, a fixed step budget, a pause, or an error. Review is a model recommendation. Users review and test the artifact before marking the workspace complete.
+Project runs generate review notes and named project files when appropriate. Each step keeps unchanged files and applies explicit file updates and removals. Download ZIP includes the last saved project files under `project/` and the review notes in `WORKSPACE-REVIEW.md`. They stop at a draft for user review, a fixed step budget, a pause, or an error. Review is a model recommendation. Users review and test the artifact before marking the workspace complete. Choose Continue from draft to start a new bounded run with the last saved files and optional review feedback. The current plan and daily run limits still apply.
 
 - Pro uses `deepseek-flash` with up to three attempts per run and two new runs per rolling 24 hours.
 - Unlimited uses `deepseek-v4-pro` with up to five attempts per run and three new runs per rolling 24 hours.

@@ -1,6 +1,6 @@
 import type { ProjectFile } from '@/lib/workspaces/project-files';
 
-export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at';
+export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,feedback';
 
 export const WORKSPACE_MODELS = {
   pro: { model: 'deepseek-flash', effort: 'low', maxTokens: 5000 },
@@ -26,6 +26,8 @@ export type ProjectRun = {
   steps: RunStep[];
   last_error: string | null;
   created_at: string;
+  parent_run_id: string | null;
+  feedback: string;
 };
 
 export function canRunWorkspaceJobs(env: NodeJS.ProcessEnv) {

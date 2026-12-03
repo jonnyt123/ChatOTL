@@ -4,13 +4,13 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { searchWeb, webSearchContext } from '@/lib/chat/web-sources';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { runDeepSeekProjectStep, type ProjectBrief } from '@/lib/workspaces/deepseek-runner';
-import { canRunWorkspaceJobs, nextRunState, type ProjectRun } from '@/lib/workspaces/run-state';
+import { canRunWorkspaceJobs, nextRunState, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-type ClaimedRun = ProjectRun & { brief: ProjectBrief; use_web_search: boolean; lease_id: string };
+type ClaimedRun = ProjectRun & { brief: ProjectBrief; use_web_search: boolean; lease_id: string; checkpoint: RunStep | null };
 
 function authorized(request: Request, secret: string) {
   const incoming = Buffer.from(request.headers.get('authorization') ?? '');
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
   const signal = AbortSignal.timeout(42_000);
   let update: Record<string, unknown>;
   try {
-    const priorSources = run.steps.flatMap((step) => step.sources);
+    const priorSources = run.steps.at(-1)?.sources ?? run.checkpoint?.sources ?? [];
     const webKey = process.env.BRAVE_SEARCH_API_KEY?.trim();
     const results = run.use_web_search && !run.steps.length && getPluginAvailability().webSearch && webKey
       ? await searchWeb(run.brief.goal, webKey, signal)

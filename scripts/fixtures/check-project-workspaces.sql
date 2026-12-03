@@ -21,6 +21,7 @@ grant select on public.subscriptions to service_role;
 
 \ir ../../supabase/migrations/20261204000000_project_workspaces.sql
 \ir ../../supabase/migrations/20261204010000_project_workspace_runs.sql
+\ir ../../supabase/migrations/20261204020000_project_workspace_checkpoints.sql
 
 insert into auth.users values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
@@ -118,6 +119,35 @@ select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222
 do $$
 begin
   if exists (select from public.project_workspace_runs) then raise exception 'Other user could read run artifacts.'; end if;
+end;
+$$;
+reset role;
+
+update public.subscriptions set plan = 'unlimited', status = 'active';
+update public.project_workspace_runs set state = 'review', steps = '[{"artifact":"Prior draft","files":[{"path":"README.md","content":"first draft"}]}]'::jsonb;
+set role service_role;
+do $$
+declare
+  v_parent public.project_workspace_runs;
+  v_child public.project_workspace_runs;
+begin
+  select * into strict v_parent from public.project_workspace_runs;
+  begin
+    perform public.continue_project_workspace_run(v_parent.workspace_id,
+      '22222222-2222-4222-8222-222222222222', v_parent.id, '', false);
+    raise exception 'Other user could continue the saved draft.';
+  exception when no_data_found then null;
+  end;
+  select * into strict v_child from public.continue_project_workspace_run(v_parent.workspace_id,
+    v_parent.user_id, v_parent.id, '  Refine the checklist.  ', false);
+  if v_child.parent_run_id <> v_parent.id or v_child.state <> 'queued' or
+     v_child.steps <> '[]'::jsonb or v_child.checkpoint <> (v_parent.steps -> -1) or
+     v_child.feedback <> 'Refine the checklist.' or v_child.plan <> 'unlimited' or v_child.max_steps <> 5 then
+    raise exception 'Continuation did not preserve the last draft with the current plan.';
+  end if;
+  if exists (select 1 from public.project_workspace_runs where id = v_parent.id and state <> 'review') then
+    raise exception 'Continuing the draft changed the parent run.';
+  end if;
 end;
 $$;
 reset role;

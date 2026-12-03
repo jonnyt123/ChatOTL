@@ -22,10 +22,12 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
   const [runnable, setRunnable] = useState(false);
   const [useWebSearch, setUseWebSearch] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
   const run = runs[0];
   const isWorking = run?.state === 'queued' || run?.state === 'running';
   const open = isWorking || run?.state === 'paused';
+  const continuation = run && !open && (run.steps.length > 0 || run.parent_run_id) ? run : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,11 +62,16 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
       const response = await fetch('/api/workspaces/runs', {
         method: action ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(action ? { action, id: run?.id } : { workspace: workspaceId, useWebSearch: canUseSearch && useWebSearch }),
+        body: JSON.stringify(action ? { action, id: run?.id } : {
+          workspace: workspaceId,
+          useWebSearch: canUseSearch && useWebSearch,
+          ...(continuation ? { parentRunId: continuation.id, feedback } : {}),
+        }),
       });
       const result = await response.json() as { run?: ProjectRun; error?: string };
       if (!response.ok || !result.run) throw new Error(result.error ?? 'Could not update the run.');
       const next = result.run;
+      if (!action) setFeedback('');
       setRuns((current) => [next, ...current.filter(({ id }) => id !== next.id)]);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not update the run.');
@@ -88,6 +95,15 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
       {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}
       {runnable && canEdit && !open && (
         <>
+          {continuation && (
+            <label className="block space-y-1 text-sm text-slate-300">
+              <span>Feedback for the next run</span>
+              <textarea rows={3} maxLength={2000} value={feedback} disabled={busy}
+                placeholder="What should ChatOTL change or finish?"
+                onChange={(event) => setFeedback(event.target.value)}
+                className="w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-slate-100" />
+            </label>
+          )}
           {canUseSearch && (
             <label className="flex gap-2 text-sm text-slate-300">
               <input type="checkbox" checked={useWebSearch} onChange={(event) => setUseWebSearch(event.target.checked)} />
@@ -95,7 +111,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
             </label>
           )}
           <button className={actionClass} type="button" disabled={busy} onClick={() => void update()}>
-            <Play size={15} aria-hidden="true" /> Start a run
+            <Play size={15} aria-hidden="true" /> {continuation ? 'Continue from draft' : 'Start a run'}
           </button>
         </>
       )}
@@ -112,6 +128,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
       {runs.filter((item) => item.steps.length).map((item, index) => (
         <details key={item.id} open={index === 0} className="rounded-xl border border-white/10 p-3">
           <summary className="cursor-pointer text-sm font-medium">{index === 0 ? 'Latest draft' : 'Earlier draft'} · {LABELS[item.state]}</summary>
+          {item.feedback && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-slate-300">Feedback for this run · {item.feedback}</p>}
           <ol className="mt-3 space-y-2 text-sm text-slate-300">
             {item.steps.map((step, stepIndex) => <li key={stepIndex}>{stepIndex + 1}. {step.summary}</li>)}
           </ol>

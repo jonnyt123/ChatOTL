@@ -50,6 +50,7 @@ const fixtureFileText = 'The tide pool schedule starts at 8 a.m.';
 const fixtureInstructions = 'Always give a one-sentence summary first.';
 const workspaceGoal = 'Build a fixture project guide.';
 const workspaceCriteria = 'Include a checklist and a review step.';
+const reviewFeedback = 'Add a short launch checklist.';
 const fixtureSource = 'https://example.test/today';
 
 async function readBody(request) {
@@ -107,11 +108,16 @@ const fixture = createServer(async (request, response) => {
         assert.equal(task.previous.artifact, 'Initial fixture draft');
         assert.ok(task.previous.files.some(({ path }) => path === 'README.md'));
       }
+      if (tier === 'unlimited') {
+        assert.equal(task.feedback, reviewFeedback);
+        assert.equal(task.previous.artifact, 'Fixture project ready for review');
+        assert.deepEqual(task.previous.files.map(({ path }) => path), ['README.md', 'src/index.js']);
+      }
       projectModelCalls.push({ model: body.model, step: task.step, webSearch: task.reference !== null });
       const more = tier === 'pro' && task.step === 1;
       const content = JSON.stringify({
         summary: more ? 'Made the first project draft.' : 'Prepared a draft for review.',
-        artifact: more ? 'Initial fixture draft' : 'Fixture project ready for review',
+        artifact: more ? 'Initial fixture draft' : tier === 'unlimited' ? 'Revised fixture draft with launch checklist' : 'Fixture project ready for review',
         nextStep: more ? 'Review the checklist' : '',
         readyForReview: !more,
         files: more ? [
@@ -119,7 +125,7 @@ const fixture = createServer(async (request, response) => {
           { path: 'src/index.js', content: 'export const status = "draft";' },
           { path: 'temporary.txt', content: 'Remove this rough note.' },
         ] : [
-          { path: 'src/index.js', content: 'export const status = "review";' },
+          { path: 'src/index.js', content: tier === 'unlimited' ? 'export const status = "launch checklist";' : 'export const status = "review";' },
         ],
         removeFiles: more ? [] : ['temporary.txt'],
       });
@@ -195,16 +201,20 @@ const fixture = createServer(async (request, response) => {
       if (image) Object.assign(image, await readBody(request));
       response.writeHead(204).end(); return;
     }
-    if (pathname === '/rest/v1/rpc/enqueue_project_workspace_run' && adminAuthorized) {
+    if (['/rest/v1/rpc/enqueue_project_workspace_run', '/rest/v1/rpc/continue_project_workspace_run'].includes(pathname) && adminAuthorized) {
       const body = await readBody(request);
       const workspace = workspaces.find(({ id }) => id === body.p_workspace_id);
       assert.equal(body.p_user_id, user.id);
-      assert.ok(workspace);
+      const parent = workspaceRuns.find((run) => run.id === body.p_parent_run_id &&
+        run.workspace_id === body.p_workspace_id && run.user_id === body.p_user_id);
+      if (!workspace || (body.p_parent_run_id && !parent)) { json({ code: 'P0002', message: 'Saved draft not found.' }, 404); return; }
       const next = {
         id: randomUUID(), workspace_id: workspace.id, user_id: user.id,
         plan: subscription.plan, state: 'queued', attempts: 0, max_steps: subscription.plan === 'pro' ? 3 : 5,
         brief: { title: workspace.title, goal: workspace.goal, criteria: workspace.completion_criteria },
         steps: [], use_web_search: body.p_use_search, created_at: new Date().toISOString(),
+        checkpoint: parent ? structuredClone(parent.steps.at(-1) ?? parent.checkpoint) : null,
+        parent_run_id: parent?.id ?? null, feedback: body.p_feedback ?? '',
       };
       workspaceRuns.unshift(next);
       json(next, 201); return;
@@ -694,19 +704,30 @@ try {
       { model: 'deepseek-flash', step: 2, webSearch: false },
     ]);
 
+    const originalRun = workspaceRuns[0];
     subscription = { plan: 'unlimited', status: 'active' };
     await page.reload();
-    await startRun.click();
+    await page.getByLabel('Feedback for the next run').fill(reviewFeedback);
+    await page.getByRole('button', { name: 'Continue from draft', exact: true }).click();
     await page.getByText('Waiting for the runner · 0 of 5 attempts', { exact: true }).waitFor();
     assert.equal(await tick(), true);
     await page.reload();
     await page.getByText('Ready for your review · 1 of 5 attempts', { exact: true }).waitFor();
     assert.deepEqual(projectModelCalls.at(-1), { model: 'deepseek-v4-pro', step: 1, webSearch: false });
+    const revised = workspaceRuns[0];
+    assert.equal(revised.parent_run_id, originalRun.id);
+    assert.equal(revised.feedback, reviewFeedback);
+    assert.deepEqual(revised.steps[0].files, [
+      { path: 'README.md', content: '# Fixture project' },
+      { path: 'src/index.js', content: 'export const status = "launch checklist";' },
+    ]);
+    assert.equal(originalRun.steps.at(-1).files[1].content, 'export const status = "review";');
+    await page.getByText('Revised fixture draft with launch checklist', { exact: true }).waitFor();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, DeepSeek background runs, ZIP export, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, DeepSeek background runs, ZIP export, draft continuation, and recovery.`);
     await context.close();
   }
 } finally {
