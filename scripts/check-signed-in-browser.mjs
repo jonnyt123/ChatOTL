@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -11,6 +12,7 @@ const fixtureOrigin = 'http://127.0.0.1:3101';
 assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL, fixtureOrigin, 'Use the local smoke-test backend.');
 const require = createRequire(join(process.env.CHATOTL_BROWSER_DIR, 'package.json'));
 const { chromium } = require('playwright-core');
+const screenshotDir = process.env.CHATOTL_SCREENSHOTS ?? 'browser-screenshots';
 
 const user = {
   id: randomUUID(), aud: 'authenticated', role: 'authenticated', email: 'test@example.test',
@@ -108,6 +110,7 @@ try {
     assert.ok(attempt < 80, 'Next.js did not start.');
     await delay(250);
   }
+  await mkdir(screenshotDir, { recursive: true });
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
   for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 720 }]) {
     conversation = undefined;
@@ -122,6 +125,25 @@ try {
     await page.getByLabel('Password', { exact: true }).fill('fixture-only-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.waitForURL(appOrigin + '/chat');
+    const plugins = page.getByRole('button', { name: 'Plugins', exact: true });
+    const picker = page.getByRole('dialog', { name: 'Plugins' });
+    await plugins.and(page.locator('button:enabled')).waitFor();
+    await plugins.focus();
+    await page.keyboard.press('Enter');
+    await picker.waitFor();
+    await page.screenshot({ path: join(screenshotDir, `plugin-picker-${viewport.width}.png`) });
+    await page.keyboard.press('Escape');
+    await picker.waitFor({ state: 'hidden' });
+    assert.ok(await plugins.evaluate((button) => button === document.activeElement), 'Escape restores focus.');
+    await plugins.click();
+    await picker.getByRole('button', { name: /image generation/i }).click();
+    await page.getByRole('textbox', { name: 'Image prompt' }).waitFor();
+    await plugins.click();
+    const fileChooser = page.waitForEvent('filechooser');
+    await picker.getByRole('button', { name: /attach a file/i }).click();
+    await fileChooser;
+    await plugins.click();
+    await picker.getByRole('button', { name: /regular chat/i, pressed: true }).click();
     const composer = page.getByRole('textbox', { name: 'Chat message' });
     const send = page.getByRole('button', { name: 'Send message' });
     const sendText = async (text) => {
@@ -159,7 +181,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: send, copy, download, recover, reload.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: plugins, send, copy, download, recover, reload.`);
     await context.close();
   }
 } finally {
