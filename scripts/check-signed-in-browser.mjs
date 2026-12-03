@@ -537,7 +537,7 @@ try {
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     if (viewport.width === 1440) {
       subscription = null;
-      await billing.verifyLifecycle(page, appOrigin);
+      await billing.verifyLifecycle(page, appOrigin, () => subscription);
     }
     assert.deepEqual(errors, []);
     console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, and recovery.`);

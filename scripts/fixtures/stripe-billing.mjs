@@ -30,6 +30,8 @@ export function createBillingFixture(user) {
   let concurrentOpenChecks = null;
   let priceMismatch = false;
   let upstreamSubscription = null;
+  let upstreamInvoice = null;
+  let subscriptionLookupUnavailable = false;
   const jsonList = (data) => ({ object: 'list', data, has_more: false });
 
   async function handleStripe(request, url, json) {
@@ -73,7 +75,15 @@ export function createBillingFixture(user) {
         return;
       }
       if (upstreamSubscription && path === '/fixture/stripe/v1/subscriptions/' + upstreamSubscription.id) {
-        json(upstreamSubscription);
+        if (subscriptionLookupUnavailable) {
+          json({ error: { type: 'api_error', message: 'Fixture subscription lookup unavailable.' } }, 503);
+        } else {
+          json(upstreamSubscription);
+        }
+        return;
+      }
+      if (upstreamInvoice && path === '/fixture/stripe/v1/invoices/' + upstreamInvoice.id) {
+        json(upstreamInvoice);
         return;
       }
     }
@@ -122,7 +132,7 @@ export function createBillingFixture(user) {
     json({ error: { message: 'Unexpected Stripe fixture request.' } }, 400);
   }
 
-  async function verifyLifecycle(page, appOrigin) {
+  async function verifyLifecycle(page, appOrigin, readSubscription) {
     const checkoutRequest = (selection = { plan: 'pro', interval: 'year' }) =>
       page.request.post(appOrigin + '/api/billing/checkout', { data: selection });
     priceMismatch = true;
@@ -207,12 +217,67 @@ export function createBillingFixture(user) {
     const duplicate = await checkoutRequest(selection);
     assert.equal(duplicate.status(), 409, await duplicate.text());
 
+    const portalSelection = selection.plan === 'pro'
+      ? { plan: 'unlimited', interval: 'month', price: billingFixtureEnv.STRIPE_PRICE_UNLIMITED }
+      : { plan: 'pro', interval: 'year', price: billingFixtureEnv.STRIPE_PRICE_PRO_YEARLY };
+    const item = upstreamSubscription.items.data[0];
+    item.price = { id: portalSelection.price, recurring: { interval: portalSelection.interval } };
+    item.current_period_end = periodEnd + 86_400;
+    const switched = await sendEvent('customer.subscription.updated', upstreamSubscription);
+    assert.equal(switched.status(), 200, await switched.text());
+    await page.goto(appOrigin + '/settings');
+    await plan(portalSelection.plan).waitFor();
+    assert.equal(readSubscription().stripe_price_id, portalSelection.price);
+    assert.equal(readSubscription().billing_interval, portalSelection.interval);
+    assert.equal(readSubscription().current_period_end, new Date(item.current_period_end * 1000).toISOString());
+
+    const previouslyActive = structuredClone(upstreamSubscription);
+    upstreamInvoice = { id: 'in_fixture_renewal', status: 'open' };
+    upstreamSubscription.latest_invoice = upstreamInvoice.id;
+    upstreamSubscription.status = 'past_due';
+    const paymentFailed = await sendEvent('invoice.payment_failed', {
+      ...upstreamInvoice, subscription: upstreamSubscription.id,
+    });
+    assert.equal(paymentFailed.status(), 200, await paymentFailed.text());
+    const outOfOrder = await sendEvent('customer.subscription.updated', previouslyActive);
+    assert.equal(outOfOrder.status(), 200, await outOfOrder.text());
+    assert.equal(readSubscription().status, 'past_due');
+    await page.reload();
+    await plan('free').waitFor();
+
+    upstreamSubscription.status = 'active';
+    upstreamInvoice.status = 'paid';
+    item.current_period_end += 86_400;
+    const renewal = {
+      ...upstreamInvoice,
+      parent: { type: 'subscription_details', subscription_details: { subscription: upstreamSubscription.id } },
+    };
+    const sendRenewal = () => sendEvent('invoice.paid', renewal, billingFixtureEnv.STRIPE_WEBHOOK_SECRET, 'evt_fixture_renewal');
+    subscriptionLookupUnavailable = true;
+    const failedDelivery = await sendRenewal();
+    assert.equal(failedDelivery.status(), 500, await failedDelivery.text());
+    assert.equal(readSubscription().status, 'past_due', 'A failed Stripe lookup cannot change entitlement.');
+    subscriptionLookupUnavailable = false;
+    const renewalRetry = await sendRenewal();
+    assert.equal(renewalRetry.status(), 200, await renewalRetry.text());
+    assert.equal(readSubscription().status, 'active');
+    assert.equal(readSubscription().current_period_end, new Date(item.current_period_end * 1000).toISOString());
+    await page.reload();
+    await plan(portalSelection.plan).waitFor();
+
+    upstreamSubscription.cancel_at_period_end = true;
+    const scheduled = await sendEvent('customer.subscription.updated', upstreamSubscription);
+    assert.equal(scheduled.status(), 200, await scheduled.text());
+    await page.reload();
+    await plan(portalSelection.plan).waitFor();
+    await page.getByText(/Your subscription is set to cancel at the end of the period/).waitFor();
+
     upstreamSubscription.status = 'canceled';
     const canceled = await sendEvent('customer.subscription.deleted', upstreamSubscription);
     assert.equal(canceled.status(), 200, await canceled.text());
     await page.reload();
     await plan('free').waitFor();
-    console.log('Billing lifecycle passed: price mismatch, simultaneous different-plan checkout, replacement after expiration, Checkout reuse, unpaid and invalid-signature rejection, paid entitlement, billing portal, duplicate protection, and cancellation.');
+    console.log('Billing lifecycle passed: price mismatch, simultaneous different-plan checkout, replacement after expiration, Checkout reuse, unpaid and invalid-signature rejection, paid entitlement, Customer Portal, plan switch, failed and recovered renewal, and scheduled and completed cancellation.');
   }
 
   return { handleStripe, verifyLifecycle };
