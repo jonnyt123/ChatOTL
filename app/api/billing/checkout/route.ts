@@ -107,6 +107,7 @@ export async function POST(request: Request) {
       if (lookupError || !bound?.stripe_customer_id) throw lookupError ?? new Error('Could not bind Stripe customer.');
       customerId = bound.stripe_customer_id;
     }
+    if (!customerId) throw new Error('Missing Stripe customer binding.');
 
     // Stripe lists the newest Checkout first. The observed session anchors
     // creation across plan changes and retries, rather than a changing time bucket.
