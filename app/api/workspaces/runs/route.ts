@@ -1,0 +1,87 @@
+import { NextResponse } from 'next/server';
+import { getPluginAvailability } from '@/lib/chat/plugin-availability';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
+import { isProjectId } from '@/lib/workspaces/project';
+import { canRunWorkspaceJobs, RUN_COLUMNS } from '@/lib/workspaces/run-state';
+
+export const dynamic = 'force-dynamic';
+
+function respond(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
+}
+
+async function access() {
+  if (!getPluginAvailability().workspaces) return { error: respond({ error: 'Workspaces unavailable.' }, 404) } as const;
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) return { error: respond({ error: 'Sign in to view workspace runs.' }, 401) } as const;
+  return { supabase, user } as const;
+}
+
+export async function GET(request: Request) {
+  try {
+    const scope = await access();
+    if (scope.error) return scope.error;
+    const workspace = new URL(request.url).searchParams.get('workspace');
+    if (!isProjectId(workspace)) return respond({ error: 'Invalid workspace.' }, 400);
+    const { data, error } = await scope.supabase.from('project_workspace_runs')
+      .select(RUN_COLUMNS).eq('workspace_id', workspace).eq('user_id', scope.user.id)
+      .order('created_at', { ascending: false }).limit(12);
+    if (error) throw error;
+    return respond({ runs: data ?? [], runnable: canRunWorkspaceJobs(process.env) });
+  } catch {
+    return respond({ error: 'Could not load workspace runs.' }, 500);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const scope = await access();
+    if (scope.error) return scope.error;
+    if (!canRunWorkspaceJobs(process.env)) return respond({ error: 'The workspace runner is unavailable.' }, 503);
+    const payload = await request.json().catch(() => null) as { workspace?: unknown; useWebSearch?: unknown } | null;
+    if (!isProjectId(payload?.workspace) || typeof payload?.useWebSearch !== 'boolean') {
+      return respond({ error: 'Invalid workspace run.' }, 400);
+    }
+    if (payload.useWebSearch && !getPluginAvailability().webSearch) {
+      return respond({ error: 'Web Search is unavailable.' }, 503);
+    }
+    const { data, error } = await createAdminClient().rpc('enqueue_project_workspace_run', {
+      p_workspace_id: payload.workspace,
+      p_user_id: scope.user.id,
+      p_use_search: payload.useWebSearch,
+    }).select(RUN_COLUMNS).single();
+    if (error?.code === 'P0002') return respond({ error: 'Workspace not found.' }, 404);
+    if (error?.code === '42501') return respond({ error: 'A Pro or Unlimited plan is required.' }, 403);
+    if (error?.code === '23505') return respond({ error: 'This workspace already has an open run.' }, 409);
+    if (error?.code === '22023') return respond({ error: 'Enable Web Search for this workspace first.' }, 400);
+    if (error?.code === 'P0001') return respond({ error: 'Daily workspace run limit reached.' }, 429);
+    if (error) throw error;
+    return respond({ run: data }, 201);
+  } catch {
+    return respond({ error: 'Could not start the workspace run.' }, 500);
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const scope = await access();
+    if (scope.error) return scope.error;
+    const payload = await request.json().catch(() => null) as { id?: unknown; action?: unknown } | null;
+    if (!isProjectId(payload?.id) || (payload.action !== 'pause' && payload.action !== 'resume')) {
+      return respond({ error: 'Invalid workspace run action.' }, 400);
+    }
+    const pause = payload.action === 'pause';
+    if (!pause && !canRunWorkspaceJobs(process.env)) return respond({ error: 'The workspace runner is unavailable.' }, 503);
+    const { data, error } = await createAdminClient().from('project_workspace_runs').update({
+      state: pause ? 'paused' : 'queued', lease_id: null, lease_until: null, updated_at: new Date().toISOString(),
+    }).eq('id', payload.id).eq('user_id', scope.user.id)
+      .in('state', pause ? ['queued', 'running'] : ['paused']).select(RUN_COLUMNS).maybeSingle();
+    if (error) throw error;
+    if (!data) return respond({ error: 'No matching run can take that action.' }, 409);
+    return respond({ run: data });
+  } catch {
+    return respond({ error: 'Could not update the workspace run.' }, 500);
+  }
+}

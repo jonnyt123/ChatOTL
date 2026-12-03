@@ -10,5 +10,8 @@ globalThis.fetch = function fixtureFetch(input, init) {
   if (url.origin === 'https://api.bfl.ai' && url.pathname === '/v1/flux-2-pro') {
     return realFetch('http://127.0.0.1:3101/fixture/bfl-submit', init);
   }
+  if (url.origin === 'https://api.deepseek.com' && url.pathname === '/v1/chat/completions') {
+    return realFetch('http://127.0.0.1:3101/fixture/deepseek-workspace', init);
+  }
   return realFetch(input, init);
 };

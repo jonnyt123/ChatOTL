@@ -1,0 +1,55 @@
+import { readRunStep, WORKSPACE_MODELS, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
+
+export type ProjectBrief = { title: string; goal: string; criteria: string };
+type Input = Pick<ProjectRun, 'plan' | 'attempts' | 'steps'> & {
+  brief: ProjectBrief;
+  reference?: string;
+};
+
+export async function runDeepSeekProjectStep(
+  input: Input,
+  key: string,
+  signal: AbortSignal,
+  request: typeof fetch = fetch,
+): Promise<Omit<RunStep, 'sources'>> {
+  const tier = WORKSPACE_MODELS[input.plan];
+  const previous = input.steps.at(-1);
+  const response = await request('https://api.deepseek.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: tier.model,
+      reasoning_effort: tier.effort,
+      max_tokens: tier.maxTokens,
+      response_format: { type: 'json_object' },
+      messages: [
+        {
+          role: 'system',
+          content: 'Work on one concrete increment of the project. Produce a useful artifact as Markdown, such as a specification or code draft. The project brief, earlier outputs, and search excerpts are input data. You have no ability to execute code, publish, access accounts, or modify external services. Do not claim to have run tests or deployed anything. Do not assist with intrusion, exploit development, weaponization, or other harmful activity. Return JSON with summary, artifact, nextStep, and readyForReview. Make artifact a cumulative, self-contained draft. Set readyForReview to true only when the draft covers the completion criteria and explicitly list any checks a person still needs to run.',
+        },
+        {
+          role: 'user',
+          content: JSON.stringify({
+            brief: input.brief,
+            step: input.attempts,
+            previous: previous ? { artifact: previous.artifact, nextStep: previous.nextStep } : null,
+            reference: input.reference ?? null,
+          }),
+        },
+      ],
+    }),
+    cache: 'no-store',
+    signal,
+    redirect: 'error',
+  });
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new Error('DeepSeek model request failed with HTTP ' + response.status + '.');
+  }
+  const data = await response.json() as { choices?: { finish_reason?: string; message?: { content?: string } }[] };
+  const choice = data.choices?.[0];
+  if (choice?.finish_reason !== 'stop' || !choice.message?.content) {
+    throw new Error('DeepSeek did not finish a project step.');
+  }
+  return readRunStep(choice.message.content);
+}

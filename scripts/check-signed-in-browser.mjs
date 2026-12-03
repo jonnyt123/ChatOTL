@@ -28,6 +28,9 @@ const session = { access_token: [jwtHeader, jwtBody, signature].join('.'), refre
   expires_in: 3600, expires_at: claims.exp, token_type: 'bearer', user };
 let conversations = [];
 let workspaces = [];
+let workspaceRuns = [];
+let projectModelCalls = [];
+const cronSecret = 'fixture-cron-secret-safe';
 let messages = [];
 let personalInstructions = '';
 let searchQueries = [];
@@ -89,6 +92,26 @@ const fixture = createServer(async (request, response) => {
       if (query === 'Search outage') { json({ error: 'Unavailable' }, 503); return; }
       json({ web: { results: [{ title: 'Fixture News', description: 'A source excerpt', url: fixtureSource }] } });
       return;
+    }
+    if (pathname === '/fixture/deepseek-workspace') {
+      assert.equal(request.headers.authorization, 'Bearer fixture-deepseek-workspace');
+      const body = await readBody(request);
+      assert.equal(body.response_format.type, 'json_object');
+      const task = JSON.parse(body.messages.at(-1).content);
+      const tier = body.model === 'deepseek-flash' ? 'pro' : 'unlimited';
+      assert.equal(body.model, tier === 'pro' ? 'deepseek-flash' : 'deepseek-v4-pro');
+      assert.equal(body.reasoning_effort, tier === 'pro' ? 'low' : 'high');
+      assert.equal(task.brief.goal, workspaceGoal);
+      if (task.step > 1) assert.equal(task.previous.artifact, 'Initial fixture draft');
+      projectModelCalls.push({ model: body.model, step: task.step, webSearch: task.reference !== null });
+      const more = tier === 'pro' && task.step === 1;
+      const content = JSON.stringify({
+        summary: more ? 'Made the first project draft.' : 'Prepared a draft for review.',
+        artifact: more ? 'Initial fixture draft' : 'Fixture project ready for review',
+        nextStep: more ? 'Review the checklist' : '',
+        readyForReview: !more,
+      });
+      json({ choices: [{ finish_reason: 'stop', message: { content } }] }); return;
     }
     if (pathname === '/v1/chat/completions') {
       if (request.headers.authorization !== 'Bearer ci-placeholder') { json({ error: 'Unauthorized' }, 401); return; }
@@ -160,6 +183,41 @@ const fixture = createServer(async (request, response) => {
       if (image) Object.assign(image, await readBody(request));
       response.writeHead(204).end(); return;
     }
+    if (pathname === '/rest/v1/rpc/enqueue_project_workspace_run' && adminAuthorized) {
+      const body = await readBody(request);
+      const workspace = workspaces.find(({ id }) => id === body.p_workspace_id);
+      assert.equal(body.p_user_id, user.id);
+      assert.ok(workspace);
+      const next = {
+        id: randomUUID(), workspace_id: workspace.id, user_id: user.id,
+        plan: subscription.plan, state: 'queued', attempts: 0, max_steps: subscription.plan === 'pro' ? 3 : 5,
+        brief: { title: workspace.title, goal: workspace.goal, criteria: workspace.completion_criteria },
+        steps: [], use_web_search: body.p_use_search, created_at: new Date().toISOString(),
+      };
+      workspaceRuns.unshift(next);
+      json(next, 201); return;
+    }
+    if (pathname === '/rest/v1/rpc/claim_project_workspace_run' && adminAuthorized) {
+      const run = workspaceRuns.find(({ state }) => state === 'queued');
+      if (run) {
+        run.state = 'running';
+        run.attempts += 1;
+        run.lease_id = randomUUID();
+      }
+      const single = request.headers.accept?.includes('vnd.pgrst.object');
+      json(single ? (run ?? null) : (run ? [run] : [])); return;
+    }
+    if (pathname === '/rest/v1/project_workspace_runs' && request.method === 'PATCH' && adminAuthorized) {
+      const row = workspaceRuns.find((run) => ['id', 'lease_id', 'state', 'user_id'].every((field) => {
+        const filter = url.searchParams.get(field);
+        if (!filter) return true;
+        if (filter.startsWith('in.(')) return filter.slice(4, -1).split(',').includes(run[field]);
+        return filter === 'eq.' + run[field];
+      }));
+      if (row) Object.assign(row, await readBody(request));
+      const single = request.headers.accept?.includes('vnd.pgrst.object');
+      json(single ? (row ?? null) : (row ? [row] : [])); return;
+    }
     if (pathname === '/rest/v1/rpc/create_project_workspace' && request.method === 'POST' && adminAuthorized) {
       const body = await readBody(request);
       assert.equal(body.p_user_id, user.id);
@@ -215,6 +273,10 @@ const fixture = createServer(async (request, response) => {
       return condition === value;
     };
     const select = (rows) => json(request.headers.accept?.includes('vnd.pgrst.object') ? (rows[0] ?? null) : rows);
+    if (pathname === '/rest/v1/project_workspace_runs' && request.method === 'GET') {
+      select(workspaceRuns.filter((row) => matches('workspace_id', row.workspace_id) && matches('user_id', row.user_id)));
+      return;
+    }
     if (pathname === '/rest/v1/project_workspaces' && request.method === 'GET') {
       select(workspaces.filter((row) => matches('id', row.id) &&
         matches('user_id', row.user_id) && matches('conversation_id', row.conversation_id)));
@@ -326,7 +388,8 @@ const app = spawn(process.execPath, [
 ], { stdio: 'inherit', env: {
   ...process.env, AI_BASE_URL: fixtureOrigin, WEB_SEARCH_ENABLED: 'true',
   BRAVE_SEARCH_API_KEY: 'fixture-search-token', IMAGE_GENERATION_ENABLED: 'true', BFL_API_KEY: 'fixture-image-token', BFL_IMAGE_MODEL: 'flux-2-pro',
-  SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role', PROJECT_WORKSPACES_ENABLED: 'true',
+  SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role', PROJECT_WORKSPACES_ENABLED: 'true', PROJECT_RUNNER_ENABLED: 'true',
+  DEEPSEEK_WORKSPACE_API_KEY: 'fixture-deepseek-workspace', CRON_SECRET: cronSecret,
 } });
 
 let browser;
@@ -381,6 +444,8 @@ try {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 720 }]) {
     conversations = [];
     workspaces = [];
+    workspaceRuns = [];
+    projectModelCalls = [];
     messages = [];
     personalInstructions = '';
     searchQueries = [];
@@ -569,10 +634,49 @@ try {
     assert.equal(searchQueries.at(-1), 'Review the fixture project');
     await page.getByRole('link', { name: 'Fixture News', exact: true }).waitFor();
 
+    await page.goto(appOrigin + '/workspaces');
+    await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
+    const startRun = page.getByRole('button', { name: 'Start a run', exact: true });
+    await page.getByLabel(/Use saved Web Search for this run/).check();
+    await startRun.click();
+    assert.equal((await page.request.get(appOrigin + '/api/workspace-runner')).status(), 401);
+    const tick = async () => {
+      const response = await page.request.get(appOrigin + '/api/workspace-runner', {
+        headers: { Authorization: 'Bearer ' + cronSecret },
+      });
+      assert.equal(response.status(), 200, await response.text());
+      return (await response.json()).processed;
+    };
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await page.getByText('Paused · 0 of 3 attempts', { exact: true }).waitFor();
+    assert.equal(await tick(), false);
+    await page.getByRole('button', { name: 'Resume', exact: true }).click();
+    await page.getByText('Waiting for the runner · 0 of 3 attempts', { exact: true }).waitFor();
+
+    await page.goto(appOrigin + '/chat');
+    assert.equal(await tick(), true);
+    assert.equal(await tick(), true);
+    await page.goto(appOrigin + '/workspaces');
+    await page.getByText('Ready for your review · 2 of 3 attempts', { exact: true }).waitFor();
+    await page.getByText('Fixture project ready for review', { exact: true }).waitFor();
+    assert.deepEqual(projectModelCalls, [
+      { model: 'deepseek-flash', step: 1, webSearch: true },
+      { model: 'deepseek-flash', step: 2, webSearch: false },
+    ]);
+
+    subscription = { plan: 'unlimited', status: 'active' };
+    await page.reload();
+    await startRun.click();
+    await page.getByText('Waiting for the runner · 0 of 5 attempts', { exact: true }).waitFor();
+    assert.equal(await tick(), true);
+    await page.reload();
+    await page.getByText('Ready for your review · 1 of 5 attempts', { exact: true }).waitFor();
+    assert.deepEqual(projectModelCalls.at(-1), { model: 'deepseek-v4-pro', step: 1, webSearch: false });
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, DeepSeek background runs, and recovery.`);
     await context.close();
   }
 } finally {

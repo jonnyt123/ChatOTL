@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight, Folder, Globe, Plus } from 'lucide-react';
+import ProjectRunsPanel from './project-runs-panel';
 import type { ProjectWorkspace } from '@/lib/workspaces/project';
 
 const EMPTY = { title: '', goal: '', completion_criteria: '', status: 'in_progress', web_search_enabled: false } as const;
@@ -161,6 +162,10 @@ export default function WorkspacePanel() {
                   )}
                   <p role="status" className="text-sm text-teal-100">{status}</p>
                 </form>
+                {project && (
+                  <ProjectRunsPanel key={project.id} workspaceId={project.id} canEdit={data.canCreate}
+                    canUseSearch={project.web_search_enabled && data.webSearchAvailable} />
+                )}
               </section>
             )}
           </div>

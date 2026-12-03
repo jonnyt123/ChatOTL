@@ -1,0 +1,134 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { ExternalLink, Pause, Play } from 'lucide-react';
+import type { ProjectRun } from '@/lib/workspaces/run-state';
+
+const LABELS: Record<ProjectRun['state'], string> = {
+  queued: 'Waiting for the runner',
+  running: 'Working',
+  paused: 'Paused',
+  review: 'Ready for your review',
+  limit: 'Step budget reached',
+  failed: 'Stopped after an error',
+};
+
+export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }: {
+  workspaceId: string;
+  canEdit: boolean;
+  canUseSearch: boolean;
+}) {
+  const [runs, setRuns] = useState<ProjectRun[]>([]);
+  const [runnable, setRunnable] = useState(false);
+  const [useWebSearch, setUseWebSearch] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const run = runs[0];
+  const isWorking = run?.state === 'queued' || run?.state === 'running';
+  const open = isWorking || run?.state === 'paused';
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    async function refresh() {
+      try {
+        const response = await fetch('/api/workspaces/runs?workspace=' + encodeURIComponent(workspaceId), {
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const result = await response.json() as { runs: ProjectRun[]; runnable: boolean };
+        if (controller.signal.aborted) return;
+        setRuns(result.runs);
+        setRunnable(result.runnable);
+        if (result.runs[0]?.state === 'running' || result.runs[0]?.state === 'queued') {
+          timer = setTimeout(() => void refresh(), 4000);
+        }
+      } catch {
+        // User-triggered requests report errors. Polling resumes while the run is active.
+        if (isWorking && !controller.signal.aborted) timer = setTimeout(() => void refresh(), 4000);
+      }
+    }
+    void refresh();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [workspaceId, isWorking]);
+
+  async function update(action?: 'pause' | 'resume') {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/workspaces/runs', {
+        method: action ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(action ? { action, id: run?.id } : { workspace: workspaceId, useWebSearch: canUseSearch && useWebSearch }),
+      });
+      const result = await response.json() as { run?: ProjectRun; error?: string };
+      if (!response.ok || !result.run) throw new Error(result.error ?? 'Could not update the run.');
+      const next = result.run;
+      setRuns((current) => [next, ...current.filter(({ id }) => id !== next.id)]);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not update the run.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const actionClass = 'inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-sm font-medium text-teal-200 hover:bg-white/5 disabled:opacity-50';
+
+  if (!runnable && !run) return null;
+  return (
+    <section aria-labelledby="project-runs" className="mt-6 space-y-4 border-t border-white/10 pt-5">
+      <h3 id="project-runs" className="font-semibold">Project runs</h3>
+      {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
+      {run && (
+        <p role="status" className="text-sm text-slate-300">
+          {LABELS[run.state]} · {run.attempts} of {run.max_steps} attempts
+        </p>
+      )}
+      {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}
+      {runnable && canEdit && !open && (
+        <>
+          {canUseSearch && (
+            <label className="flex gap-2 text-sm text-slate-300">
+              <input type="checkbox" checked={useWebSearch} onChange={(event) => setUseWebSearch(event.target.checked)} />
+              Use saved Web Search for this run. This sends the project goal to Brave Search.
+            </label>
+          )}
+          <button className={actionClass} type="button" disabled={busy} onClick={() => void update()}>
+            <Play size={15} aria-hidden="true" /> Start a run
+          </button>
+        </>
+      )}
+      {isWorking && (
+        <button className={actionClass} type="button" disabled={busy} onClick={() => void update('pause')}>
+          <Pause size={15} aria-hidden="true" /> Pause
+        </button>
+      )}
+      {run?.state === 'paused' && canEdit && runnable && (
+        <button className={actionClass} type="button" disabled={busy} onClick={() => void update('resume')}>
+          <Play size={15} aria-hidden="true" /> Resume
+        </button>
+      )}
+      {runs.filter((item) => item.steps.length).map((item, index) => (
+        <details key={item.id} open={index === 0} className="rounded-xl border border-white/10 p-3">
+          <summary className="cursor-pointer text-sm font-medium">{index === 0 ? 'Latest draft' : 'Earlier draft'} · {LABELS[item.state]}</summary>
+          <ol className="mt-3 space-y-2 text-sm text-slate-300">
+            {item.steps.map((step, stepIndex) => <li key={stepIndex}>{stepIndex + 1}. {step.summary}</li>)}
+          </ol>
+          {item.steps.at(-1) && (
+            <>
+              <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/25 p-3 text-sm">{item.steps.at(-1)?.artifact}</pre>
+              {item.steps.at(-1)?.nextStep && <p className="mt-3 text-sm text-slate-300">{item.steps.at(-1)?.nextStep}</p>}
+              {item.steps.at(-1)?.sources.map(({ title, url }) => (
+                <a key={url} href={url} target="_blank" rel="noopener noreferrer"
+                  className="mt-2 flex items-center gap-2 text-sm text-teal-200">
+                  <ExternalLink size={14} aria-hidden="true" /> {title}
+                </a>
+              ))}
+            </>
+          )}
+        </details>
+      ))}
+    </section>
+  );
+}

@@ -20,6 +20,7 @@ grant select, insert on public.conversations to service_role;
 grant select on public.subscriptions to service_role;
 
 \ir ../../supabase/migrations/20261204000000_project_workspaces.sql
+\ir ../../supabase/migrations/20261204010000_project_workspace_runs.sql
 
 insert into auth.users values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
@@ -74,6 +75,49 @@ select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222
 do $$
 begin
   if exists (select 1 from public.project_workspaces) then raise exception 'A different account can read the workspace.'; end if;
+end;
+$$;
+reset role;
+
+set role service_role;
+do $$
+declare
+  v_workspace uuid;
+  v_run public.project_workspace_runs;
+begin
+  select id into strict v_workspace from public.project_workspaces;
+  select * into strict v_run from public.enqueue_project_workspace_run(v_workspace, '11111111-1111-4111-8111-111111111111', true);
+  if v_run.plan <> 'pro' or v_run.max_steps <> 3 or not v_run.use_web_search then
+    raise exception 'Run did not retain the paid plan and approved tool.';
+  end if;
+  select * into strict v_run from public.claim_project_workspace_run();
+  if v_run.state <> 'running' or v_run.attempts <> 1 or v_run.lease_id is null then
+    raise exception 'Invalid first claim.';
+  end if;
+  if exists (select from public.claim_project_workspace_run()) then
+    raise exception 'A leased run was claimed twice.';
+  end if;
+  update public.project_workspace_runs set lease_until = now() - interval '1 second' where id = v_run.id;
+  select * into strict v_run from public.claim_project_workspace_run();
+  if v_run.attempts <> 2 then raise exception 'Expired claim did not consume an attempt.'; end if;
+end;
+$$;
+reset role;
+update public.subscriptions set status = 'canceled';
+update public.project_workspace_runs set lease_until = now() - interval '1 second';
+set role service_role;
+do $$
+begin
+  if exists (select from public.claim_project_workspace_run()) then raise exception 'Downgraded user could claim a step.'; end if;
+  if (select state from public.project_workspace_runs) <> 'paused' then raise exception 'Downgraded run was not paused.'; end if;
+end;
+$$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
+do $$
+begin
+  if exists (select from public.project_workspace_runs) then raise exception 'Other user could read run artifacts.'; end if;
 end;
 $$;
 reset role;
