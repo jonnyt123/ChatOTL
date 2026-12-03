@@ -309,16 +309,18 @@ try {
   }
   await mkdir(screenshotDir, { recursive: true });
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
+  // Next normalizes the local route-handler origin to localhost.
+  const oauthOrigin = 'http://localhost:3100';
   const oauthContext = await browser.newContext();
   try {
     const start = async (next) => {
-      const login = await oauthContext.request.get(appOrigin + '/auth/google?next=' + encodeURIComponent(next), { maxRedirects: 0 });
+      const login = await oauthContext.request.get(oauthOrigin + '/auth/google?next=' + encodeURIComponent(next), { maxRedirects: 0 });
       assert.equal(login.status(), 307);
       const provider = new URL(login.headers().location);
       assert.equal(provider.origin, fixtureOrigin);
       assert.equal(provider.searchParams.get('provider'), 'google');
       const callback = new URL(provider.searchParams.get('redirect_to'));
-      assert.equal(callback.origin, appOrigin);
+      assert.equal(callback.origin, oauthOrigin);
       assert.equal(callback.searchParams.get('next'), next);
       const code = randomUUID();
       const challenge = provider.searchParams.get('code_challenge');
@@ -332,7 +334,7 @@ try {
     for (const [link, next] of [[older, '/chat'], [newer, '/settings']]) {
       const finish = await oauthContext.request.get(link, { maxRedirects: 0 });
       assert.equal(finish.status(), 307);
-      assert.equal(finish.headers().location, appOrigin + next);
+      assert.equal(finish.headers().location, oauthOrigin + next);
     }
     const replay = await oauthContext.request.get(older, { maxRedirects: 0 });
     assert.equal(replay.status(), 307);
