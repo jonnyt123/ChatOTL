@@ -32,7 +32,7 @@ returns setof public.project_workspace_runs
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $$
 declare
   v_workspace public.project_workspaces;
   v_plan text;
@@ -61,4 +61,4 @@ begin
     p_use_search, case when v_plan = 'unlimited' then 5 else 3 end)
   returning *;
 end;
-$;
+$$;
