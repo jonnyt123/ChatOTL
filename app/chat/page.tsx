@@ -4,6 +4,7 @@ import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useMemo, useRef, use
 import NextImage from 'next/image';
 import Link from 'next/link';
 import { Brand } from '../site-chrome';
+import IdeaDirectionButtons from '../idea-direction-buttons';
 import { useRouter } from 'next/navigation';
 import {
   ArrowUp,
@@ -30,6 +31,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
+import { createDirectionPrompt, ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
 import { readChatReply } from '@/lib/chat/reply-stream';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
@@ -109,7 +111,8 @@ export default function ChatPage() {
   const [fusionBusy, setFusionBusy] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [deletingDocumentId, setDeletingDocumentId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [pendingMode, setPendingMode] = useState<ComposerMode | null>(null);
+  const isLoading = pendingMode !== null;
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
@@ -410,7 +413,7 @@ export default function ChatPage() {
   async function branchFrom(message: Message) {
     if (!selectedConversationId || submitInProgress.current || isLoading || historyLoading || fusionBusy) return;
     submitInProgress.current = true;
-    setIsLoading(true);
+    setPendingMode('chat');
     setError(null);
     try {
       const response = await fetch('/api/chat/branch', {
@@ -428,7 +431,7 @@ export default function ChatPage() {
       setError(chatErrorText(caught));
     } finally {
       submitInProgress.current = false;
-      setIsLoading(false);
+      setPendingMode(null);
     }
   }
 
@@ -463,18 +466,21 @@ export default function ChatPage() {
     setChatActionStatus('Conversation download started.');
   }
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
-    const originalInput = input;
+    void send(input, composerMode, true);
+  }
+
+  async function send(originalInput: string, mode: ComposerMode, fromComposer = false) {
     const content = originalInput.trim();
     if (!content || submitInProgress.current || historyLoading || !userId) return;
 
     submitInProgress.current = true;
     let savedMessages: Message[] | null = null;
-    setIsLoading(true);
+    setPendingMode(mode);
     setError(null);
     setUpgradeRequired(false);
-    setInput('');
+    if (fromComposer) setInput('');
 
     try {
       let conversationId = selectedConversationId;
@@ -518,7 +524,7 @@ export default function ChatPage() {
       savedMessages = nextMessages;
       setMessages(nextMessages);
 
-      if (composerMode === 'image') {
+      if (mode === 'image') {
         const response = await fetch('/api/images', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -564,7 +570,7 @@ export default function ChatPage() {
             conversationId,
             model: activeConversation?.model ?? 'deepseek-chat',
             documentIds: attachedDocumentIds,
-            ...(composerMode === 'web' ? { webSearch: true } : {}),
+            ...(mode === 'web' ? { webSearch: true } : {}),
             ...(activeWorkspace ? { workspaceId: activeWorkspace.id } : {}),
             messages: nextMessages.map(({ role, content: messageContent }) => ({ role, content: messageContent })),
           }),
@@ -590,11 +596,11 @@ export default function ChatPage() {
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
       if (savedMessages) setMessages(savedMessages);
-      else setInput((current) => current || originalInput);
+      else if (fromComposer) setInput((current) => current || originalInput);
       setError(chatErrorText(caught));
     } finally {
       submitInProgress.current = false;
-      setIsLoading(false);
+      setPendingMode(null);
     }
   }
 
@@ -760,6 +766,7 @@ export default function ChatPage() {
             <div className="mx-auto max-w-3xl space-y-5">
               {messages.map((message) => {
                 const sources = webSourcesFromMetadata(message.metadata);
+                const directions = message.role === 'assistant' ? ideaDirectionsFromMetadata(message.metadata) : [];
                 return (
                 <article
                   key={message.id}
@@ -787,6 +794,8 @@ export default function ChatPage() {
                       ))}
                     </ol>
                   )}
+                  <IdeaDirectionButtons directions={directions} disabled={isLoading || fusionBusy || historyLoading}
+                    onChoose={(direction) => void send(createDirectionPrompt(direction), 'chat')} />
                   {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (
                     <div className="mt-2 flex flex-wrap gap-1">
                     <button type="button" onClick={() => void copyReply(message)}
@@ -807,7 +816,7 @@ export default function ChatPage() {
               {isLoading && (
                 <div className="flex items-center gap-2 text-sm text-slate-400">
                   <Loader2 className="animate-spin" size={16} />
-                  {composerMode === 'image' ? 'Creating your image…' : 'ChatOTL is thinking…'}
+                  {pendingMode === 'image' ? 'Creating your image…' : 'ChatOTL is thinking…'}
                 </div>
               )}
             </div>

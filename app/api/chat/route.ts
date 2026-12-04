@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getDefaultProvider, type ChatMessage } from '@/lib/ai/providers';
 import { createClient } from '@/lib/supabase/server';
 import { searchWeb, webSearchContext, type WebResult } from '@/lib/chat/web-sources';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
+import { IDEA_DIRECTIONS_SPEC, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
 import { isProjectId } from '@/lib/workspaces/project';
 
 type IncomingMessage = {
@@ -283,11 +285,23 @@ export async function POST(request: Request) {
     }
 
     const sources = results.map(({ title, url }) => ({ title, url }));
+    const directionMarker = `\n\n[[CHATOTL_DIRECTIONS_${randomUUID()}]]\n`;
+    providerMessages.push({
+      role: 'system',
+      content: 'For requests to brainstorm, design, or develop an idea, answer the request normally, then append ' +
+        'three optional creation directions using the exact marker below followed by the JSON array. ' +
+        'Use the marker once and put nothing after the JSON. Omit the block for factual questions, routine edits, ' +
+        'and tasks where alternative directions would not help. ' + IDEA_DIRECTIONS_SPEC + directionMarker,
+    });
     providerMessages.push(...messages);
     const completion = { messages: providerMessages, model, temperature, signal: request.signal };
     const userId = user.id;
 
-    async function saveAssistantMessage(content: string) {
+    async function saveAssistantMessage(content: string, directions: IdeaDirection[]) {
+      const metadata = {
+        ...(sources.length ? { web_sources: sources } : {}),
+        ...(directions.length ? { idea_directions: directions } : {}),
+      };
       const { data: assistantMessage, error: insertError } = await supabase
         .from('messages')
         .insert({
@@ -296,7 +310,7 @@ export async function POST(request: Request) {
           role: 'assistant',
           content,
           model,
-          ...(sources.length ? { metadata: { web_sources: sources } } : {}),
+          ...(Object.keys(metadata).length ? { metadata } : {}),
         })
         .select('id,role,content,created_at,model,metadata')
         .single();
@@ -328,15 +342,22 @@ export async function POST(request: Request) {
             }
           };
           let content = '';
+          let length = 0;
+          const splitter = splitIdeaDirections(directionMarker);
           try {
             for await (const token of provider.streamChatCompletion({ ...completion, signal })) {
-              content += token;
-              if (content.length > 250_000) throw new Error('Response exceeded the size limit.');
-              emit({ type: 'delta', text: token });
+              length += token.length;
+              if (length > 250_000) throw new Error('Response exceeded the size limit.');
+              const text = splitter.push(token);
+              content += text;
+              if (text) emit({ type: 'delta', text });
             }
             signal.throwIfAborted();
+            const { tail, directions } = splitter.finish();
+            content += tail;
             if (!content.trim()) throw new Error('AI provider returned an empty response.');
-            const assistantMessage = await saveAssistantMessage(content);
+            if (tail) emit({ type: 'delta', text: tail });
+            const assistantMessage = await saveAssistantMessage(content, directions);
             emit({ type: 'done', message: assistantMessage, quota });
           } catch (error) {
             if (signal.aborted) return;
@@ -359,10 +380,14 @@ export async function POST(request: Request) {
       });
     }
 
-    const content = await provider.createChatCompletion(completion);
-    if (content.length > 250_000) throw new Error('Response exceeded the size limit.');
+    const reply = await provider.createChatCompletion(completion);
+    if (reply.length > 250_000) throw new Error('Response exceeded the size limit.');
+    const splitter = splitIdeaDirections(directionMarker);
+    const text = splitter.push(reply);
+    const { tail, directions } = splitter.finish();
+    if (!(text + tail).trim()) throw new Error('AI provider returned an empty response.');
 
-    const assistantMessage = await saveAssistantMessage(content);
+    const assistantMessage = await saveAssistantMessage(text + tail, directions);
     return NextResponse.json({ message: assistantMessage, quota });
   } catch (error) {
     console.error('[ChatOTL] Chat request failed:', error);

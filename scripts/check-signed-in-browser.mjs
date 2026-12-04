@@ -53,7 +53,19 @@ const workspaceGoal = 'Build a fixture project guide.';
 const workspaceCriteria = 'Include a checklist and a review step.';
 const workspaceRequiredFiles = ['README.md', 'src/launch-checklist.md'];
 const reviewFeedback = 'Add a short launch checklist.';
-const endRunFeedback = 'This fixture run will be ended.';
+const workspaceDirections = [
+  { title: 'Pocket field guide', instruction: 'Create a condensed guide a visitor can carry while reviewing the project.' },
+  { title: 'Guided launch', instruction: 'Turn the project guide into a step-by-step launch checklist.' },
+  { title: 'Team workshop kit', instruction: 'Develop a facilitator guide and activities for a kickoff workshop.' },
+];
+const endRunFeedback = 'Create the “Guided launch” version. Turn the project guide into a step-by-step launch checklist.';
+const ideaPrompt = 'Brainstorm a community garden app';
+const chatDirections = [
+  { title: 'Plot planner', instruction: 'Build a garden app that helps neighbors reserve and plan their plots.' },
+  { title: 'Harvest exchange', instruction: 'Build a garden app for sharing surplus produce with neighbors.' },
+  { title: 'Beginner coach', instruction: 'Build a garden app with guided planting lessons for new growers.' },
+];
+const chosenChatPrompt = 'Create the “Harvest exchange” version. Build a garden app for sharing surplus produce with neighbors.';
 let endingStepGate;
 let endingStepStarted = false;
 const fixtureSource = 'https://example.test/today';
@@ -172,6 +184,7 @@ const fixture = createServer(async (request, response) => {
           ...(tier === 'pro' ? [{ path: 'src/launch-checklist.md', content: '# Launch checklist' }] : []),
         ],
         removeFiles: more ? [] : ['temporary.txt'],
+        directions: workspaceDirections,
       });
       json({ choices: [{ finish_reason: 'stop', message: { content } }] }); return;
     }
@@ -197,7 +210,17 @@ const fixture = createServer(async (request, response) => {
       }
       const lines = (content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
       response.writeHead(200, { 'content-type': 'text/event-stream' });
-      if (question === 'Interrupt the fixture reply') response.end(lines('Unfinished fixture text'));
+      if (question === ideaPrompt) {
+        const marker = body.messages.find(({ content }) => content.includes('[[CHATOTL_DIRECTIONS_'))?.content
+          .match(/\n\n\[\[CHATOTL_DIRECTIONS_[a-f0-9-]{36}\]\]\n/)?.[0];
+        assert.ok(marker, 'The request must provide a direction marker.');
+        response.end(lines('A community garden app can serve different needs.') +
+          lines(marker.slice(0, 12)) + lines(marker.slice(12)) + lines(JSON.stringify(chatDirections)) + 'data: [DONE]\n\n');
+      } else if (question === chosenChatPrompt) {
+        assert.ok(body.messages.some(({ role, content }) => role === 'assistant' &&
+          content === 'A community garden app can serve different needs.'));
+        response.end(lines('Created a draft for the harvest exchange.') + 'data: [DONE]\n\n');
+      } else if (question === 'Interrupt the fixture reply') response.end(lines('Unfinished fixture text'));
       else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
       else if (question === 'Review the fixture project') response.end(lines('The fixture project has a review step. [1]') + 'data: [DONE]\n\n');
@@ -601,6 +624,7 @@ try {
     };
     await sendText('My first fixture message');
     await page.getByText('A saved fixture reply.', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('region', { name: 'Choose a direction', exact: true }).count(), 0);
     assert.deepEqual(searchQueries, [], 'Regular chat must never call the search provider.');
     await page.getByRole('button', { name: 'Copy reply' }).click();
     await page.getByRole('button', { name: 'Copied' }).waitFor();
@@ -905,17 +929,18 @@ try {
     await priorDraft.getByLabel('Saved step', { exact: true }).selectOption({ label: 'Step 1' });
     await priorDraft.getByRole('button', { name: 'Use step 1 for next run', exact: true }).click();
     await page.getByText('Starting from step 1 · Made the first project draft.', { exact: true }).waitFor();
-    await page.getByLabel('Feedback for the next run').fill(endRunFeedback);
     assert.equal(await runSearch.isChecked(), true);
     assert.equal(await runFiles.isChecked(), true);
     await runSearch.uncheck();
     await runFiles.uncheck();
-    await page.getByRole('button', { name: 'Continue from step 1', exact: true }).click();
-    await page.getByText('Waiting for the runner · 0 of 5 attempts', { exact: true }).waitFor();
+    const workspaceDirectionButtons = priorDraft.getByRole('region', { name: 'Choose a direction', exact: true });
+    assert.equal(await workspaceDirectionButtons.getByRole('button').count(), 3);
+    await workspaceDirectionButtons.getByRole('button', { name: 'Create Guided launch', exact: true }).click();
+    await page.getByText('Saved draft before ending', { exact: true }).waitFor();
     assert.equal(workspaceRuns[0].parent_run_id, originalRun.id);
     assert.equal(workspaceRuns[0].parent_step, 1);
-    assert.equal(await tick(), true);
-    await page.getByText('Saved draft before ending', { exact: true }).waitFor();
+    assert.equal(workspaceRuns[0].feedback, endRunFeedback);
+    assert.equal(workspaceRuns[0].attempts, 1, 'Choosing a direction should start the first attempt.');
     await page.getByText('Continued from step 1 of a saved draft', { exact: true }).waitFor();
     assert.deepEqual(workspaceRuns[0].steps[0].files, originalRun.steps[0].files);
     assert.equal(originalRun.steps.at(-1).artifact, 'Fixture project ready for review');
@@ -946,10 +971,33 @@ try {
     await approvedZip.click();
     assert.equal((await approvedDownload).suggestedFilename(), 'fixture-workspace-step-2.zip');
 
+    await page.goto(appOrigin + '/chat');
+    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    await page.getByRole('button', { name: 'New chat', exact: true }).click();
+    await sendText(ideaPrompt);
+    await page.getByText('A community garden app can serve different needs.', { exact: true }).waitFor();
+    const chatDirectionButtons = page.getByRole('region', { name: 'Choose a direction', exact: true });
+    await chatDirectionButtons.waitFor();
+    assert.deepEqual(await chatDirectionButtons.getByRole('button').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label'))),
+      ['Create Plot planner', 'Create Harvest exchange', 'Create Beginner coach']);
+    assert.equal(await page.getByText(/CHATOTL_DIRECTIONS_/).count(), 0, 'Directions markup should stay out of the transcript.');
+    const ideaChat = conversations.find(({ id }) => messages.some((message) =>
+      message.conversation_id === id && message.content === ideaPrompt));
+    assert.ok(ideaChat);
+    await page.reload();
+    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    await page.getByRole('button', { name: ideaChat.title, exact: true }).click();
+    await chatDirectionButtons.waitFor();
+    await composer.fill('An unsent thought');
+    await chatDirectionButtons.getByRole('button', { name: 'Create Harvest exchange', exact: true }).click();
+    await page.getByText(chosenChatPrompt, { exact: true }).waitFor();
+    await page.getByText('Created a draft for the harvest exchange.', { exact: true }).waitFor();
+    assert.equal(await composer.inputValue(), 'An unsent thought');
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, chat and workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

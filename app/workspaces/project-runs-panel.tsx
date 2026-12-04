@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipForward, Square } from 'lucide-react';
+import { createDirectionPrompt } from '@/lib/chat/idea-directions';
 import { CLOSED_WORKSPACE_RUN_STATES, type ProjectRun } from '@/lib/workspaces/run-state';
 import ProjectRunDraft from './project-run-draft';
 
@@ -78,7 +79,9 @@ export default function ProjectRunsPanel({
     return () => { controller.abort(); clearTimeout(timer); };
   }, [workspaceId, isWorking, refreshCount]);
 
-  async function update(action?: 'pause' | 'resume' | 'end') {
+  async function update(action?: 'pause' | 'resume' | 'end', direction?: {
+    runId: string; step: number; prompt: string;
+  }) {
     if (busy) return;
     setBusy(true);
     setError('');
@@ -90,7 +93,8 @@ export default function ProjectRunsPanel({
           workspace: workspaceId,
           useWebSearch,
           useProjectFiles,
-          ...(source && selectedStep ? { parentRunId: source.id, parentStep: source.step, feedback }
+          ...(direction ? { parentRunId: direction.runId, parentStep: direction.step, feedback: direction.prompt }
+            : source && selectedStep ? { parentRunId: source.id, parentStep: source.step, feedback }
             : continuation ? { parentRunId: continuation.id, feedback } : {}),
         }),
       });
@@ -105,6 +109,7 @@ export default function ProjectRunsPanel({
         setProjectFilesOverride(null);
       }
       setRuns((current) => [next, ...current.filter(({ id }) => id !== next.id)]);
+      if (direction) void advance(next.id, true);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not update the run.');
     } finally {
@@ -112,8 +117,8 @@ export default function ProjectRunsPanel({
     }
   }
 
-  async function advance() {
-    if (!run || !canAdvance || busy || stepping) return;
+  async function advance(id: string, fromDirection = false) {
+    if (!fromDirection && (!canAdvance || busy || stepping)) return;
     setStepping(true);
     setCanAdvance(false);
     setError('');
@@ -121,9 +126,9 @@ export default function ProjectRunsPanel({
       const response = await fetch('/api/workspaces/runs', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'advance', id: run.id }),
+        body: JSON.stringify({ action: 'advance', id }),
       });
-      if (!response.ok) {
+      if (!response.ok && !(fromDirection && response.status === 409)) {
         const result = await response.json().catch(() => null) as { error?: string } | null;
         throw new Error(result?.error ?? 'Could not run the next step.');
       }
@@ -189,7 +194,7 @@ export default function ProjectRunsPanel({
       {open && (
         <div className="flex flex-wrap items-center gap-2">
           {isWorking && runnable && canEdit && (
-            <button className={actionClass} type="button" disabled={busy || stepping || !canAdvance} onClick={() => void advance()}>
+            <button className={actionClass} type="button" disabled={busy || stepping || !canAdvance} onClick={() => run && void advance(run.id)}>
               <SkipForward size={15} aria-hidden="true" /> {stepping ? 'Running step…' : 'Run next step'}
             </button>
           )}
@@ -225,6 +230,9 @@ export default function ProjectRunsPanel({
             approvedStep={approved?.runId === item.id ? approved.step : undefined}
             onApprove={onApprove && CLOSED_WORKSPACE_RUN_STATES.some((state) => item.state === state)
               ? (step) => onApprove(item.id, step) : undefined}
+            onChooseDirection={showStart && !busy && !stepping && CLOSED_WORKSPACE_RUN_STATES.some((state) => item.state === state)
+              ? (step, direction) => void update(undefined, { runId: item.id, step, prompt: createDirectionPrompt(direction) })
+              : undefined}
             onChooseStep={showStart && !busy ? (step) => {
               setSource({ id: item.id, step });
               startControls.current?.focus();

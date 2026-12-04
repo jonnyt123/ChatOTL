@@ -1,3 +1,4 @@
+import type { IdeaDirection } from '@/lib/chat/idea-directions';
 import type { ProjectFile, RequiredFileCheck } from '@/lib/workspaces/project-files';
 
 export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,parent_step,feedback,retry_at,lease_until';
@@ -18,6 +19,7 @@ export type RunStep = {
   files?: ProjectFile[];
   requiredFileChecks?: RequiredFileCheck[];
   fileSources?: string[];
+  directions?: IdeaDirection[];
 };
 
 export type ProjectRun = {
@@ -62,6 +64,7 @@ export function readRunStep(content: string) {
     step: { summary: value.summary, artifact: value.artifact, nextStep: value.nextStep, readyForReview: value.readyForReview },
     changedFiles: value.files,
     removedPaths: value.removeFiles,
+    ...(value.directions === undefined ? {} : { directions: value.directions }),
   };
 }
 

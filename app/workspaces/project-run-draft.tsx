@@ -2,7 +2,9 @@
 
 import { useId, useState } from 'react';
 import { Check, Download, ExternalLink, GitBranch } from 'lucide-react';
+import type { IdeaDirection } from '@/lib/chat/idea-directions';
 import type { ProjectRun, RunStep } from '@/lib/workspaces/run-state';
+import IdeaDirectionButtons from '../idea-direction-buttons';
 import ProjectFileReview from './project-file-review';
 
 type Props = {
@@ -13,11 +15,12 @@ type Props = {
   parent?: RunStep;
   actionClass: string;
   onChooseStep?: (step: number) => void;
+  onChooseDirection?: (step: number, direction: IdeaDirection) => void;
   onApprove?: (step: number) => void;
   approvedStep?: number;
 };
 
-export default function ProjectRunDraft({ run, latest, isDefaultSource, status, parent, actionClass, onChooseStep, onApprove, approvedStep }: Props) {
+export default function ProjectRunDraft({ run, latest, isDefaultSource, status, parent, actionClass, onChooseStep, onChooseDirection, onApprove, approvedStep }: Props) {
   const pickerId = useId();
   const [pinnedStep, setPinnedStep] = useState<number | null>(null);
   const stepNumber = pinnedStep ?? run.steps.length;
@@ -50,6 +53,9 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
       )}
       <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/25 p-3 text-sm">{draft.artifact}</pre>
       {draft.nextStep && <p className="mt-3 text-sm text-slate-300">{draft.nextStep}</p>}
+      {onChooseDirection && draft.directions && (
+        <IdeaDirectionButtons directions={draft.directions} onChoose={(direction) => onChooseDirection(stepNumber, direction)} />
+      )}
       {Boolean(draft.fileSources?.length) && (
         <p className="mt-3 break-words text-sm text-slate-300">Attached sources · {draft.fileSources?.join(', ')}</p>
       )}

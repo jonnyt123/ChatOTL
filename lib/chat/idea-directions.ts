@@ -1,0 +1,69 @@
+export type IdeaDirection = { title: string; instruction: string };
+
+export const IDEA_DIRECTIONS_SPEC =
+  'Offer exactly three meaningfully different directions for the same idea. Vary the audience, approach, or deliverable. ' +
+  'Give each a short standalone title and one concrete creation instruction. Use an array of three JSON objects with ' +
+  'title (up to 70 characters) and instruction (up to 300 characters). Keep each direction grounded in the user’s idea.';
+
+export function readIdeaDirections(value: unknown): IdeaDirection[] {
+  if (!Array.isArray(value) || value.length !== 3) return [];
+  const directions: IdeaDirection[] = [];
+  for (const item of value) {
+    const candidate = item as Partial<IdeaDirection> | null;
+    if (!candidate || typeof candidate.title !== 'string' || typeof candidate.instruction !== 'string') return [];
+    const title = candidate.title.trim().replace(/\s+/g, ' ');
+    const instruction = candidate.instruction.trim().replace(/\s+/g, ' ');
+    if (!title || title.length > 70 || !instruction || instruction.length > 300) return [];
+    directions.push({ title, instruction });
+  }
+  const unique = (field: keyof IdeaDirection) => new Set(directions.map((item) => item[field].toLowerCase())).size === 3;
+  return unique('title') && unique('instruction') ? directions : [];
+}
+
+export function ideaDirectionsFromMetadata(value: unknown): IdeaDirection[] {
+  if (!value || typeof value !== 'object') return [];
+  return readIdeaDirections((value as { idea_directions?: unknown }).idea_directions);
+}
+
+export function createDirectionPrompt({ title, instruction }: IdeaDirection) {
+  return `Create the “${title}” version. ${instruction}`;
+}
+
+export function splitIdeaDirections(marker: string) {
+  let pending = '';
+  let footer: string | null = null;
+
+  return {
+    push(chunk: string) {
+      if (footer !== null) {
+        footer += chunk;
+        return '';
+      }
+
+      const text = pending + chunk;
+      const start = text.indexOf(marker);
+      if (start !== -1) {
+        pending = '';
+        footer = text.slice(start + marker.length);
+        return text.slice(0, start);
+      }
+
+      let keep = Math.min(text.length, marker.length - 1);
+      while (keep > 0 && !marker.startsWith(text.slice(-keep))) keep--;
+      pending = text.slice(text.length - keep);
+      return text.slice(0, text.length - keep);
+    },
+    finish() {
+      let directions: IdeaDirection[] = [];
+      if (footer !== null) {
+        try {
+          const wrapped = footer.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+          directions = readIdeaDirections(JSON.parse(wrapped?.[1] ?? footer));
+        } catch {
+          // Keep the reply even if the provider supplied a malformed directions block.
+        }
+      }
+      return { tail: pending, directions };
+    },
+  };
+}
