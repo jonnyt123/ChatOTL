@@ -95,7 +95,7 @@ export async function POST(request: Request) {
           content:
             'Combine these conversations into one set of notes. Keep facts, preferences, decisions, limits, open tasks, and useful technical details. ' +
             'Merge repeated points and identify disagreements. Keep a [source:xxxxxxxx] tag from the transcript on every important point. ' +
-            'Do not invent facts. Use Markdown sections named What to know, Decisions and limits, What is still open, Disagreements or unknowns, and Sources. ' +
+            'Do not invent facts. Use short Markdown headings when they help the reader follow the notes. ' +
             PLAIN_REPLY_GUIDANCE,
         },
         {

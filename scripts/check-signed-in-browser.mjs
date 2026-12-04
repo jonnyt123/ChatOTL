@@ -60,6 +60,7 @@ const workspaceDirections = [
 ];
 const endRunFeedback = 'Create the “Guided launch” version. Turn the project guide into a step-by-step launch checklist.';
 const ideaPrompt = 'Brainstorm a community garden app';
+const exactOutputPrompt = 'Brainstorm a name for a book swap. Return only JSON with the key name.';
 const chatDirections = [
   { title: 'Plot planner', instruction: 'Build a garden app that helps neighbors reserve and plan their plots.' },
   { title: 'Harvest exchange', instruction: 'Build a garden app for sharing surplus produce with neighbors.' },
@@ -218,8 +219,8 @@ const fixture = createServer(async (request, response) => {
       const body = await readBody(request);
       const question = body.messages.at(-1)?.content;
       assert.ok(body.messages.some(({ role, content }) => role === 'system' &&
-        content.includes('Write for someone who may be new to the topic.') &&
-        content.includes('Match the tone and level of detail the user asks for.')));
+        content.includes('Use everyday language and short paragraphs when the user has no style preference.') &&
+        content.includes('follow the current request first')));
       if (body.stream !== true) {
         json({ choices: [{ message: { content: 'Fixture combined context.' } }] }); return;
       }
@@ -249,6 +250,10 @@ const fixture = createServer(async (request, response) => {
         assert.ok(body.messages.some(({ role, content }) => role === 'system' &&
           content.startsWith(heading) && content.includes(evidence)));
         response.end(lines(reply) + 'data: [DONE]\n\n');
+      } else if (question === exactOutputPrompt) {
+        assert.ok(body.messages.some(({ role, content }) => role === 'system' &&
+          content.includes('The requested output takes priority over these optional directions.')));
+        response.end(lines('{"name":"Book Swap Sunday"}') + 'data: [DONE]\n\n');
       } else if (question === ideaPrompt) {
         const marker = body.messages.find(({ content }) => content.includes('[[CHATOTL_DIRECTIONS_'))?.content
           .match(/\n\n\[\[CHATOTL_DIRECTIONS_[a-f0-9-]{36}\]\]\n/)?.[0];
@@ -1110,10 +1115,16 @@ try {
     await wikiCitation.waitFor();
     assert.equal(await page.getByRole('textbox', { name: 'Currency conversion', exact: true }).count(), 0);
 
+    await sendText(exactOutputPrompt);
+    const exactOutput = page.getByText('{"name":"Book Swap Sunday"}', { exact: true });
+    const exactReply = exactOutput.locator('..');
+    await exactReply.getByRole('button', { name: 'Copy reply', exact: true }).waitFor();
+    assert.equal(await exactReply.getByRole('region', { name: 'Choose a direction', exact: true }).count(), 0);
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

@@ -13,8 +13,9 @@ export function ideaDirectionsPrompt(id: string) {
     marker,
     prompt: 'For requests to brainstorm, design, or develop an idea, answer the request normally, then append ' +
       'three optional creation directions using the exact marker below followed by the JSON array. ' +
-      'Use the marker once and put nothing after the JSON. Omit the block for factual questions, routine edits, ' +
-      'and tasks where alternative directions would not help. ' + IDEA_DIRECTIONS_SPEC + marker,
+      'Use the marker once and put nothing after the JSON. Only include the block when choices would help. ' +
+      'The requested output takes priority over these optional directions. Omit the block when the user asks for a strict format, ' +
+      'only the requested answer, or no suggestions. ' + IDEA_DIRECTIONS_SPEC + marker,
   };
 }
 

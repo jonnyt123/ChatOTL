@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
+import { randomUUID } from 'node:crypto';
 
 if (process.env.VERCEL_ENV !== 'preview' || !process.env.DEEPSEEK_API_KEY || !process.env.DEEPSEEK_WORKSPACE_API_KEY) {
   throw new Error('Run this synthetic check on Vercel Preview with Chat and Workspace DeepSeek keys.');
@@ -15,11 +16,32 @@ const aliases = registerHooks({
 });
 try {
   const { getDefaultProvider } = await import('../lib/ai/providers.ts');
+  const { ideaDirectionsPrompt, splitIdeaDirections } = await import('../lib/chat/idea-directions.ts');
   const { chatSystemPrompt } = await import('../lib/chat/system-prompt.ts');
   const { runDeepSeekProjectStep } = await import('../lib/workspaces/deepseek-runner.ts');
   const provider = getDefaultProvider();
 
   const probes = await Promise.allSettled([
+    (async () => {
+      const { marker, prompt } = ideaDirectionsPrompt(randomUUID());
+      const splitter = splitIdeaDirections(marker);
+      let visible = '';
+      for await (const token of provider.streamChatCompletion({
+        model: 'deepseek-chat',
+        messages: [
+          { role: 'system', content: chatSystemPrompt(null) },
+          { role: 'system', content: 'Saved preferences from the user. For style and format, the current request takes priority.\nUsually open with a friendly greeting.' },
+          { role: 'system', content: prompt },
+          { role: 'user', content: 'Brainstorm a name for a neighborhood book swap. Reply with exactly one JSON object with the key name and a string value. Return only the JSON object.' },
+        ],
+      })) visible += splitter.push(token);
+      const { tail, directions } = splitter.finish();
+      const answer = JSON.parse(visible + tail);
+      assert.deepEqual(Object.keys(answer), ['name']);
+      assert.ok(typeof answer.name === 'string' && answer.name.trim());
+      assert.equal(directions.length, 0);
+      console.log('DeepSeek exact output check passed: one JSON object with no greeting or idea options.');
+    })(),
     (async () => {
       const answer = await provider.createChatCompletion({
         model: 'deepseek-chat',

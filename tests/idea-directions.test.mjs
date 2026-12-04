@@ -20,6 +20,8 @@ test('show exactly three bounded and distinct creation directions', () => {
 
 test('stream the reply while keeping direction markers and JSON out of it', () => {
   assert.ok(prompt.endsWith(marker));
+  assert.ok(prompt.includes('The requested output takes priority over these optional directions.'));
+  assert.ok(prompt.includes('asks for a strict format'));
   const body = 'Here are directions for a community garden app.';
   const wire = body + marker + JSON.stringify(directions);
   for (let cut = 0; cut <= wire.length; cut++) {

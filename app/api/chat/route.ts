@@ -242,7 +242,7 @@ export async function POST(request: Request) {
     const personalInstructions = typeof preferences?.system_instructions === 'string'
       ? preferences.system_instructions.trim().slice(0, MAX_PERSONAL_INSTRUCTIONS) : '';
     if (personalInstructions) {
-      providerMessages.push({ role: 'system', content: 'Personal instructions from this user:\n' + personalInstructions });
+      providerMessages.push({ role: 'system', content: 'Saved preferences from the user. For style and format, the current request takes priority.\n' + personalInstructions });
     }
     if (fileContext) providerMessages.push({ role: 'system', content: fileContext });
     if (workspaceId !== undefined) {
