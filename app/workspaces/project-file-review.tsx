@@ -48,9 +48,9 @@ export default function ProjectFileReview({ steps, baseFiles }: { steps: RunStep
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h4 id={title} className="text-sm font-semibold">Project files</h4>
         {steps.length > 1 && (
-          <label className="flex items-center gap-2 text-xs text-slate-300">
-            <span>File snapshot</span>
-            <select value={selectedStep ?? 'latest'} onChange={(event) => {
+          <div className="flex items-center gap-2 text-xs text-slate-300">
+            <label htmlFor={title + '-snapshot'}>File snapshot</label>
+            <select id={title + '-snapshot'} value={selectedStep ?? 'latest'} onChange={(event) => {
               const value = event.target.value;
               setSelectedStep(value === 'latest' ? null : Number(value));
               setShowPrevious(false);
@@ -58,7 +58,7 @@ export default function ProjectFileReview({ steps, baseFiles }: { steps: RunStep
               <option value="latest">Step {latestIndex + 1} (latest)</option>
               {steps.slice(0, -1).map((_, index) => <option key={index} value={index}>Step {index + 1}</option>)}
             </select>
-          </label>
+          </div>
         )}
       </div>
 
