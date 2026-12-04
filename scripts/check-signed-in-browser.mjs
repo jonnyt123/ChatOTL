@@ -148,7 +148,7 @@ const fixture = createServer(async (request, response) => {
         files: more ? [
           { path: 'README.md', content: '# Fixture project' },
           { path: 'src/index.js', content: 'export const status = "draft";' },
-          { path: 'temporary.txt', content: 'Remove this rough note.' },
+          { path: 'temporary.txt', content: '<strong>Remove this rough note.</strong>' },
         ] : [
           { path: 'src/index.js', content: tier === 'unlimited' ? 'export const status = "launch checklist";' : 'export const status = "review";' },
         ],
@@ -744,8 +744,28 @@ try {
     await page.getByText('Fixture project ready for review', { exact: true }).waitFor();
     await page.getByText('Attached sources · fixture.txt', { exact: true }).waitFor();
     const projectFiles = page.getByRole('list', { name: 'Project files', exact: true });
-    assert.deepEqual(await projectFiles.getByRole('listitem').allTextContents(), ['README.md', 'src/index.js']);
-    const downloadZip = page.getByRole('link', { name: 'Download ZIP', exact: true });
+    const preview = page.getByRole('region', { name: 'File preview', exact: true });
+    await projectFiles.getByRole('button', { name: 'README.md', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), '# Fixture project');
+    await projectFiles.getByRole('button', { name: 'src/index.js Updated', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
+    await preview.getByRole('button', { name: 'Show previous version', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "draft";');
+    await preview.getByRole('button', { name: 'Show saved version', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
+    await projectFiles.getByRole('button', { name: 'temporary.txt Removed', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await preview.locator('pre').textContent(), '<strong>Remove this rough note.</strong>');
+    assert.equal(await preview.locator('strong').count(), 0, 'Generated file text should be displayed literally.');
+    const snapshot = page.getByLabel('File snapshot', { exact: true });
+    await snapshot.selectOption({ label: 'Step 1' });
+    await projectFiles.getByRole('button', { name: 'src/index.js Added', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "draft";');
+    await snapshot.selectOption({ label: 'Step 2 (latest)' });
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'File review should fit the viewport.');
+    await snapshot.selectOption({ label: 'Step 1' });
+    const downloadZip = page.getByRole('link', { name: 'Download step 2 ZIP', exact: true });
     const archivePath = await downloadZip.getAttribute('href');
     const signedOutArchive = await fetch(appOrigin + archivePath);
     assert.equal(signedOutArchive.status, 401);
@@ -786,6 +806,10 @@ try {
     ]);
     assert.equal(originalRun.steps.at(-1).files[1].content, 'export const status = "review";');
     await page.getByText('Revised fixture draft with launch checklist', { exact: true }).waitFor();
+    await projectFiles.getByRole('button', { name: 'src/index.js Updated', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "launch checklist";');
+    await preview.getByRole('button', { name: 'Show previous version', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
 
     await page.getByLabel('Feedback for the next run').fill(endRunFeedback);
     await page.getByRole('button', { name: 'Continue from draft', exact: true }).click();
@@ -817,7 +841,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, ZIP export, draft continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, ZIP export, draft continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

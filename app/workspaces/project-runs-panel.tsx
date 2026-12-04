@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Download, ExternalLink, Pause, Play, SkipForward, Square } from 'lucide-react';
 import type { ProjectRun } from '@/lib/workspaces/run-state';
+import ProjectFileReview from './project-file-review';
 
 const LABELS: Record<ProjectRun['state'], string> = {
   queued: 'Waiting for the runner',
@@ -185,39 +186,36 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
           )}
         </div>
       )}
-      {runs.filter((item) => item.steps.length).map((item, index) => (
-        <details key={item.id} open={index === 0} className="rounded-xl border border-white/10 p-3">
-          <summary className="cursor-pointer text-sm font-medium">{index === 0 ? 'Latest draft' : 'Earlier draft'} · {LABELS[item.state]}</summary>
-          {item.feedback && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-slate-300">Feedback for this run · {item.feedback}</p>}
-          <ol className="mt-3 space-y-2 text-sm text-slate-300">
-            {item.steps.map((step, stepIndex) => <li key={stepIndex}>{stepIndex + 1}. {step.summary}</li>)}
-          </ol>
-          {item.steps.at(-1) && (
-            <>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-slate-300">{item.steps.at(-1)?.files?.length ?? 0} project files</p>
-                <a href={`/api/workspaces/runs/${item.id}/archive`} className={actionClass}>
-                  <Download size={15} aria-hidden="true" /> Download ZIP
-                </a>
-              </div>
-              <ul aria-label="Project files" className="mt-2 space-y-1 break-all font-mono text-xs text-slate-400">
-                {item.steps.at(-1)?.files?.map(({ path }) => <li key={path}>{path}</li>)}
-              </ul>
-              <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/25 p-3 text-sm">{item.steps.at(-1)?.artifact}</pre>
-              {item.steps.at(-1)?.nextStep && <p className="mt-3 text-sm text-slate-300">{item.steps.at(-1)?.nextStep}</p>}
-              {Boolean(item.steps.at(-1)?.fileSources?.length) && (
-                <p className="mt-3 break-words text-sm text-slate-300">Attached sources · {item.steps.at(-1)?.fileSources?.join(', ')}</p>
-              )}
-              {item.steps.at(-1)?.sources.map(({ title, url }) => (
-                <a key={url} href={url} target="_blank" rel="noopener noreferrer"
-                  className="mt-2 flex items-center gap-2 text-sm text-teal-200">
-                  <ExternalLink size={14} aria-hidden="true" /> {title}
-                </a>
-              ))}
-            </>
-          )}
-        </details>
-      ))}
+      {runs.filter((item) => item.steps.length).map((item, index) => {
+        const draft = item.steps[item.steps.length - 1];
+        const parent = runs.find(({ id }) => id === item.parent_run_id)?.steps.at(-1);
+        const baseFiles = item.parent_run_id ? parent && (parent.files ?? []) : [];
+        return (
+          <details key={item.id} open={index === 0} className="rounded-xl border border-white/10 p-3">
+            <summary className="cursor-pointer text-sm font-medium">{index === 0 ? 'Latest draft' : 'Earlier draft'} · {LABELS[item.state]}</summary>
+            {item.feedback && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-slate-300">Feedback for this run · {item.feedback}</p>}
+            <ol className="mt-3 space-y-2 text-sm text-slate-300">
+              {item.steps.map((step, stepIndex) => <li key={stepIndex}>{stepIndex + 1}. {step.summary}</li>)}
+            </ol>
+            <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/25 p-3 text-sm">{draft.artifact}</pre>
+            {draft.nextStep && <p className="mt-3 text-sm text-slate-300">{draft.nextStep}</p>}
+            {Boolean(draft.fileSources?.length) && (
+              <p className="mt-3 break-words text-sm text-slate-300">Attached sources · {draft.fileSources?.join(', ')}</p>
+            )}
+            {draft.sources.map(({ title, url }) => (
+              <a key={url} href={url} target="_blank" rel="noopener noreferrer"
+                className="mt-2 flex items-center gap-2 text-sm text-teal-200">
+                <ExternalLink size={14} aria-hidden="true" /> {title}
+              </a>
+            ))}
+            <ProjectFileReview steps={item.steps} baseFiles={baseFiles} />
+            <a href={`/api/workspaces/runs/${item.id}/archive`} className={`${actionClass} mt-3`}>
+              <Download size={15} aria-hidden="true" />
+              {item.steps.length === 1 ? 'Download ZIP' : `Download step ${item.steps.length} ZIP`}
+            </a>
+          </details>
+        );
+      })}
     </section>
   );
 }
