@@ -1,0 +1,109 @@
+import type { IdeaDirection } from '@/lib/chat/idea-directions';
+import type { ProjectFile, RequiredFileCheck } from '@/lib/workspaces/project-files';
+
+export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,parent_step,feedback,retry_at,lease_until';
+
+export const CLOSED_WORKSPACE_RUN_STATES = ['review', 'limit', 'failed', 'ended'] as const;
+
+export const WORKSPACE_MODELS = {
+  pro: { model: 'deepseek-flash', effort: 'low', maxTokens: 5000 },
+  unlimited: { model: 'deepseek-v4-pro', effort: 'high', maxTokens: 9000 },
+} as const;
+
+export type RunStep = {
+  summary: string;
+  artifact: string;
+  nextStep: string;
+  readyForReview: boolean;
+  sources: { title: string; url: string }[];
+  files?: ProjectFile[];
+  requiredFileChecks?: RequiredFileCheck[];
+  fileSources?: string[];
+  directions?: IdeaDirection[];
+};
+
+export type ProjectRun = {
+  id: string;
+  workspace_id: string;
+  plan: keyof typeof WORKSPACE_MODELS;
+  state: 'queued' | 'running' | 'paused' | 'review' | 'limit' | 'failed' | 'ended';
+  attempts: number;
+  max_steps: number;
+  steps: RunStep[];
+  last_error: string | null;
+  created_at: string;
+  parent_run_id: string | null;
+  parent_step: number | null;
+  feedback: string;
+  retry_at: string | null;
+  lease_until: string | null;
+};
+
+export function canRunWorkspaceJobs(env: NodeJS.ProcessEnv) {
+  return env.PROJECT_WORKSPACES_ENABLED === 'true' &&
+    env.PROJECT_RUNNER_ENABLED === 'true' &&
+    Boolean(env.DEEPSEEK_WORKSPACE_API_KEY?.trim() && env.SUPABASE_SERVICE_ROLE_KEY?.trim());
+}
+
+export function canRequestRunStep(run: Pick<ProjectRun, 'state' | 'attempts' | 'max_steps' | 'retry_at' | 'lease_until'> | undefined, now = Date.now()) {
+  if (!run) return false;
+  if (run.state === 'queued') return run.attempts >= run.max_steps || !run.retry_at || Date.parse(run.retry_at) <= now;
+  return run.state === 'running' && !!run.lease_until && Date.parse(run.lease_until) <= now;
+}
+
+export function readRunStep(content: string) {
+  const value = JSON.parse(content) as Record<string, unknown> | null;
+  if (!value || Array.isArray(value) ||
+      typeof value.summary !== 'string' || !value.summary.trim() || value.summary.length > 1000 ||
+      typeof value.artifact !== 'string' || !value.artifact.trim() || value.artifact.length > 20_000 ||
+      typeof value.nextStep !== 'string' || value.nextStep.length > 1000 ||
+      typeof value.readyForReview !== 'boolean' || (!value.readyForReview && !value.nextStep.trim())) {
+    throw new Error('DeepSeek returned an invalid project step.');
+  }
+  return {
+    step: { summary: value.summary, artifact: value.artifact, nextStep: value.nextStep, readyForReview: value.readyForReview },
+    changedFiles: value.files,
+    removedPaths: value.removeFiles,
+    ...(value.directions === undefined ? {} : { directions: value.directions }),
+  };
+}
+
+export function nextRunState(run: Pick<ProjectRun, 'attempts' | 'max_steps'>, step: Pick<RunStep, 'readyForReview'>): ProjectRun['state'] {
+  if (step.readyForReview) return 'review';
+  return run.attempts >= run.max_steps ? 'limit' : 'queued';
+}
+
+export class RetryableWorkspaceError extends Error {
+  readonly retryAfterMs: number;
+
+  constructor(retryAfterMs = 0) {
+    super('The workspace provider is temporarily unavailable.');
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+
+export function requestedRetryDelay(value: string | null, now = Date.now()) {
+  if (!value?.trim()) return 0;
+  const seconds = /^\d+$/.test(value.trim()) ? Number(value) * 1000 : Date.parse(value) - now;
+  return Number.isFinite(seconds) ? Math.min(Math.max(0, seconds), 24 * 60 * 60 * 1000) : 0;
+}
+
+export function runFailureUpdate(
+  run: Pick<ProjectRun, 'attempts' | 'max_steps'>,
+  error: unknown,
+  now = Date.now(),
+): Pick<ProjectRun, 'state' | 'last_error' | 'retry_at'> {
+  if (error instanceof RetryableWorkspaceError || (error instanceof DOMException && error.name === 'TimeoutError')) {
+    if (run.attempts >= run.max_steps) {
+      return { state: 'limit', last_error: 'The provider did not recover within the attempt budget. Saved progress is still available.', retry_at: null };
+    }
+    const backoff = 60_000 * 2 ** Math.max(0, run.attempts - 1);
+    const providerDelay = error instanceof RetryableWorkspaceError ? error.retryAfterMs : 0;
+    return {
+      state: 'queued',
+      last_error: null,
+      retry_at: new Date(now + Math.max(backoff, providerDelay)).toISOString(),
+    };
+  }
+  return { state: 'failed', last_error: 'The provider could not complete this step. Saved progress is still available.', retry_at: null };
+}
