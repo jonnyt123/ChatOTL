@@ -93,17 +93,17 @@ jobs:
           auth_container=""
           rest_container=""
           cleanup() {
-            if [ -n "$auth_container" ]; then docker stop "$auth_container" > /dev/null; fi
+            if [ -n "$auth_container" ]; then docker rm --force "$auth_container" > /dev/null || true; fi
             if [ -n "$rest_container" ]; then docker stop "$rest_container" > /dev/null; fi
           }
           trap cleanup EXIT
 
           psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c 'create schema auth;'
-          auth_container="$(docker run --rm --detach --network host \
+          auth_container="$(docker run --detach --network host \
             -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=3103 \
             -e API_EXTERNAL_URL=http://127.0.0.1:3101/auth/v1 -e GOTRUE_SITE_URL=http://127.0.0.1:3100 \
             -e GOTRUE_DB_DRIVER=postgres -e GOTRUE_DB_NAMESPACE=auth \
-            -e GOTRUE_DB_DATABASE_URL=postgres://postgres:chatotl-test@127.0.0.1:5432/postgres \
+            -e "GOTRUE_DB_DATABASE_URL=postgres://postgres:chatotl-test@127.0.0.1:5432/postgres?search_path=auth,public" \
             -e GOTRUE_JWT_SECRET="$CHATOTL_POSTGREST_JWT_SECRET" -e GOTRUE_JWT_ADMIN_ROLES=service_role \
             -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
             -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
