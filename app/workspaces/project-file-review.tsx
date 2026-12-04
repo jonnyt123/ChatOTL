@@ -3,7 +3,6 @@
 import { useId, useState } from 'react';
 import { FileText } from 'lucide-react';
 import type { ProjectFile } from '@/lib/workspaces/project-files';
-import type { RunStep } from '@/lib/workspaces/run-state';
 
 type ReviewFile = {
   path: string;
@@ -26,41 +25,19 @@ function reviewFiles(current: ProjectFile[], previous?: ProjectFile[]): ReviewFi
   return files;
 }
 
-export default function ProjectFileReview({ steps, baseFiles }: { steps: RunStep[]; baseFiles?: ProjectFile[] }) {
+export default function ProjectFileReview({ current, previous }: { current: ProjectFile[]; previous?: ProjectFile[] }) {
   const title = useId();
-  const [selectedStep, setSelectedStep] = useState<number | null>(null);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [showPrevious, setShowPrevious] = useState(false);
 
-  const latestIndex = steps.length - 1;
-  const index = selectedStep ?? latestIndex;
-  const step = steps[index];
-  if (!step || (!baseFiles?.length && !steps.some(({ files }) => files?.length))) return null;
-
-  const previous = index === 0 ? baseFiles : steps[index - 1].files ?? [];
-  const files = reviewFiles(step.files ?? [], previous);
+  const files = reviewFiles(current, previous);
   const file = files.find(({ path }) => path === selectedPath) ??
     files.find(({ change }) => change === 'Added' || change === 'Updated') ?? files[0];
   const previousVisible = file?.change === 'Removed' || (showPrevious && file?.change === 'Updated');
 
   return (
     <section aria-labelledby={title} className="mt-4 min-w-0 rounded-xl border border-white/10 bg-black/20 p-3">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h4 id={title} className="text-sm font-semibold">Project files</h4>
-        {steps.length > 1 && (
-          <div className="flex items-center gap-2 text-xs text-slate-300">
-            <label htmlFor={title + '-snapshot'}>File snapshot</label>
-            <select id={title + '-snapshot'} value={selectedStep ?? 'latest'} onChange={(event) => {
-              const value = event.target.value;
-              setSelectedStep(value === 'latest' ? null : Number(value));
-              setShowPrevious(false);
-            }} className="rounded-md border border-white/15 bg-slate-950 px-2 py-1 text-slate-200">
-              <option value="latest">Step {latestIndex + 1} (latest)</option>
-              {steps.slice(0, -1).map((_, index) => <option key={index} value={index}>Step {index + 1}</option>)}
-            </select>
-          </div>
-        )}
-      </div>
+      <h4 id={title} className="mb-3 text-sm font-semibold">Project files</h4>
 
       {file ? (
         <div className="grid gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">

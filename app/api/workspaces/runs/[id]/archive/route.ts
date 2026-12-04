@@ -11,7 +11,7 @@ export const runtime = 'nodejs';
 
 type ArchiveRun = { brief: ProjectBrief; steps: RunStep[] };
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   if (!getPluginAvailability().workspaces || !isProjectId(id)) {
     return NextResponse.json({ error: 'Workspace run not found.' }, { status: 404 });
@@ -20,22 +20,27 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: 'Sign in to download workspace files.' }, { status: 401 });
+    const requested = new URL(request.url).searchParams.get('step');
+    const stepNumber = requested === null ? undefined : Number(requested);
+    if (requested !== null && (!/^[1-9]\d*$/.test(requested) || !Number.isSafeInteger(stepNumber))) {
+      return NextResponse.json({ error: 'Invalid saved step.' }, { status: 400 });
+    }
     const { data, error } = await supabase.from('project_workspace_runs')
       .select('brief,steps').eq('id', id).eq('user_id', user.id).maybeSingle();
     if (error) throw error;
     const run = data as ArchiveRun | null;
-    const latest = run?.steps.at(-1);
-    if (!run || !latest) return NextResponse.json({ error: 'There are no saved outputs for this run.' }, { status: 404 });
+    const step = stepNumber === undefined ? run?.steps.at(-1) : run?.steps[stepNumber - 1];
+    if (!run || !step) return NextResponse.json({ error: 'Saved workspace step not found.' }, { status: 404 });
 
-    const files = mergeProjectFiles(latest.files);
+    const files = mergeProjectFiles(step.files);
     const filename = run.brief.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'chatotl-project';
     const notes = [
       '# ' + run.brief.title,
       '## Project goal\n' + run.brief.goal,
       '## Completion criteria\n' + run.brief.criteria,
-      '## Latest draft\n' + latest.artifact,
-      ...(latest.nextStep ? ['## Next action\n' + latest.nextStep] : []),
-      ...(latest.sources.length ? ['## Sources\n' + latest.sources.map(({ title, url }) => '- ' + title + ' ' + url).join('\n')] : []),
+      (stepNumber === undefined ? '## Latest draft' : '## Saved step ' + stepNumber) + '\n' + step.artifact,
+      ...(step.nextStep ? ['## Next action\n' + step.nextStep] : []),
+      ...(step.sources.length ? ['## Sources\n' + step.sources.map(({ title, url }) => '- ' + title + ' ' + url).join('\n')] : []),
     ].join('\n\n') + '\n';
     const entries = Object.fromEntries([
       ['WORKSPACE-REVIEW.md', strToU8(notes)],
@@ -44,7 +49,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     return new Response(Uint8Array.from(zipSync(entries, { level: 6 })).buffer, {
       headers: {
         'Content-Type': 'application/zip',
-        'Content-Disposition': 'attachment; filename="' + filename + '.zip"',
+        'Content-Disposition': 'attachment; filename="' + filename + (stepNumber ? '-step-' + stepNumber : '') + '.zip"',
         'Cache-Control': 'private, no-store',
         'X-Content-Type-Options': 'nosniff',
       },

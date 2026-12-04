@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Download, ExternalLink, Pause, Play, SkipForward, Square } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Pause, Play, SkipForward, Square } from 'lucide-react';
 import type { ProjectRun } from '@/lib/workspaces/run-state';
-import ProjectFileReview from './project-file-review';
+import ProjectRunDraft from './project-run-draft';
 
 const LABELS: Record<ProjectRun['state'], string> = {
   queued: 'Waiting for the runner',
@@ -29,12 +29,16 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
   const [useProjectFiles, setUseProjectFiles] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [source, setSource] = useState<{ id: string; step: number } | null>(null);
+  const startControls = useRef<HTMLDivElement>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [error, setError] = useState('');
   const run = runs[0];
   const isWorking = run?.state === 'queued' || run?.state === 'running';
   const open = isWorking || run?.state === 'paused';
+  const selectedStep = source && runs.find(({ id }) => id === source.id)?.steps[source.step - 1];
   const continuation = run && !open && (run.steps.length > 0 || run.parent_run_id) ? run : null;
+  const showStart = runnable && canEdit && !open;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,7 +78,8 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
           workspace: workspaceId,
           useWebSearch: canUseSearch && useWebSearch,
           useProjectFiles,
-          ...(continuation ? { parentRunId: continuation.id, feedback } : {}),
+          ...(source && selectedStep ? { parentRunId: source.id, parentStep: source.step, feedback }
+            : continuation ? { parentRunId: continuation.id, feedback } : {}),
         }),
       });
       const result = await response.json() as { run?: ProjectRun; error?: string };
@@ -83,6 +88,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
       setConfirmEnd(false);
       if (!action) {
         setFeedback('');
+        setSource(null);
         setUseWebSearch(false);
         setUseProjectFiles(false);
       }
@@ -130,9 +136,17 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
         </p>
       )}
       {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}
-      {runnable && canEdit && !open && (
-        <>
-          {continuation && (
+      {showStart && (
+        <div ref={startControls} tabIndex={-1} className="space-y-3 rounded-md focus-visible:outline-2 focus-visible:outline-teal-300">
+          {source && selectedStep && (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
+              <p>Starting from step {source.step} · {selectedStep.summary}</p>
+              <button type="button" className="text-teal-200 underline underline-offset-2" disabled={busy} onClick={() => setSource(null)}>
+                Clear saved step
+              </button>
+            </div>
+          )}
+          {(selectedStep || continuation) && (
             <label className="block space-y-1 text-sm text-slate-300">
               <span>Feedback for the next run</span>
               <textarea rows={3} maxLength={2000} value={feedback} disabled={busy}
@@ -152,9 +166,10 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
             Use attached project files for this run. This sends limited excerpts to DeepSeek.
           </label>
           <button className={actionClass} type="button" disabled={busy} onClick={() => void update()}>
-            <Play size={15} aria-hidden="true" /> {continuation ? 'Continue from draft' : 'Start a run'}
+            <Play size={15} aria-hidden="true" />
+            {source && selectedStep ? `Continue from step ${source.step}` : continuation ? 'Continue from draft' : 'Start a run'}
           </button>
-        </>
+        </div>
       )}
       {open && (
         <div className="flex flex-wrap items-center gap-2">
@@ -187,33 +202,15 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
         </div>
       )}
       {runs.filter((item) => item.steps.length).map((item, index) => {
-        const draft = item.steps[item.steps.length - 1];
-        const parent = runs.find(({ id }) => id === item.parent_run_id)?.steps.at(-1);
-        const baseFiles = item.parent_run_id ? parent && (parent.files ?? []) : [];
+        const parentRun = runs.find(({ id }) => id === item.parent_run_id);
+        const parent = item.parent_step ? parentRun?.steps[item.parent_step - 1] : parentRun?.steps.at(-1);
         return (
-          <details key={item.id} open={index === 0} className="rounded-xl border border-white/10 p-3">
-            <summary className="cursor-pointer text-sm font-medium">{index === 0 ? 'Latest draft' : 'Earlier draft'} · {LABELS[item.state]}</summary>
-            {item.feedback && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-slate-300">Feedback for this run · {item.feedback}</p>}
-            <ol className="mt-3 space-y-2 text-sm text-slate-300">
-              {item.steps.map((step, stepIndex) => <li key={stepIndex}>{stepIndex + 1}. {step.summary}</li>)}
-            </ol>
-            <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/25 p-3 text-sm">{draft.artifact}</pre>
-            {draft.nextStep && <p className="mt-3 text-sm text-slate-300">{draft.nextStep}</p>}
-            {Boolean(draft.fileSources?.length) && (
-              <p className="mt-3 break-words text-sm text-slate-300">Attached sources · {draft.fileSources?.join(', ')}</p>
-            )}
-            {draft.sources.map(({ title, url }) => (
-              <a key={url} href={url} target="_blank" rel="noopener noreferrer"
-                className="mt-2 flex items-center gap-2 text-sm text-teal-200">
-                <ExternalLink size={14} aria-hidden="true" /> {title}
-              </a>
-            ))}
-            <ProjectFileReview steps={item.steps} baseFiles={baseFiles} />
-            <a href={`/api/workspaces/runs/${item.id}/archive`} className={`${actionClass} mt-3`}>
-              <Download size={15} aria-hidden="true" />
-              {item.steps.length === 1 ? 'Download ZIP' : `Download step ${item.steps.length} ZIP`}
-            </a>
-          </details>
+          <ProjectRunDraft key={item.id} run={item} latest={index === 0} status={LABELS[item.state]}
+            parent={parent} actionClass={actionClass} isDefaultSource={continuation?.id === item.id}
+            onChooseStep={showStart && !busy ? (step) => {
+              setSource({ id: item.id, step });
+              startControls.current?.focus();
+            } : undefined} />
         );
       })}
     </section>

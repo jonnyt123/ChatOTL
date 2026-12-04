@@ -32,6 +32,7 @@ grant select, insert, delete on public.documents, public.conversation_documents,
 \ir ../../supabase/migrations/20261204040000_workspace_end_run.sql
 \ir ../../supabase/migrations/20261204050000_workspace_run_file_sources.sql
 \ir ../../supabase/migrations/20261204060000_workspace_run_manual_step.sql
+\ir ../../supabase/migrations/20261204070000_workspace_run_saved_steps.sql
 
 insert into auth.users values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
@@ -81,6 +82,9 @@ begin
   end if;
   if has_function_privilege('authenticated', 'public.claim_project_workspace_run_scoped(uuid,uuid)', 'EXECUTE') then
     raise exception 'An authenticated client can bypass the workspace runner.';
+  end if;
+  if has_function_privilege('authenticated', 'public.queue_project_workspace_run_from_step(uuid,uuid,boolean,boolean,uuid,text,integer)', 'EXECUTE') then
+    raise exception 'An authenticated client can bypass the saved-step queue.';
   end if;
 end;
 $$;
@@ -137,7 +141,10 @@ $$;
 reset role;
 
 update public.subscriptions set plan = 'unlimited', status = 'active';
-update public.project_workspace_runs set state = 'review', steps = '[{"artifact":"Prior draft","files":[{"path":"README.md","content":"first draft"}]}]'::jsonb;
+update public.project_workspace_runs set state = 'review', steps = '[
+  {"artifact":"Prior draft","files":[{"path":"README.md","content":"first draft"}]},
+  {"artifact":"Later draft","files":[{"path":"README.md","content":"second draft"}]}
+]'::jsonb;
 set role service_role;
 do $$
 declare
@@ -174,6 +181,31 @@ begin
     v_child.workspace_id, v_child.user_id, v_child.id, 'Continue a preserved draft.', false);
   if v_child.state <> 'queued' or v_child.checkpoint <> (v_parent.steps -> -1) then
     raise exception 'Could not continue the preserved draft after ending a run.';
+  end if;
+  update public.project_workspace_runs set state = 'ended', created_at = now() - interval '2 days'
+  where id = v_child.id;
+
+  begin
+    perform public.queue_project_workspace_run_from_step(v_parent.workspace_id,
+      '22222222-2222-4222-8222-222222222222', false, false, v_parent.id, '', 1);
+    raise exception 'Other user could restore a saved step.';
+  exception when no_data_found then null;
+  end;
+  begin
+    perform public.queue_project_workspace_run_from_step(v_parent.workspace_id,
+      v_parent.user_id, false, false, v_parent.id, '', 3);
+    raise exception 'Could restore a nonexistent saved step.';
+  exception when no_data_found then null;
+  end;
+  select * into strict v_child from public.queue_project_workspace_run_from_step(v_parent.workspace_id,
+    v_parent.user_id, false, false, v_parent.id, 'Restore first version.', 1);
+  if v_child.parent_run_id is distinct from v_parent.id or v_child.parent_step is distinct from 1 or
+     v_child.checkpoint is distinct from (v_parent.steps -> 0) or v_child.steps <> '[]'::jsonb or
+     v_child.plan <> 'unlimited' or v_child.state <> 'queued' then
+    raise exception 'The saved step did not initialize a new run under the current plan.';
+  end if;
+  if (select steps from public.project_workspace_runs where id = v_parent.id) is distinct from v_parent.steps then
+    raise exception 'Restoring an earlier step changed the source run.';
   end if;
 end;
 $$;

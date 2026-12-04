@@ -112,6 +112,11 @@ const fixture = createServer(async (request, response) => {
         assert.deepEqual(task.attachedFileExcerpts, [{ document_name: 'fixture.txt', chunk_index: 0, excerpt: fixtureFileText }]);
       } else assert.deepEqual(task.attachedFileExcerpts, []);
       if (task.feedback === endRunFeedback) {
+        if (task.step === 1) {
+          assert.equal(task.previous.artifact, 'Initial fixture draft');
+          assert.deepEqual(task.previous.files.map(({ path }) => path), ['README.md', 'src/index.js', 'temporary.txt']);
+          assert.equal(task.previous.files[1].content, 'export const status = "draft";');
+        }
         if (task.step === 2) {
           endingStepStarted = true;
           await endingStepGate;
@@ -232,13 +237,17 @@ const fixture = createServer(async (request, response) => {
       const document = documents.find(({ id }) => run?.source_document_ids.includes(id));
       json(document ? [{ document_name: document.name, chunk_index: 0, excerpt: fixtureFileText }] : []); return;
     }
-    if (pathname === '/rest/v1/rpc/queue_project_workspace_run' && adminAuthorized) {
+    if (['/rest/v1/rpc/queue_project_workspace_run', '/rest/v1/rpc/queue_project_workspace_run_from_step'].includes(pathname) && adminAuthorized) {
       const body = await readBody(request);
       const workspace = workspaces.find(({ id }) => id === body.p_workspace_id);
       assert.equal(body.p_user_id, user.id);
       const parent = workspaceRuns.find((run) => run.id === body.p_parent_run_id &&
         run.workspace_id === body.p_workspace_id && run.user_id === body.p_user_id);
-      if (!workspace || (body.p_parent_run_id && !parent)) { json({ code: 'P0002', message: 'Saved draft not found.' }, 404); return; }
+      const checkpoint = body.p_parent_step
+        ? parent?.steps[body.p_parent_step - 1] : parent?.steps.at(-1) ?? parent?.checkpoint;
+      if (!workspace || (body.p_parent_run_id && !checkpoint)) {
+        json({ code: 'P0002', message: 'Saved draft not found.' }, 404); return;
+      }
       const sources = body.p_use_files
         ? linkedDocs.filter(({ conversation_id }) => conversation_id === workspace.conversation_id).map(({ document_id }) => document_id)
         : [];
@@ -248,9 +257,9 @@ const fixture = createServer(async (request, response) => {
         plan: subscription.plan, state: 'queued', attempts: 0, max_steps: subscription.plan === 'pro' ? 3 : 5,
         brief: { title: workspace.title, goal: workspace.goal, criteria: workspace.completion_criteria },
         steps: [], use_web_search: body.p_use_search, created_at: new Date().toISOString(),
-        checkpoint: parent ? structuredClone(parent.steps.at(-1) ?? parent.checkpoint) : null,
+        checkpoint: checkpoint ? structuredClone(checkpoint) : null,
         source_document_ids: sources,
-        parent_run_id: parent?.id ?? null, feedback: body.p_feedback ?? '',
+        parent_run_id: parent?.id ?? null, parent_step: body.p_parent_step ?? null, feedback: body.p_feedback ?? '',
       };
       workspaceRuns.unshift(next);
       json(next, 201); return;
@@ -757,30 +766,45 @@ try {
     await page.keyboard.press('Enter');
     assert.equal(await preview.locator('pre').textContent(), '<strong>Remove this rough note.</strong>');
     assert.equal(await preview.locator('strong').count(), 0, 'Generated file text should be displayed literally.');
-    const snapshot = page.getByLabel('File snapshot', { exact: true });
+    const snapshot = page.getByLabel('Saved step', { exact: true });
     await snapshot.selectOption({ label: 'Step 1' });
     await projectFiles.getByRole('button', { name: 'src/index.js Added', exact: true }).click();
     assert.equal(await preview.locator('pre').textContent(), 'export const status = "draft";');
     await snapshot.selectOption({ label: 'Step 2 (latest)' });
     assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'File review should fit the viewport.');
-    await snapshot.selectOption({ label: 'Step 1' });
-    const downloadZip = page.getByRole('link', { name: 'Download step 2 ZIP', exact: true });
-    const archivePath = await downloadZip.getAttribute('href');
-    const signedOutArchive = await fetch(appOrigin + archivePath);
-    assert.equal(signedOutArchive.status, 401);
-    const zipPromise = page.waitForEvent('download');
-    await downloadZip.click();
-    const downloadedZip = await zipPromise;
-    assert.equal(downloadedZip.suggestedFilename(), 'fixture-workspace.zip');
-    const zipStream = await downloadedZip.createReadStream();
-    const archiveChunks = [];
-    for await (const chunk of zipStream) archiveChunks.push(Buffer.from(chunk));
-    const archive = unzipSync(Buffer.concat(archiveChunks));
+    const download = async (step) => {
+      const link = page.getByRole('link', { name: `Download step ${step} ZIP`, exact: true });
+      const event = page.waitForEvent('download');
+      await link.click();
+      const zip = await event;
+      assert.equal(zip.suggestedFilename(), `fixture-workspace-step-${step}.zip`);
+      const stream = await zip.createReadStream();
+      const parts = [];
+      for await (const part of stream) parts.push(Buffer.from(part));
+      return unzipSync(Buffer.concat(parts));
+    };
+    const archiveEndpoint = '/api/workspaces/runs/' + workspaceRuns[0].id + '/archive';
+    assert.equal((await fetch(appOrigin + archiveEndpoint + '?step=1')).status, 401);
+    assert.equal((await page.request.get(appOrigin + archiveEndpoint + '?step=0')).status(), 400);
+    assert.equal((await page.request.get(appOrigin + archiveEndpoint + '?step=3')).status(), 404);
+    const archive = await download(2);
     assert.deepEqual(Object.keys(archive).sort(), ['WORKSPACE-REVIEW.md', 'project/README.md', 'project/src/index.js']);
     assert.match(strFromU8(archive['WORKSPACE-REVIEW.md']), /Fixture project ready for review/);
     assert.equal(strFromU8(archive['project/README.md']), '# Fixture project');
     assert.equal(strFromU8(archive['project/src/index.js']), 'export const status = "review";');
+
+    await snapshot.selectOption({ label: 'Step 1' });
+    await page.getByText('Initial fixture draft', { exact: true }).waitFor();
+    const earlierArchive = await download(1);
+    assert.match(strFromU8(earlierArchive['WORKSPACE-REVIEW.md']), /Initial fixture draft/);
+    assert.equal(strFromU8(earlierArchive['project/src/index.js']), 'export const status = "draft";');
+    assert.equal(strFromU8(earlierArchive['project/temporary.txt']), '<strong>Remove this rough note.</strong>');
+    const rejectedBranch = await page.request.post(appOrigin + '/api/workspaces/runs', {
+      data: { workspace: workspaceRuns[0].workspace_id, parentRunId: workspaceRuns[0].id, parentStep: 3, useWebSearch: false },
+    });
+    assert.equal(rejectedBranch.status(), 404);
+    assert.equal(workspaceRuns.length, 1);
     assert.deepEqual(projectModelCalls, [
       { model: 'deepseek-flash', step: 1, webSearch: true },
       { model: 'deepseek-flash', step: 2, webSearch: false },
@@ -811,11 +835,22 @@ try {
     await preview.getByRole('button', { name: 'Show previous version', exact: true }).click();
     assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
 
+    const priorDraft = page.locator('details').filter({ has: page.getByText('Earlier draft · Ready for your review', { exact: true }) });
+    await priorDraft.locator('summary').click();
+    await priorDraft.getByLabel('Saved step', { exact: true }).selectOption({ label: 'Step 1' });
+    await priorDraft.getByRole('button', { name: 'Use step 1 for next run', exact: true }).click();
+    await page.getByText('Starting from step 1 · Made the first project draft.', { exact: true }).waitFor();
     await page.getByLabel('Feedback for the next run').fill(endRunFeedback);
-    await page.getByRole('button', { name: 'Continue from draft', exact: true }).click();
+    await page.getByRole('button', { name: 'Continue from step 1', exact: true }).click();
     await page.getByText('Waiting for the runner · 0 of 5 attempts', { exact: true }).waitFor();
+    assert.equal(workspaceRuns[0].parent_run_id, originalRun.id);
+    assert.equal(workspaceRuns[0].parent_step, 1);
     assert.equal(await tick(), true);
     await page.getByText('Saved draft before ending', { exact: true }).waitFor();
+    await page.getByText('Continued from step 1 of a saved draft', { exact: true }).waitFor();
+    assert.deepEqual(workspaceRuns[0].steps[0].files, originalRun.steps[0].files);
+    assert.equal(originalRun.steps.at(-1).artifact, 'Fixture project ready for review');
+    assert.equal(revised.steps[0].artifact, 'Revised fixture draft with launch checklist');
     let releaseStep;
     endingStepStarted = false;
     endingStepGate = new Promise((resolve) => { releaseStep = resolve; });
@@ -841,7 +876,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, ZIP export, draft continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, exact step ZIP export, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {
