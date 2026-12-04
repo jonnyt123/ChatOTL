@@ -1,8 +1,8 @@
 import { mergeProjectFiles } from '@/lib/workspaces/project-files';
-import { readRunStep, WORKSPACE_MODELS, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
+import { readRunStep, requestedRetryDelay, RetryableWorkspaceError, WORKSPACE_MODELS, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
 
 export type ProjectBrief = { title: string; goal: string; criteria: string };
-type Input = Pick<ProjectRun, 'plan' | 'attempts' | 'steps'> & {
+type Input = Pick<ProjectRun, 'plan' | 'steps'> & {
   brief: ProjectBrief;
   reference?: string;
   checkpoint?: RunStep | null;
@@ -34,7 +34,7 @@ export async function runDeepSeekProjectStep(
           role: 'user',
           content: JSON.stringify({
             brief: input.brief,
-            step: input.attempts,
+            step: input.steps.length + 1,
             feedback: input.feedback || null,
             previous: previous ? { artifact: previous.artifact, nextStep: previous.nextStep, files: previous.files ?? [] } : null,
             reference: input.reference ?? null,
@@ -45,9 +45,18 @@ export async function runDeepSeekProjectStep(
     cache: 'no-store',
     signal,
     redirect: 'error',
+  }).catch((error: unknown) => {
+    if (error instanceof TypeError || (error instanceof DOMException && error.name === 'TimeoutError')) {
+      throw new RetryableWorkspaceError();
+    }
+    throw error;
   });
   if (!response.ok) {
+    const retryAfter = response.headers.get('retry-after');
     await response.body?.cancel().catch(() => undefined);
+    if (response.status === 408 || response.status === 429 || response.status >= 500) {
+      throw new RetryableWorkspaceError(requestedRetryDelay(retryAfter));
+    }
     throw new Error('DeepSeek model request failed with HTTP ' + response.status + '.');
   }
   const data = await response.json() as { choices?: { finish_reason?: string; message?: { content?: string } }[] };

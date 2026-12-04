@@ -1,6 +1,6 @@
 import type { ProjectFile } from '@/lib/workspaces/project-files';
 
-export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,feedback';
+export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,feedback,retry_at';
 
 export const WORKSPACE_MODELS = {
   pro: { model: 'deepseek-flash', effort: 'low', maxTokens: 5000 },
@@ -28,6 +28,7 @@ export type ProjectRun = {
   created_at: string;
   parent_run_id: string | null;
   feedback: string;
+  retry_at: string | null;
 };
 
 export function canRunWorkspaceJobs(env: NodeJS.ProcessEnv) {
@@ -56,4 +57,39 @@ export function readRunStep(content: string) {
 export function nextRunState(run: Pick<ProjectRun, 'attempts' | 'max_steps'>, step: Pick<RunStep, 'readyForReview'>): ProjectRun['state'] {
   if (step.readyForReview) return 'review';
   return run.attempts >= run.max_steps ? 'limit' : 'queued';
+}
+
+export class RetryableWorkspaceError extends Error {
+  readonly retryAfterMs: number;
+
+  constructor(retryAfterMs = 0) {
+    super('The workspace provider is temporarily unavailable.');
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+
+export function requestedRetryDelay(value: string | null, now = Date.now()) {
+  if (!value?.trim()) return 0;
+  const seconds = /^\d+$/.test(value.trim()) ? Number(value) * 1000 : Date.parse(value) - now;
+  return Number.isFinite(seconds) ? Math.min(Math.max(0, seconds), 24 * 60 * 60 * 1000) : 0;
+}
+
+export function runFailureUpdate(
+  run: Pick<ProjectRun, 'attempts' | 'max_steps'>,
+  error: unknown,
+  now = Date.now(),
+): Pick<ProjectRun, 'state' | 'last_error' | 'retry_at'> {
+  if (error instanceof RetryableWorkspaceError || (error instanceof DOMException && error.name === 'TimeoutError')) {
+    if (run.attempts >= run.max_steps) {
+      return { state: 'limit', last_error: 'The provider did not recover within the attempt budget. Saved progress is still available.', retry_at: null };
+    }
+    const backoff = 60_000 * 2 ** Math.max(0, run.attempts - 1);
+    const providerDelay = error instanceof RetryableWorkspaceError ? error.retryAfterMs : 0;
+    return {
+      state: 'queued',
+      last_error: null,
+      retry_at: new Date(now + Math.max(backoff, providerDelay)).toISOString(),
+    };
+  }
+  return { state: 'failed', last_error: 'The provider could not complete this step. Saved progress is still available.', retry_at: null };
 }

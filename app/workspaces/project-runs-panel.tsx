@@ -92,7 +92,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
       {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
       {run && (
         <p role="status" className="text-sm text-slate-300">
-          {LABELS[run.state]} · {run.attempts} of {run.max_steps} attempts
+          {run.state === 'queued' && run.retry_at ? 'Waiting to retry' : LABELS[run.state]} · {run.attempts} of {run.max_steps} attempts
         </p>
       )}
       {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}

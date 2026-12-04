@@ -22,6 +22,7 @@ grant select on public.subscriptions to service_role;
 \ir ../../supabase/migrations/20261204000000_project_workspaces.sql
 \ir ../../supabase/migrations/20261204010000_project_workspace_runs.sql
 \ir ../../supabase/migrations/20261204020000_project_workspace_checkpoints.sql
+\ir ../../supabase/migrations/20261204030000_workspace_run_backoff.sql
 
 insert into auth.users values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
@@ -147,6 +148,13 @@ begin
   end if;
   if exists (select 1 from public.project_workspace_runs where id = v_parent.id and state <> 'review') then
     raise exception 'Continuing the draft changed the parent run.';
+  end if;
+  update public.project_workspace_runs set retry_at = now() + interval '3 minutes' where id = v_child.id;
+  if exists (select from public.claim_project_workspace_run()) then raise exception 'A deferred run was claimed early.'; end if;
+  update public.project_workspace_runs set retry_at = now() - interval '1 second' where id = v_child.id;
+  select * into strict v_child from public.claim_project_workspace_run();
+  if v_child.state <> 'running' or v_child.attempts <> 1 or v_child.retry_at is not null then
+    raise exception 'A deferred run could not be claimed after its retry time.';
   end if;
 end;
 $$;

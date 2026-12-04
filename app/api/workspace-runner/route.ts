@@ -4,7 +4,7 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { searchWeb, webSearchContext } from '@/lib/chat/web-sources';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { runDeepSeekProjectStep, type ProjectBrief } from '@/lib/workspaces/deepseek-runner';
-import { canRunWorkspaceJobs, nextRunState, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
+import { canRunWorkspaceJobs, nextRunState, runFailureUpdate, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -46,9 +46,10 @@ export async function GET(request: Request) {
       steps: [...run.steps, { ...step, sources }],
       state: nextRunState(run, step),
       last_error: null,
+      retry_at: null,
     };
-  } catch {
-    update = { state: 'failed', last_error: 'The provider could not complete this step. Saved progress is still available.' };
+  } catch (error) {
+    update = runFailureUpdate(run, error);
   }
 
   const { data: written, error: writeError } = await admin.from('project_workspace_runs')

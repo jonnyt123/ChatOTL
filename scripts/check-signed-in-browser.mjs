@@ -31,6 +31,7 @@ let conversations = [];
 let workspaces = [];
 let workspaceRuns = [];
 let projectModelCalls = [];
+let projectWasRateLimited = false;
 const cronSecret = 'fixture-cron-secret-safe';
 let messages = [];
 let personalInstructions = '';
@@ -114,6 +115,11 @@ const fixture = createServer(async (request, response) => {
         assert.deepEqual(task.previous.files.map(({ path }) => path), ['README.md', 'src/index.js']);
       }
       projectModelCalls.push({ model: body.model, step: task.step, webSearch: task.reference !== null });
+      if (tier === 'pro' && task.step === 2 && !projectWasRateLimited) {
+        projectWasRateLimited = true;
+        response.setHeader('Retry-After', '180');
+        json({ error: { message: 'Synthetic DeepSeek rate limit' } }, 429); return;
+      }
       const more = tier === 'pro' && task.step === 1;
       const content = JSON.stringify({
         summary: more ? 'Made the first project draft.' : 'Prepared a draft for review.',
@@ -220,9 +226,10 @@ const fixture = createServer(async (request, response) => {
       json(next, 201); return;
     }
     if (pathname === '/rest/v1/rpc/claim_project_workspace_run' && adminAuthorized) {
-      const run = workspaceRuns.find(({ state }) => state === 'queued');
+      const run = workspaceRuns.find(({ state, retry_at }) => state === 'queued' && (!retry_at || Date.parse(retry_at) <= Date.now()));
       if (run) {
         run.state = 'running';
+        run.retry_at = null;
         run.attempts += 1;
         run.lease_id = randomUUID();
       }
@@ -468,6 +475,7 @@ try {
     workspaces = [];
     workspaceRuns = [];
     projectModelCalls = [];
+    projectWasRateLimited = false;
     messages = [];
     personalInstructions = '';
     searchQueries = [];
@@ -678,8 +686,15 @@ try {
     await page.goto(appOrigin + '/chat');
     assert.equal(await tick(), true);
     assert.equal(await tick(), true);
+    assert.equal(await tick(), false, 'The runner cannot claim the step before the retry time.');
+    assert.equal(workspaceRuns[0].steps.at(-1).artifact, 'Initial fixture draft');
+    assert.ok(Date.parse(workspaceRuns[0].retry_at) - Date.now() > 150_000, 'Honor the provider retry delay.');
     await page.goto(appOrigin + '/workspaces');
-    await page.getByText('Ready for your review · 2 of 3 attempts', { exact: true }).waitFor();
+    await page.getByText('Waiting to retry · 2 of 3 attempts', { exact: true }).waitFor();
+    workspaceRuns[0].retry_at = new Date(Date.now() - 1_000).toISOString();
+    assert.equal(await tick(), true);
+    await page.reload();
+    await page.getByText('Ready for your review · 3 of 3 attempts', { exact: true }).waitFor();
     await page.getByText('Fixture project ready for review', { exact: true }).waitFor();
     const projectFiles = page.getByRole('list', { name: 'Project files', exact: true });
     assert.deepEqual(await projectFiles.getByRole('listitem').allTextContents(), ['README.md', 'src/index.js']);
@@ -701,6 +716,7 @@ try {
     assert.equal(strFromU8(archive['project/src/index.js']), 'export const status = "review";');
     assert.deepEqual(projectModelCalls, [
       { model: 'deepseek-flash', step: 1, webSearch: true },
+      { model: 'deepseek-flash', step: 2, webSearch: false },
       { model: 'deepseek-flash', step: 2, webSearch: false },
     ]);
 
@@ -727,7 +743,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, DeepSeek background runs, ZIP export, draft continuation, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, DeepSeek background runs, ZIP export, draft continuation, delayed DeepSeek retry, and recovery.`);
     await context.close();
   }
 } finally {

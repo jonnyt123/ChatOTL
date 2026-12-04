@@ -4,7 +4,7 @@ Project runs generate review notes and named project files when appropriate. Eac
 
 - Pro uses `deepseek-flash` with up to three attempts per run and two new runs per rolling 24 hours.
 - Unlimited uses `deepseek-v4-pro` with up to five attempts per run and three new runs per rolling 24 hours.
-- Each scheduler tick claims at most one step. An expired claim counts toward the attempt budget. Pausing prevents new steps and can discard output from a request already in flight.
+- Each scheduler tick claims at most one step. An expired claim or temporary provider failure counts toward the attempt budget. DeepSeek rate limits and outages defer a retry, respecting its Retry-After delay within 24 hours. Saved drafts remain available. Pausing prevents new steps and can discard output from a request already in flight.
 - Web Search uses the existing workspace connection only after opt-in at start. When opted in, the first step can send up to 400 characters of the goal to Brave Search. The runner sends the brief and working draft to DeepSeek. Project runs do not execute generated code or modify external services.
 
 ## Isolated preview
