@@ -95,7 +95,10 @@ export async function POST(request: Request) {
         content: createDirectionPrompt(direction),
         model: source.model,
         created_at: new Date(newest + prefix.length).toISOString(),
-        metadata: { previous_idea_titles: directions.map(({ title }) => title) },
+        metadata: {
+          previous_idea_titles: directions.map(({ title }) => title),
+          idea_source: { conversationId, replyId: target.id },
+        },
       }] : copied;
       const insert = supabase.from('messages').insert(rows);
       const { error: copyError, data: saved } = direction

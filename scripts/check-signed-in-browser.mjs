@@ -35,6 +35,7 @@ let projectWasRateLimited = false;
 const cronSecret = 'fixture-cron-secret-safe';
 let messages = [];
 let interruptedAttempts = 0;
+let unavailableIdeaReplyId = null;
 let personalInstructions = '';
 let chatIdeaButtons = true;
 let chatIdeaButtonsColumn = true;
@@ -574,8 +575,8 @@ const fixture = createServer(async (request, response) => {
     }
     if (pathname === '/rest/v1/messages' && request.method === 'GET') {
       const latest = url.searchParams.get('created_at')?.replace(/^lte\./, '');
-      const matching = messages.filter((row) => matches('conversation_id', row.conversation_id) &&
-        matches('id', row.id) && matches('role', row.role) &&
+      const matching = messages.filter((row) => row.id !== unavailableIdeaReplyId &&
+        matches('conversation_id', row.conversation_id) && matches('id', row.id) && matches('role', row.role) &&
         (!latest || Date.parse(row.created_at) <= Date.parse(latest)));
       select(url.searchParams.get('order') === 'created_at.desc' && url.searchParams.get('limit') === '1'
         ? matching.slice(-1) : matching);
@@ -718,6 +719,7 @@ try {
     projectWasRateLimited = false;
     messages = [];
     interruptedAttempts = 0;
+    unavailableIdeaReplyId = null;
     personalInstructions = '';
     chatIdeaButtons = true;
     chatIdeaButtonsColumn = true;
@@ -1202,9 +1204,35 @@ try {
     if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
     await page.getByRole('button', { name: 'Idea: Seasonal listings', exact: true }).click();
     await nextDirections.getByRole('button', { name: 'Create Availability filters', exact: true }).waitFor();
-    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
-    await page.getByRole('button', { name: ideaChat.title, exact: true }).click();
+    const season = conversations.find(({ title }) => title === 'Idea: Seasonal listings');
+    const harvestChat = conversations.find(({ title }) => title === 'Idea: Harvest exchange');
+    assert.ok(season && harvestChat);
+    const harvestReply = messages.find(({ conversation_id, content }) =>
+      conversation_id === harvestChat.id && content === 'Created a draft for the harvest exchange.');
+    assert.ok(harvestReply);
+    const savedSelection = messages.find(({ conversation_id, content }) =>
+      conversation_id === season.id && content === seasonalPrompt);
+    assert.deepEqual(savedSelection?.metadata?.idea_source, { conversationId: harvestChat.id, replyId: harvestReply.id });
+
+    await composer.fill('Keep these notes while exploring.');
+    const previousOptions = page.getByRole('button', { name: 'Previous idea options', exact: true });
+    unavailableIdeaReplyId = harvestReply.id;
+    await previousOptions.click();
+    await page.getByText('The previous idea options are no longer available.', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Idea: Seasonal listings', exact: true }).waitFor();
+    await page.getByText(seasonalReply, { exact: true }).waitFor();
+    assert.equal(await composer.inputValue(), 'Keep these notes while exploring.');
+
+    unavailableIdeaReplyId = null;
+    await previousOptions.click();
+    await page.getByRole('heading', { name: 'Idea: Harvest exchange', exact: true }).waitFor();
+    await page.waitForFunction((id) => document.activeElement?.id === 'chat-reply-' + id, harvestReply.id);
+    assert.equal(await nextDirections.getByRole('button', { name: 'Create Pickup reminders', exact: true }).count(), 1);
+    await previousOptions.click();
     await page.getByText(laterChatMessage, { exact: true }).waitFor();
+    await page.waitForFunction((id) => document.activeElement?.id === 'chat-reply-' + id, ideaReply.id);
+    assert.equal(await previousOptions.count(), 0);
+    assert.equal(await composer.inputValue(), 'Keep these notes while exploring.');
     assert.equal(await page.getByText(chosenChatPrompt, { exact: true }).count(), 0);
     await chatDirectionButtons.getByRole('button', { name: 'Create Plot planner', exact: true }).click();
     await page.getByText('Created a draft for the plot planner.', { exact: true }).waitFor();
@@ -1313,7 +1341,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, previous idea navigation, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

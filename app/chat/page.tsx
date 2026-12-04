@@ -7,6 +7,7 @@ import { Brand } from '../site-chrome';
 import IdeaDirectionButtons from '../idea-direction-buttons';
 import { useRouter } from 'next/navigation';
 import {
+  ArrowLeft,
   ArrowUp,
   BookOpen,
   Calculator,
@@ -105,6 +106,17 @@ function deriveTitle(content: string) {
   return compact.length > 52 ? `${compact.slice(0, 49)}…` : compact;
 }
 
+function previousIdeaSource(messages: Message[]) {
+  for (const message of messages) {
+    if (message.role !== 'user') continue;
+    const source = (message.metadata as { idea_source?: { conversationId?: unknown; replyId?: unknown } } | null)?.idea_source;
+    if (isProjectId(source?.conversationId) && isProjectId(source?.replyId)) {
+      return { conversationId: source.conversationId, replyId: source.replyId };
+    }
+  }
+  return null;
+}
+
 export default function ChatPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
@@ -118,6 +130,7 @@ export default function ChatPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [focusedReplyId, setFocusedReplyId] = useState<string | null>(null);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [attachedDocumentIds, setAttachedDocumentIds] = useState<string[]>([]);
   const [input, setInput] = useState('');
@@ -151,6 +164,7 @@ export default function ChatPage() {
   }, [conversations, search]);
 
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
+  const previousIdea = previousIdeaSource(messages);
   const attachedDocuments = documents.filter((document) => attachedDocumentIds.includes(document.id));
   const replyToRetry = failedReply && failedReply.conversationId === selectedConversationId &&
     failedReply.history.at(-1)?.id === messages.at(-1)?.id ? failedReply : null;
@@ -176,7 +190,14 @@ export default function ChatPage() {
     if (isReferencePlugin(composerMode)) referenceInputRef.current?.focus();
   }, [composerMode]);
 
-  const openInitialProjectChat = useEffectEvent((id: string, settings: ProjectChat) => loadConversation(id, settings));
+  useEffect(() => {
+    if (!focusedReplyId || historyLoading) return;
+    const reply = document.getElementById('chat-reply-' + focusedReplyId);
+    reply?.focus({ preventScroll: true });
+    reply?.scrollIntoView({ block: 'start' });
+  }, [focusedReplyId, historyLoading]);
+
+  const openInitialProjectChat = useEffectEvent((id: string, settings: ProjectChat) => loadConversation(id, { project: settings }));
 
   useEffect(() => {
     let cancelled = false;
@@ -243,22 +264,20 @@ export default function ChatPage() {
     setConversations((data ?? []) as Conversation[]);
   }
 
-  async function loadConversation(conversationId: string, project?: ProjectChat) {
+  async function loadConversation(conversationId: string, { project, replyId }: {
+    project?: ProjectChat;
+    replyId?: string;
+  } = {}) {
     if (isLoading || fusionBusy) return;
     const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     setError(null);
     setFailedReply(null);
-    setSelectedConversationId(conversationId);
-    setActiveWorkspace(null);
-    if (activeWorkspace || isReferencePlugin(composerMode)) setComposerMode('chat');
-    setReferenceInput('');
+    setFocusedReplyId(null);
     setMobileMenuOpen(false);
-    setMessages([]);
-    setAttachedDocumentIds([]);
 
     try {
-      const [messageResult, linkedResult, imageMap, projectSettings] = await Promise.all([
+      const [messageResult, linkedResult, imageMap, projectSettings, origin] = await Promise.all([
         supabase
           .from('messages')
           .select('id,role,content,created_at,model,metadata')
@@ -280,24 +299,44 @@ export default function ChatPage() {
           })
           .catch(() => new Map<string, string>()),
         project ?? (plugins.workspaces ? projectChat(conversationId) : null),
+        replyId && userId ? supabase.from('conversations')
+          .select('id,title,model,updated_at')
+          .eq('id', conversationId)
+          .eq('user_id', userId)
+          .eq('archived', false)
+          .maybeSingle() : null,
       ]);
 
       if (historyRequestRef.current !== requestId) return;
       if (messageResult.error) throw new Error(messageResult.error.message);
-      if (linkedResult.error) setError(linkedResult.error.message);
-      else setAttachedDocumentIds((linkedResult.data ?? []).map((row) => row.document_id as string));
-
       const visible = (messageResult.data ?? [])
         .filter((message) => message.role === 'user' || message.role === 'assistant')
         .map((message) => ({
           ...(message as Message),
           image_url: imageMap.get(message.id) ?? null,
         }));
+
+      if (replyId) {
+        if (origin?.error) throw new Error('Could not load the previous idea options. Please try again.');
+        const originReply = visible.find((message) => message.role === 'assistant' && message.id === replyId);
+        if (!origin?.data || !originReply || ideaDirectionsFromMetadata(originReply.metadata).length !== 3) {
+          setError('The previous idea options are no longer available.');
+          return;
+        }
+        const conversation = origin.data as Conversation;
+        setConversations((current) => current.some(({ id }) => id === conversation.id) ? current : [...current, conversation]);
+        setFocusedReplyId(replyId);
+      }
+
       const workspace = projectSettings?.workspace ?? null;
-      if (workspace || activeWorkspace) {
+      if (workspace || activeWorkspace || isReferencePlugin(composerMode)) {
         setComposerMode(workspace?.web_search_enabled && projectSettings?.webSearchAvailable ? 'web' : 'chat');
       }
+      if (linkedResult.error) setError(linkedResult.error.message);
+      setAttachedDocumentIds((linkedResult.data ?? []).map((row) => row.document_id as string));
+      setSelectedConversationId(conversationId);
       setActiveWorkspace(workspace);
+      setReferenceInput('');
       setMessages(visible);
     } catch (caught) {
       if (historyRequestRef.current === requestId) {
@@ -312,6 +351,7 @@ export default function ChatPage() {
     if (isLoading || fusionBusy) return;
     historyRequestRef.current++;
     setHistoryLoading(false);
+    setFocusedReplyId(null);
     setSelectedConversationId(null);
     setActiveWorkspace(null);
     setComposerMode('chat');
@@ -478,6 +518,7 @@ export default function ChatPage() {
       }
       const continued = result.messages as Message[];
       setSelectedConversationId(branch.id);
+      setFocusedReplyId(null);
       setActiveWorkspace(null);
       setComposerMode('chat');
       setReferenceInput('');
@@ -851,8 +892,18 @@ export default function ChatPage() {
           </div>
         </header>
 
+        {previousIdea && previousIdea.conversationId !== selectedConversationId && (
+          <div className="shrink-0 border-b border-white/10 px-3 sm:px-5">
+            <button type="button" disabled={isLoading || historyLoading || fusionBusy}
+              onClick={() => void loadConversation(previousIdea.conversationId, { replyId: previousIdea.replyId })}
+              className="inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-teal-200 hover:bg-white/5 disabled:opacity-50">
+              <ArrowLeft size={16} aria-hidden="true" /> Previous idea options
+            </button>
+          </div>
+        )}
+
         <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
-          {historyLoading && selectedConversationId ? (
+          {historyLoading ? (
             <div className="mx-auto flex h-full max-w-2xl items-center justify-center gap-2 text-sm text-slate-400">
               <Loader2 className="animate-spin" size={16} /> Loading conversation…
             </div>
@@ -885,10 +936,14 @@ export default function ChatPage() {
                 return (
                 <article
                   key={message.id}
+                  id={'chat-reply-' + message.id}
+                  tabIndex={message.id === focusedReplyId ? -1 : undefined}
                   className={
                     message.role === 'user'
                       ? 'ml-auto max-w-[85%] rounded-3xl bg-teal-200 p-4 text-slate-950'
-                      : 'max-w-[85%] rounded-3xl border border-white/10 bg-white/[.045] p-4 text-slate-100'
+                      : `max-w-[85%] rounded-3xl border bg-white/[.045] p-4 text-slate-100 ${
+                        message.id === focusedReplyId ? 'scroll-mt-5 border-teal-200/50 outline-none' : 'border-white/10'
+                      }`
                   }
                 >
                   {message.image_url && (
