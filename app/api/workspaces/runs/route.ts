@@ -91,8 +91,14 @@ export async function PATCH(request: Request) {
       const key = process.env.DEEPSEEK_WORKSPACE_API_KEY?.trim();
       if (!canRunWorkspaceJobs(process.env) || !key) return respond({ error: 'The workspace runner is unavailable.' }, 503);
       const outcome = await runWorkspaceStep(createAdminClient(), key, { id: payload.id, userId: scope.user.id });
-      if (outcome === 'unavailable') return respond({ error: 'This run is not ready for another step.' }, 409);
-      return respond({ processed: outcome === 'saved' });
+      if (outcome !== 'unavailable') return respond({ processed: outcome === 'saved' });
+
+      const { data, error } = await scope.supabase.from('project_workspace_runs').select('state')
+        .eq('id', payload.id).eq('user_id', scope.user.id).maybeSingle();
+      if (error) throw error;
+      // The database can close a spent run or pause it after an entitlement change.
+      if (data?.state === 'limit' || data?.state === 'paused') return respond({ processed: false });
+      return respond({ error: 'This run is not ready for another step.' }, 409);
     }
 
     const transitions = {

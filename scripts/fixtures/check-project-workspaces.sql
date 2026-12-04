@@ -225,6 +225,15 @@ begin
   if exists (select from public.load_project_workspace_file_excerpts(v_job.id, v_job.lease_id)) then
     raise exception 'A detached document was still readable.';
   end if;
+
+  update public.project_workspace_runs set attempts = max_steps, lease_until = now() - interval '1 second'
+  where id = v_job.id;
+  if exists (select from public.claim_project_workspace_run_scoped(v_job.id, v_workspace.user_id)) then
+    raise exception 'A scoped claim exceeded the attempt budget.';
+  end if;
+  if not exists (select from public.project_workspace_runs where id = v_job.id and state = 'limit' and lease_id is null) then
+    raise exception 'Manual runner did not close an exhausted run.';
+  end if;
 end;
 $$;
 reset role;

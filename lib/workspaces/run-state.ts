@@ -40,8 +40,8 @@ export function canRunWorkspaceJobs(env: NodeJS.ProcessEnv) {
 }
 
 export function canRequestRunStep(run: Pick<ProjectRun, 'state' | 'attempts' | 'max_steps' | 'retry_at' | 'lease_until'> | undefined, now = Date.now()) {
-  if (!run || run.attempts >= run.max_steps) return false;
-  if (run.state === 'queued') return !run.retry_at || Date.parse(run.retry_at) <= now;
+  if (!run) return false;
+  if (run.state === 'queued') return run.attempts >= run.max_steps || !run.retry_at || Date.parse(run.retry_at) <= now;
   return run.state === 'running' && !!run.lease_until && Date.parse(run.lease_until) <= now;
 }
 
