@@ -22,16 +22,19 @@ async function access() {
   return { supabase, user } as const;
 }
 
+type OverviewRun = Pick<ProjectRun, 'workspace_id' | 'state' | 'retry_at' | 'collaborative'> & {
+  review_status: string | null;
+};
+
 async function readTwoAiProjects(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
+  // PostgREST supports negative JSON indexes, which the SDK's type parser does not infer.
   const { data, error } = await supabase.from('project_workspace_runs')
     .select('workspace_id,state,retry_at,collaborative:brief->collaborative,review_status:steps->-1->agentReview->>status')
-    .eq('user_id', userId).order('created_at', { ascending: false }).limit(36);
+    .eq('user_id', userId).order('created_at', { ascending: false }).limit(36)
+    .overrideTypes<OverviewRun[], { merge: false }>();
   if (error) throw error;
 
-  const currentByProject = new Map<string, {
-    workspace_id: string; state: ProjectRun['state']; retry_at: string | null;
-    collaborative: boolean | null; review_status: string | null;
-  }>();
+  const currentByProject = new Map<string, OverviewRun>();
   for (const run of data ?? []) {
     if (!currentByProject.has(run.workspace_id)) currentByProject.set(run.workspace_id, run);
   }
