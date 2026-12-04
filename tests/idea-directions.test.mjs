@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDirectionPrompt, ideaDirectionsFromMetadata, readIdeaDirections, splitIdeaDirections } from '../lib/chat/idea-directions.ts';
+import { createDirectionPrompt, ideaDirectionsFromMetadata, ideaDirectionsPrompt, readIdeaDirections, splitIdeaDirections } from '../lib/chat/idea-directions.ts';
 
 const directions = [
   { title: 'Plot planner', instruction: 'Create a garden layout planner.' },
   { title: 'Harvest exchange', instruction: 'Create a neighbor-to-neighbor produce exchange.' },
   { title: 'Beginner coach', instruction: 'Create a guided planting course.' },
 ];
-const marker = '\n\n[[CHATOTL_DIRECTIONS_test]]\n';
+const { marker, prompt } = ideaDirectionsPrompt('test');
 
 test('show exactly three bounded and distinct creation directions', () => {
   assert.deepEqual(ideaDirectionsFromMetadata({ idea_directions: directions }), directions);
@@ -19,6 +19,7 @@ test('show exactly three bounded and distinct creation directions', () => {
 });
 
 test('stream the reply while keeping direction markers and JSON out of it', () => {
+  assert.ok(prompt.endsWith(marker));
   const body = 'Here are directions for a community garden app.';
   const wire = body + marker + JSON.stringify(directions);
   for (let cut = 0; cut <= wire.length; cut++) {

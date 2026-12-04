@@ -11,6 +11,8 @@ Project runs generate review notes and named project files when appropriate. Eac
 
 CI runs the workspace migrations on disposable PostgreSQL. It signs in through local Supabase Auth and exercises ChatOTL’s Next.js workspace API through local PostgREST with separate owner and Free accounts. The workspace worker uses synthetic DeepSeek responses for this check.
 
+For a real-provider smoke check, run `node scripts/check-deepseek-workspace-runner.mjs` in Vercel Preview with the Chat and Workspace DeepSeek keys. The script uses synthetic prompts and a loopback Supabase fixture. It checks three directions in chat and both workspace tiers, then requests a draft from selected directions.
+
 ## Isolated preview
 
 Apply all workspace migrations to a separate test database. Set `PROJECT_WORKSPACES_ENABLED=true` and `PROJECT_RUNNER_ENABLED=true` on the isolated deployment. Save the dedicated key as the sensitive server variable `DEEPSEEK_WORKSPACE_API_KEY`. A disposable paid account can start a run and use **Run next step** once a step is eligible.

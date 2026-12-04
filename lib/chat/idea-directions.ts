@@ -5,6 +5,17 @@ export const IDEA_DIRECTIONS_SPEC =
   'Give each a short standalone title and one concrete creation instruction. Use an array of three JSON objects with ' +
   'title (up to 70 characters) and instruction (up to 300 characters). Keep each direction grounded in the user’s idea.';
 
+export function ideaDirectionsPrompt(id: string) {
+  const marker = `\n\n[[CHATOTL_DIRECTIONS_${id}]]\n`;
+  return {
+    marker,
+    prompt: 'For requests to brainstorm, design, or develop an idea, answer the request normally, then append ' +
+      'three optional creation directions using the exact marker below followed by the JSON array. ' +
+      'Use the marker once and put nothing after the JSON. Omit the block for factual questions, routine edits, ' +
+      'and tasks where alternative directions would not help. ' + IDEA_DIRECTIONS_SPEC + marker,
+  };
+}
+
 export function readIdeaDirections(value: unknown): IdeaDirection[] {
   if (!Array.isArray(value) || value.length !== 3) return [];
   const directions: IdeaDirection[] = [];

@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { searchWeb, webSearchContext, type WebResult } from '@/lib/chat/web-sources';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
-import { IDEA_DIRECTIONS_SPEC, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
+import { ideaDirectionsPrompt, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
 import { isProjectId } from '@/lib/workspaces/project';
 
 type IncomingMessage = {
@@ -285,14 +285,8 @@ export async function POST(request: Request) {
     }
 
     const sources = results.map(({ title, url }) => ({ title, url }));
-    const directionMarker = `\n\n[[CHATOTL_DIRECTIONS_${randomUUID()}]]\n`;
-    providerMessages.push({
-      role: 'system',
-      content: 'For requests to brainstorm, design, or develop an idea, answer the request normally, then append ' +
-        'three optional creation directions using the exact marker below followed by the JSON array. ' +
-        'Use the marker once and put nothing after the JSON. Omit the block for factual questions, routine edits, ' +
-        'and tasks where alternative directions would not help. ' + IDEA_DIRECTIONS_SPEC + directionMarker,
-    });
+    const { marker: directionMarker, prompt: directionsPrompt } = ideaDirectionsPrompt(randomUUID());
+    providerMessages.push({ role: 'system', content: directionsPrompt });
     providerMessages.push(...messages);
     const completion = { messages: providerMessages, model, temperature, signal: request.signal };
     const userId = user.id;
