@@ -4,6 +4,8 @@ import { getDefaultProvider, type ChatMessage } from '@/lib/ai/providers';
 import { createClient } from '@/lib/supabase/server';
 import { searchWeb, webSearchContext, type WebResult } from '@/lib/chat/web-sources';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
+import { lookupReference } from '@/lib/chat/reference-lookup';
+import { isReferencePlugin, readReferenceLookup, REFERENCE_PLUGINS, type ReferenceLookup } from '@/lib/chat/reference-plugins';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
 import { DEFAULT_CHAT_SYSTEM_PROMPT, projectChatContext } from '@/lib/chat/system-prompt';
 import { ideaDirectionsPrompt, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
@@ -166,7 +168,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Expected a JSON object.' }, { status: 400 });
     }
     const { conversationId: rawId, messages: rawMessages, documentIds: rawDocumentIds,
-      model: rawModel, temperature, webSearch, workspaceId } = body as Record<string, unknown>;
+      model: rawModel, temperature, webSearch, workspaceId, referencePlugin } = body as Record<string, unknown>;
     const conversationId = typeof rawId === 'string' ? rawId : '';
     const messages = sanitizeMessages(rawMessages);
     const documentIds = sanitizeDocumentIds(rawDocumentIds);
@@ -186,6 +188,16 @@ export async function POST(request: Request) {
       ? process.env.BRAVE_SEARCH_API_KEY?.trim() : undefined;
     if (webSearch === true && !webSearchKey) {
       return NextResponse.json({ error: 'Web Search is currently unavailable.' }, { status: 503 });
+    }
+
+    let lookup: ReferenceLookup | null = null;
+    if (referencePlugin !== undefined) {
+      const selection = referencePlugin as { id?: unknown; input?: unknown } | null;
+      if (webSearch === true || !isReferencePlugin(selection?.id)) {
+        return NextResponse.json({ error: 'Choose one lookup plugin per message.' }, { status: 400 });
+      }
+      lookup = readReferenceLookup(selection.id, selection.input);
+      if (!lookup) return NextResponse.json({ error: REFERENCE_PLUGINS[selection.id].inputError }, { status: 400 });
     }
 
     if (temperature !== undefined &&
@@ -284,6 +296,20 @@ export async function POST(request: Request) {
       providerMessages.push({ role: 'system', content: webSearchContext(results) });
     }
 
+    if (lookup) {
+      const label = REFERENCE_PLUGINS[lookup.id].label;
+      try {
+        results = await lookupReference(lookup, request.signal);
+      } catch (error) {
+        console.error('[ChatOTL] Reference lookup failed:', lookup.id, error instanceof Error ? error.name : 'unknown');
+        return NextResponse.json({ error: label + ' is temporarily unavailable. Try again or choose Regular chat.' }, { status: 502 });
+      }
+      if (!results.length) {
+        return NextResponse.json({ error: label + ' found no results for that lookup.' }, { status: 422 });
+      }
+      providerMessages.push({ role: 'system', content: webSearchContext(results, label.toUpperCase() + ' RESULTS') });
+    }
+
     const sources = results.map(({ title, url }) => ({ title, url }));
     const { marker: directionMarker, prompt: directionsPrompt } = ideaDirectionsPrompt(randomUUID());
     providerMessages.push({ role: 'system', content: directionsPrompt });
@@ -295,6 +321,7 @@ export async function POST(request: Request) {
       const metadata = {
         ...(sources.length ? { web_sources: sources } : {}),
         ...(directions.length ? { idea_directions: directions } : {}),
+        ...(lookup ? { reference_plugin: lookup.id } : {}),
       };
       const { data: assistantMessage, error: insertError } = await supabase
         .from('messages')

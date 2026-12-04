@@ -8,6 +8,8 @@ import IdeaDirectionButtons from '../idea-direction-buttons';
 import { useRouter } from 'next/navigation';
 import {
   ArrowUp,
+  BookOpen,
+  Calculator,
   Check,
   Copy,
   CreditCard,
@@ -33,6 +35,7 @@ import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
 import { ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
 import { readChatReply } from '@/lib/chat/reply-stream';
+import { isReferencePlugin, readReferenceLookup, referencePluginFromMetadata, REFERENCE_PLUGINS, type ReferencePluginId } from '@/lib/chat/reference-plugins';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
 import { isProjectId, type ProjectWorkspace } from '@/lib/workspaces/project';
@@ -68,7 +71,8 @@ type GeneratedImage = {
   url?: string | null;
 };
 
-type ComposerMode = 'chat' | 'image' | 'web';
+type ComposerMode = 'chat' | 'image' | 'web' | ReferencePluginId;
+const REFERENCE_PLUGIN_ICONS = { wikipedia: BookOpen, github: GitBranch, currency: Calculator } as const;
 type ProjectChat = { workspace: ProjectWorkspace | null; webSearchAvailable: boolean };
 
 async function projectChat(conversationId: string): Promise<ProjectChat | null> {
@@ -94,6 +98,7 @@ export default function ChatPage() {
   const pluginDialogRef = useRef<HTMLDialogElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const referenceInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
@@ -104,7 +109,11 @@ export default function ChatPage() {
   const [search, setSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [composerMode, setComposerMode] = useState<ComposerMode>('chat');
-  const [plugins, setPlugins] = useState({ webSearch: false, imageGeneration: false, workspaces: false });
+  const [referenceInput, setReferenceInput] = useState('');
+  const reference = isReferencePlugin(composerMode) ? REFERENCE_PLUGINS[composerMode] : null;
+  const [plugins, setPlugins] = useState({
+    webSearch: false, imageGeneration: false, workspaces: false, referencePlugins: [] as ReferencePluginId[],
+  });
   const [activeWorkspace, setActiveWorkspace] = useState<ProjectWorkspace | null>(null);
   const [fusionMode, setFusionMode] = useState(false);
   const [fusionIds, setFusionIds] = useState<string[]>([]);
@@ -134,11 +143,20 @@ export default function ChatPage() {
       if (!response.ok) return;
       const data = await response.json() as Partial<typeof plugins>;
       if (!controller.signal.aborted) {
-        setPlugins({ webSearch: data.webSearch === true, imageGeneration: data.imageGeneration === true, workspaces: data.workspaces === true });
+        setPlugins({
+          webSearch: data.webSearch === true,
+          imageGeneration: data.imageGeneration === true,
+          workspaces: data.workspaces === true,
+          referencePlugins: Array.isArray(data.referencePlugins) ? data.referencePlugins.filter(isReferencePlugin) : [],
+        });
       }
     }).catch(() => undefined);
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (isReferencePlugin(composerMode)) referenceInputRef.current?.focus();
+  }, [composerMode]);
 
   const openInitialProjectChat = useEffectEvent((id: string, settings: ProjectChat) => loadConversation(id, settings));
 
@@ -214,7 +232,8 @@ export default function ChatPage() {
     setError(null);
     setSelectedConversationId(conversationId);
     setActiveWorkspace(null);
-    if (activeWorkspace) setComposerMode('chat');
+    if (activeWorkspace || isReferencePlugin(composerMode)) setComposerMode('chat');
+    setReferenceInput('');
     setMobileMenuOpen(false);
     setMessages([]);
     setAttachedDocumentIds([]);
@@ -277,6 +296,7 @@ export default function ChatPage() {
     setSelectedConversationId(null);
     setActiveWorkspace(null);
     setComposerMode('chat');
+    setReferenceInput('');
     setMobileMenuOpen(false);
     setMessages([]);
     setAttachedDocumentIds([]);
@@ -440,6 +460,7 @@ export default function ChatPage() {
       setSelectedConversationId(branch.id);
       setActiveWorkspace(null);
       setComposerMode('chat');
+      setReferenceInput('');
       setAttachedDocumentIds([]);
       setMobileMenuOpen(false);
       setMessages(continued);
@@ -487,6 +508,7 @@ export default function ChatPage() {
 
   async function streamReply(conversationId: string, history: Message[], options: {
     model: string; documentIds?: string[]; webSearch?: boolean; workspaceId?: string;
+    referencePlugin?: { id: ReferencePluginId; input: string };
   }) {
     const placeholder: Message = {
       id: `stream-${Date.now()}`,
@@ -527,6 +549,14 @@ export default function ChatPage() {
     const mode = composerMode;
     const content = originalInput.trim();
     if (!content || submitInProgress.current || historyLoading || !userId) return;
+    let referencePlugin: { id: ReferencePluginId; input: string } | undefined;
+    if (isReferencePlugin(mode)) {
+      if (!readReferenceLookup(mode, referenceInput)) {
+        setError(REFERENCE_PLUGINS[mode].inputError);
+        return;
+      }
+      referencePlugin = { id: mode, input: referenceInput.trim() };
+    }
 
     submitInProgress.current = true;
     let savedMessages: Message[] | null = null;
@@ -611,6 +641,7 @@ export default function ChatPage() {
           documentIds: attachedDocumentIds,
           webSearch: mode === 'web',
           workspaceId: activeWorkspace?.id,
+          referencePlugin,
         });
       }
 
@@ -755,7 +786,7 @@ export default function ChatPage() {
             </button>
             <Link href="/pricing" className="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 sm:inline">Plans</Link>
             <span className="hidden max-w-40 truncate rounded-full border border-teal-300/20 px-3 py-1 text-xs text-teal-100 sm:inline">
-              {composerMode === 'image' ? 'FLUX.2' : composerMode === 'web' ? 'Web Search' : activeConversation?.model ?? 'deepseek-chat'}
+              {composerMode === 'image' ? 'FLUX.2' : composerMode === 'web' ? 'Web Search' : reference?.label ?? activeConversation?.model ?? 'deepseek-chat'}
             </span>
           </div>
         </header>
@@ -789,6 +820,7 @@ export default function ChatPage() {
               {messages.map((message) => {
                 const sources = webSourcesFromMetadata(message.metadata);
                 const directions = message.role === 'assistant' ? ideaDirectionsFromMetadata(message.metadata) : [];
+                const referenceSource = referencePluginFromMetadata(message.metadata);
                 return (
                 <article
                   key={message.id}
@@ -810,7 +842,7 @@ export default function ChatPage() {
                   )}
                   <p className="whitespace-pre-wrap break-words leading-7">{message.content}</p>
                   {sources.length > 0 && (
-                    <ol aria-label="Web sources" className="mt-3 list-decimal space-y-1 border-t border-white/10 pt-3 pl-5 text-sm">
+                    <ol aria-label={referenceSource ? REFERENCE_PLUGINS[referenceSource].label + ' sources' : 'Web sources'} className="mt-3 list-decimal space-y-1 border-t border-white/10 pt-3 pl-5 text-sm">
                       {sources.map(({ url, title }) => (
                         <li key={url}><a href={url} target="_blank" rel="noopener noreferrer nofollow" className="text-teal-200 underline">{title}</a></li>
                       ))}
@@ -910,6 +942,15 @@ export default function ChatPage() {
               </div>
             )}
 
+            {reference && (
+              <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-teal-300/20 bg-teal-300/5 px-3 py-2">
+                <label htmlFor="chat-reference-input" className="text-sm text-teal-100">{reference.inputLabel}</label>
+                <input ref={referenceInputRef} id="chat-reference-input" maxLength={250} value={referenceInput}
+                  disabled={isLoading || historyLoading} placeholder={reference.example}
+                  onChange={(event) => setReferenceInput(event.target.value)}
+                  className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/25 px-2 py-1.5 text-sm text-white placeholder:text-slate-400" />
+              </div>
+            )}
             <div className="chat-composer flex flex-wrap items-end gap-2 rounded-2xl border border-white/10 bg-white/[.06] p-2 sm:flex-nowrap sm:p-3">
               <input
                 ref={fileInputRef}
@@ -929,7 +970,7 @@ export default function ChatPage() {
               >
                 <Plug size={17} aria-hidden="true" /> Plugins
               </button>
-              <dialog ref={pluginDialogRef} id="chat-plugin-picker" className="plugin-dialog" aria-labelledby="chat-plugin-title">
+              <dialog ref={pluginDialogRef} id="chat-plugin-picker" className="plugin-dialog max-h-[85dvh] overflow-y-auto" aria-labelledby="chat-plugin-title">
                 <header>
                   <h2 id="chat-plugin-title">Plugins</h2>
                   <button type="button" className="plugin-close" aria-label="Close plugins"
@@ -968,6 +1009,24 @@ export default function ChatPage() {
                       {composerMode === 'web' && <Check size={16} aria-hidden="true" />}
                     </button>
                   )}
+                  {plugins.referencePlugins.map((id) => {
+                    const tool = REFERENCE_PLUGINS[id];
+                    const Icon = REFERENCE_PLUGIN_ICONS[id];
+                    return (
+                      <button key={id} type="button" aria-pressed={composerMode === id} onClick={() => {
+                        pluginDialogRef.current?.close();
+                        if (composerMode === id) referenceInputRef.current?.focus();
+                        else {
+                          setReferenceInput('');
+                          setComposerMode(id);
+                        }
+                      }}>
+                        <Icon size={18} aria-hidden="true" />
+                        <span><strong>{tool.label}</strong><small>{tool.description}</small></span>
+                        {composerMode === id && <Check size={16} aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
                   {plugins.imageGeneration && (
                   <button type="button" aria-pressed={composerMode === 'image'}
                     onClick={() => {
@@ -1001,7 +1060,7 @@ export default function ChatPage() {
               <button
                 type="submit"
                 aria-label={composerMode === 'image' ? 'Generate image' : 'Send message'}
-                disabled={isLoading || historyLoading || !input.trim() || !userId}
+                disabled={isLoading || historyLoading || !input.trim() || (Boolean(reference) && !referenceInput.trim()) || !userId}
                 className={`grid h-10 w-10 place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
               >
                 {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
@@ -1012,7 +1071,9 @@ export default function ChatPage() {
                 ? 'Image generation uses FLUX.2 and requires Pro or Unlimited.'
                 : composerMode === 'web'
                   ? 'Web Search is on. Your current message is sent to Brave Search.'
-                  : attachedDocumentIds.length
+                  : reference
+                    ? 'Lookup data comes from ' + reference.provider + '. Your chat question goes to DeepSeek.'
+                    : attachedDocumentIds.length
                     ? `${attachedDocumentIds.length} file${attachedDocumentIds.length === 1 ? '' : 's'} attached for grounded answers.`
                   : 'Attach files for grounded answers. ChatOTL can cite the retrieved file chunks it uses.'}
             </p>

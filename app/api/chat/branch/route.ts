@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createDirectionPrompt, ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
+import { referencePluginFromMetadata } from '@/lib/chat/reference-plugins';
 import { DEFAULT_CHAT_SYSTEM_PROMPT, projectChatContext } from '@/lib/chat/system-prompt';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 
@@ -81,7 +82,10 @@ export async function POST(request: Request) {
         content: message.content,
         model: message.model,
         created_at: new Date(newest + index).toISOString(),
-        metadata: { web_sources: webSourcesFromMetadata(message.metadata) },
+        metadata: {
+          web_sources: webSourcesFromMetadata(message.metadata),
+          reference_plugin: referencePluginFromMetadata(message.metadata),
+        },
       }));
       if (direction) rows.push({
         conversation_id: branch.id,
@@ -90,7 +94,7 @@ export async function POST(request: Request) {
         content: createDirectionPrompt(direction),
         model: source.model,
         created_at: new Date(newest + prefix.length).toISOString(),
-        metadata: { web_sources: [] },
+        metadata: { web_sources: [], reference_plugin: undefined },
       });
       const insert = supabase.from('messages').insert(rows);
       const { error: copyError, data: saved } = direction

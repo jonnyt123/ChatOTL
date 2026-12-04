@@ -121,6 +121,27 @@ const fixture = createServer(async (request, response) => {
       json({ web: { results: [{ title: 'Fixture News', description: 'A source excerpt', url: fixtureSource }] } });
       return;
     }
+    if (pathname === '/fixture/reference/wikipedia') {
+      assert.equal(url.searchParams.get('gsrsearch'), 'Toronto');
+      json({ query: { pages: [{ pageid: 30075, title: 'Toronto', extract: 'Toronto is a fixture city on Lake Ontario.', index: 1 }] } });
+      return;
+    }
+    if (pathname === '/fixture/reference/github/repos/vercel/next.js') {
+      json({ private: false, description: 'A fixture web framework', language: 'TypeScript', default_branch: 'canary',
+        stargazers_count: 100, license: { spdx_id: 'MIT' } });
+      return;
+    }
+    if (pathname === '/fixture/reference/github/repos/vercel/next.js/readme') {
+      assert.equal(request.headers.accept, 'application/vnd.github.raw+json');
+      response.writeHead(200, { 'content-type': 'text/plain' }).end('# Fixture Next.js README\nInstall the framework to start.');
+      return;
+    }
+    if (pathname === '/fixture/reference/currency') {
+      assert.equal(url.searchParams.get('base'), 'USD');
+      assert.equal(url.searchParams.get('quotes'), 'CAD');
+      json([{ date: '2026-12-03', base: 'USD', quote: 'CAD', rate: 1.375 }]);
+      return;
+    }
     if (pathname === '/fixture/deepseek-workspace') {
       assert.equal(request.headers.authorization, 'Bearer fixture-deepseek-workspace');
       const body = await readBody(request);
@@ -210,9 +231,20 @@ const fixture = createServer(async (request, response) => {
         content.includes(workspaceGoal) && content.includes(workspaceCriteria))) {
         json({ error: 'Missing project context' }, 400); return;
       }
+      const referenceExpectations = {
+        'Summarize the Wikipedia fixture': ['WIKIPEDIA RESULTS', 'fixture city on Lake Ontario', 'Wikipedia fixture answer [1].'],
+        'Explain the GitHub fixture': ['GITHUB RESULTS', 'Fixture Next.js README', 'GitHub fixture answer [1].'],
+        'Show the converted amount and date': ['CURRENCY CONVERTER RESULTS', '100 USD = 137.5 CAD', '100 USD equals 137.5 CAD at the published December 3 rate [1].'],
+      };
+      const referenceExpectation = referenceExpectations[question];
       const lines = (content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
       response.writeHead(200, { 'content-type': 'text/event-stream' });
-      if (question === ideaPrompt) {
+      if (referenceExpectation) {
+        const [heading, evidence, reply] = referenceExpectation;
+        assert.ok(body.messages.some(({ role, content }) => role === 'system' &&
+          content.startsWith(heading) && content.includes(evidence)));
+        response.end(lines(reply) + 'data: [DONE]\n\n');
+      } else if (question === ideaPrompt) {
         const marker = body.messages.find(({ content }) => content.includes('[[CHATOTL_DIRECTIONS_'))?.content
           .match(/\n\n\[\[CHATOTL_DIRECTIONS_[a-f0-9-]{36}\]\]\n/)?.[0];
         assert.ok(marker, 'The request must provide a direction marker.');
@@ -1033,10 +1065,50 @@ try {
     assert.ok(messages.every(({ conversation_id, content }) => conversation_id !== ideaChat.id ||
       (content !== chosenChatPrompt && content !== secondChatPrompt)));
 
+    const chooseReference = async (name) => {
+      await plugins.click();
+      await picker.getByRole('button', { name, exact: false }).click();
+    };
+
+    await chooseReference('Wikipedia');
+    await page.getByRole('textbox', { name: 'Wikipedia topic', exact: true }).fill('Toronto');
+    await sendText('Summarize the Wikipedia fixture');
+    await page.getByText('Wikipedia fixture answer [1].', { exact: true }).waitFor();
+    const wikiCitation = page.getByRole('list', { name: 'Wikipedia sources', exact: true }).getByRole('link', { name: 'Toronto' });
+    assert.equal(await wikiCitation.getAttribute('href'), 'https://en.wikipedia.org/?curid=30075');
+
+    await chooseReference('GitHub');
+    const repoTarget = page.getByRole('textbox', { name: 'Public GitHub repository', exact: true });
+    await repoTarget.fill('https://example.test/vercel/next.js');
+    await sendText('Explain the GitHub fixture');
+    await page.getByText('Enter a public repository as owner/repo or a GitHub repository URL.', { exact: true }).waitFor();
+    assert.equal(await composer.inputValue(), 'Explain the GitHub fixture');
+    await repoTarget.fill('https://github.com/vercel/next.js');
+    await send.click();
+    await page.getByText('GitHub fixture answer [1].', { exact: true }).waitFor();
+    const githubCitation = page.getByRole('list', { name: 'GitHub sources', exact: true }).getByRole('link', { name: 'vercel/next.js on GitHub' });
+    assert.equal(await githubCitation.getAttribute('href'), 'https://github.com/vercel/next.js');
+
+    await chooseReference('Currency Converter');
+    await page.getByRole('textbox', { name: 'Currency conversion', exact: true }).fill('100 USD to CAD');
+    await sendText('Show the converted amount and date');
+    await page.getByText('100 USD equals 137.5 CAD at the published December 3 rate [1].', { exact: true }).waitFor();
+    const currencyCitation = page.getByRole('list', { name: 'Currency Converter sources', exact: true })
+      .getByRole('link', { name: 'Frankfurter USD/CAD rate · 2026-12-03' });
+    assert.equal(await currencyCitation.getAttribute('href'), 'https://api.frankfurter.dev/v2/rates?base=USD&quotes=CAD');
+
+    await page.reload();
+    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    await page.getByRole('button', { name: 'Idea: Plot planner', exact: true }).click();
+    await currencyCitation.waitFor();
+    await githubCitation.waitFor();
+    await wikiCitation.waitFor();
+    assert.equal(await page.getByRole('textbox', { name: 'Currency conversion', exact: true }).count(), 0);
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {
