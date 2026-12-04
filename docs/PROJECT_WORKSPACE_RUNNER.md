@@ -9,7 +9,7 @@ Project runs generate review notes and named project files when appropriate. Eac
 
 ## CI coverage
 
-CI runs the workspace migrations on disposable PostgreSQL and exercises the resulting RPCs and row policies through local PostgREST with signed fixture identities. The workspace worker uses synthetic DeepSeek responses for this check.
+CI runs the workspace migrations on disposable PostgreSQL. It signs in through local Supabase Auth and exercises ChatOTL’s Next.js workspace API through local PostgREST with separate owner and Free accounts. The workspace worker uses synthetic DeepSeek responses for this check.
 
 ## Isolated preview
 

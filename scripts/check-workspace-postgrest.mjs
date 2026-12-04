@@ -1,34 +1,97 @@
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
-import { registerHooks } from 'node:module';
+import { spawn } from 'node:child_process';
+import { createHmac, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
+import { strFromU8, unzipSync } from 'fflate';
 
-const origin = 'http://127.0.0.1:3102';
+const appOrigin = 'http://127.0.0.1:3100';
+const gatewayOrigin = 'http://127.0.0.1:3101';
 const requiredFiles = ['README.md', 'src/checklist.md'];
-const ownerId = '33333333-3333-4333-8333-333333333333';
-const otherId = '22222222-2222-4222-8222-222222222222';
 const secret = process.env.CHATOTL_POSTGREST_JWT_SECRET;
-assert.ok(secret?.startsWith('chatotl-disposable-'), 'Use the disposable PostgREST fixture.');
+assert.ok(secret?.startsWith('chatotl-disposable-'), 'Use the disposable Supabase fixture.');
 
-function client(role, sub) {
+function fixtureKey(role) {
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const claims = encode({ role, sub, exp: Math.floor(Date.now() / 1000) + 300 });
+  const claims = encode({ role, exp: Math.floor(Date.now() / 1000) + 1800 });
   const unsigned = encode({ alg: 'HS256', typ: 'JWT' }) + '.' + claims;
-  const key = unsigned + '.' + createHmac('sha256', secret).update(unsigned).digest('base64url');
-  return createClient(origin, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch(input, init) {
-        const url = new URL(input);
-        assert.equal(url.origin, origin);
-        assert.ok(url.pathname.startsWith('/rest/v1/'));
-        // Standalone PostgREST serves the same routes without Supabase's gateway prefix.
-        url.pathname = url.pathname.slice('/rest/v1'.length);
-        return nativeFetch(url, init);
-      },
-    },
-  });
+  return unsigned + '.' + createHmac('sha256', secret).update(unsigned).digest('base64url');
 }
+
+const anonKey = fixtureKey('anon');
+const serviceKey = fixtureKey('service_role');
+const providerRequests = [];
+const gateway = createServer(async (request, response) => {
+  try {
+    const incoming = new URL(request.url, gatewayOrigin);
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const body = chunks.length ? Buffer.concat(chunks) : undefined;
+    if (incoming.pathname === '/fixture/deepseek-workspace') {
+      assert.equal(request.headers.authorization, 'Bearer fixture-deepseek');
+      const completion = JSON.parse(body.toString());
+      assert.equal(completion.model, 'deepseek-flash');
+      const task = JSON.parse(completion.messages.at(-1).content);
+      assert.deepEqual(task.brief.requiredFiles, requiredFiles);
+      providerRequests.push(task);
+      const content = JSON.stringify({
+        summary: 'Saved the fixture draft',
+        artifact: task.previous ? 'Draft with a checklist' : 'First draft',
+        nextStep: '',
+        readyForReview: true,
+        files: task.previous ? [{ path: 'src/checklist.md', content: '# Checklist' }] : [{ path: 'README.md', content: '# Fixture' }],
+      });
+      response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        choices: [{ finish_reason: 'stop', message: { content } }],
+      }));
+      return;
+    }
+
+    const [, service, version] = incoming.pathname.split('/');
+    if (version !== 'v1' || (service !== 'auth' && service !== 'rest')) {
+      response.writeHead(404).end();
+      return;
+    }
+    const upstream = new URL(service === 'auth' ? 'http://127.0.0.1:3103' : 'http://127.0.0.1:3102');
+    upstream.pathname = incoming.pathname.slice(`/${service}/v1`.length) || '/';
+    upstream.search = incoming.search;
+    const headers = new Headers();
+    for (const name of ['accept', 'accept-profile', 'authorization', 'content-profile', 'content-type', 'prefer']) {
+      if (request.headers[name]) headers.set(name, request.headers[name]);
+    }
+    const data = await fetch(upstream, { method: request.method, headers, body, redirect: 'manual' });
+    const outgoing = {};
+    for (const name of ['content-type', 'content-range', 'preference-applied']) {
+      const value = data.headers.get(name);
+      if (value) outgoing[name] = value;
+    }
+    response.writeHead(data.status, outgoing).end(Buffer.from(await data.arrayBuffer()));
+  } catch (error) {
+    console.error('Local Supabase gateway request failed:', error.message);
+    if (!response.headersSent) response.writeHead(500);
+    response.end();
+  }
+});
+
+const appEnv = {
+  ...process.env,
+  NEXT_PUBLIC_SUPABASE_URL: gatewayOrigin,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: anonKey,
+  NEXT_PUBLIC_SITE_URL: appOrigin,
+  SUPABASE_SERVICE_ROLE_KEY: serviceKey,
+  DEEPSEEK_API_KEY: 'ci-placeholder',
+  PROJECT_WORKSPACES_ENABLED: 'true',
+  PROJECT_RUNNER_ENABLED: 'true',
+  DEEPSEEK_WORKSPACE_API_KEY: 'fixture-deepseek',
+  CRON_SECRET: '',
+};
+const admin = createClient(gatewayOrigin, serviceKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
 
 async function dataFrom(request) {
   const { data, error } = await request;
@@ -36,82 +99,129 @@ async function dataFrom(request) {
   return data;
 }
 
-const nativeFetch = globalThis.fetch;
-const providerRequests = [];
-globalThis.fetch = async (url, init) => {
-  assert.equal(url, 'https://api.deepseek.com/v1/chat/completions');
-  assert.equal(init.headers.Authorization, 'Bearer fixture-deepseek');
-  const body = JSON.parse(init.body);
-  assert.equal(body.model, 'deepseek-flash');
-  const task = JSON.parse(body.messages.at(-1).content);
-  assert.deepEqual(task.brief.requiredFiles, requiredFiles);
-  providerRequests.push(task);
-  return Response.json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({
-    summary: 'Saved the fixture draft',
-    artifact: task.previous ? 'Draft with a checklist' : 'First draft',
-    nextStep: '',
-    readyForReview: true,
-    files: task.previous ? [{ path: 'src/checklist.md', content: '# Checklist' }] : [{ path: 'README.md', content: '# Fixture' }],
-  }) } }] });
-};
-
-const root = new URL('../', import.meta.url);
-const aliases = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith('@/')) return nextResolve(new URL(specifier.slice(2) + '.ts', root).href, context);
-    return nextResolve(specifier, context);
-  },
-});
-
-try {
-  const { runWorkspaceStep } = await import('../lib/workspaces/run-worker.ts');
-  const { RUN_COLUMNS } = await import('../lib/workspaces/run-state.ts');
-  const { PROJECT_COLUMNS } = await import('../lib/workspaces/project.ts');
-  const service = client('service_role');
-  const owner = client('authenticated', ownerId);
-  const other = client('authenticated', otherId);
-
-  const workspace = await dataFrom(service.rpc('create_project_workspace_with_files', {
-    p_user_id: ownerId, p_title: 'PostgREST workspace', p_goal: 'Write documentation',
-    p_completion_criteria: 'Include a checklist', p_web_search_enabled: false, p_required_files: requiredFiles,
-  }).select(PROJECT_COLUMNS).single());
-  assert.deepEqual(workspace.required_files, requiredFiles);
-  assert.deepEqual(await dataFrom(other.from('project_workspaces').select('id').eq('id', workspace.id)), []);
-
-  const queueArgs = {
-    p_workspace_id: workspace.id, p_user_id: ownerId, p_use_search: false, p_use_files: false,
-    p_parent_run_id: null, p_feedback: '',
+async function signIn(role) {
+  const email = `${role}-${randomUUID()}@example.test`;
+  const password = 'fixture-' + randomUUID();
+  const { user } = await dataFrom(admin.auth.admin.createUser({ email, password, email_confirm: true }));
+  const cookies = new Map();
+  const supabase = createServerClient(gatewayOrigin, anonKey, {
+    cookies: {
+      getAll: () => [...cookies].map(([name, value]) => ({ name, value })),
+      setAll(values) {
+        for (const { name, value } of values) {
+          if (value) cookies.set(name, value);
+          else cookies.delete(name);
+        }
+      },
+    },
+  });
+  const session = await dataFrom(supabase.auth.signInWithPassword({ email, password }));
+  assert.equal(session.user.id, user.id);
+  assert.ok(cookies.size > 0, 'A native sign-in should supply session cookies.');
+  return {
+    id: user.id,
+    supabase,
+    headers: { Cookie: [...cookies].map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join('; ') },
   };
-  const run = await dataFrom(service.rpc('queue_project_workspace_run', queueArgs).select(RUN_COLUMNS).single());
-  const denied = await owner.rpc('claim_project_workspace_run_scoped', { p_run_id: run.id, p_user_id: ownerId });
-  assert.equal(denied.error?.code, '42501');
-  const readRun = (id) => dataFrom(owner.from('project_workspace_runs').select(RUN_COLUMNS).eq('id', id).single());
+}
 
-  assert.equal(await runWorkspaceStep(service, 'fixture-deepseek', { id: run.id, userId: otherId }), 'unavailable');
+function request(path, { actor, method = 'GET', body } = {}) {
+  const headers = new Headers(actor?.headers);
+  if (body !== undefined) headers.set('Content-Type', 'application/json');
+  return fetch(appOrigin + path, { method, headers, body: JSON.stringify(body), redirect: 'manual' });
+}
+
+async function json(request, status = 200) {
+  const response = await request;
+  const data = await response.json();
+  assert.equal(response.status, status, data.error ?? `Unexpected HTTP response from ${response.url}`);
+  return data;
+}
+
+gateway.listen(3101, '127.0.0.1');
+await once(gateway, 'listening');
+let app;
+try {
+  const owner = await signIn('owner');
+  const other = await signIn('free');
+  await dataFrom(admin.from('subscriptions').insert({ user_id: owner.id, plan: 'pro', status: 'active' }));
+
+  const build = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'build'], { env: appEnv, stdio: 'inherit' });
+  const [buildExit] = await once(build, 'exit');
+  assert.equal(buildExit, 0, 'Next.js build failed.');
+  app = spawn(process.execPath, [
+    '--import', fileURLToPath(new URL('./fixtures/redirect-web-search.mjs', import.meta.url)),
+    'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100',
+  ], { env: appEnv, stdio: 'inherit' });
+  for (let attempt = 0; ; attempt++) {
+    assert.equal(app.exitCode, null);
+    const response = await fetch(appOrigin, { signal: AbortSignal.timeout(1000) }).catch(() => null);
+    if (response?.ok) break;
+    assert.ok(attempt < 80, 'Next.js did not start.');
+    await delay(250);
+  }
+
+  const signedOut = await request('/workspaces');
+  assert.equal(signedOut.status, 307);
+  const redirect = new URL(signedOut.headers.get('location'));
+  assert.equal(redirect.pathname, '/auth');
+  assert.equal(redirect.searchParams.get('next'), '/workspaces');
+  assert.equal((await request('/workspaces', { actor: owner })).status, 200);
+
+  const draft = { title: 'Native Supabase workspace', goal: 'Write documentation',
+    completion_criteria: 'Include a checklist', web_search_enabled: false, required_files: requiredFiles };
+  await json(request('/api/workspaces', { actor: other, method: 'POST', body: draft }), 403);
+  const { workspace } = await json(request('/api/workspaces', { actor: owner, method: 'POST', body: draft }), 201);
+  assert.deepEqual(workspace.required_files, requiredFiles);
+  assert.deepEqual((await json(request('/api/workspaces', { actor: other }))).workspaces, []);
+
+  const queue = { workspace: workspace.id, useWebSearch: false };
+  const { run } = await json(request('/api/workspaces/runs', { actor: owner, method: 'POST', body: queue }), 201);
+  const denied = await owner.supabase.rpc('claim_project_workspace_run_scoped', { p_run_id: run.id, p_user_id: owner.id });
+  assert.equal(denied.error?.code, '42501');
+  const readRuns = (actor) => json(request('/api/workspaces/runs?workspace=' + workspace.id, { actor }));
+  const advance = (id, actor, status) => json(request('/api/workspaces/runs', {
+    actor, method: 'PATCH', body: { id, action: 'advance' },
+  }), status);
+  await advance(run.id, other, 409);
   assert.equal(providerRequests.length, 0);
-  const target = { id: run.id, userId: ownerId };
-  assert.equal(await runWorkspaceStep(service, 'fixture-deepseek', target), 'saved');
-  const first = await readRun(run.id);
+
+  assert.equal((await advance(run.id, owner)).processed, true);
+  const { runs: [first] } = await readRuns(owner);
   assert.equal(first.state, 'queued');
   assert.equal(first.steps[0].readyForReview, false);
   const requiredChecks = [{ path: 'README.md', status: 'present' }, { path: 'src/checklist.md', status: 'missing' }];
   assert.deepEqual(first.steps[0].requiredFileChecks, requiredChecks);
 
-  assert.equal(await runWorkspaceStep(service, 'fixture-deepseek', target), 'saved');
-  const current = await readRun(run.id);
+  assert.equal((await advance(run.id, owner)).processed, true);
+  const { runs: [current] } = await readRuns(owner);
   assert.equal(current.state, 'review');
   assert.deepEqual(providerRequests[1].previous.requiredFileChecks, requiredChecks);
-  assert.deepEqual(await dataFrom(other.from('project_workspace_runs').select('id').eq('id', run.id)), []);
+  assert.deepEqual((await readRuns(other)).runs, []);
 
-  const branch = await dataFrom(service.rpc('queue_project_workspace_run_from_step', {
-    ...queueArgs, p_parent_run_id: run.id, p_parent_step: 1, p_feedback: 'Resume the first draft',
-  }).select(RUN_COLUMNS).single());
+  const archive = '/api/workspaces/runs/' + run.id + '/archive?step=1';
+  assert.equal((await request(archive)).status, 401);
+  assert.equal((await request(archive, { actor: other })).status, 404);
+  const download = await request(archive, { actor: owner });
+  assert.equal(download.status, 200);
+  const contents = unzipSync(new Uint8Array(await download.arrayBuffer()));
+  assert.equal(strFromU8(contents['project/README.md']), '# Fixture');
+  assert.match(strFromU8(contents['WORKSPACE-REVIEW.md']), /First draft/);
+
+  const { run: branch } = await json(request('/api/workspaces/runs', {
+    actor: owner, method: 'POST', body: { ...queue, parentRunId: run.id, parentStep: 1, feedback: 'Resume first draft' },
+  }), 201);
   assert.equal(branch.parent_step, 1);
-  assert.equal(await runWorkspaceStep(service, 'fixture-deepseek', { id: branch.id, userId: ownerId }), 'saved');
+  assert.equal((await advance(branch.id, owner)).processed, true);
   assert.equal(providerRequests[2].previous.artifact, 'First draft');
-  assert.deepEqual((await readRun(run.id)).steps, current.steps);
-  console.log('PostgREST workspace contract passed: signed row isolation, scoped claims, file review checks, saved-step branching.');
+  assert.deepEqual((await readRuns(owner)).runs.find(({ id }) => id === run.id).steps, current.steps);
+  console.log('Native Supabase workspace flow passed: password sign-in, Next.js routes, owner isolation, file review, ZIP export, saved-step recovery.');
 } finally {
-  globalThis.fetch = nativeFetch;
-  aliases.deregister();
+  if (app?.exitCode === null && app.signalCode === null) {
+    const stopped = once(app, 'exit');
+    app.kill();
+    await stopped;
+  }
+  gateway.closeAllConnections();
+  await new Promise((resolve) => gateway.close(resolve));
 }

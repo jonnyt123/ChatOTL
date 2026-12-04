@@ -78,29 +78,50 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - name: Verify workspace transaction, plan access, and row privacy
-        env:
-          PGPASSWORD: chatotl-test
-        run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f scripts/fixtures/check-project-workspaces.sql
-      - name: Set up Node for the PostgREST contract check
+      - name: Set up Node for signed-in workspace checks
         uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install locked dependencies
         run: npm ci
-      - name: Verify workspace RPCs and runner through PostgREST
-        timeout-minutes: 5
+      - name: Verify the signed-in workspace flow with local Supabase services
+        timeout-minutes: 8
         env:
           CHATOTL_POSTGREST_JWT_SECRET: chatotl-disposable-postgrest-fixture-key
+          PGPASSWORD: chatotl-test
         run: |
-          container="$(docker run --rm --detach --network host \
+          auth_container=""
+          rest_container=""
+          cleanup() {
+            if [ -n "$auth_container" ]; then docker stop "$auth_container" > /dev/null; fi
+            if [ -n "$rest_container" ]; then docker stop "$rest_container" > /dev/null; fi
+          }
+          trap cleanup EXIT
+
+          psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c 'create schema auth;'
+          auth_container="$(docker run --rm --detach --network host \
+            -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=3103 \
+            -e API_EXTERNAL_URL=http://127.0.0.1:3101/auth/v1 -e GOTRUE_SITE_URL=http://127.0.0.1:3100 \
+            -e GOTRUE_DB_DRIVER=postgres -e GOTRUE_DB_NAMESPACE=auth \
+            -e GOTRUE_DB_DATABASE_URL=postgres://postgres:chatotl-test@127.0.0.1:5432/postgres \
+            -e GOTRUE_JWT_SECRET="$CHATOTL_POSTGREST_JWT_SECRET" -e GOTRUE_JWT_ADMIN_ROLES=service_role \
+            -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
+            -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
+            supabase/gotrue:v2.184.0)"
+          if ! curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:3103/health > /dev/null; then
+            docker logs "$auth_container"
+            exit 1
+          fi
+
+          psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f scripts/fixtures/check-project-workspaces.sql
+          rest_container="$(docker run --rm --detach --network host \
             -e PGRST_DB_URI=postgres://postgres:chatotl-test@127.0.0.1:5432/postgres \
             -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
             -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=3102 \
             -e PGRST_JWT_SECRET="$CHATOTL_POSTGREST_JWT_SECRET" postgrest/postgrest:v14.0)"
-          trap 'docker stop "$container" > /dev/null' EXIT
           if ! curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3102/ > /dev/null; then
-            docker logs "$container"
+            docker logs "$rest_container"
             exit 1
           fi
+
           node scripts/check-workspace-postgrest.mjs

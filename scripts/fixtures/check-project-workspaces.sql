@@ -1,10 +1,8 @@
--- Run on a disposable PostgreSQL instance with an empty database.
+-- Run on disposable PostgreSQL with the Auth schema initialized by the test service.
 create role anon;
 create role authenticated;
 create role service_role bypassrls;
-create schema auth;
-create table auth.users (id uuid primary key);
-create function auth.uid() returns uuid language sql as
+create or replace function auth.uid() returns uuid language sql as
   $$
     select coalesce(
       nullif(current_setting('request.jwt.claim.sub', true), ''),
@@ -22,7 +20,11 @@ create table public.subscriptions (
   user_id uuid primary key references auth.users(id), plan text not null, status text not null
 );
 grant select, insert on public.conversations to service_role;
-grant select on public.subscriptions to service_role;
+grant select, insert on public.subscriptions to service_role;
+grant select on public.subscriptions to authenticated;
+alter table public.subscriptions enable row level security;
+create policy fixture_subscription_owner on public.subscriptions
+  for select to authenticated using ((select auth.uid()) = user_id);
 create table public.documents (id uuid primary key, user_id uuid not null, name text not null, status text not null);
 create table public.conversation_documents (conversation_id uuid not null, document_id uuid not null,
   user_id uuid not null, created_at timestamptz not null default now(), primary key (conversation_id, document_id));
@@ -40,7 +42,7 @@ grant select, insert, delete on public.documents, public.conversation_documents,
 \ir ../../supabase/migrations/20261204070000_workspace_run_saved_steps.sql
 \ir ../../supabase/migrations/20261204080000_workspace_required_files.sql
 
-insert into auth.users values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
+insert into auth.users (id) values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
 
 set role service_role;
@@ -288,6 +290,3 @@ end;
 $$;
 reset role;
 
--- Use a separate account for HTTP contract checks so SQL test runs do not consume its daily allowance.
-insert into auth.users values ('33333333-3333-4333-8333-333333333333');
-insert into public.subscriptions values ('33333333-3333-4333-8333-333333333333', 'pro', 'active');
