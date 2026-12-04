@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 assert.ok(['preview', 'production'].includes(process.env.VERCEL_ENV), 'Run this check in a Vercel deployment.');
 const base = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL);
 assert.equal(base.origin, 'https://hajxcajifomaeiojidah.supabase.co', 'Expected ChatOTL’s configured Supabase project.');
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-assert.ok(key, 'The deployment is missing its Supabase service key.');
+const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+assert.ok(key, 'The deployment is missing its Supabase publishable key.');
 
 const headers = new Headers({ apikey: key });
 if (key.startsWith('eyJ')) headers.set('Authorization', 'Bearer ' + key);
@@ -14,8 +14,13 @@ async function checkColumn(table, column) {
   endpoint.searchParams.set('select', column);
   endpoint.searchParams.set('limit', '0');
   const result = await fetch(endpoint, { headers, signal: AbortSignal.timeout(8_000), redirect: 'error' });
-  await result.body?.cancel();
-  return { available: result.ok, status: result.status };
+  const error = result.ok ? null : await result.json().catch(() => null);
+  if (result.ok) await result.body?.cancel();
+  return {
+    available: result.ok || error?.code === '42501',
+    access: result.ok ? 'available' : error?.code === '42501' ? 'restricted' : 'unavailable',
+    status: result.status,
+  };
 }
 
 const checks = {
