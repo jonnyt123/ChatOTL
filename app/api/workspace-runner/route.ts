@@ -10,7 +10,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-type ClaimedRun = ProjectRun & { brief: ProjectBrief; use_web_search: boolean; lease_id: string; checkpoint: RunStep | null };
+type ClaimedRun = ProjectRun & { brief: ProjectBrief; use_web_search: boolean; lease_id: string; checkpoint: RunStep | null; source_document_ids?: string[] };
 
 function authorized(request: Request, secret: string) {
   const incoming = Buffer.from(request.headers.get('authorization') ?? '');
@@ -41,9 +41,15 @@ export async function GET(request: Request) {
       : [];
     const sources = results.length ? results.map(({ title, url }) => ({ title, url })) : priorSources.slice(0, 5);
     const reference = results.length ? webSearchContext(results) : undefined;
-    const step = await runDeepSeekProjectStep({ ...run, reference }, key, signal);
+    const files = run.source_document_ids?.length
+      ? await admin.rpc('load_project_workspace_file_excerpts', { p_run_id: run.id, p_lease_id: run.lease_id }).abortSignal(signal)
+      : null;
+    if (files?.error) throw files.error;
+    const fileExcerpts = (files?.data ?? []) as { document_name: string; chunk_index: number; excerpt: string }[];
+    const fileSources = [...new Set(fileExcerpts.map(({ document_name }) => document_name))];
+    const step = await runDeepSeekProjectStep({ ...run, reference, fileExcerpts }, key, signal);
     update = {
-      steps: [...run.steps, { ...step, sources }],
+      steps: [...run.steps, { ...step, sources, ...(fileSources.length ? { fileSources } : {}) }],
       state: nextRunState(run, step),
       last_error: null,
       retry_at: null,

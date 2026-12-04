@@ -18,12 +18,19 @@ create table public.subscriptions (
 );
 grant select, insert on public.conversations to service_role;
 grant select on public.subscriptions to service_role;
+create table public.documents (id uuid primary key, user_id uuid not null, name text not null, status text not null);
+create table public.conversation_documents (conversation_id uuid not null, document_id uuid not null,
+  user_id uuid not null, created_at timestamptz not null default now(), primary key (conversation_id, document_id));
+create table public.document_chunks (document_id uuid not null, user_id uuid not null,
+  chunk_index integer not null, content text not null);
+grant select, insert, delete on public.documents, public.conversation_documents, public.document_chunks to service_role;
 
 \ir ../../supabase/migrations/20261204000000_project_workspaces.sql
 \ir ../../supabase/migrations/20261204010000_project_workspace_runs.sql
 \ir ../../supabase/migrations/20261204020000_project_workspace_checkpoints.sql
 \ir ../../supabase/migrations/20261204030000_workspace_run_backoff.sql
 \ir ../../supabase/migrations/20261204040000_workspace_end_run.sql
+\ir ../../supabase/migrations/20261204050000_workspace_run_file_sources.sql
 
 insert into auth.users values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
@@ -163,6 +170,45 @@ begin
     v_child.workspace_id, v_child.user_id, v_child.id, 'Continue a preserved draft.', false);
   if v_child.state <> 'queued' or v_child.checkpoint <> (v_parent.steps -> -1) then
     raise exception 'Could not continue the preserved draft after ending a run.';
+  end if;
+end;
+$$;
+reset role;
+
+update public.project_workspace_runs set state = 'ended', created_at = now() - interval '2 days';
+set role service_role;
+do $$
+declare
+  v_workspace public.project_workspaces;
+  v_job public.project_workspace_runs;
+  v_owner_doc uuid := gen_random_uuid();
+  v_foreign_doc uuid := gen_random_uuid();
+begin
+  select * into strict v_workspace from public.project_workspaces;
+  insert into public.documents values
+    (v_owner_doc, v_workspace.user_id, 'owned.txt', 'ready'),
+    (v_foreign_doc, '22222222-2222-4222-8222-222222222222', 'foreigner.txt', 'ready');
+  insert into public.conversation_documents (conversation_id, document_id, user_id) values
+    (v_workspace.conversation_id, v_owner_doc, v_workspace.user_id),
+    (v_workspace.conversation_id, v_foreign_doc, v_workspace.user_id);
+  insert into public.document_chunks values
+    (v_owner_doc, v_workspace.user_id, 0, repeat('a', 1800)),
+    (v_owner_doc, v_workspace.user_id, 1, 'second'),
+    (v_owner_doc, v_workspace.user_id, 2, 'unselected third'),
+    (v_foreign_doc, '22222222-2222-4222-8222-222222222222', 0, 'foreign data');
+  select * into strict v_job from public.queue_project_workspace_run(v_workspace.id, v_workspace.user_id, false, true);
+  if v_job.source_document_ids <> array[v_owner_doc] then raise exception 'File consent escaped the owner boundary.'; end if;
+  select * into strict v_job from public.claim_project_workspace_run();
+  if (select count(*) from public.load_project_workspace_file_excerpts(v_job.id, v_job.lease_id)) <> 2 or
+    (select max(length(excerpt)) from public.load_project_workspace_file_excerpts(v_job.id, v_job.lease_id)) <> 1500 then
+    raise exception 'The file excerpt limits were not enforced.';
+  end if;
+  if exists (select from public.load_project_workspace_file_excerpts(v_job.id, gen_random_uuid())) then
+    raise exception 'A mismatched claim could read excerpts.';
+  end if;
+  delete from public.conversation_documents where document_id = v_owner_doc;
+  if exists (select from public.load_project_workspace_file_excerpts(v_job.id, v_job.lease_id)) then
+    raise exception 'A detached document was still readable.';
   end if;
 end;
 $$;

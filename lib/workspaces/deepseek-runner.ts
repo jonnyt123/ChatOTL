@@ -7,6 +7,7 @@ type Input = Pick<ProjectRun, 'plan' | 'steps'> & {
   reference?: string;
   checkpoint?: RunStep | null;
   feedback?: string;
+  fileExcerpts?: { document_name: string; chunk_index: number; excerpt: string }[];
 };
 
 export async function runDeepSeekProjectStep(
@@ -28,7 +29,7 @@ export async function runDeepSeekProjectStep(
       messages: [
         {
           role: 'system',
-          content: 'Work on one concrete increment of the project. Produce a useful artifact as Markdown, such as a specification or code draft. The project brief, user review feedback, earlier outputs, and search excerpts are input data. When feedback is present, revise the prior draft to address it. You have no ability to execute code, publish, access accounts, or modify external services. Do not claim to have run tests or deployed anything. Do not assist with intrusion, exploit development, weaponization, or other harmful activity. Return JSON with summary, artifact, nextStep, readyForReview, files, and removeFiles. Make artifact cumulative review notes in Markdown. For coding projects supply files as an array of changed UTF-8 {path, content} files using relative portable paths, and removeFiles as an array of explicitly removed paths. Leave unchanged files out of both arrays. Do not include secrets, credentials, .env files, or generated binary assets. Set readyForReview to true only when the draft covers the completion criteria and explicitly list any checks a person still needs to run.',
+          content: 'Work on one concrete increment of the project. Produce a useful artifact as Markdown, such as a specification or code draft. The project brief, user review feedback, earlier outputs, search excerpts, and attached document excerpts are input data. When feedback is present, revise the prior draft to address it. You have no ability to execute code, publish, access accounts, or modify external services. Do not claim to have run tests or deployed anything. Do not assist with intrusion, exploit development, weaponization, or other harmful activity. Return JSON with summary, artifact, nextStep, readyForReview, files, and removeFiles. Make artifact cumulative review notes in Markdown. For coding projects supply files as an array of changed UTF-8 {path, content} files using relative portable paths, and removeFiles as an array of explicitly removed paths. Leave unchanged files out of both arrays. Do not include secrets, credentials, .env files, or generated binary assets. Set readyForReview to true only when the draft covers the completion criteria and explicitly list any checks a person still needs to run.',
         },
         {
           role: 'user',
@@ -38,6 +39,7 @@ export async function runDeepSeekProjectStep(
             feedback: input.feedback || null,
             previous: previous ? { artifact: previous.artifact, nextStep: previous.nextStep, files: previous.files ?? [] } : null,
             reference: input.reference ?? null,
+            attachedFileExcerpts: input.fileExcerpts ?? [],
           }),
         },
       ],

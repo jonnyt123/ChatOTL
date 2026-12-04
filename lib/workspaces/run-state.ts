@@ -14,6 +14,7 @@ export type RunStep = {
   readyForReview: boolean;
   sources: { title: string; url: string }[];
   files?: ProjectFile[];
+  fileSources?: string[];
 };
 
 export type ProjectRun = {

@@ -108,6 +108,9 @@ const fixture = createServer(async (request, response) => {
       assert.equal(body.model, tier === 'pro' ? 'deepseek-flash' : 'deepseek-v4-pro');
       assert.equal(body.reasoning_effort, tier === 'pro' ? 'low' : 'high');
       assert.equal(task.brief.goal, workspaceGoal);
+      if (tier === 'pro') {
+        assert.deepEqual(task.attachedFileExcerpts, [{ document_name: 'fixture.txt', chunk_index: 0, excerpt: fixtureFileText }]);
+      } else assert.deepEqual(task.attachedFileExcerpts, []);
       if (task.feedback === endRunFeedback) {
         if (task.step === 2) {
           endingStepStarted = true;
@@ -223,19 +226,30 @@ const fixture = createServer(async (request, response) => {
       if (image) Object.assign(image, await readBody(request));
       response.writeHead(204).end(); return;
     }
-    if (['/rest/v1/rpc/enqueue_project_workspace_run', '/rest/v1/rpc/continue_project_workspace_run'].includes(pathname) && adminAuthorized) {
+    if (pathname === '/rest/v1/rpc/load_project_workspace_file_excerpts' && adminAuthorized) {
+      const body = await readBody(request);
+      const run = workspaceRuns.find((row) => row.id === body.p_run_id && row.lease_id === body.p_lease_id && row.state === 'running');
+      const document = documents.find(({ id }) => run?.source_document_ids.includes(id));
+      json(document ? [{ document_name: document.name, chunk_index: 0, excerpt: fixtureFileText }] : []); return;
+    }
+    if (pathname === '/rest/v1/rpc/queue_project_workspace_run' && adminAuthorized) {
       const body = await readBody(request);
       const workspace = workspaces.find(({ id }) => id === body.p_workspace_id);
       assert.equal(body.p_user_id, user.id);
       const parent = workspaceRuns.find((run) => run.id === body.p_parent_run_id &&
         run.workspace_id === body.p_workspace_id && run.user_id === body.p_user_id);
       if (!workspace || (body.p_parent_run_id && !parent)) { json({ code: 'P0002', message: 'Saved draft not found.' }, 404); return; }
+      const sources = body.p_use_files
+        ? linkedDocs.filter(({ conversation_id }) => conversation_id === workspace.conversation_id).map(({ document_id }) => document_id)
+        : [];
+      if (body.p_use_files && !sources.length) { json({ code: '22023', message: 'No usable project files.' }, 400); return; }
       const next = {
         id: randomUUID(), workspace_id: workspace.id, user_id: user.id,
         plan: subscription.plan, state: 'queued', attempts: 0, max_steps: subscription.plan === 'pro' ? 3 : 5,
         brief: { title: workspace.title, goal: workspace.goal, criteria: workspace.completion_criteria },
         steps: [], use_web_search: body.p_use_search, created_at: new Date().toISOString(),
         checkpoint: parent ? structuredClone(parent.steps.at(-1) ?? parent.checkpoint) : null,
+        source_document_ids: sources,
         parent_run_id: parent?.id ?? null, feedback: body.p_feedback ?? '',
       };
       workspaceRuns.unshift(next);
@@ -675,6 +689,7 @@ try {
     await page.getByRole('link', { name: 'Open project chat' }).click();
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
     await page.getByText('Web Search is on. Your current message is sent to Brave Search.', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'fixture.txt', exact: true }).click();
     await sendText('Review the fixture project');
     await page.getByText('The fixture project has a review step. [1]', { exact: true }).waitFor();
     assert.equal(searchQueries.at(-1), 'Review the fixture project');
@@ -684,6 +699,7 @@ try {
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
     const startRun = page.getByRole('button', { name: 'Start a run', exact: true });
     await page.getByLabel(/Use saved Web Search for this run/).check();
+    await page.getByLabel(/Use attached project files for this run/).check();
     await startRun.click();
     assert.equal((await page.request.get(appOrigin + '/api/workspace-runner')).status(), 401);
     const tick = async () => {
@@ -712,6 +728,7 @@ try {
     await page.reload();
     await page.getByText('Ready for your review · 3 of 3 attempts', { exact: true }).waitFor();
     await page.getByText('Fixture project ready for review', { exact: true }).waitFor();
+    await page.getByText('Attached sources · fixture.txt', { exact: true }).waitFor();
     const projectFiles = page.getByRole('list', { name: 'Project files', exact: true });
     assert.deepEqual(await projectFiles.getByRole('listitem').allTextContents(), ['README.md', 'src/index.js']);
     const downloadZip = page.getByRole('link', { name: 'Download ZIP', exact: true });
@@ -786,7 +803,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, DeepSeek background runs, ZIP export, draft continuation, delayed DeepSeek retry, ending an active run, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, DeepSeek background runs, ZIP export, draft continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

@@ -22,6 +22,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
   const [runs, setRuns] = useState<ProjectRun[]>([]);
   const [runnable, setRunnable] = useState(false);
   const [useWebSearch, setUseWebSearch] = useState(false);
+  const [useProjectFiles, setUseProjectFiles] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -67,6 +68,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
         body: JSON.stringify(action ? { action, id: run?.id } : {
           workspace: workspaceId,
           useWebSearch: canUseSearch && useWebSearch,
+          useProjectFiles,
           ...(continuation ? { parentRunId: continuation.id, feedback } : {}),
         }),
       });
@@ -77,6 +79,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
       if (!action) {
         setFeedback('');
         setUseWebSearch(false);
+        setUseProjectFiles(false);
       }
       setRuns((current) => [next, ...current.filter(({ id }) => id !== next.id)]);
     } catch (error) {
@@ -116,6 +119,10 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
               Use saved Web Search for this run. This sends the project goal to Brave Search.
             </label>
           )}
+          <label className="flex gap-2 text-sm text-slate-300">
+            <input type="checkbox" checked={useProjectFiles} onChange={(event) => setUseProjectFiles(event.target.checked)} />
+            Use attached project files for this run. This sends limited excerpts to DeepSeek.
+          </label>
           <button className={actionClass} type="button" disabled={busy} onClick={() => void update()}>
             <Play size={15} aria-hidden="true" /> {continuation ? 'Continue from draft' : 'Start a run'}
           </button>
@@ -164,6 +171,9 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
               </ul>
               <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/25 p-3 text-sm">{item.steps.at(-1)?.artifact}</pre>
               {item.steps.at(-1)?.nextStep && <p className="mt-3 text-sm text-slate-300">{item.steps.at(-1)?.nextStep}</p>}
+              {Boolean(item.steps.at(-1)?.fileSources?.length) && (
+                <p className="mt-3 break-words text-sm text-slate-300">Attached sources · {item.steps.at(-1)?.fileSources?.join(', ')}</p>
+              )}
               {item.steps.at(-1)?.sources.map(({ title, url }) => (
                 <a key={url} href={url} target="_blank" rel="noopener noreferrer"
                   className="mt-2 flex items-center gap-2 text-sm text-teal-200">
