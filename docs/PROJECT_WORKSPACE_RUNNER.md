@@ -13,6 +13,14 @@ CI runs the workspace migrations on disposable PostgreSQL. It signs in through l
 
 For a real-provider smoke check, run `node scripts/check-deepseek-workspace-runner.mjs` in Vercel Preview with the Chat and Workspace DeepSeek keys. The script uses synthetic prompts and a loopback Supabase fixture. It checks three directions in chat and both workspace tiers, then requests a draft from selected directions.
 
+## Two-AI runs
+
+Select **Have a second AI review each draft** before starting a project run. The first model call saves a draft. An independent DeepSeek call reviews it against the project brief. The next builder turn receives the saved feedback and revises the draft. The workspace shows each saved version and the reviewer’s notes.
+
+The authenticated runner handles one turn per request, even when the workspace page is closed. A provider retry, pause, or end action uses the existing run lease. Pro gets six attempts and Unlimited gets ten. A run stops when the reviewer finds the draft ready, the reviewer cannot proceed, or the run reaches its attempt budget. The user can review and approve the saved result.
+
+Apply the workspace migrations, including `20261204120000_workspace_collaboration.sql`, before enabling the feature on a hosted database. A separately configured scheduler is required for work to continue while the user is away.
+
 ## Isolated preview
 
 Apply all workspace migrations to a separate test database. Set `PROJECT_WORKSPACES_ENABLED=true` and `PROJECT_RUNNER_ENABLED=true` on the isolated deployment. Save the dedicated key as the sensitive server variable `DEEPSEEK_WORKSPACE_API_KEY`. A disposable paid account can start a run and use **Run next step** once a step is eligible.

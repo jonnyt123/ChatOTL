@@ -33,6 +33,7 @@ export default function ProjectRunsPanel({
   const [stepping, setStepping] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [hasProjectFiles, setHasProjectFiles] = useState(false);
+  const [collaborationOverride, setCollaborationOverride] = useState<boolean | null>(null);
   const [webSearchOverride, setWebSearchOverride] = useState<boolean | null>(null);
   const [projectFilesOverride, setProjectFilesOverride] = useState<boolean | null>(null);
   const useWebSearch = canUseSearch && (webSearchOverride ?? defaultWebSearch);
@@ -46,8 +47,13 @@ export default function ProjectRunsPanel({
   const run = runs[0];
   const isWorking = run?.state === 'queued' || run?.state === 'running';
   const open = isWorking || run?.state === 'paused';
-  const selectedStep = source && runs.find(({ id }) => id === source.id)?.steps[source.step - 1];
+  const sourceRun = source && runs.find(({ id }) => id === source.id);
+  const selectedStep = source && sourceRun?.steps[source.step - 1];
   const continuation = run && !open && (run.steps.length > 0 || run.parent_run_id) ? run : null;
+  const collaborative = collaborationOverride ?? ((sourceRun ?? continuation)?.collaborative === true);
+  const teamTurn = run?.collaborative && isWorking
+    ? run.steps.at(-1)?.agentReview?.status === 'pending' ? 'Reviewer turn' : 'Builder turn'
+    : null;
   const showStart = runnable && canEdit && !open;
 
   useEffect(() => {
@@ -93,6 +99,7 @@ export default function ProjectRunsPanel({
           workspace: workspaceId,
           useWebSearch,
           useProjectFiles,
+          collaborative,
           ...(direction ? { parentRunId: direction.runId, parentStep: direction.step, feedback: direction.prompt }
             : source && selectedStep ? { parentRunId: source.id, parentStep: source.step, feedback }
             : continuation ? { parentRunId: continuation.id, feedback } : {}),
@@ -107,9 +114,10 @@ export default function ProjectRunsPanel({
         setSource(null);
         setWebSearchOverride(null);
         setProjectFilesOverride(null);
+        setCollaborationOverride(null);
       }
       setRuns((current) => [next, ...current.filter(({ id }) => id !== next.id)]);
-      if (direction) void advance(next.id, true);
+      if (!action && (direction || collaborative)) void advance(next.id, true);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not update the run.');
     } finally {
@@ -117,8 +125,8 @@ export default function ProjectRunsPanel({
     }
   }
 
-  async function advance(id: string, fromDirection = false) {
-    if (!fromDirection && (!canAdvance || busy || stepping)) return;
+  async function advance(id: string, afterQueue = false) {
+    if (!afterQueue && (!canAdvance || busy || stepping)) return;
     setStepping(true);
     setCanAdvance(false);
     setError('');
@@ -128,7 +136,7 @@ export default function ProjectRunsPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'advance', id }),
       });
-      if (!response.ok && !(fromDirection && response.status === 409)) {
+      if (!response.ok && !(afterQueue && response.status === 409)) {
         const result = await response.json().catch(() => null) as { error?: string } | null;
         throw new Error(result?.error ?? 'Could not run the next step.');
       }
@@ -149,6 +157,7 @@ export default function ProjectRunsPanel({
       {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
       {run && (
         <p role="status" className="text-sm text-slate-300">
+          {teamTurn && <>{teamTurn} · </>}
           {run.state === 'queued' && run.retry_at ? 'Waiting to retry' : LABELS[run.state]} · {run.attempts} of {run.max_steps} attempts
         </p>
       )}
@@ -172,6 +181,16 @@ export default function ProjectRunsPanel({
                 className="w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-slate-100" />
             </label>
           )}
+          <label className="flex gap-2 text-sm text-slate-300">
+            <input type="checkbox" checked={collaborative} disabled={busy}
+              onChange={(event) => setCollaborationOverride(event.target.checked)} />
+            Have a second AI review each draft
+          </label>
+          {collaborative && (
+            <p className="text-xs text-slate-400">
+              The builder and reviewer take turns and save their progress. A connected background runner keeps them going while you’re away.
+            </p>
+          )}
           {canUseSearch && (
             <label className="flex gap-2 text-sm text-slate-300">
               <input type="checkbox" checked={useWebSearch} disabled={busy}
@@ -187,7 +206,9 @@ export default function ProjectRunsPanel({
           {!hasProjectFiles && <p className="text-xs text-slate-400">Attach a readable file in project chat to use it in a run.</p>}
           <button className={actionClass} type="button" disabled={busy} onClick={() => void update()}>
             <Play size={15} aria-hidden="true" />
-            {source && selectedStep ? `Continue from step ${source.step}` : continuation ? 'Continue from draft' : 'Start a run'}
+            {source && selectedStep ? `Continue from step ${source.step}` : continuation
+              ? collaborative ? 'Continue with two AIs' : 'Continue from draft'
+              : collaborative ? 'Build with two AIs' : 'Start a run'}
           </button>
         </div>
       )}

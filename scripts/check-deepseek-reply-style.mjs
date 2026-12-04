@@ -20,7 +20,7 @@ try {
     completeIdeaDirections, createDirectionPrompt, ideaDirectionsPrompt, splitIdeaDirections,
   } = await import('../lib/chat/idea-directions.ts');
   const { chatSystemPrompt } = await import('../lib/chat/system-prompt.ts');
-  const { runDeepSeekProjectStep } = await import('../lib/workspaces/deepseek-runner.ts');
+  const { runDeepSeekProjectReview, runDeepSeekProjectStep } = await import('../lib/workspaces/deepseek-runner.ts');
   const provider = getDefaultProvider();
 
   async function developIdea(history, previousTitles) {
@@ -47,6 +47,22 @@ try {
   }
 
   const probes = await Promise.allSettled([
+    (async () => {
+      const key = process.env.DEEPSEEK_WORKSPACE_API_KEY;
+      const brief = {
+        title: 'Neighborhood seed swap',
+        goal: 'Write README.md with no more than five lines explaining the seed swap.',
+        criteria: 'Ask people to bring labeled seeds. Use a date placeholder.',
+        requiredFiles: ['README.md'],
+        collaborative: true,
+      };
+      const draft = await runDeepSeekProjectStep({ plan: 'pro', steps: [], brief }, key, AbortSignal.timeout(42_000));
+      assert.ok(draft.files?.some(({ path, content }) => path === 'README.md' && content.trim()));
+      const review = await runDeepSeekProjectReview({ plan: 'pro', brief, draft: { ...draft, sources: [] } },
+        key, AbortSignal.timeout(42_000));
+      assert.ok(review.status === 'ready' || review.status === 'changes_requested');
+      console.log('DeepSeek two-AI check passed. Builder saved README.md and the independent reviewer returned ' + review.status + '.');
+    })(),
     (async () => {
       const seed = { role: 'user', content: 'I have an idea for a neighborhood seed swap. Help me make a small version we can try in a weekend.' };
       const first = await developIdea([seed]);

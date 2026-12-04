@@ -26,6 +26,8 @@ function fixtureKey(role) {
 const anonKey = fixtureKey('anon');
 const serviceKey = fixtureKey('service_role');
 const providerRequests = [];
+const teamRequests = [];
+const cronSecret = 'chatotl-disposable-team-runner';
 const gateway = createServer(async (request, response) => {
   try {
     const incoming = new URL(request.url, gatewayOrigin);
@@ -38,6 +40,35 @@ const gateway = createServer(async (request, response) => {
       assert.equal(completion.model, 'deepseek-flash');
       const task = JSON.parse(completion.messages.at(-1).content);
       assert.deepEqual(task.brief.requiredFiles, requiredFiles);
+      if (task.brief.collaborative) {
+        const reviewing = Boolean(task.draft);
+        teamRequests.push(reviewing ? 'reviewer' : 'builder');
+        if (reviewing && teamRequests.filter((role) => role === 'reviewer').length === 1) {
+          response.writeHead(429, { 'Retry-After': '1' }).end();
+          return;
+        }
+        if (reviewing) {
+          assert.match(completion.messages[0].content, /independent reviewer/);
+          assert.equal(task.attachedFileExcerpts, undefined);
+          assert.ok(task.draft.files.some(({ path }) => path === 'README.md'));
+        } else if (task.previous) {
+          assert.deepEqual(task.previous.reviewerChanges, ['Add or fill src/checklist.md.']);
+        }
+        const output = reviewing
+          ? { status: 'ready', summary: 'The reviewed guide meets the brief.', changes: [] }
+          : {
+              summary: task.previous ? 'Added the missing checklist' : 'Wrote the first guide',
+              artifact: task.previous ? 'Updated guide with a checklist' : 'First guide',
+              nextStep: '',
+              readyForReview: true,
+              files: task.previous ? [{ path: 'src/checklist.md', content: '# Checklist' }] : [{ path: 'README.md', content: '# Team project' }],
+            };
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+          choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(output) } }],
+        }));
+        return;
+      }
+
       assert.deepEqual(task.attachedFileExcerpts, task.feedback ? [] : [
         { document_name: 'workspace-notes.txt', chunk_index: 0, excerpt: 'A disposable project reference.' },
       ]);
@@ -91,7 +122,7 @@ const appEnv = {
   PROJECT_WORKSPACES_ENABLED: 'true',
   PROJECT_RUNNER_ENABLED: 'true',
   DEEPSEEK_WORKSPACE_API_KEY: 'fixture-deepseek',
-  CRON_SECRET: '',
+  CRON_SECRET: cronSecret,
 };
 const admin = createClient(gatewayOrigin, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -284,6 +315,53 @@ try {
   const pinnedFiles = unzipSync(new Uint8Array(await pinned.arrayBuffer()));
   assert.equal(strFromU8(pinnedFiles['project/src/checklist.md']), '# Checklist');
   console.log('Native Supabase workspace flow passed: password sign-in, Next.js routes, owner isolation, saved plugin defaults, file review, pinned approval, ZIP export, saved-step recovery.');
+
+  const { workspace: teamProject } = await json(request('/api/workspaces', {
+    actor: other, method: 'POST', body: { ...draft, title: 'Two-AI fixture project' },
+  }), 201);
+  const teamQueue = { workspace: teamProject.id, useWebSearch: false, collaborative: true };
+  await json(request('/api/workspaces/runs', { actor: owner, method: 'POST', body: teamQueue }), 404);
+  const { run: team } = await json(request('/api/workspaces/runs', { actor: other, method: 'POST', body: teamQueue }), 201);
+  assert.equal(team.collaborative, true);
+  assert.equal(team.max_steps, 6);
+
+  const tick = () => json(fetch(appOrigin + '/api/workspace-runner', {
+    headers: { Authorization: 'Bearer ' + cronSecret },
+  }));
+  const readTeamRun = async (actor = other) => (await json(request('/api/workspaces/runs?workspace=' + teamProject.id, { actor }))).runs[0];
+  assert.equal(await readTeamRun(owner), undefined);
+
+  assert.equal((await tick()).processed, true);
+  const savedDraft = await readTeamRun();
+  assert.equal(savedDraft.state, 'queued');
+  assert.equal(savedDraft.steps[0].readyForReview, false);
+  assert.equal(savedDraft.steps[0].agentReview.status, 'pending');
+
+  assert.equal((await tick()).processed, true);
+  const awaitingRetry = await readTeamRun();
+  assert.ok(awaitingRetry.retry_at);
+  assert.deepEqual(awaitingRetry.steps, savedDraft.steps);
+  assert.equal((await tick()).processed, false);
+  await dataFrom(admin.from('project_workspace_runs').update({ retry_at: new Date(0).toISOString() }).eq('id', team.id));
+
+  assert.equal((await tick()).processed, true);
+  const firstReview = await readTeamRun();
+  assert.equal(firstReview.steps.length, 1);
+  assert.equal(firstReview.steps[0].agentReview.status, 'changes_requested');
+  assert.deepEqual(firstReview.steps[0].agentReview.changes, ['Add or fill src/checklist.md.']);
+
+  assert.equal((await tick()).processed, true);
+  assert.equal((await readTeamRun()).steps[1].agentReview.status, 'pending');
+  assert.equal((await tick()).processed, true);
+  const completedTeamRun = await readTeamRun();
+  assert.equal(completedTeamRun.state, 'review');
+  assert.equal(completedTeamRun.attempts, 5);
+  assert.equal(completedTeamRun.steps[1].agentReview.status, 'ready');
+  assert.equal(completedTeamRun.steps[1].readyForReview, true);
+  assert.equal(completedTeamRun.steps[1].files.length, 2);
+  assert.deepEqual(teamRequests, ['builder', 'reviewer', 'reviewer', 'builder', 'reviewer']);
+  assert.equal((await tick()).processed, false);
+  console.log('Two-AI background run passed: one turn per tick, durable draft, reviewer retry, revisions, and ready for owner review.');
 } finally {
   if (app?.exitCode === null && app.signalCode === null) {
     const stopped = once(app, 'exit');

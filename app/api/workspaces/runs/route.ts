@@ -55,13 +55,15 @@ export async function POST(request: Request) {
     if (scope.error) return scope.error;
     if (!canRunWorkspaceJobs(process.env)) return respond({ error: 'The workspace runner is unavailable.' }, 503);
     const payload = await request.json().catch(() => null) as {
-      workspace?: unknown; useWebSearch?: unknown; useProjectFiles?: unknown; parentRunId?: unknown; parentStep?: unknown; feedback?: unknown;
+      workspace?: unknown; useWebSearch?: unknown; useProjectFiles?: unknown; collaborative?: unknown;
+      parentRunId?: unknown; parentStep?: unknown; feedback?: unknown;
     } | null;
     const parentRunId = payload?.parentRunId;
     const parentStep = payload?.parentStep;
     const feedback = payload?.feedback ?? '';
     if (!isProjectId(payload?.workspace) || typeof payload?.useWebSearch !== 'boolean' ||
         (payload.useProjectFiles !== undefined && typeof payload.useProjectFiles !== 'boolean') ||
+        (payload.collaborative !== undefined && typeof payload.collaborative !== 'boolean') ||
         (parentRunId !== undefined && !isProjectId(parentRunId)) ||
         (parentStep !== undefined && (!parentRunId || typeof parentStep !== 'number' ||
           !Number.isInteger(parentStep) || parentStep < 1 || parentStep > 2_147_483_647)) ||
@@ -76,9 +78,11 @@ export async function POST(request: Request) {
       p_workspace_id: payload.workspace, p_user_id: scope.user.id, p_use_search: payload.useWebSearch,
       p_use_files: payload.useProjectFiles === true, p_parent_run_id: parentRunId ?? null, p_feedback: feedback.trim(),
     };
-    const queue = parentStep === undefined
-      ? admin.rpc('queue_project_workspace_run', queueArgs)
-      : admin.rpc('queue_project_workspace_run_from_step', { ...queueArgs, p_parent_step: parentStep });
+    const queue = payload.collaborative === true
+      ? admin.rpc('queue_collaborative_workspace_run', { ...queueArgs, p_parent_step: parentStep ?? null })
+      : parentStep === undefined
+        ? admin.rpc('queue_project_workspace_run', queueArgs)
+        : admin.rpc('queue_project_workspace_run_from_step', { ...queueArgs, p_parent_step: parentStep });
     const { data, error } = await queue.select(RUN_COLUMNS).single();
     if (error?.code === 'P0002') {
       return respond({ error: parentRunId ? 'Saved workspace draft not found.' : 'Workspace not found.' }, 404);
