@@ -40,6 +40,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       '## Completion criteria\n' + run.brief.criteria,
       (stepNumber === undefined ? '## Latest draft' : '## Saved step ' + stepNumber) + '\n' + step.artifact,
       ...(step.nextStep ? ['## Next action\n' + step.nextStep] : []),
+      ...(step.requiredFileChecks?.length ? [
+        '## Required files\n' + step.requiredFileChecks.map(({ path, status }) => '- `' + path + '` · ' + status).join('\n'),
+      ] : []),
       ...(step.sources.length ? ['## Sources\n' + step.sources.map(({ title, url }) => '- ' + title + ' ' + url).join('\n')] : []),
     ].join('\n\n') + '\n';
     const entries = Object.fromEntries([

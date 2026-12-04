@@ -57,6 +57,21 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
           <ExternalLink size={14} aria-hidden="true" /> {title}
         </a>
       ))}
+      {Boolean(draft.requiredFileChecks?.length) && (
+        <section aria-label="Required file checks" className="mt-3 rounded-lg border border-white/10 p-3">
+          <h4 className="text-sm font-medium">Required file checks</h4>
+          <ul className="mt-2 space-y-1 text-xs">
+            {draft.requiredFileChecks?.map(({ path, status }) => (
+              <li key={path} className="flex flex-wrap items-center gap-x-2 text-slate-200">
+                <span className="min-w-0 break-all font-mono">{path}</span>
+                <span className={status === 'present' ? 'text-teal-200' : 'text-amber-200'}>
+                  {status === 'present' ? 'Present' : status === 'missing' ? 'Missing' : 'Empty'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {Boolean(draft.files?.length || previousFiles?.length) &&
         <ProjectFileReview key={stepNumber} current={draft.files ?? []} previous={previousFiles} />}
       <div className="mt-3 flex flex-wrap gap-2">

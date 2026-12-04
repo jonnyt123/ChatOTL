@@ -1,4 +1,4 @@
-import type { ProjectFile } from '@/lib/workspaces/project-files';
+import type { ProjectFile, RequiredFileCheck } from '@/lib/workspaces/project-files';
 
 export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,parent_step,feedback,retry_at,lease_until';
 
@@ -14,6 +14,7 @@ export type RunStep = {
   readyForReview: boolean;
   sources: { title: string; url: string }[];
   files?: ProjectFile[];
+  requiredFileChecks?: RequiredFileCheck[];
   fileSources?: string[];
 };
 

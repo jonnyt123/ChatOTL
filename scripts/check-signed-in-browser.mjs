@@ -51,6 +51,7 @@ const fixtureFileText = 'The tide pool schedule starts at 8 a.m.';
 const fixtureInstructions = 'Always give a one-sentence summary first.';
 const workspaceGoal = 'Build a fixture project guide.';
 const workspaceCriteria = 'Include a checklist and a review step.';
+const workspaceRequiredFiles = ['README.md', 'src/launch-checklist.md'];
 const reviewFeedback = 'Add a short launch checklist.';
 const endRunFeedback = 'This fixture run will be ended.';
 let endingStepGate;
@@ -108,6 +109,7 @@ const fixture = createServer(async (request, response) => {
       assert.equal(body.model, tier === 'pro' ? 'deepseek-flash' : 'deepseek-v4-pro');
       assert.equal(body.reasoning_effort, tier === 'pro' ? 'low' : 'high');
       assert.equal(task.brief.goal, workspaceGoal);
+      assert.deepEqual(task.brief.requiredFiles, workspaceRequiredFiles);
       if (tier === 'pro') {
         assert.deepEqual(task.attachedFileExcerpts, [{ document_name: 'fixture.txt', chunk_index: 0, excerpt: fixtureFileText }]);
       } else assert.deepEqual(task.attachedFileExcerpts, []);
@@ -132,11 +134,15 @@ const fixture = createServer(async (request, response) => {
       if (task.step > 1) {
         assert.equal(task.previous.artifact, 'Initial fixture draft');
         assert.ok(task.previous.files.some(({ path }) => path === 'README.md'));
+        assert.deepEqual(task.previous.requiredFileChecks, [
+          { path: 'README.md', status: 'present' },
+          { path: 'src/launch-checklist.md', status: 'missing' },
+        ]);
       }
       if (tier === 'unlimited') {
         assert.equal(task.feedback, reviewFeedback);
         assert.equal(task.previous.artifact, 'Fixture project ready for review');
-        assert.deepEqual(task.previous.files.map(({ path }) => path), ['README.md', 'src/index.js']);
+        assert.deepEqual(task.previous.files.map(({ path }) => path), ['README.md', 'src/index.js', 'src/launch-checklist.md']);
       }
       projectModelCalls.push({ model: body.model, step: task.step, webSearch: task.reference !== null });
       if (tier === 'pro' && task.step === 2 && !projectWasRateLimited) {
@@ -148,14 +154,15 @@ const fixture = createServer(async (request, response) => {
       const content = JSON.stringify({
         summary: more ? 'Made the first project draft.' : 'Prepared a draft for review.',
         artifact: more ? 'Initial fixture draft' : tier === 'unlimited' ? 'Revised fixture draft with launch checklist' : 'Fixture project ready for review',
-        nextStep: more ? 'Review the checklist' : '',
-        readyForReview: !more,
+        nextStep: '',
+        readyForReview: true,
         files: more ? [
           { path: 'README.md', content: '# Fixture project' },
           { path: 'src/index.js', content: 'export const status = "draft";' },
           { path: 'temporary.txt', content: '<strong>Remove this rough note.</strong>' },
         ] : [
           { path: 'src/index.js', content: tier === 'unlimited' ? 'export const status = "launch checklist";' : 'export const status = "review";' },
+          ...(tier === 'pro' ? [{ path: 'src/launch-checklist.md', content: '# Launch checklist' }] : []),
         ],
         removeFiles: more ? [] : ['temporary.txt'],
       });
@@ -255,7 +262,7 @@ const fixture = createServer(async (request, response) => {
       const next = {
         id: randomUUID(), workspace_id: workspace.id, user_id: user.id,
         plan: subscription.plan, state: 'queued', attempts: 0, max_steps: subscription.plan === 'pro' ? 3 : 5,
-        brief: { title: workspace.title, goal: workspace.goal, criteria: workspace.completion_criteria },
+        brief: { title: workspace.title, goal: workspace.goal, criteria: workspace.completion_criteria, requiredFiles: [...workspace.required_files] },
         steps: [], use_web_search: body.p_use_search, created_at: new Date().toISOString(),
         checkpoint: checkpoint ? structuredClone(checkpoint) : null,
         source_document_ids: sources,
@@ -291,14 +298,14 @@ const fixture = createServer(async (request, response) => {
       const single = request.headers.accept?.includes('vnd.pgrst.object');
       json(single ? (row ?? null) : (row ? [row] : [])); return;
     }
-    if (pathname === '/rest/v1/rpc/create_project_workspace' && request.method === 'POST' && adminAuthorized) {
+    if (pathname === '/rest/v1/rpc/create_project_workspace_with_files' && request.method === 'POST' && adminAuthorized) {
       const body = await readBody(request);
       assert.equal(body.p_user_id, user.id);
       const conversation = { id: randomUUID(), title: body.p_title, model: 'deepseek-chat', updated_at: new Date().toISOString() };
       conversations.unshift(conversation);
       const workspace = { id: randomUUID(), user_id: user.id, conversation_id: conversation.id,
         title: body.p_title, goal: body.p_goal, completion_criteria: body.p_completion_criteria,
-        web_search_enabled: body.p_web_search_enabled, status: 'in_progress',
+        web_search_enabled: body.p_web_search_enabled, required_files: body.p_required_files, status: 'in_progress',
       };
       workspaces.unshift(workspace);
       json(workspace, 201); return;
@@ -688,6 +695,8 @@ try {
     await page.getByLabel('Project name').fill('Fixture workspace');
     await page.getByLabel('Goal', { exact: true }).fill(workspaceGoal);
     await page.getByLabel('Completion criteria').fill(workspaceCriteria);
+    const requiredFilesField = page.getByRole('textbox', { name: 'Required files', exact: true });
+    await requiredFilesField.fill(workspaceRequiredFiles.join('\n'));
     const webPreference = page.getByLabel('Web Search by default');
     await webPreference.check();
     await page.getByRole('button', { name: 'Save workspace' }).click();
@@ -696,6 +705,11 @@ try {
     await page.reload();
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
     assert.equal(await webPreference.isChecked(), true);
+    assert.equal(await requiredFilesField.inputValue(), workspaceRequiredFiles.join('\n'));
+    const invalidFiles = await page.request.patch(appOrigin + '/api/workspaces', {
+      data: { ...workspaces[0], required_files: ['../README.md'] },
+    });
+    assert.equal(invalidFiles.status(), 400);
     await page.getByLabel('Project status').selectOption('complete');
     await page.getByRole('button', { name: 'Save workspace' }).click();
     await page.getByText('Workspace saved.', { exact: true }).waitFor();
@@ -737,6 +751,11 @@ try {
     const nextStep = page.getByRole('button', { name: 'Run next step', exact: true });
     await nextStep.click();
     await page.getByText('Initial fixture draft', { exact: true }).waitFor();
+    await page.getByText('Waiting for the runner · 1 of 3 attempts', { exact: true }).waitFor();
+    const requiredChecks = page.getByRole('region', { name: 'Required file checks', exact: true });
+    const checklistStatus = requiredChecks.getByRole('listitem').filter({ hasText: 'src/launch-checklist.md' });
+    await checklistStatus.getByText('Missing', { exact: true }).waitFor();
+    assert.equal(workspaceRuns[0].steps[0].readyForReview, false);
 
     await page.goto(appOrigin + '/chat');
     assert.equal(await tick(), true);
@@ -751,6 +770,7 @@ try {
     await page.reload();
     await page.getByText('Ready for your review · 3 of 3 attempts', { exact: true }).waitFor();
     await page.getByText('Fixture project ready for review', { exact: true }).waitFor();
+    await checklistStatus.getByText('Present', { exact: true }).waitFor();
     await page.getByText('Attached sources · fixture.txt', { exact: true }).waitFor();
     const projectFiles = page.getByRole('list', { name: 'Project files', exact: true });
     const preview = page.getByRole('region', { name: 'File preview', exact: true });
@@ -789,8 +809,9 @@ try {
     assert.equal((await page.request.get(appOrigin + archiveEndpoint + '?step=0')).status(), 400);
     assert.equal((await page.request.get(appOrigin + archiveEndpoint + '?step=3')).status(), 404);
     const archive = await downloadStepArchive(2);
-    assert.deepEqual(Object.keys(archive).sort(), ['WORKSPACE-REVIEW.md', 'project/README.md', 'project/src/index.js']);
+    assert.deepEqual(Object.keys(archive).sort(), ['WORKSPACE-REVIEW.md', 'project/README.md', 'project/src/index.js', 'project/src/launch-checklist.md']);
     assert.match(strFromU8(archive['WORKSPACE-REVIEW.md']), /Fixture project ready for review/);
+    assert.ok(strFromU8(archive['WORKSPACE-REVIEW.md']).includes('- `src/launch-checklist.md` · present'));
     assert.equal(strFromU8(archive['project/README.md']), '# Fixture project');
     assert.equal(strFromU8(archive['project/src/index.js']), 'export const status = "review";');
 
@@ -798,6 +819,7 @@ try {
     await page.getByText('Initial fixture draft', { exact: true }).waitFor();
     const earlierArchive = await downloadStepArchive(1);
     assert.match(strFromU8(earlierArchive['WORKSPACE-REVIEW.md']), /Initial fixture draft/);
+    assert.ok(strFromU8(earlierArchive['WORKSPACE-REVIEW.md']).includes('- `src/launch-checklist.md` · missing'));
     assert.equal(strFromU8(earlierArchive['project/src/index.js']), 'export const status = "draft";');
     assert.equal(strFromU8(earlierArchive['project/temporary.txt']), '<strong>Remove this rough note.</strong>');
     const rejectedBranch = await page.request.post(appOrigin + '/api/workspaces/runs', {
@@ -827,6 +849,7 @@ try {
     assert.deepEqual(revised.steps[0].files, [
       { path: 'README.md', content: '# Fixture project' },
       { path: 'src/index.js', content: 'export const status = "launch checklist";' },
+      { path: 'src/launch-checklist.md', content: '# Launch checklist' },
     ]);
     assert.equal(originalRun.steps.at(-1).files[1].content, 'export const status = "review";');
     await page.getByText('Revised fixture draft with launch checklist', { exact: true }).waitFor();
@@ -876,7 +899,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, exact step ZIP export, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

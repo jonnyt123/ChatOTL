@@ -1,6 +1,7 @@
 export type ProjectFile = { path: string; content: string };
+export type RequiredFileCheck = { path: string; status: 'present' | 'missing' | 'empty' };
 
-const MAX_FILES = 24;
+export const MAX_PROJECT_FILES = 24;
 const MAX_FILE_BYTES = 24_000;
 const MAX_TOTAL_BYTES = 60_000;
 const encoder = new TextEncoder();
@@ -16,9 +17,27 @@ function projectPath(value: unknown): string {
   return value;
 }
 
+export function readRequiredProjectFiles(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > MAX_PROJECT_FILES) throw new Error('Invalid required file list.');
+  const paths = value.map(projectPath);
+  if (new Set(paths.map((path) => path.toLowerCase())).size !== paths.length) {
+    throw new Error('Duplicate required file paths.');
+  }
+  return paths;
+}
+
+export function checkRequiredProjectFiles(paths: string[], files: ProjectFile[]): RequiredFileCheck[] {
+  const byPath = new Map(files.map(({ path, content }) => [path, content]));
+  return paths.map((path) => {
+    const content = byPath.get(path);
+    if (content === undefined) return { path, status: 'missing' };
+    return { path, status: content.trim() ? 'present' : 'empty' };
+  });
+}
+
 function fileList(value: unknown): ProjectFile[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > MAX_FILES) throw new Error('Invalid project file list.');
+  if (!Array.isArray(value) || value.length > MAX_PROJECT_FILES) throw new Error('Invalid project file list.');
   const paths = new Set<string>();
   return value.map((entry: unknown) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error('Invalid project file.');
@@ -34,7 +53,7 @@ function fileList(value: unknown): ProjectFile[] {
 export function mergeProjectFiles(previous: unknown, changed?: unknown, removed?: unknown): ProjectFile[] {
   const files = new Map(fileList(previous).map((file) => [file.path, file]));
   const updates = fileList(changed);
-  if (removed !== undefined && (!Array.isArray(removed) || removed.length > MAX_FILES)) {
+  if (removed !== undefined && (!Array.isArray(removed) || removed.length > MAX_PROJECT_FILES)) {
     throw new Error('Invalid project file removal list.');
   }
   for (const entry of removed ?? []) {
@@ -46,7 +65,7 @@ export function mergeProjectFiles(previous: unknown, changed?: unknown, removed?
 
   const snapshot = [...files.values()].sort((first, second) => first.path.localeCompare(second.path, 'en'));
   const paths = new Set(snapshot.map(({ path }) => path.toLowerCase()));
-  if (paths.size !== snapshot.length || snapshot.length > MAX_FILES ||
+  if (paths.size !== snapshot.length || snapshot.length > MAX_PROJECT_FILES ||
       snapshot.reduce((size, file) => size + encoder.encode(file.content).byteLength, 0) > MAX_TOTAL_BYTES) {
     throw new Error('Project files exceed the workspace archive limits.');
   }

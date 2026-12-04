@@ -33,6 +33,7 @@ grant select, insert, delete on public.documents, public.conversation_documents,
 \ir ../../supabase/migrations/20261204050000_workspace_run_file_sources.sql
 \ir ../../supabase/migrations/20261204060000_workspace_run_manual_step.sql
 \ir ../../supabase/migrations/20261204070000_workspace_run_saved_steps.sql
+\ir ../../supabase/migrations/20261204080000_workspace_required_files.sql
 
 insert into auth.users values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
@@ -42,9 +43,13 @@ do $$
 declare
   v_workspace public.project_workspaces;
 begin
-  select * into strict v_workspace from public.create_project_workspace(
-    '11111111-1111-4111-8111-111111111111', 'Fixture project', 'Build a guide', 'Include a checklist', true
+  select * into strict v_workspace from public.create_project_workspace_with_files(
+    '11111111-1111-4111-8111-111111111111', 'Fixture project', 'Build a guide', 'Include a checklist', true,
+    array['README.md', 'launch-checklist.md']
   );
+  if v_workspace.required_files is distinct from array['README.md', 'launch-checklist.md'] then
+    raise exception 'Required files were not saved with the workspace.';
+  end if;
   if not v_workspace.web_search_enabled or not exists (
     select 1 from public.conversations where id = v_workspace.conversation_id and user_id = v_workspace.user_id
   ) then raise exception 'Workspace and chat binding was not saved.'; end if;
@@ -58,8 +63,9 @@ begin
   end;
 
   begin
-    perform public.create_project_workspace(
-      '11111111-1111-4111-8111-111111111111', 'Invalid project', 'Goal', '   ', false
+    perform public.create_project_workspace_with_files(
+      '11111111-1111-4111-8111-111111111111', 'Invalid project', 'Goal', 'Criteria', false,
+      array_fill('README.md'::text, array[25])
     );
     raise exception 'Invalid workspace was created.';
   exception when check_violation then null;
@@ -79,6 +85,9 @@ begin
   if has_table_privilege('authenticated', 'public.project_workspaces', 'UPDATE') then raise exception 'Unexpected user-side write grant.'; end if;
   if has_function_privilege('authenticated', 'public.create_project_workspace(uuid,text,text,text,boolean)', 'EXECUTE') then
     raise exception 'Workspace creation bypasses the server.';
+  end if;
+  if has_function_privilege('authenticated', 'public.create_project_workspace_with_files(uuid,text,text,text,boolean,text[])', 'EXECUTE') then
+    raise exception 'Required-file workspace creation bypasses the server.';
   end if;
   if has_function_privilege('authenticated', 'public.claim_project_workspace_run_scoped(uuid,uuid)', 'EXECUTE') then
     raise exception 'An authenticated client can bypass the workspace runner.';
@@ -108,7 +117,11 @@ begin
   if v_run.plan <> 'pro' or v_run.max_steps <> 3 or not v_run.use_web_search then
     raise exception 'Run did not retain the paid plan and approved tool.';
   end if;
+  update public.project_workspaces set required_files = array['revised-checklist.md'] where id = v_workspace;
   select * into strict v_run from public.claim_project_workspace_run();
+  if v_run.brief -> 'requiredFiles' is distinct from '["README.md","launch-checklist.md"]'::jsonb then
+    raise exception 'An active run did not retain its original file requirements.';
+  end if;
   if v_run.state <> 'running' or v_run.attempts <> 1 or v_run.lease_id is null then
     raise exception 'Invalid first claim.';
   end if;

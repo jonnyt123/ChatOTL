@@ -6,8 +6,19 @@ import { ArrowLeft, ArrowUpRight, Folder, Globe, Plus } from 'lucide-react';
 import ProjectRunsPanel from './project-runs-panel';
 import type { ProjectWorkspace } from '@/lib/workspaces/project';
 
-const EMPTY = { title: '', goal: '', completion_criteria: '', status: 'in_progress', web_search_enabled: false } as const;
-type Draft = Pick<ProjectWorkspace, 'title' | 'goal' | 'completion_criteria' | 'status' | 'web_search_enabled'>;
+const EMPTY = { title: '', goal: '', completion_criteria: '', requiredFiles: '', status: 'in_progress', web_search_enabled: false } as const;
+type Draft = Pick<ProjectWorkspace, 'title' | 'goal' | 'completion_criteria' | 'status' | 'web_search_enabled'> & { requiredFiles: string };
+
+function toDraft(workspace: ProjectWorkspace): Draft {
+  return {
+    title: workspace.title,
+    goal: workspace.goal,
+    completion_criteria: workspace.completion_criteria,
+    status: workspace.status,
+    web_search_enabled: workspace.web_search_enabled,
+    requiredFiles: workspace.required_files.join('\n'),
+  };
+}
 type WorkspaceList = { workspaces: ProjectWorkspace[]; canCreate: boolean; webSearchAvailable: boolean };
 
 export default function WorkspacePanel() {
@@ -35,7 +46,7 @@ export default function WorkspacePanel() {
         setData(result);
         if (result.workspaces[0]) {
           setSelected(result.workspaces[0].id);
-          setDraft(result.workspaces[0]);
+          setDraft(toDraft(result.workspaces[0]));
         }
       } catch {
         if (!controller.signal.aborted) setError('Could not load your workspaces. Reload to try again.');
@@ -47,7 +58,7 @@ export default function WorkspacePanel() {
 
   function open(next?: ProjectWorkspace) {
     setSelected(next?.id ?? null);
-    setDraft(next ?? EMPTY);
+    setDraft(next ? toDraft(next) : EMPTY);
     setError('');
     setStatus('');
   }
@@ -59,17 +70,22 @@ export default function WorkspacePanel() {
     setError('');
     setStatus('');
     try {
+      const { requiredFiles, ...fields } = draft;
       const response = await fetch('/api/workspaces', {
         method: project ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...draft, id: project?.id }),
+        body: JSON.stringify({
+          ...fields,
+          id: project?.id,
+          required_files: requiredFiles.split(/\r?\n/).map((path) => path.trim()).filter(Boolean),
+        }),
       });
       const result = await response.json() as { workspace?: ProjectWorkspace; error?: string };
       if (!response.ok || !result.workspace) throw new Error(result.error || 'Could not save this workspace.');
       const workspace = result.workspace;
       setData({ ...data, workspaces: [workspace, ...data.workspaces.filter(({ id }) => id !== workspace.id)] });
       setSelected(workspace.id);
-      setDraft(workspace);
+      setDraft(toDraft(workspace));
       setStatus('Workspace saved.');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not save this workspace.');
@@ -130,6 +146,15 @@ export default function WorkspacePanel() {
                       <span>Completion criteria</span>
                       <textarea className={fieldClass} rows={4} required maxLength={4000} value={draft.completion_criteria} onChange={(e) => setDraft({ ...draft, completion_criteria: e.target.value })} />
                     </label>
+                    <div className="space-y-1 text-sm">
+                      <label htmlFor="required-project-files">Required files</label>
+                      <textarea id="required-project-files" aria-describedby="required-project-files-help" className={fieldClass}
+                        rows={3} maxLength={4000} value={draft.requiredFiles} placeholder={'README.md\nsrc/index.ts'}
+                        onChange={(e) => setDraft({ ...draft, requiredFiles: e.target.value })} />
+                      <p id="required-project-files-help" className="text-slate-400">
+                        Optional. Enter one relative file path per line. Runs check that each file exists and contains text before review.
+                      </p>
+                    </div>
                     {project && (
                       <label className="block space-y-1 text-sm">
                         <span>Project status</span>
