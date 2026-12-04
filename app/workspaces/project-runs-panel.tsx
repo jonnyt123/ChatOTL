@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Download, ExternalLink, Pause, Play, Square } from 'lucide-react';
+import { Download, ExternalLink, Pause, Play, SkipForward, Square } from 'lucide-react';
 import type { ProjectRun } from '@/lib/workspaces/run-state';
 
 const LABELS: Record<ProjectRun['state'], string> = {
@@ -21,6 +21,9 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
 }) {
   const [runs, setRuns] = useState<ProjectRun[]>([]);
   const [runnable, setRunnable] = useState(false);
+  const [canAdvance, setCanAdvance] = useState(false);
+  const [stepping, setStepping] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
   const [useWebSearch, setUseWebSearch] = useState(false);
   const [useProjectFiles, setUseProjectFiles] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,11 +43,12 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
         const response = await fetch('/api/workspaces/runs?workspace=' + encodeURIComponent(workspaceId), {
           signal: controller.signal,
         });
-        if (!response.ok) return;
-        const result = await response.json() as { runs: ProjectRun[]; runnable: boolean };
+        if (!response.ok) throw new Error('Could not refresh workspace runs.');
+        const result = await response.json() as { runs: ProjectRun[]; runnable: boolean; canAdvance: boolean };
         if (controller.signal.aborted) return;
         setRuns(result.runs);
         setRunnable(result.runnable);
+        setCanAdvance(result.canAdvance);
         if (result.runs[0]?.state === 'running' || result.runs[0]?.state === 'queued') {
           timer = setTimeout(() => void refresh(), 4000);
         }
@@ -55,7 +59,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
     }
     void refresh();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [workspaceId, isWorking]);
+  }, [workspaceId, isWorking, refreshCount]);
 
   async function update(action?: 'pause' | 'resume' | 'end') {
     if (busy) return;
@@ -86,6 +90,29 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
       setError(error instanceof Error ? error.message : 'Could not update the run.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function advance() {
+    if (!run || !canAdvance || busy || stepping) return;
+    setStepping(true);
+    setCanAdvance(false);
+    setError('');
+    try {
+      const response = await fetch('/api/workspaces/runs', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'advance', id: run.id }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null) as { error?: string } | null;
+        throw new Error(result?.error ?? 'Could not run the next step.');
+      }
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not run the next step.');
+    } finally {
+      setStepping(false);
+      setRefreshCount((count) => count + 1);
     }
   }
 
@@ -128,28 +155,35 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
           </button>
         </>
       )}
-      {isWorking && (
-        <button className={actionClass} type="button" disabled={busy} onClick={() => void update('pause')}>
-          <Pause size={15} aria-hidden="true" /> Pause
-        </button>
-      )}
-      {run?.state === 'paused' && canEdit && runnable && (
-        <button className={actionClass} type="button" disabled={busy} onClick={() => void update('resume')}>
-          <Play size={15} aria-hidden="true" /> Resume
-        </button>
-      )}
       {open && (
-        confirmEnd ? (
-          <div role="group" aria-label="Confirm ending this run" className="flex flex-wrap items-center gap-2">
-            <p className="basis-full text-sm text-slate-300">Saved drafts will stay available. Any step still in progress will be discarded.</p>
-            <button className={actionClass} type="button" disabled={busy} onClick={() => void update('end')}>End this run</button>
-            <button className={actionClass} type="button" disabled={busy} onClick={() => setConfirmEnd(false)}>Keep run open</button>
-          </div>
-        ) : (
-          <button className={actionClass} type="button" disabled={busy} onClick={() => setConfirmEnd(true)}>
-            <Square size={15} aria-hidden="true" /> End run
-          </button>
-        )
+        <div className="flex flex-wrap items-center gap-2">
+          {isWorking && runnable && canEdit && (
+            <button className={actionClass} type="button" disabled={busy || stepping || !canAdvance} onClick={() => void advance()}>
+              <SkipForward size={15} aria-hidden="true" /> {stepping ? 'Running step…' : 'Run next step'}
+            </button>
+          )}
+          {isWorking && (
+            <button className={actionClass} type="button" disabled={busy} onClick={() => void update('pause')}>
+              <Pause size={15} aria-hidden="true" /> Pause
+            </button>
+          )}
+          {run?.state === 'paused' && canEdit && runnable && (
+            <button className={actionClass} type="button" disabled={busy} onClick={() => void update('resume')}>
+              <Play size={15} aria-hidden="true" /> Resume
+            </button>
+          )}
+          {confirmEnd ? (
+            <div role="group" aria-label="Confirm ending this run" className="flex basis-full flex-wrap items-center gap-2">
+              <p className="basis-full text-sm text-slate-300">Saved drafts will stay available. Any step still in progress will be discarded.</p>
+              <button className={actionClass} type="button" disabled={busy} onClick={() => void update('end')}>End this run</button>
+              <button className={actionClass} type="button" disabled={busy} onClick={() => setConfirmEnd(false)}>Keep run open</button>
+            </div>
+          ) : (
+            <button className={actionClass} type="button" disabled={busy} onClick={() => setConfirmEnd(true)}>
+              <Square size={15} aria-hidden="true" /> End run
+            </button>
+          )}
+        </div>
       )}
       {runs.filter((item) => item.steps.length).map((item, index) => (
         <details key={item.id} open={index === 0} className="rounded-xl border border-white/10 p-3">

@@ -3,9 +3,12 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { isProjectId } from '@/lib/workspaces/project';
-import { canRunWorkspaceJobs, RUN_COLUMNS } from '@/lib/workspaces/run-state';
+import { canRequestRunStep, canRunWorkspaceJobs, RUN_COLUMNS, type ProjectRun } from '@/lib/workspaces/run-state';
+import { runWorkspaceStep } from '@/lib/workspaces/run-worker';
 
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 function respond(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
@@ -29,7 +32,9 @@ export async function GET(request: Request) {
       .select(RUN_COLUMNS).eq('workspace_id', workspace).eq('user_id', scope.user.id)
       .order('created_at', { ascending: false }).limit(12);
     if (error) throw error;
-    return respond({ runs: data ?? [], runnable: canRunWorkspaceJobs(process.env) });
+    const runs = (data ?? []) as ProjectRun[];
+    const runnable = canRunWorkspaceJobs(process.env);
+    return respond({ runs, runnable, canAdvance: runnable && canRequestRunStep(runs[0]) });
   } catch {
     return respond({ error: 'Could not load workspace runs.' }, 500);
   }
@@ -79,9 +84,17 @@ export async function PATCH(request: Request) {
     const scope = await access();
     if (scope.error) return scope.error;
     const payload = await request.json().catch(() => null) as { id?: unknown; action?: unknown } | null;
-    if (!isProjectId(payload?.id) || (payload.action !== 'pause' && payload.action !== 'resume' && payload.action !== 'end')) {
+    if (!isProjectId(payload?.id) || (payload.action !== 'pause' && payload.action !== 'resume' && payload.action !== 'end' && payload.action !== 'advance')) {
       return respond({ error: 'Invalid workspace run action.' }, 400);
     }
+    if (payload.action === 'advance') {
+      const key = process.env.DEEPSEEK_WORKSPACE_API_KEY?.trim();
+      if (!canRunWorkspaceJobs(process.env) || !key) return respond({ error: 'The workspace runner is unavailable.' }, 503);
+      const outcome = await runWorkspaceStep(createAdminClient(), key, { id: payload.id, userId: scope.user.id });
+      if (outcome === 'unavailable') return respond({ error: 'This run is not ready for another step.' }, 409);
+      return respond({ processed: outcome === 'saved' });
+    }
+
     const transitions = {
       pause: { from: ['queued', 'running'], to: 'paused' },
       resume: { from: ['paused'], to: 'queued' },

@@ -1,6 +1,6 @@
 import type { ProjectFile } from '@/lib/workspaces/project-files';
 
-export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,feedback,retry_at';
+export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,feedback,retry_at,lease_until';
 
 export const WORKSPACE_MODELS = {
   pro: { model: 'deepseek-flash', effort: 'low', maxTokens: 5000 },
@@ -30,13 +30,19 @@ export type ProjectRun = {
   parent_run_id: string | null;
   feedback: string;
   retry_at: string | null;
+  lease_until: string | null;
 };
 
 export function canRunWorkspaceJobs(env: NodeJS.ProcessEnv) {
   return env.PROJECT_WORKSPACES_ENABLED === 'true' &&
     env.PROJECT_RUNNER_ENABLED === 'true' &&
-    Boolean(env.DEEPSEEK_WORKSPACE_API_KEY?.trim() && env.SUPABASE_SERVICE_ROLE_KEY?.trim()) &&
-    (env.CRON_SECRET?.length ?? 0) >= 16;
+    Boolean(env.DEEPSEEK_WORKSPACE_API_KEY?.trim() && env.SUPABASE_SERVICE_ROLE_KEY?.trim());
+}
+
+export function canRequestRunStep(run: Pick<ProjectRun, 'state' | 'attempts' | 'max_steps' | 'retry_at' | 'lease_until'> | undefined, now = Date.now()) {
+  if (!run || run.attempts >= run.max_steps) return false;
+  if (run.state === 'queued') return !run.retry_at || Date.parse(run.retry_at) <= now;
+  return run.state === 'running' && !!run.lease_until && Date.parse(run.lease_until) <= now;
 }
 
 export function readRunStep(content: string) {

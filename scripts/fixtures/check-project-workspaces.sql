@@ -31,6 +31,7 @@ grant select, insert, delete on public.documents, public.conversation_documents,
 \ir ../../supabase/migrations/20261204030000_workspace_run_backoff.sql
 \ir ../../supabase/migrations/20261204040000_workspace_end_run.sql
 \ir ../../supabase/migrations/20261204050000_workspace_run_file_sources.sql
+\ir ../../supabase/migrations/20261204060000_workspace_run_manual_step.sql
 
 insert into auth.users values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
@@ -77,6 +78,9 @@ begin
   if has_table_privilege('authenticated', 'public.project_workspaces', 'UPDATE') then raise exception 'Unexpected user-side write grant.'; end if;
   if has_function_privilege('authenticated', 'public.create_project_workspace(uuid,text,text,text,boolean)', 'EXECUTE') then
     raise exception 'Workspace creation bypasses the server.';
+  end if;
+  if has_function_privilege('authenticated', 'public.claim_project_workspace_run_scoped(uuid,uuid)', 'EXECUTE') then
+    raise exception 'An authenticated client can bypass the workspace runner.';
   end if;
 end;
 $$;
@@ -198,7 +202,18 @@ begin
     (v_foreign_doc, '22222222-2222-4222-8222-222222222222', 0, 'foreign data');
   select * into strict v_job from public.queue_project_workspace_run(v_workspace.id, v_workspace.user_id, false, true);
   if v_job.source_document_ids <> array[v_owner_doc] then raise exception 'File consent escaped the owner boundary.'; end if;
-  select * into strict v_job from public.claim_project_workspace_run();
+  if exists (select from public.claim_project_workspace_run_scoped(v_job.id, '22222222-2222-4222-8222-222222222222')) then
+    raise exception 'A scoped claim accepted another owner.';
+  end if;
+  update public.project_workspace_runs set retry_at = now() + interval '1 minute' where id = v_job.id;
+  if exists (select from public.claim_project_workspace_run_scoped(v_job.id, v_workspace.user_id)) then
+    raise exception 'A scoped claim bypassed retry backoff.';
+  end if;
+  update public.project_workspace_runs set retry_at = now() - interval '1 second' where id = v_job.id;
+  select * into strict v_job from public.claim_project_workspace_run_scoped(v_job.id, v_workspace.user_id);
+  if exists (select from public.claim_project_workspace_run_scoped(v_job.id, v_workspace.user_id)) then
+    raise exception 'A scoped claim reused an active lease.';
+  end if;
   if (select count(*) from public.load_project_workspace_file_excerpts(v_job.id, v_job.lease_id)) <> 2 or
     (select max(length(excerpt)) from public.load_project_workspace_file_excerpts(v_job.id, v_job.lease_id)) <> 1500 then
     raise exception 'The file excerpt limits were not enforced.';
