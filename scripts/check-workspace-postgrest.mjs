@@ -163,7 +163,7 @@ try {
 
   const signedOut = await request('/workspaces');
   assert.equal(signedOut.status, 307);
-  const redirect = new URL(signedOut.headers.get('location'));
+  const redirect = new URL(signedOut.headers.get('location'), appOrigin);
   assert.equal(redirect.pathname, '/auth');
   assert.equal(redirect.searchParams.get('next'), '/workspaces');
   assert.equal((await request('/workspaces', { actor: owner })).status, 200);
