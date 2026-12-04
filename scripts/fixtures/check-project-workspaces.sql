@@ -1,7 +1,9 @@
--- Run on disposable PostgreSQL with the Auth schema initialized by the test service.
+-- Run on disposable PostgreSQL. Reuse the Auth schema if the local service already initialized it.
 create role anon;
 create role authenticated;
 create role service_role bypassrls;
+create schema if not exists auth;
+create table if not exists auth.users (id uuid primary key);
 create or replace function auth.uid() returns uuid language sql as
   $$
     select coalesce(
