@@ -1226,11 +1226,11 @@ try {
     unavailableIdeaReplyId = null;
     await previousOptions.click();
     await page.getByRole('heading', { name: 'Idea: Harvest exchange', exact: true }).waitFor();
-    await page.waitForFunction((id) => document.activeElement?.id === 'chat-reply-' + id, harvestReply.id);
+    await page.waitForFunction((id) => document.activeElement?.id === 'chat-ideas-' + id, harvestReply.id);
     assert.equal(await nextDirections.getByRole('button', { name: 'Create Pickup reminders', exact: true }).count(), 1);
     await previousOptions.click();
     await page.getByText(laterChatMessage, { exact: true }).waitFor();
-    await page.waitForFunction((id) => document.activeElement?.id === 'chat-reply-' + id, ideaReply.id);
+    await page.waitForFunction((id) => document.activeElement?.id === 'chat-ideas-' + id, ideaReply.id);
     assert.equal(await previousOptions.count(), 0);
     assert.equal(await composer.inputValue(), 'Keep these notes while exploring.');
     assert.equal(await page.getByText(chosenChatPrompt, { exact: true }).count(), 0);

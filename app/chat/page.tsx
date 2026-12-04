@@ -192,9 +192,9 @@ export default function ChatPage() {
 
   useEffect(() => {
     if (!focusedReplyId || historyLoading) return;
-    const reply = document.getElementById('chat-reply-' + focusedReplyId);
-    reply?.focus({ preventScroll: true });
-    reply?.scrollIntoView({ block: 'start' });
+    const options = document.getElementById('chat-ideas-' + focusedReplyId);
+    options?.focus({ preventScroll: true });
+    options?.scrollIntoView({ block: 'start' });
   }, [focusedReplyId, historyLoading]);
 
   const openInitialProjectChat = useEffectEvent((id: string, settings: ProjectChat) => loadConversation(id, { project: settings }));
@@ -936,13 +936,11 @@ export default function ChatPage() {
                 return (
                 <article
                   key={message.id}
-                  id={'chat-reply-' + message.id}
-                  tabIndex={message.id === focusedReplyId ? -1 : undefined}
                   className={
                     message.role === 'user'
                       ? 'ml-auto max-w-[85%] rounded-3xl bg-teal-200 p-4 text-slate-950'
                       : `max-w-[85%] rounded-3xl border bg-white/[.045] p-4 text-slate-100 ${
-                        message.id === focusedReplyId ? 'scroll-mt-5 border-teal-200/50 outline-none' : 'border-white/10'
+                        message.id === focusedReplyId ? 'border-teal-200/50' : 'border-white/10'
                       }`
                   }
                 >
@@ -965,6 +963,7 @@ export default function ChatPage() {
                     </ol>
                   )}
                   <IdeaDirectionButtons directions={directions}
+                    focusId={message.id === focusedReplyId ? 'chat-ideas-' + message.id : undefined}
                     heading={isIdeaContinuation ? 'Choose what to build next' : undefined}
                     description="Each direction starts a separate chat."
                     disabled={isLoading || fusionBusy || historyLoading}
