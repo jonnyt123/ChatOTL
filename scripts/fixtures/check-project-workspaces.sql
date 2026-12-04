@@ -58,7 +58,7 @@ insert into public.user_settings (user_id, system_instructions)
 \ir ../../supabase/migrations/20261204110000_chat_idea_buttons.sql
 insert into public.user_settings (user_id) values ('22222222-2222-4222-8222-222222222222');
 
-do $
+do $chat_settings$
 begin
   if (select count(*) from public.user_settings where chat_idea_buttons) <> 2 then
     raise exception 'Idea buttons should default on for existing and new accounts.';
@@ -71,7 +71,7 @@ begin
     raise exception 'The new preference did not preserve saved writing instructions.';
   end if;
 end;
-$;
+$chat_settings$;
 
 set role service_role;
 do $$
