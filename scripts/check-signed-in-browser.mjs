@@ -773,7 +773,7 @@ try {
     await snapshot.selectOption({ label: 'Step 2 (latest)' });
     assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'File review should fit the viewport.');
-    const download = async (step) => {
+    const downloadStepArchive = async (step) => {
       const link = page.getByRole('link', { name: `Download step ${step} ZIP`, exact: true });
       const event = page.waitForEvent('download');
       await link.click();
@@ -788,7 +788,7 @@ try {
     assert.equal((await fetch(appOrigin + archiveEndpoint + '?step=1')).status, 401);
     assert.equal((await page.request.get(appOrigin + archiveEndpoint + '?step=0')).status(), 400);
     assert.equal((await page.request.get(appOrigin + archiveEndpoint + '?step=3')).status(), 404);
-    const archive = await download(2);
+    const archive = await downloadStepArchive(2);
     assert.deepEqual(Object.keys(archive).sort(), ['WORKSPACE-REVIEW.md', 'project/README.md', 'project/src/index.js']);
     assert.match(strFromU8(archive['WORKSPACE-REVIEW.md']), /Fixture project ready for review/);
     assert.equal(strFromU8(archive['project/README.md']), '# Fixture project');
@@ -796,7 +796,7 @@ try {
 
     await snapshot.selectOption({ label: 'Step 1' });
     await page.getByText('Initial fixture draft', { exact: true }).waitFor();
-    const earlierArchive = await download(1);
+    const earlierArchive = await downloadStepArchive(1);
     assert.match(strFromU8(earlierArchive['WORKSPACE-REVIEW.md']), /Initial fixture draft/);
     assert.equal(strFromU8(earlierArchive['project/src/index.js']), 'export const status = "draft";');
     assert.equal(strFromU8(earlierArchive['project/temporary.txt']), '<strong>Remove this rough note.</strong>');
