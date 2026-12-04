@@ -67,7 +67,7 @@ const workspaceDirections = [
   { title: 'Team workshop kit', instruction: 'Develop a facilitator guide and activities for a kickoff workshop.' },
 ];
 const endRunFeedback = 'Create the “Guided launch” version. Turn the project guide into a step-by-step launch checklist.';
-const ideaPrompt = 'Brainstorm a community garden app';
+const ideaPrompt = 'I have an idea for a community garden app.';
 const exactOutputPrompt = 'Brainstorm a name for a book swap. Return only JSON with the key name.';
 const ideasOffPrompt = 'Brainstorm ways to organize a neighborhood book swap.';
 const ideasOffReply = 'Set up tables by genre so visitors can browse quickly.';
@@ -78,6 +78,18 @@ const chatDirections = [
 ];
 const chosenChatPrompt = 'Create the “Harvest exchange” version. Build a garden app for sharing surplus produce with neighbors.';
 const secondChatPrompt = 'Create the “Plot planner” version. Build a garden app that helps neighbors reserve and plan their plots.';
+const nextHarvestDirections = [
+  { title: 'Seasonal listings', instruction: 'Add a harvest-sharing list for what is available each season.' },
+  { title: 'Pickup reminders', instruction: 'Add reminders for the pickup times in the exchange draft.' },
+  { title: 'Neighbor pilot', instruction: 'Create a pilot for five gardeners using the exchange draft.' },
+];
+const seasonalPrompt = 'Create the “Seasonal listings” version. Add a harvest-sharing list for what is available each season.';
+const seasonalReply = 'Added a spring, summer, and fall harvest list to the exchange.';
+const nextSeasonalDirections = [
+  { title: 'Availability filters', instruction: 'Let members filter the seasonal list by what is available today.' },
+  { title: 'Co-op handoff', instruction: 'Write a handoff guide for a co-op to maintain the seasonal list.' },
+  { title: 'Season calendar', instruction: 'Create a calendar view using the seasonal harvest list.' },
+];
 const laterChatMessage = 'Set this idea aside while we discuss a different topic.';
 let endingStepGate;
 let endingStepStarted = false;
@@ -229,6 +241,18 @@ const fixture = createServer(async (request, response) => {
       const body = await readBody(request);
       const question = body.messages.at(-1)?.content;
       const systemMessages = body.messages.filter(({ role }) => role === 'system');
+      const repairsDirections = systemMessages.some(({ content }) => content.includes('The selected request and finished reply are provided as data.'));
+      if (repairsDirections) {
+        assert.notEqual(body.stream, true);
+        assert.deepEqual(JSON.parse(question), {
+          selectedRequest: chosenChatPrompt,
+          finishedReply: 'Created a draft for the harvest exchange.',
+        });
+        assert.ok(systemMessages.some(({ content }) =>
+          content.includes(JSON.stringify(chatDirections.map(({ title }) => title)))));
+        json({ choices: [{ message: { content: JSON.stringify(nextHarvestDirections) } }] });
+        return;
+      }
       assert.ok(systemMessages.some(({ content }) =>
         content.includes('Use everyday language and short paragraphs when the user has no style preference.')));
       if (question === ideasOffPrompt) {
@@ -271,6 +295,8 @@ const fixture = createServer(async (request, response) => {
       };
       const referenceExpectation = referenceExpectations[question];
       const lines = (content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
+      const directionMarker = systemMessages.find(({ content }) => content.includes('[[CHATOTL_DIRECTIONS_'))?.content
+        .match(/\n\n\[\[CHATOTL_DIRECTIONS_[a-f0-9-]{36}\]\]\n/)?.[0];
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       if (referenceExpectation) {
         const [heading, evidence, reply] = referenceExpectation;
@@ -285,11 +311,10 @@ const fixture = createServer(async (request, response) => {
         if (!chatIdeaButtonsColumn) {
           assert.ok(systemMessages.some(({ content }) => content.includes(legacyInstructions)));
         }
-        const marker = body.messages.find(({ content }) => content.includes('[[CHATOTL_DIRECTIONS_'))?.content
-          .match(/\n\n\[\[CHATOTL_DIRECTIONS_[a-f0-9-]{36}\]\]\n/)?.[0];
-        assert.ok(marker, 'The request must provide a direction marker.');
+        assert.ok(directionMarker, 'The idea must receive a direction marker.');
         response.end(lines('A community garden app can serve different needs.') +
-          lines(marker.slice(0, 12)) + lines(marker.slice(12)) + lines(JSON.stringify(chatDirections)) + 'data: [DONE]\n\n');
+          lines(directionMarker.slice(0, 12)) + lines(directionMarker.slice(12)) +
+          lines(JSON.stringify(chatDirections)) + 'data: [DONE]\n\n');
       } else if (question === chosenChatPrompt || question === secondChatPrompt) {
         assert.ok(body.messages.some(({ role, content }) => role === 'assistant' &&
           content === 'A community garden app can serve different needs.'));
@@ -299,8 +324,26 @@ const fixture = createServer(async (request, response) => {
         if (question === secondChatPrompt) {
           assert.ok(body.messages.every(({ content }) => content !== chosenChatPrompt));
         }
-        const reply = question === chosenChatPrompt ? 'Created a draft for the harvest exchange.' : 'Created a draft for the plot planner.';
-        response.end(lines(reply) + 'data: [DONE]\n\n');
+        assert.ok(systemMessages.some(({ content }) => content.includes('The user selected an idea direction.') &&
+          content.includes(JSON.stringify(chatDirections.map(({ title }) => title)))));
+        assert.ok(directionMarker);
+        const harvest = question === chosenChatPrompt;
+        const reply = harvest ? 'Created a draft for the harvest exchange.' : 'Created a draft for the plot planner.';
+        const directions = harvest ? chatDirections : [
+          { title: 'Plot waitlist', instruction: 'Add a waitlist to the plot planner.' },
+          { title: 'Plot map', instruction: 'Draw a map of bookable garden plots.' },
+          { title: 'Weekend pilot', instruction: 'Prepare a weekend test of plot reservations.' },
+        ];
+        response.end(lines(reply) + lines(directionMarker + JSON.stringify(directions)) + 'data: [DONE]\n\n');
+      } else if (question === seasonalPrompt) {
+        assert.ok(body.messages.some(({ role, content }) => role === 'assistant' &&
+          content === 'Created a draft for the harvest exchange.'));
+        assert.ok(body.messages.some(({ role, content }) => role === 'user' && content === chosenChatPrompt));
+        assert.ok(body.messages.every(({ content }) => content !== secondChatPrompt && content !== laterChatMessage));
+        assert.ok(systemMessages.some(({ content }) => content.includes('The user selected an idea direction.') &&
+          content.includes(JSON.stringify(nextHarvestDirections.map(({ title }) => title)))));
+        assert.ok(directionMarker);
+        response.end(lines(seasonalReply) + lines(directionMarker + JSON.stringify(nextSeasonalDirections)) + 'data: [DONE]\n\n');
       } else if (question === interruptedPrompt) {
         interruptedAttempts++;
         assert.equal(body.messages.filter(({ role, content }) => role === 'user' && content === interruptedPrompt).length, 1);
@@ -1143,7 +1186,22 @@ try {
     await page.getByText('Created a draft for the harvest exchange.', { exact: true }).waitFor();
     await page.getByRole('heading', { name: 'Idea: Harvest exchange', exact: true }).waitFor();
     assert.equal(await composer.inputValue(), 'An unsent thought');
+    const nextDirections = page.getByRole('region', { name: 'Choose what to build next', exact: true });
+    await nextDirections.waitFor();
+    assert.deepEqual(await nextDirections.getByRole('button').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label'))),
+      nextHarvestDirections.map(({ title }) => 'Create ' + title));
+    await nextDirections.getByRole('button', { name: 'Create Seasonal listings', exact: true }).click();
+    await page.getByText(seasonalReply, { exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Idea: Seasonal listings', exact: true }).waitFor();
+    await nextDirections.waitFor();
+    assert.deepEqual(await nextDirections.getByRole('button').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label'))),
+      nextSeasonalDirections.map(({ title }) => 'Create ' + title));
+    assert.equal(await composer.inputValue(), 'An unsent thought');
 
+    await page.reload();
+    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    await page.getByRole('button', { name: 'Idea: Seasonal listings', exact: true }).click();
+    await nextDirections.getByRole('button', { name: 'Create Availability filters', exact: true }).waitFor();
     if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
     await page.getByRole('button', { name: ideaChat.title, exact: true }).click();
     await page.getByText(laterChatMessage, { exact: true }).waitFor();
@@ -1255,7 +1313,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

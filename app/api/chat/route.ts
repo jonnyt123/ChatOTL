@@ -9,7 +9,7 @@ import { isReferencePlugin, readReferenceLookup, REFERENCE_PLUGINS, type Referen
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
 import { readChatPreferences } from '@/lib/chat/preferences';
 import { chatSystemPrompt, projectChatContext } from '@/lib/chat/system-prompt';
-import { ideaDirectionsPrompt, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
+import { completeIdeaDirections, ideaDirectionsPrompt, selectedIdeaTitles, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
 import { isProjectId } from '@/lib/workspaces/project';
 
 type IncomingMessage = {
@@ -169,7 +169,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Expected a JSON object.' }, { status: 400 });
     }
     const { conversationId: rawId, messages: rawMessages, documentIds: rawDocumentIds,
-      model: rawModel, temperature, webSearch, workspaceId, referencePlugin } = body as Record<string, unknown>;
+      model: rawModel, temperature, webSearch, workspaceId, referencePlugin, ideaDirectionMessageId } = body as Record<string, unknown>;
     const conversationId = typeof rawId === 'string' ? rawId : '';
     const messages = sanitizeMessages(rawMessages);
     const documentIds = sanitizeDocumentIds(rawDocumentIds);
@@ -214,6 +214,21 @@ export async function POST(request: Request) {
 
     if (conversationError || !conversation) {
       return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
+    }
+
+    let previousIdeaTitles: string[] | undefined;
+    if (ideaDirectionMessageId !== undefined) {
+      if (!isProjectId(ideaDirectionMessageId)) {
+        return NextResponse.json({ error: 'Choose a saved idea direction.' }, { status: 400 });
+      }
+      const { data: selected, error: selectedError } = await supabase.from('messages')
+        .select('content,metadata').eq('id', ideaDirectionMessageId).eq('conversation_id', conversationId)
+        .eq('user_id', user.id).eq('role', 'user').maybeSingle();
+      if (selectedError) throw selectedError;
+      previousIdeaTitles = selectedIdeaTitles(selected?.metadata);
+      if (!previousIdeaTitles || selected?.content !== latestUserContent(messages)) {
+        return NextResponse.json({ error: 'Choose a saved idea direction.' }, { status: 400 });
+      }
     }
 
     const requestedModel = typeof rawModel === 'string' && rawModel.trim() ? rawModel.trim() : null;
@@ -305,16 +320,28 @@ export async function POST(request: Request) {
     }
 
     const sources = results.map(({ title, url }) => ({ title, url }));
-    const ideaButtons = preferences?.chat_idea_buttons === false ? null : ideaDirectionsPrompt(randomUUID());
+    const ideaButtons = preferences?.chat_idea_buttons === false
+      ? null : ideaDirectionsPrompt(randomUUID(), previousIdeaTitles);
     if (ideaButtons) providerMessages.push({ role: 'system', content: ideaButtons.prompt });
     providerMessages.push(...messages);
     const completion = { messages: providerMessages, model, temperature, signal: request.signal };
     const userId = user.id;
 
+    function completeDirections(content: string, directions: IdeaDirection[], signal: AbortSignal) {
+      if (!ideaButtons || !previousIdeaTitles) return directions;
+      return completeIdeaDirections({
+        provider, model, previousTitles: previousIdeaTitles, directions, signal,
+        selectedRequest: latestUserContent(messages), finishedReply: content,
+      });
+    }
+
     async function saveAssistantMessage(content: string, directions: IdeaDirection[]) {
       const metadata = {
         ...(sources.length ? { web_sources: sources } : {}),
-        ...(directions.length ? { idea_directions: directions } : {}),
+        ...(directions.length ? {
+          idea_directions: directions,
+          ...(previousIdeaTitles ? { idea_continuation: true } : {}),
+        } : {}),
         ...(lookup ? { reference_plugin: lookup.id } : {}),
       };
       const { data: assistantMessage, error: insertError } = await supabase
@@ -373,8 +400,10 @@ export async function POST(request: Request) {
             content += tail;
             if (!content.trim()) throw new Error('AI provider returned an empty response.');
             if (tail) emit({ type: 'delta', text: tail });
+            const choices = await completeDirections(content, directions, signal);
+            signal.throwIfAborted();
             savingReply = true;
-            const assistantMessage = await saveAssistantMessage(content, directions);
+            const assistantMessage = await saveAssistantMessage(content, choices);
             emit({ type: 'done', message: assistantMessage, quota });
           } catch (error) {
             if (signal.aborted) return;
@@ -410,7 +439,10 @@ export async function POST(request: Request) {
     const { tail, directions } = splitter.finish();
     if (!(text + tail).trim()) throw new Error('AI provider returned an empty response.');
 
-    const assistantMessage = await saveAssistantMessage(text + tail, directions);
+    const content = text + tail;
+    const choices = await completeDirections(content, directions, request.signal);
+    request.signal.throwIfAborted();
+    const assistantMessage = await saveAssistantMessage(content, choices);
     return NextResponse.json({ message: assistantMessage, quota });
   } catch (error) {
     console.error('[ChatOTL] Chat request failed:', error);

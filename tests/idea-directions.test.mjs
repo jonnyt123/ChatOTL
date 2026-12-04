@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDirectionPrompt, ideaDirectionsFromMetadata, ideaDirectionsPrompt, readIdeaDirections, splitIdeaDirections } from '../lib/chat/idea-directions.ts';
+import { createDirectionPrompt, ideaDirectionsFromMetadata, ideaDirectionsPrompt, nextIdeaDirectionsPrompt, parseIdeaDirections, readIdeaDirections, readNextIdeaDirections, selectedIdeaTitles, splitIdeaDirections } from '../lib/chat/idea-directions.ts';
 
 const directions = [
   { title: 'Plot planner', instruction: 'Create a garden layout planner.' },
@@ -52,4 +52,17 @@ test('turning idea buttons off passes reply text through without parsing a foote
   const text = 'Example marker:' + marker + JSON.stringify(directions);
   assert.equal(splitter.push(text.slice(0, 24)) + splitter.push(text.slice(24)), text);
   assert.deepEqual(splitter.finish(), { tail: '', directions: [] });
+});
+
+test('a selected direction calls for a finished result and three new ways to develop it', () => {
+  const previous = ['Starter exchange', 'Garden directory', 'Plot map'];
+  const selected = selectedIdeaTitles({ previous_idea_titles: previous });
+  assert.deepEqual(selected, previous);
+  assert.equal(selectedIdeaTitles({ previous_idea_titles: [true, ...previous.slice(1)] }), undefined);
+  const { prompt: followup } = ideaDirectionsPrompt('selected', previous);
+  assert.ok(followup.includes('Complete the selected work in the visible reply first.'));
+  assert.ok(followup.includes(JSON.stringify(previous)));
+  assert.ok(nextIdeaDirectionsPrompt(previous).includes('Return an empty array if the reply declines the request'));
+  assert.deepEqual(readNextIdeaDirections(parseIdeaDirections(JSON.stringify(directions)), previous), directions);
+  assert.deepEqual(readNextIdeaDirections(directions, ['  PLOT   PLANNER  ']), []);
 });

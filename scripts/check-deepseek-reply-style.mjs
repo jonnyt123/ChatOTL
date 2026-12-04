@@ -16,12 +16,53 @@ const aliases = registerHooks({
 });
 try {
   const { getDefaultProvider } = await import('../lib/ai/providers.ts');
-  const { ideaDirectionsPrompt, splitIdeaDirections } = await import('../lib/chat/idea-directions.ts');
+  const {
+    completeIdeaDirections, createDirectionPrompt, ideaDirectionsPrompt, splitIdeaDirections,
+  } = await import('../lib/chat/idea-directions.ts');
   const { chatSystemPrompt } = await import('../lib/chat/system-prompt.ts');
   const { runDeepSeekProjectStep } = await import('../lib/workspaces/deepseek-runner.ts');
   const provider = getDefaultProvider();
 
+  async function developIdea(history, previousTitles) {
+    const { marker, prompt } = ideaDirectionsPrompt(randomUUID(), previousTitles);
+    const splitter = splitIdeaDirections(marker);
+    let visible = '';
+    for await (const token of provider.streamChatCompletion({
+      model: 'deepseek-chat',
+      signal: AbortSignal.timeout(40_000),
+      messages: [
+        { role: 'system', content: chatSystemPrompt(null) },
+        { role: 'system', content: prompt },
+        ...history,
+      ],
+    })) visible += splitter.push(token);
+    const { tail, directions } = splitter.finish();
+    const reply = visible + tail;
+    if (!previousTitles) return { reply, directions };
+    const next = await completeIdeaDirections({
+      provider, model: 'deepseek-chat', previousTitles, directions,
+      selectedRequest: history.at(-1).content, finishedReply: reply, signal: AbortSignal.timeout(10_000),
+    });
+    return { reply, directions: next };
+  }
+
   const probes = await Promise.allSettled([
+    (async () => {
+      const seed = { role: 'user', content: 'I have an idea for a neighborhood seed swap. Help me make a small version we can try in a weekend.' };
+      const first = await developIdea([seed]);
+      assert.ok(first.reply.trim());
+      assert.equal(first.directions.length, 3);
+      const previousTitles = first.directions.map(({ title }) => title);
+      const next = await developIdea([
+        seed,
+        { role: 'assistant', content: first.reply },
+        { role: 'user', content: createDirectionPrompt(first.directions[0]) },
+      ], previousTitles);
+      assert.ok(next.reply.trim());
+      assert.equal(next.directions.length, 3);
+      console.log('DeepSeek idea development check passed: three starting options and three new choices after building one.');
+      console.log('DeepSeek next development labels: ' + JSON.stringify(next.directions.map(({ title }) => title)));
+    })(),
     (async () => {
       const { marker, prompt } = ideaDirectionsPrompt(randomUUID());
       const splitter = splitIdeaDirections(marker);

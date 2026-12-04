@@ -62,6 +62,7 @@ type ChatReplyOptions = {
   documentIds?: string[];
   webSearch?: boolean;
   workspaceId?: string;
+  ideaDirectionMessageId?: string;
   referencePlugin?: { id: ReferencePluginId; input: string };
 };
 
@@ -483,7 +484,11 @@ export default function ChatPage() {
       setAttachedDocumentIds([]);
       setMobileMenuOpen(false);
       setMessages(continued);
-      await streamReply({ conversationId: branch.id, history: continued, options: { model: branch.model } });
+      await streamReply({
+        conversationId: branch.id,
+        history: continued,
+        options: { model: branch.model, ideaDirectionMessageId: continued.at(-1)?.id },
+      });
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
       setError(chatErrorText(caught));
@@ -876,6 +881,7 @@ export default function ChatPage() {
                 const sources = webSourcesFromMetadata(message.metadata);
                 const directions = message.role === 'assistant' ? ideaDirectionsFromMetadata(message.metadata) : [];
                 const referenceSource = referencePluginFromMetadata(message.metadata);
+                const isIdeaContinuation = (message.metadata as { idea_continuation?: unknown } | null)?.idea_continuation === true;
                 return (
                 <article
                   key={message.id}
@@ -903,7 +909,9 @@ export default function ChatPage() {
                       ))}
                     </ol>
                   )}
-                  <IdeaDirectionButtons directions={directions} description="Each direction starts a separate chat."
+                  <IdeaDirectionButtons directions={directions}
+                    heading={isIdeaContinuation ? 'Choose what to build next' : undefined}
+                    description="Each direction starts a separate chat."
                     disabled={isLoading || fusionBusy || historyLoading}
                     onChoose={(_, index) => void branchFrom(message, index)} />
                   {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (

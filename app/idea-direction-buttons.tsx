@@ -4,8 +4,9 @@ import { useId } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { IdeaDirection } from '@/lib/chat/idea-directions';
 
-export default function IdeaDirectionButtons({ directions, description, disabled, onChoose }: {
+export default function IdeaDirectionButtons({ directions, heading = 'Choose a direction', description, disabled, onChoose }: {
   directions: IdeaDirection[];
+  heading?: string;
   description?: string;
   disabled?: boolean;
   onChoose: (direction: IdeaDirection, index: number) => void;
@@ -14,7 +15,7 @@ export default function IdeaDirectionButtons({ directions, description, disabled
   if (directions.length !== 3) return null;
   return (
     <section aria-labelledby={id} className="mt-4 border-t border-white/10 pt-3">
-      <h4 id={id} className="text-sm font-semibold text-slate-100">Choose a direction</h4>
+      <h4 id={id} className="text-sm font-semibold text-slate-100">{heading}</h4>
       {description && <p className="mt-1 text-xs text-slate-400">{description}</p>}
       <div className="mt-2 grid gap-2">
         {directions.map((direction, index) => (

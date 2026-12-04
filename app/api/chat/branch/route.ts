@@ -38,7 +38,8 @@ export async function POST(request: Request) {
     if (targetError) throw targetError;
     if (!target) return NextResponse.json({ error: 'Reply not found.' }, { status: 404 });
 
-    const direction = directionIndex === undefined ? null : ideaDirectionsFromMetadata(target.metadata)[directionIndex];
+    const directions = ideaDirectionsFromMetadata(target.metadata);
+    const direction = directionIndex === undefined ? null : directions[directionIndex];
     if (directionIndex !== undefined && !direction) {
       return NextResponse.json({ error: 'This reply has no saved direction at that position.' }, { status: 404 });
     }
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
     // Save the chosen request with the copied history. Remove the new branch if the insert fails.
     try {
       const newest = Date.now() - prefix.length;
-      const rows = prefix.map((message, index) => ({
+      const copied = prefix.map((message, index) => ({
         conversation_id: branch.id,
         user_id: user.id,
         role: message.role,
@@ -87,15 +88,15 @@ export async function POST(request: Request) {
           reference_plugin: referencePluginFromMetadata(message.metadata),
         },
       }));
-      if (direction) rows.push({
+      const rows = direction ? [...copied, {
         conversation_id: branch.id,
         user_id: user.id,
         role: 'user',
         content: createDirectionPrompt(direction),
         model: source.model,
         created_at: new Date(newest + prefix.length).toISOString(),
-        metadata: { web_sources: [], reference_plugin: undefined },
-      });
+        metadata: { previous_idea_titles: directions.map(({ title }) => title) },
+      }] : copied;
       const insert = supabase.from('messages').insert(rows);
       const { error: copyError, data: saved } = direction
         ? await insert.select('id,role,content,created_at,model,metadata')
