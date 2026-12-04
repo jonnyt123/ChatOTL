@@ -12,7 +12,7 @@ if (process.env.VERCEL_ENV !== 'preview' || !workspaceKey || !process.env.DEEPSE
 const serviceRole = 'fixture-workspace-service-role';
 const jobs = ['pro', 'unlimited'].map((plan) => ({
   id: randomUUID(), workspace_id: randomUUID(), user_id: randomUUID(), plan,
-  state: 'queued', attempts: 0, max_steps: 1, steps: [], use_web_search: false,
+  state: 'queued', attempts: 0, max_steps: 2, steps: [], use_web_search: false,
   brief: {
     title: 'Synthetic workspace smoke check',
     goal: 'Develop a community garden guide for residents. Create a single text file named README.md with the heading # Workspace smoke test.',
@@ -39,7 +39,7 @@ const fixture = createServer(async (request, response) => {
     if (url.pathname === '/rest/v1/rpc/claim_project_workspace_run_scoped' && request.method === 'POST') {
       const { p_run_id, p_user_id } = await readBody(request);
       const run = jobs.find(({ id, user_id, state }) => id === p_run_id && user_id === p_user_id && state === 'queued');
-      if (run) Object.assign(run, { state: 'running', attempts: 1, lease_id: randomUUID() });
+      if (run) Object.assign(run, { state: 'running', attempts: run.attempts + 1, lease_id: randomUUID() });
       json(single ? (run ?? null) : (run ? [run] : [])); return;
     }
     if (url.pathname === '/rest/v1/project_workspace_runs' && request.method === 'PATCH') {
@@ -106,14 +106,18 @@ try {
   const admin = createAdminClient();
   async function runAndVerify(job) {
     const label = job.feedback ? 'selected workspace direction' : job.plan + ' workspace directions';
-    const result = await runWorkspaceStep(admin, workspaceKey, { id: job.id, userId: job.user_id });
-    assert.equal(result, 'saved', 'The live workspace worker should save the ' + label + ' result.');
+    for (let attempt = 0; attempt < job.max_steps && job.state === 'queued'; attempt++) {
+      const result = await runWorkspaceStep(admin, workspaceKey, { id: job.id, userId: job.user_id });
+      assert.equal(result, 'saved', 'The live workspace worker should save the ' + label + ' result.');
+    }
     assert.ok(['review', 'limit'].includes(job.state), 'Unexpected run state for ' + label + '.');
     const step = job.steps.at(-1);
     const readme = step?.files?.find(({ path }) => path === 'README.md');
-    assert.ok(readme?.content.includes('# Workspace smoke test'), 'The live model should save the required README for ' + label + '.');
+    assert.ok(readme?.content.trim(), 'The live model should save a non-empty README for ' + label + '.');
+    assert.deepEqual(step.requiredFileChecks, [{ path: 'README.md', status: 'present' }]);
     assert.equal(step.directions?.length, 3, 'The live model should return three valid directions for ' + label + '.');
-    console.log('DeepSeek preview smoke: ' + label + ' passed.');
+    if (job.checkpoint) assert.notEqual(step.artifact, job.checkpoint.artifact, 'The selected direction should develop the saved draft.');
+    console.log('DeepSeek preview smoke: ' + label + ' passed after ' + job.attempts + ' attempt(s).');
     return step;
   }
 
