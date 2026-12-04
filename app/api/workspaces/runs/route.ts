@@ -28,13 +28,22 @@ export async function GET(request: Request) {
     if (scope.error) return scope.error;
     const workspace = new URL(request.url).searchParams.get('workspace');
     if (!isProjectId(workspace)) return respond({ error: 'Invalid workspace.' }, 400);
-    const { data, error } = await scope.supabase.from('project_workspace_runs')
-      .select(RUN_COLUMNS).eq('workspace_id', workspace).eq('user_id', scope.user.id)
-      .order('created_at', { ascending: false }).limit(12);
-    if (error) throw error;
-    const runs = (data ?? []) as ProjectRun[];
     const runnable = canRunWorkspaceJobs(process.env);
-    return respond({ runs, runnable, canAdvance: runnable && canRequestRunStep(runs[0]) });
+    const [{ data, error }, attachments] = await Promise.all([
+      scope.supabase.from('project_workspace_runs').select(RUN_COLUMNS)
+        .eq('workspace_id', workspace).eq('user_id', scope.user.id)
+        .order('created_at', { ascending: false }).limit(12),
+      runnable ? createAdminClient().rpc('project_workspace_run_file_ids', {
+        p_workspace_id: workspace, p_user_id: scope.user.id,
+      }) : null,
+    ]);
+    if (error || attachments?.error) throw error ?? attachments?.error;
+    const runs = (data ?? []) as ProjectRun[];
+    return respond({
+      runs, runnable,
+      canAdvance: runnable && canRequestRunStep(runs[0]),
+      hasProjectFiles: Array.isArray(attachments?.data) && attachments.data.length > 0,
+    });
   } catch {
     return respond({ error: 'Could not load workspace runs.' }, 500);
   }

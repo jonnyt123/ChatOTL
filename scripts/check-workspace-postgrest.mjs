@@ -37,6 +37,9 @@ const gateway = createServer(async (request, response) => {
       assert.equal(completion.model, 'deepseek-flash');
       const task = JSON.parse(completion.messages.at(-1).content);
       assert.deepEqual(task.brief.requiredFiles, requiredFiles);
+      assert.deepEqual(task.attachedFileExcerpts, task.feedback ? [] : [
+        { document_name: 'workspace-notes.txt', chunk_index: 0, excerpt: 'A disposable project reference.' },
+      ]);
       providerRequests.push(task);
       const content = JSON.stringify({
         summary: 'Saved the fixture draft',
@@ -169,13 +172,29 @@ try {
   assert.equal((await request('/workspaces', { actor: owner })).status, 200);
 
   const draft = { title: 'Native Supabase workspace', goal: 'Write documentation',
-    completion_criteria: 'Include a checklist', web_search_enabled: false, required_files: requiredFiles };
+    completion_criteria: 'Include a checklist', web_search_enabled: false, required_files: requiredFiles,
+    run_web_search_default: true, run_files_default: true };
   await json(request('/api/workspaces', { actor: other, method: 'POST', body: draft }), 403);
   const { workspace } = await json(request('/api/workspaces', { actor: owner, method: 'POST', body: draft }), 201);
   assert.deepEqual(workspace.required_files, requiredFiles);
+  assert.equal(workspace.run_web_search_default, false);
+  assert.equal(workspace.run_files_default, true);
   assert.deepEqual((await json(request('/api/workspaces', { actor: other }))).workspaces, []);
 
-  const queue = { workspace: workspace.id, useWebSearch: false };
+  const readRuns = (actor) => json(request('/api/workspaces/runs?workspace=' + workspace.id, { actor }));
+  assert.equal((await readRuns(owner)).hasProjectFiles, false);
+  const documentId = randomUUID();
+  await dataFrom(admin.from('documents').insert({ id: documentId, user_id: owner.id, name: 'workspace-notes.txt', status: 'ready' }));
+  await dataFrom(admin.from('conversation_documents').insert({
+    document_id: documentId, conversation_id: workspace.conversation_id, user_id: owner.id,
+  }));
+  await dataFrom(admin.from('document_chunks').insert({
+    document_id: documentId, user_id: owner.id, chunk_index: 0, content: 'A disposable project reference.',
+  }));
+  assert.equal((await readRuns(owner)).hasProjectFiles, true);
+  assert.equal((await readRuns(other)).hasProjectFiles, false);
+
+  const queue = { workspace: workspace.id, useWebSearch: false, useProjectFiles: true };
   const { run } = await json(request('/api/workspaces/runs', { actor: owner, method: 'POST', body: queue }), 201);
   const approve = (actor, step, status) => json(request('/api/workspaces', {
     actor, method: 'PATCH', body: { id: workspace.id, action: 'approve', runId: run.id, step },
@@ -183,7 +202,6 @@ try {
   await approve(owner, 1, 404);
   const denied = await owner.supabase.rpc('claim_project_workspace_run_scoped', { p_run_id: run.id, p_user_id: owner.id });
   assert.equal(denied.error?.code, '42501');
-  const readRuns = (actor) => json(request('/api/workspaces/runs?workspace=' + workspace.id, { actor }));
   const advance = (id, actor, status) => json(request('/api/workspaces/runs', {
     actor, method: 'PATCH', body: { id, action: 'advance' },
   }), status);
@@ -228,7 +246,7 @@ try {
   assert.equal(approved.approved_step, 2);
 
   const { run: branch } = await json(request('/api/workspaces/runs', {
-    actor: owner, method: 'POST', body: { ...queue, parentRunId: run.id, parentStep: 1, feedback: 'Resume first draft' },
+    actor: owner, method: 'POST', body: { ...queue, useProjectFiles: false, parentRunId: run.id, parentStep: 1, feedback: 'Resume first draft' },
   }), 201);
   assert.equal(branch.parent_step, 1);
   assert.equal((await advance(branch.id, owner)).processed, true);
@@ -241,7 +259,7 @@ try {
   assert.equal(pinned.status, 200);
   const pinnedFiles = unzipSync(new Uint8Array(await pinned.arrayBuffer()));
   assert.equal(strFromU8(pinnedFiles['project/src/checklist.md']), '# Checklist');
-  console.log('Native Supabase workspace flow passed: password sign-in, Next.js routes, owner isolation, file review, pinned approval, ZIP export, saved-step recovery.');
+  console.log('Native Supabase workspace flow passed: password sign-in, Next.js routes, owner isolation, saved plugin defaults, file review, pinned approval, ZIP export, saved-step recovery.');
 } finally {
   if (app?.exitCode === null && app.signalCode === null) {
     const stopped = once(app, 'exit');

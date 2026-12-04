@@ -44,6 +44,7 @@ grant select, insert, delete on public.documents, public.conversation_documents,
 \ir ../../supabase/migrations/20261204070000_workspace_run_saved_steps.sql
 \ir ../../supabase/migrations/20261204080000_workspace_required_files.sql
 \ir ../../supabase/migrations/20261204090000_workspace_approved_drafts.sql
+\ir ../../supabase/migrations/20261204100000_workspace_run_plugin_defaults.sql
 
 insert into auth.users (id) values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
@@ -53,10 +54,13 @@ do $$
 declare
   v_workspace public.project_workspaces;
 begin
-  select * into strict v_workspace from public.create_project_workspace_with_files(
+  select * into strict v_workspace from public.create_project_workspace_with_run_defaults(
     '11111111-1111-4111-8111-111111111111', 'Fixture project', 'Build a guide', 'Include a checklist', true,
-    array['README.md', 'launch-checklist.md']
+    array['README.md', 'launch-checklist.md'], true, true
   );
+  if not v_workspace.run_web_search_default or not v_workspace.run_files_default then
+    raise exception 'Workspace plugin defaults were not saved.';
+  end if;
   if v_workspace.required_files is distinct from array['README.md', 'launch-checklist.md'] then
     raise exception 'Required files were not saved with the workspace.';
   end if;
@@ -98,6 +102,9 @@ begin
   end if;
   if has_function_privilege('authenticated', 'public.create_project_workspace_with_files(uuid,text,text,text,boolean,text[])', 'EXECUTE') then
     raise exception 'Required-file workspace creation bypasses the server.';
+  end if;
+  if has_function_privilege('authenticated', 'public.project_workspace_run_file_ids(uuid,uuid)', 'EXECUTE') then
+    raise exception 'An authenticated client can bypass the project file availability check.';
   end if;
   if has_function_privilege('authenticated', 'public.claim_project_workspace_run_scoped(uuid,uuid)', 'EXECUTE') then
     raise exception 'An authenticated client can bypass the workspace runner.';
@@ -255,6 +262,10 @@ begin
     (v_owner_doc, v_workspace.user_id, 1, 'second'),
     (v_owner_doc, v_workspace.user_id, 2, 'unselected third'),
     (v_foreign_doc, '22222222-2222-4222-8222-222222222222', 0, 'foreign data');
+  if public.project_workspace_run_file_ids(v_workspace.id, v_workspace.user_id) <> array[v_owner_doc] or
+     cardinality(public.project_workspace_run_file_ids(v_workspace.id, '22222222-2222-4222-8222-222222222222')) <> 0 then
+    raise exception 'File availability did not respect workspace ownership.';
+  end if;
   select * into strict v_job from public.queue_project_workspace_run(v_workspace.id, v_workspace.user_id, false, true);
   if v_job.source_document_ids <> array[v_owner_doc] then raise exception 'File consent escaped the owner boundary.'; end if;
   if exists (select from public.claim_project_workspace_run_scoped(v_job.id, '22222222-2222-4222-8222-222222222222')) then

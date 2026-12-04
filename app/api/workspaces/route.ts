@@ -100,7 +100,13 @@ async function save(request: Request, create: boolean) {
       return respond({ error: 'Enter a title, goal, and completion criteria within the field limits.' }, 400);
     }
     if (!await paidAccess(supabase, user.id)) return respond({ error: 'A Pro or Unlimited plan is required to edit workspaces.' }, 403);
-    const rawRequiredFiles = (payload as { required_files?: unknown }).required_files;
+    const {
+      required_files: rawRequiredFiles, run_web_search_default: runSearch, run_files_default: runFiles,
+    } = payload as { required_files?: unknown; run_web_search_default?: unknown; run_files_default?: unknown };
+    if ((runSearch !== undefined && typeof runSearch !== 'boolean') ||
+        (runFiles !== undefined && typeof runFiles !== 'boolean')) {
+      return respond({ error: 'Invalid workspace plugin preferences.' }, 400);
+    }
     let requiredFiles: string[] | undefined;
     if (rawRequiredFiles !== undefined) {
       try {
@@ -120,13 +126,15 @@ async function save(request: Request, create: boolean) {
 
     const admin = createAdminClient();
     if (create) {
-      const { data, error } = await admin.rpc('create_project_workspace_with_files', {
+      const { data, error } = await admin.rpc('create_project_workspace_with_run_defaults', {
         p_user_id: user.id,
         p_title: draft.title,
         p_goal: draft.goal,
         p_completion_criteria: draft.completion_criteria,
         p_web_search_enabled: draft.web_search_enabled,
         p_required_files: requiredFiles ?? [],
+        p_run_web_search_default: draft.web_search_enabled && runSearch === true,
+        p_run_files_default: runFiles === true,
       }).single();
       if (error?.code === '42501') return respond({ error: 'A paid plan is required to create a workspace.' }, 403);
       if (error) throw error;
@@ -137,6 +145,9 @@ async function save(request: Request, create: boolean) {
       .update({
         ...draft,
         ...(requiredFiles ? { required_files: requiredFiles } : {}),
+        ...(!draft.web_search_enabled ? { run_web_search_default: false } :
+          runSearch === undefined ? {} : { run_web_search_default: runSearch }),
+        ...(runFiles === undefined ? {} : { run_files_default: runFiles }),
         updated_at: new Date().toISOString(),
       }).eq('id', id as string).eq('user_id', user.id)
       .select(PROJECT_COLUMNS).maybeSingle();

@@ -6,8 +6,13 @@ import { ArrowLeft, ArrowUpRight, Download, Folder, Globe, Plus } from 'lucide-r
 import ProjectRunsPanel from './project-runs-panel';
 import type { ProjectWorkspace } from '@/lib/workspaces/project';
 
-const EMPTY = { title: '', goal: '', completion_criteria: '', requiredFiles: '', status: 'in_progress', web_search_enabled: false } as const;
-type Draft = Pick<ProjectWorkspace, 'title' | 'goal' | 'completion_criteria' | 'status' | 'web_search_enabled'> & { requiredFiles: string };
+const EMPTY: Draft = {
+  title: '', goal: '', completion_criteria: '', requiredFiles: '', status: 'in_progress',
+  web_search_enabled: false, run_web_search_default: false, run_files_default: false,
+};
+type Draft = Pick<ProjectWorkspace,
+  'title' | 'goal' | 'completion_criteria' | 'status' | 'web_search_enabled' | 'run_web_search_default' | 'run_files_default'
+> & { requiredFiles: string };
 
 function toDraft(workspace: ProjectWorkspace): Draft {
   return {
@@ -16,6 +21,8 @@ function toDraft(workspace: ProjectWorkspace): Draft {
     completion_criteria: workspace.completion_criteria,
     status: workspace.status,
     web_search_enabled: workspace.web_search_enabled,
+    run_web_search_default: workspace.run_web_search_default,
+    run_files_default: workspace.run_files_default,
     requiredFiles: workspace.required_files.join('\n'),
   };
 }
@@ -176,15 +183,32 @@ export default function WorkspacePanel() {
                       <label className="flex items-center gap-2 text-sm">
                         <input type="checkbox" checked={draft.web_search_enabled}
                           disabled={!data.webSearchAvailable && !draft.web_search_enabled}
-                          onChange={(e) => setDraft({ ...draft, web_search_enabled: e.target.checked })} />
-                        <Globe size={15} aria-hidden="true" /> Web Search by default
+                          onChange={(e) => setDraft({
+                            ...draft,
+                            web_search_enabled: e.target.checked,
+                            run_web_search_default: e.target.checked && draft.run_web_search_default,
+                          })} />
+                        <Globe size={15} aria-hidden="true" /> Web Search by default in project chat
                       </label>
                       <p className="text-sm text-slate-400">
                         {data.webSearchAvailable
                           ? 'When Web Search is selected in this project chat, your current message is sent to Brave Search.'
                           : 'Web Search is unavailable right now. Any saved preference will be kept.'}
                       </p>
-                      {project && <p className="text-sm text-slate-400">Attach files in the project chat to keep them with its history.</p>}
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={draft.run_web_search_default}
+                          disabled={!draft.web_search_enabled || (!data.webSearchAvailable && !draft.run_web_search_default)}
+                          onChange={(e) => setDraft({ ...draft, run_web_search_default: e.target.checked })} />
+                        Use Web Search by default for runs
+                      </label>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={draft.run_files_default}
+                          onChange={(e) => setDraft({ ...draft, run_files_default: e.target.checked })} />
+                        Use attached files by default for runs
+                      </label>
+                      <p className="text-sm text-slate-400">
+                        Each run shows its plugin choices before it starts. Attach files in the project chat.
+                      </p>
                     </div>
                   </fieldset>
                   {data.canCreate && (
@@ -206,6 +230,7 @@ export default function WorkspacePanel() {
                 {project && (
                   <ProjectRunsPanel key={project.id} workspaceId={project.id} canEdit={data.canCreate}
                     canUseSearch={project.web_search_enabled && data.webSearchAvailable}
+                    defaultWebSearch={project.run_web_search_default} defaultProjectFiles={project.run_files_default}
                     approved={approved} onApprove={data.canCreate && !saving ? (runId, step) => {
                       void saveWorkspace({ id: project.id, action: 'approve', runId, step }, true);
                     } : undefined} />

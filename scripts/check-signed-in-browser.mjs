@@ -58,6 +58,13 @@ let endingStepGate;
 let endingStepStarted = false;
 const fixtureSource = 'https://example.test/today';
 
+function readableWorkspaceFiles(workspace) {
+  if (!workspace) return [];
+  return linkedDocs.filter((link) => link.conversation_id === workspace.conversation_id && link.user_id === workspace.user_id &&
+    documents.some((doc) => doc.id === link.document_id && doc.user_id === workspace.user_id && doc.status === 'ready'))
+    .slice(0, 4).map(({ document_id }) => document_id);
+}
+
 async function readBody(request) {
   let body = '';
   for await (const chunk of request) body += chunk;
@@ -238,6 +245,11 @@ const fixture = createServer(async (request, response) => {
       if (image) Object.assign(image, await readBody(request));
       response.writeHead(204).end(); return;
     }
+    if (pathname === '/rest/v1/rpc/project_workspace_run_file_ids' && adminAuthorized) {
+      const body = await readBody(request);
+      const workspace = workspaces.find(({ id, user_id }) => id === body.p_workspace_id && user_id === body.p_user_id);
+      json(readableWorkspaceFiles(workspace)); return;
+    }
     if (pathname === '/rest/v1/rpc/load_project_workspace_file_excerpts' && adminAuthorized) {
       const body = await readBody(request);
       const run = workspaceRuns.find((row) => row.id === body.p_run_id && row.lease_id === body.p_lease_id && row.state === 'running');
@@ -255,9 +267,7 @@ const fixture = createServer(async (request, response) => {
       if (!workspace || (body.p_parent_run_id && !checkpoint)) {
         json({ code: 'P0002', message: 'Saved draft not found.' }, 404); return;
       }
-      const sources = body.p_use_files
-        ? linkedDocs.filter(({ conversation_id }) => conversation_id === workspace.conversation_id).map(({ document_id }) => document_id)
-        : [];
+      const sources = body.p_use_files ? readableWorkspaceFiles(workspace) : [];
       if (body.p_use_files && !sources.length) { json({ code: '22023', message: 'No usable project files.' }, 400); return; }
       const next = {
         id: randomUUID(), workspace_id: workspace.id, user_id: user.id,
@@ -298,7 +308,7 @@ const fixture = createServer(async (request, response) => {
       const single = request.headers.accept?.includes('vnd.pgrst.object');
       json(single ? (row ?? null) : (row ? [row] : [])); return;
     }
-    if (pathname === '/rest/v1/rpc/create_project_workspace_with_files' && request.method === 'POST' && adminAuthorized) {
+    if (pathname === '/rest/v1/rpc/create_project_workspace_with_run_defaults' && request.method === 'POST' && adminAuthorized) {
       const body = await readBody(request);
       assert.equal(body.p_user_id, user.id);
       const conversation = { id: randomUUID(), title: body.p_title, model: 'deepseek-chat', updated_at: new Date().toISOString() };
@@ -306,6 +316,7 @@ const fixture = createServer(async (request, response) => {
       const workspace = { id: randomUUID(), user_id: user.id, conversation_id: conversation.id,
         title: body.p_title, goal: body.p_goal, completion_criteria: body.p_completion_criteria,
         web_search_enabled: body.p_web_search_enabled, required_files: body.p_required_files, status: 'in_progress',
+        run_web_search_default: body.p_run_web_search_default, run_files_default: body.p_run_files_default,
         updated_at: new Date().toISOString(), approved_run_id: null, approved_step: null,
       };
       workspaces.unshift(workspace);
@@ -700,14 +711,25 @@ try {
     await page.getByLabel('Completion criteria').fill(workspaceCriteria);
     const requiredFilesField = page.getByRole('textbox', { name: 'Required files', exact: true });
     await requiredFilesField.fill(workspaceRequiredFiles.join('\n'));
-    const webPreference = page.getByLabel('Web Search by default');
+    const webPreference = page.getByLabel('Web Search by default in project chat', { exact: true });
+    const searchDefault = page.getByLabel('Use Web Search by default for runs', { exact: true });
+    const filesDefault = page.getByLabel('Use attached files by default for runs', { exact: true });
+    const runSearch = page.getByLabel(/Use saved Web Search for this run/);
+    const runFiles = page.getByLabel(/Use attached project files for this run/);
     await webPreference.check();
+    await searchDefault.check();
+    await filesDefault.check();
     await page.getByRole('button', { name: 'Save workspace' }).click();
     await page.getByText('Workspace saved.', { exact: true }).waitFor();
     assert.equal(workspaces.length, 1);
     await page.reload();
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
     assert.equal(await webPreference.isChecked(), true);
+    assert.equal(await searchDefault.isChecked(), true);
+    assert.equal(await filesDefault.isChecked(), true);
+    await runFiles.waitFor();
+    assert.equal(await runFiles.isDisabled(), true);
+    assert.equal(await runFiles.isChecked(), false);
     assert.equal(await requiredFilesField.inputValue(), workspaceRequiredFiles.join('\n'));
     const invalidFiles = await page.request.patch(appOrigin + '/api/workspaces', {
       data: { ...workspaces[0], required_files: ['../README.md'] },
@@ -729,8 +751,9 @@ try {
     await page.goto(appOrigin + '/workspaces');
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
     const startRun = page.getByRole('button', { name: 'Start a run', exact: true });
-    await page.getByLabel(/Use saved Web Search for this run/).check();
-    await page.getByLabel(/Use attached project files for this run/).check();
+    await runSearch.waitFor();
+    assert.equal(await runSearch.isChecked(), true);
+    assert.equal(await runFiles.isChecked(), true);
     await startRun.click();
     assert.equal((await page.request.get(appOrigin + '/api/workspace-runner')).status(), 401);
     const tick = async () => {
@@ -852,6 +875,10 @@ try {
     subscription = { plan: 'unlimited', status: 'active' };
     await page.reload();
     await page.getByLabel('Feedback for the next run').fill(reviewFeedback);
+    assert.equal(await runSearch.isChecked(), true);
+    assert.equal(await runFiles.isChecked(), true);
+    await runSearch.uncheck();
+    await runFiles.uncheck();
     await page.getByRole('button', { name: 'Continue from draft', exact: true }).click();
     await page.getByText('Waiting for the runner · 0 of 5 attempts', { exact: true }).waitFor();
     assert.equal(await tick(), true);
@@ -879,6 +906,10 @@ try {
     await priorDraft.getByRole('button', { name: 'Use step 1 for next run', exact: true }).click();
     await page.getByText('Starting from step 1 · Made the first project draft.', { exact: true }).waitFor();
     await page.getByLabel('Feedback for the next run').fill(endRunFeedback);
+    assert.equal(await runSearch.isChecked(), true);
+    assert.equal(await runFiles.isChecked(), true);
+    await runSearch.uncheck();
+    await runFiles.uncheck();
     await page.getByRole('button', { name: 'Continue from step 1', exact: true }).click();
     await page.getByText('Waiting for the runner · 0 of 5 attempts', { exact: true }).waitFor();
     assert.equal(workspaceRuns[0].parent_run_id, originalRun.id);
@@ -918,7 +949,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

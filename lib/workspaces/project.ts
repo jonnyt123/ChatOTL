@@ -9,9 +9,11 @@ export type ProjectWorkspace = {
   approved_step: number | null;
   status: 'in_progress' | 'complete';
   web_search_enabled: boolean;
+  run_web_search_default: boolean;
+  run_files_default: boolean;
 };
 
-export const PROJECT_COLUMNS = 'id,conversation_id,title,goal,completion_criteria,required_files,status,web_search_enabled,approved_run_id,approved_step';
+export const PROJECT_COLUMNS = 'id,conversation_id,title,goal,completion_criteria,required_files,status,web_search_enabled,run_web_search_default,run_files_default,approved_run_id,approved_step';
 
 export function isProjectId(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);

@@ -15,10 +15,14 @@ const LABELS: Record<ProjectRun['state'], string> = {
   ended: 'Ended',
 };
 
-export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch, approved, onApprove }: {
+export default function ProjectRunsPanel({
+  workspaceId, canEdit, canUseSearch, defaultWebSearch, defaultProjectFiles, approved, onApprove,
+}: {
   workspaceId: string;
   canEdit: boolean;
   canUseSearch: boolean;
+  defaultWebSearch: boolean;
+  defaultProjectFiles: boolean;
   approved: { runId: string; step: number } | null;
   onApprove?: (runId: string, step: number) => void;
 }) {
@@ -27,8 +31,11 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch, a
   const [canAdvance, setCanAdvance] = useState(false);
   const [stepping, setStepping] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
-  const [useWebSearch, setUseWebSearch] = useState(false);
-  const [useProjectFiles, setUseProjectFiles] = useState(false);
+  const [hasProjectFiles, setHasProjectFiles] = useState(false);
+  const [webSearchOverride, setWebSearchOverride] = useState<boolean | null>(null);
+  const [projectFilesOverride, setProjectFilesOverride] = useState<boolean | null>(null);
+  const useWebSearch = canUseSearch && (webSearchOverride ?? defaultWebSearch);
+  const useProjectFiles = hasProjectFiles && (projectFilesOverride ?? defaultProjectFiles);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [source, setSource] = useState<{ id: string; step: number } | null>(null);
@@ -51,11 +58,14 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch, a
           signal: controller.signal,
         });
         if (!response.ok) throw new Error('Could not refresh workspace runs.');
-        const result = await response.json() as { runs: ProjectRun[]; runnable: boolean; canAdvance: boolean };
+        const result = await response.json() as {
+          runs: ProjectRun[]; runnable: boolean; canAdvance: boolean; hasProjectFiles: boolean;
+        };
         if (controller.signal.aborted) return;
         setRuns(result.runs);
         setRunnable(result.runnable);
         setCanAdvance(result.canAdvance);
+        setHasProjectFiles(result.hasProjectFiles);
         if (result.runs[0]?.state === 'running' || result.runs[0]?.state === 'queued') {
           timer = setTimeout(() => void refresh(), 4000);
         }
@@ -78,7 +88,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch, a
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(action ? { action, id: run?.id } : {
           workspace: workspaceId,
-          useWebSearch: canUseSearch && useWebSearch,
+          useWebSearch,
           useProjectFiles,
           ...(source && selectedStep ? { parentRunId: source.id, parentStep: source.step, feedback }
             : continuation ? { parentRunId: continuation.id, feedback } : {}),
@@ -91,8 +101,8 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch, a
       if (!action) {
         setFeedback('');
         setSource(null);
-        setUseWebSearch(false);
-        setUseProjectFiles(false);
+        setWebSearchOverride(null);
+        setProjectFilesOverride(null);
       }
       setRuns((current) => [next, ...current.filter(({ id }) => id !== next.id)]);
     } catch (error) {
@@ -159,14 +169,17 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch, a
           )}
           {canUseSearch && (
             <label className="flex gap-2 text-sm text-slate-300">
-              <input type="checkbox" checked={useWebSearch} onChange={(event) => setUseWebSearch(event.target.checked)} />
+              <input type="checkbox" checked={useWebSearch} disabled={busy}
+                onChange={(event) => setWebSearchOverride(event.target.checked)} />
               Use saved Web Search for this run. This sends the project goal to Brave Search.
             </label>
           )}
           <label className="flex gap-2 text-sm text-slate-300">
-            <input type="checkbox" checked={useProjectFiles} onChange={(event) => setUseProjectFiles(event.target.checked)} />
+            <input type="checkbox" checked={useProjectFiles} disabled={busy || !hasProjectFiles}
+              onChange={(event) => setProjectFilesOverride(event.target.checked)} />
             Use attached project files for this run. This sends limited excerpts to DeepSeek.
           </label>
+          {!hasProjectFiles && <p className="text-xs text-slate-400">Attach a readable file in project chat to use it in a run.</p>}
           <button className={actionClass} type="button" disabled={busy} onClick={() => void update()}>
             <Play size={15} aria-hidden="true" />
             {source && selectedStep ? `Continue from step ${source.step}` : continuation ? 'Continue from draft' : 'Start a run'}
