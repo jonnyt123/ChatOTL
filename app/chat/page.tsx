@@ -5,6 +5,7 @@ import NextImage from 'next/image';
 import Link from 'next/link';
 import { Brand } from '../site-chrome';
 import IdeaDirectionButtons from '../idea-direction-buttons';
+import TwoAiProjects from './two-ai-projects';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
@@ -838,6 +839,7 @@ export default function ChatPage() {
         </label>
 
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto text-sm">
+          {userId && plugins.workspaces && <TwoAiProjects key={userId} />}
           <p className="px-2 pb-1 text-xs uppercase tracking-wider text-slate-400">Conversations</p>
           {historyLoading && conversations.length === 0 ? (
             <p className="px-2 py-3 text-xs text-slate-400">Loading history…</p>

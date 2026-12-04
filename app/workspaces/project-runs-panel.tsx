@@ -3,18 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipForward, Square } from 'lucide-react';
 import { createDirectionPrompt } from '@/lib/chat/idea-directions';
-import { CLOSED_WORKSPACE_RUN_STATES, type ProjectRun } from '@/lib/workspaces/run-state';
+import { CLOSED_WORKSPACE_RUN_STATES, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
 import ProjectRunDraft from './project-run-draft';
-
-const LABELS: Record<ProjectRun['state'], string> = {
-  queued: 'Waiting for the runner',
-  running: 'Working',
-  paused: 'Paused',
-  review: 'Ready for your review',
-  limit: 'Step budget reached',
-  failed: 'Stopped after an error',
-  ended: 'Ended',
-};
 
 export default function ProjectRunsPanel({
   workspaceId, canEdit, canUseSearch, defaultWebSearch, defaultProjectFiles, approved, onApprove,
@@ -45,14 +35,14 @@ export default function ProjectRunsPanel({
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [error, setError] = useState('');
   const run = runs[0];
-  const isWorking = run?.state === 'queued' || run?.state === 'running';
+  const isWorking = workspaceRunActive(run?.state);
   const open = isWorking || run?.state === 'paused';
   const sourceRun = source && runs.find(({ id }) => id === source.id);
   const selectedStep = source && sourceRun?.steps[source.step - 1];
   const continuation = run && !open && (run.steps.length > 0 || run.parent_run_id) ? run : null;
   const collaborative = collaborationOverride ?? ((sourceRun ?? continuation)?.collaborative === true);
-  const teamTurn = run?.collaborative && isWorking
-    ? run.steps.at(-1)?.agentReview?.status === 'pending' ? 'Reviewer turn' : 'Builder turn'
+  const teamTurn = run?.collaborative
+    ? workspaceRunTurn(run.state, run.steps.at(-1)?.agentReview?.status === 'pending')
     : null;
   const showStart = runnable && canEdit && !open;
 
@@ -158,7 +148,7 @@ export default function ProjectRunsPanel({
       {run && (
         <p role="status" className="text-sm text-slate-300">
           {teamTurn && <>{teamTurn} · </>}
-          {run.state === 'queued' && run.retry_at ? 'Waiting to retry' : LABELS[run.state]} · {run.attempts} of {run.max_steps} attempts
+          {workspaceRunLabel(run)} · {run.attempts} of {run.max_steps} attempts
         </p>
       )}
       {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}
@@ -246,7 +236,7 @@ export default function ProjectRunsPanel({
         const parentRun = runs.find(({ id }) => id === item.parent_run_id);
         const parent = item.parent_step ? parentRun?.steps[item.parent_step - 1] : parentRun?.steps.at(-1);
         return (
-          <ProjectRunDraft key={item.id} run={item} latest={index === 0} status={LABELS[item.state]}
+          <ProjectRunDraft key={item.id} run={item} latest={index === 0} status={WORKSPACE_RUN_LABELS[item.state]}
             parent={parent} actionClass={actionClass} isDefaultSource={continuation?.id === item.id}
             approvedStep={approved?.runId === item.id ? approved.step : undefined}
             onApprove={onApprove && CLOSED_WORKSPACE_RUN_STATES.some((state) => item.state === state)

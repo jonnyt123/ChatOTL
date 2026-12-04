@@ -47,6 +47,35 @@ export type ProjectRun = {
   lease_until: string | null;
 };
 
+export type TwoAiProjectProgress = Pick<ProjectRun, 'state' | 'retry_at'> & {
+  workspaceId: string;
+  title: string;
+  reviewPending: boolean;
+};
+
+export const WORKSPACE_RUN_LABELS: Record<ProjectRun['state'], string> = {
+  queued: 'Waiting for the runner',
+  running: 'Working',
+  paused: 'Paused',
+  review: 'Ready for your review',
+  limit: 'Step budget reached',
+  failed: 'Stopped after an error',
+  ended: 'Ended',
+};
+
+export function workspaceRunActive(state: ProjectRun['state'] | undefined) {
+  return state === 'queued' || state === 'running';
+}
+
+export function workspaceRunLabel(run: Pick<ProjectRun, 'state' | 'retry_at'>) {
+  return run.state === 'queued' && run.retry_at ? 'Waiting to retry' : WORKSPACE_RUN_LABELS[run.state];
+}
+
+export function workspaceRunTurn(state: ProjectRun['state'], reviewPending: boolean) {
+  if (!workspaceRunActive(state)) return null;
+  return reviewPending ? 'Reviewer turn' : 'Builder turn';
+}
+
 export function canRunWorkspaceJobs(env: NodeJS.ProcessEnv) {
   return env.PROJECT_WORKSPACES_ENABLED === 'true' &&
     env.PROJECT_RUNNER_ENABLED === 'true' &&

@@ -15,7 +15,7 @@ For a real-provider smoke check, run `node scripts/check-deepseek-workspace-runn
 
 ## Two-AI runs
 
-From chat, open **Plugins**, select **Build with two AIs**, and send a brief describing the result you want. ChatOTL creates the project and queues its run together, then opens its progress page. It uses the submitted brief as the goal. To choose requirements and plugins before starting, use **Have a second AI review each draft** in Workspaces. The first model call saves a draft. An independent DeepSeek call reviews it against the project brief. The next builder turn receives the saved feedback and revises the draft. The workspace shows each saved version and the reviewer’s notes.
+From chat, open **Plugins**, select **Build with two AIs**, and send a brief describing the result you want. ChatOTL creates the project and queues its run together, then opens its progress page. The **Two-AI projects** section in chat shows the current turn or review status and links back to the saved drafts. It uses the submitted brief as the goal. To choose requirements and plugins before starting, use **Have a second AI review each draft** in Workspaces. The first model call saves a draft. An independent DeepSeek call reviews it against the project brief. The next builder turn receives the saved feedback and revises the draft. The workspace shows each saved version and the reviewer’s notes.
 
 The authenticated runner handles one turn per request, even when the workspace page is closed. A provider retry, pause, or end action uses the existing run lease. Pro gets six attempts and Unlimited gets ten. A run stops when the reviewer finds the draft ready, the reviewer cannot proceed, or the run reaches its attempt budget. The user can review and approve the saved result.
 

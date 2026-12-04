@@ -3,7 +3,7 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { isProjectId } from '@/lib/workspaces/project';
-import { canRequestRunStep, canRunWorkspaceJobs, RUN_COLUMNS, type ProjectRun } from '@/lib/workspaces/run-state';
+import { canRequestRunStep, canRunWorkspaceJobs, RUN_COLUMNS, workspaceRunActive, type ProjectRun, type TwoAiProjectProgress } from '@/lib/workspaces/run-state';
 import { runWorkspaceStep } from '@/lib/workspaces/run-worker';
 
 export const runtime = 'nodejs';
@@ -22,11 +22,47 @@ async function access() {
   return { supabase, user } as const;
 }
 
+async function readTwoAiProjects(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
+  const { data, error } = await supabase.from('project_workspace_runs')
+    .select('workspace_id,state,retry_at,collaborative:brief->collaborative,review_status:steps->-1->agentReview->>status')
+    .eq('user_id', userId).order('created_at', { ascending: false }).limit(36);
+  if (error) throw error;
+
+  const currentByProject = new Map<string, {
+    workspace_id: string; state: ProjectRun['state']; retry_at: string | null;
+    collaborative: boolean | null; review_status: string | null;
+  }>();
+  for (const run of data ?? []) {
+    if (!currentByProject.has(run.workspace_id)) currentByProject.set(run.workspace_id, run);
+  }
+  const current = [...currentByProject.values()].filter(({ collaborative }) => collaborative === true);
+  if (!current.length) return respond({ projects: [] });
+
+  const { data: workspaces, error: workspaceError } = await supabase.from('project_workspaces')
+    .select('id,title').eq('user_id', userId).in('id', current.map(({ workspace_id }) => workspace_id));
+  if (workspaceError) throw workspaceError;
+  const titles = new Map((workspaces ?? []).map(({ id, title }) => [id, title]));
+
+  const projects: TwoAiProjectProgress[] = [];
+  for (const run of current) {
+    const title = titles.get(run.workspace_id);
+    if (typeof title !== 'string') continue;
+    projects.push({
+      workspaceId: run.workspace_id, title, state: run.state, retry_at: run.retry_at,
+      reviewPending: run.review_status === 'pending',
+    });
+  }
+  projects.sort((first, second) => Number(workspaceRunActive(second.state)) - Number(workspaceRunActive(first.state)));
+  return respond({ projects: projects.slice(0, 4) });
+}
+
 export async function GET(request: Request) {
   try {
     const scope = await access();
     if (scope.error) return scope.error;
-    const workspace = new URL(request.url).searchParams.get('workspace');
+    const params = new URL(request.url).searchParams;
+    if (params.get('overview') === 'true') return await readTwoAiProjects(scope.supabase, scope.user.id);
+    const workspace = params.get('workspace');
     if (!isProjectId(workspace)) return respond({ error: 'Invalid workspace.' }, 400);
     const runnable = canRunWorkspaceJobs(process.env);
     const [{ data, error }, attachments] = await Promise.all([

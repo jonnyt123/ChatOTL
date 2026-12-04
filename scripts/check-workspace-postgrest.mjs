@@ -330,12 +330,17 @@ try {
   }));
   const readTeamRun = async (actor = other) => (await json(request('/api/workspaces/runs?workspace=' + teamProject.id, { actor }))).runs[0];
   assert.equal(await readTeamRun(owner), undefined);
+  const overview = (actor) => json(request('/api/workspaces/runs?overview=true', { actor }));
+  assert.deepEqual((await overview(owner)).projects, []);
 
   assert.equal((await tick()).processed, true);
   const savedDraft = await readTeamRun();
   assert.equal(savedDraft.state, 'queued');
   assert.equal(savedDraft.steps[0].readyForReview, false);
   assert.equal(savedDraft.steps[0].agentReview.status, 'pending');
+  assert.deepEqual((await overview(other)).projects, [{
+    workspaceId: teamProject.id, title: teamProject.title, state: 'queued', retry_at: null, reviewPending: true,
+  }]);
 
   assert.equal((await tick()).processed, true);
   const awaitingRetry = await readTeamRun();
@@ -359,6 +364,9 @@ try {
   assert.equal(completedTeamRun.steps[1].agentReview.status, 'ready');
   assert.equal(completedTeamRun.steps[1].readyForReview, true);
   assert.equal(completedTeamRun.steps[1].files.length, 2);
+  assert.deepEqual((await overview(other)).projects, [{
+    workspaceId: teamProject.id, title: teamProject.title, state: 'review', retry_at: null, reviewPending: false,
+  }]);
   assert.deepEqual(teamRequests, ['builder', 'reviewer', 'reviewer', 'builder', 'reviewer']);
   assert.equal((await tick()).processed, false);
   console.log('Two-AI background run passed: one turn per tick, durable draft, reviewer retry, revisions, and ready for owner review.');
@@ -386,6 +394,11 @@ try {
   const inaccessible = await json(request('/api/workspaces?project=' + id, { actor: owner }));
   assert.equal(inaccessible.workspaces.some((workspace) => workspace.id === id), false);
   console.log('Chat-to-two-AI launch passed: duplicate requests share one run, quota failures roll back, and progress stays private.');
+
+  const recent = (await overview(other)).projects;
+  assert.deepEqual(recent.map(({ workspaceId }) => workspaceId), [id, teamProject.id]);
+  assert.deepEqual((await overview(owner)).projects, []);
+  console.log('Two-AI project overview passed: active and finished runs, pending reviews, and owner-only summaries.');
 } finally {
   if (app?.exitCode === null && app.signalCode === null) {
     const stopped = once(app, 'exit');

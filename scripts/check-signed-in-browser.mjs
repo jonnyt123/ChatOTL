@@ -548,8 +548,15 @@ const fixture = createServer(async (request, response) => {
     };
     const select = (rows) => json(request.headers.accept?.includes('vnd.pgrst.object') ? (rows[0] ?? null) : rows);
     if (pathname === '/rest/v1/project_workspace_runs' && request.method === 'GET') {
-      select(workspaceRuns.filter((row) => matches('id', row.id) && matches('workspace_id', row.workspace_id) &&
-        matches('user_id', row.user_id) && matches('state', row.state)));
+      const runs = workspaceRuns.filter((row) => matches('id', row.id) && matches('workspace_id', row.workspace_id) &&
+        matches('user_id', row.user_id) && matches('state', row.state));
+      const overview = (url.searchParams.get('select') ?? '').includes('review_status:');
+      select(overview
+        ? runs.slice().sort((first, second) => Date.parse(second.created_at) - Date.parse(first.created_at)).map((run) => ({
+          workspace_id: run.workspace_id, state: run.state, retry_at: run.retry_at ?? null,
+          collaborative: run.collaborative ?? null, review_status: run.steps.at(-1)?.agentReview?.status ?? null,
+        }))
+        : runs);
       return;
     }
     if (pathname === '/rest/v1/project_workspaces' && request.method === 'GET') {
@@ -1397,8 +1404,34 @@ try {
     assert.equal(teamLaunchRequests[0], teamLaunchRequests[1]);
     await page.reload();
     await page.getByRole('heading', { name: goal, exact: true }).waitFor();
+
+    const backgroundRun = workspaceRuns.find(({ workspace_id }) => workspace_id === queuedProject.id);
+    assert.ok(backgroundRun);
+    await page.getByRole('link', { name: /back to chat/i }).click();
+    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    const overview = page.getByRole('region', { name: 'Two-AI projects', exact: true });
+    const progressLink = overview.getByRole('link', { name: new RegExp(goal) });
+    await progressLink.getByText('Builder turn · Waiting for the runner', { exact: true }).waitFor();
+    assert.equal(await progressLink.getAttribute('href'), '/workspaces?project=' + queuedProject.id);
+
+    backgroundRun.attempts = 1;
+    backgroundRun.steps = [{
+      summary: 'Wrote the first guide', artifact: 'Seed swap guide draft', nextStep: '',
+      readyForReview: false, sources: [], agentReview: { status: 'pending' },
+    }];
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await progressLink.getByText('Reviewer turn · Waiting for the runner', { exact: true }).waitFor();
+
+    backgroundRun.steps[0].agentReview = { status: 'ready', summary: 'The guide meets the brief.', changes: [] };
+    backgroundRun.steps[0].readyForReview = true;
+    backgroundRun.state = 'review';
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await progressLink.getByText('Ready for your review', { exact: true }).waitFor();
+    await progressLink.click();
+    await page.getByRole('heading', { name: goal, exact: true }).waitFor();
+    await page.getByRole('region', { name: 'AI reviewer', exact: true }).getByText('The guide meets the brief.').waitFor();
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, previous idea navigation, chat launch and retry for two-AI runs, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, previous idea navigation, chat launch and retry for two-AI runs, live two-AI progress in chat, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {
