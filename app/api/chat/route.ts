@@ -7,6 +7,7 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { lookupReference } from '@/lib/chat/reference-lookup';
 import { isReferencePlugin, readReferenceLookup, REFERENCE_PLUGINS, type ReferenceLookup } from '@/lib/chat/reference-plugins';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
+import { readChatPreferences } from '@/lib/chat/preferences';
 import { chatSystemPrompt, projectChatContext } from '@/lib/chat/system-prompt';
 import { ideaDirectionsPrompt, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
 import { isProjectId } from '@/lib/workspaces/project';
@@ -233,11 +234,7 @@ export async function POST(request: Request) {
     );
 
     const providerMessages: ChatMessage[] = [{ role: 'system', content: systemPrompt }];
-    const { data: preferences, error: preferencesError } = await supabase
-      .from('user_settings')
-      .select('system_instructions,chat_idea_buttons')
-      .eq('user_id', user.id)
-      .maybeSingle();
+    const { data: preferences, error: preferencesError } = await readChatPreferences(supabase, user.id);
     if (preferencesError) throw preferencesError;
     const personalInstructions = typeof preferences?.system_instructions === 'string'
       ? preferences.system_instructions.trim().slice(0, MAX_PERSONAL_INSTRUCTIONS) : '';

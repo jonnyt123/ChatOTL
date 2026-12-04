@@ -36,6 +36,7 @@ const cronSecret = 'fixture-cron-secret-safe';
 let messages = [];
 let personalInstructions = '';
 let chatIdeaButtons = true;
+let chatIdeaButtonsColumn = true;
 let searchQueries = [];
 const oauthCodes = new Map();
 let documents = [];
@@ -50,6 +51,7 @@ let subscription = null;
 const imageBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAAD0lEQVR4AQEEAPv/ACiglgJSAV+JsaD+AAAAAElFTkSuQmCC', 'base64');
 const fixtureFileText = 'The tide pool schedule starts at 8 a.m.';
 const fixtureInstructions = 'Always give a one-sentence summary first.';
+const legacyInstructions = 'Use short paragraphs.';
 const workspaceGoal = 'Build a fixture project guide.';
 const workspaceCriteria = 'Include a checklist and a review step.';
 const workspaceRequiredFiles = ['README.md', 'src/launch-checklist.md'];
@@ -275,6 +277,9 @@ const fixture = createServer(async (request, response) => {
           content.includes('The requested output takes priority over these optional directions.')));
         response.end(lines('{"name":"Book Swap Sunday"}') + 'data: [DONE]\n\n');
       } else if (question === ideaPrompt) {
+        if (!chatIdeaButtonsColumn) {
+          assert.ok(systemMessages.some(({ content }) => content.includes(legacyInstructions)));
+        }
         const marker = body.messages.find(({ content }) => content.includes('[[CHATOTL_DIRECTIONS_'))?.content
           .match(/\n\n\[\[CHATOTL_DIRECTIONS_[a-f0-9-]{36}\]\]\n/)?.[0];
         assert.ok(marker, 'The request must provide a direction marker.');
@@ -471,13 +476,25 @@ const fixture = createServer(async (request, response) => {
       return;
     }
     if (pathname === '/rest/v1/user_settings') {
+      const readsIdeaButtons = (url.searchParams.get('select') ?? '').includes('chat_idea_buttons');
       if (request.method === 'GET') {
-        select([{ user_id: user.id, system_instructions: personalInstructions, chat_idea_buttons: chatIdeaButtons }]);
-      }
-      else {
+        if (readsIdeaButtons && !chatIdeaButtonsColumn) {
+          json({ code: '42703', message: 'column user_settings.chat_idea_buttons does not exist' }, 400);
+          return;
+        }
+        select([{
+          user_id: user.id,
+          system_instructions: personalInstructions,
+          ...(readsIdeaButtons ? { chat_idea_buttons: chatIdeaButtons } : {}),
+        }]);
+      } else {
         const body = await readBody(request);
+        if ('chat_idea_buttons' in body && !chatIdeaButtonsColumn) {
+          json({ code: 'PGRST204', message: 'Missing chat_idea_buttons column' }, 400);
+          return;
+        }
         personalInstructions = body.system_instructions;
-        chatIdeaButtons = body.chat_idea_buttons;
+        if ('chat_idea_buttons' in body) chatIdeaButtons = body.chat_idea_buttons;
         response.writeHead(204).end();
       }
       return;
@@ -643,6 +660,7 @@ try {
     messages = [];
     personalInstructions = '';
     chatIdeaButtons = true;
+    chatIdeaButtonsColumn = true;
     searchQueries = [];
     documents = [];
     chunks = [];
@@ -1177,10 +1195,28 @@ try {
     assert.equal(plainMessage.content, ideasOffReply);
     assert.equal(plainMessage.metadata?.idea_directions, undefined);
 
+    chatIdeaButtonsColumn = false;
+    await page.goto(appOrigin + '/settings');
+    await page.getByText('The idea button setting is temporarily unavailable.', { exact: true }).waitFor();
+    assert.equal(await ideaButtons.isDisabled(), true);
+    assert.equal(await instructions.inputValue(), fixtureInstructions);
+    await instructions.fill(legacyInstructions);
+    await savePreferences.click();
+    await savedPreferences.waitFor();
+    assert.equal(personalInstructions, legacyInstructions);
+    assert.equal(chatIdeaButtons, false);
+    await page.getByRole('link', { name: /back to chat/i }).click();
+    await page.waitForURL(appOrigin + '/chat');
+    await sendText(ideaPrompt);
+    const defaultIdeaReply = page.getByText('A community garden app can serve different needs.', { exact: true }).locator('..');
+    const defaultIdeaOptions = defaultIdeaReply.getByRole('region', { name: 'Choose a direction', exact: true });
+    await defaultIdeaOptions.waitFor();
+    assert.equal(await defaultIdeaOptions.getByRole('button').count(), 3);
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

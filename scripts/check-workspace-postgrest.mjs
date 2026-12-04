@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { strFromU8, unzipSync } from 'fflate';
+import { readChatPreferences } from '../lib/chat/preferences.ts';
 
 const appOrigin = 'http://127.0.0.1:3100';
 const gatewayOrigin = 'http://127.0.0.1:3101';
@@ -147,6 +148,29 @@ let app;
 try {
   const owner = await signIn('owner');
   const other = await signIn('free');
+
+  const settings = owner.supabase.from('user_settings');
+  const savedInstructions = 'Use plain language.';
+  await dataFrom(settings.upsert({ user_id: owner.id, system_instructions: savedInstructions }, { onConflict: 'user_id' }));
+  const firstRead = await readChatPreferences(owner.supabase, owner.id);
+  assert.equal(firstRead.error, null);
+  assert.equal(firstRead.ideaButtonsAvailable, true);
+  assert.deepEqual(firstRead.data, { system_instructions: savedInstructions, chat_idea_buttons: true });
+  await dataFrom(settings.upsert({ user_id: owner.id, chat_idea_buttons: false }, { onConflict: 'user_id' }));
+
+  const isolatedRead = await readChatPreferences(other.supabase, owner.id);
+  assert.equal(isolatedRead.error, null);
+  assert.equal(isolatedRead.data, null);
+  const foreignWrite = await other.supabase.from('user_settings').upsert({
+    user_id: owner.id, chat_idea_buttons: true,
+  }, { onConflict: 'user_id' });
+  assert.equal(foreignWrite.error?.code, '42501');
+
+  const afterWrite = await readChatPreferences(owner.supabase, owner.id);
+  assert.equal(afterWrite.error, null);
+  assert.deepEqual(afterWrite.data, { system_instructions: savedInstructions, chat_idea_buttons: false });
+  console.log('Signed-in chat preferences passed with Supabase Auth and PostgREST, including owner isolation.');
+
   await dataFrom(admin.from('subscriptions').insert({ user_id: owner.id, plan: 'pro', status: 'active' }));
 
   const build = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'build'], { env: appEnv, stdio: 'inherit' });

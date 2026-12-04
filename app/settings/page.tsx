@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { CreditCard, Loader2, LogOut } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
+import { readChatPreferences } from '@/lib/chat/preferences';
 
 type Subscription = {
   plan: 'free' | 'pro' | 'unlimited';
@@ -38,6 +39,7 @@ export default function SettingsPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [instructions, setInstructions] = useState('');
   const [ideaButtons, setIdeaButtons] = useState(true);
+  const [ideaButtonsAvailable, setIdeaButtonsAvailable] = useState(true);
   const [savingPreferences, setSavingPreferences] = useState(false);
   const [preferencesStatus, setPreferencesStatus] = useState('');
   const [preferencesUnavailable, setPreferencesUnavailable] = useState(false);
@@ -77,7 +79,7 @@ export default function SettingsPage() {
           .eq('user_id', data.user.id)
           .eq('month_start', monthStart)
           .maybeSingle(),
-        supabase.from('user_settings').select('system_instructions,chat_idea_buttons').eq('user_id', data.user.id).maybeSingle(),
+        readChatPreferences(supabase, data.user.id),
       ]);
 
       if (cancelled) return;
@@ -88,6 +90,7 @@ export default function SettingsPage() {
       } else {
         setInstructions(preferencesResult.data?.system_instructions ?? '');
         setIdeaButtons(preferencesResult.data?.chat_idea_buttons !== false);
+        setIdeaButtonsAvailable(preferencesResult.ideaButtonsAvailable);
       }
       setEmail(data.user.email ?? '');
       if (subscriptionResult.error) setError(subscriptionResult.error.message);
@@ -112,7 +115,7 @@ export default function SettingsPage() {
       const { error: saveError } = await supabase.from('user_settings').upsert({
         user_id: userId,
         system_instructions: instructions.trim().slice(0, MAX_PERSONAL_INSTRUCTIONS),
-        chat_idea_buttons: ideaButtons,
+        ...(ideaButtonsAvailable ? { chat_idea_buttons: ideaButtons } : {}),
       }, { onConflict: 'user_id' });
       setPreferencesStatus(saveError ? 'Could not save preferences. Please try again.' : 'Preferences saved.');
     } catch {
@@ -219,11 +222,15 @@ export default function SettingsPage() {
               className="w-full rounded-xl border border-white/15 bg-black/20 p-3 text-sm" />
             <label className="flex items-center gap-2 text-sm text-slate-300">
               <input type="checkbox" checked={ideaButtons}
-                disabled={loading || savingPreferences || preferencesUnavailable}
+                disabled={loading || savingPreferences || preferencesUnavailable || !ideaButtonsAvailable}
+                aria-describedby={ideaButtonsAvailable ? undefined : 'idea-buttons-status'}
                 onChange={(event) => { setIdeaButtons(event.target.checked); setPreferencesStatus(''); }}
                 className="h-4 w-4 accent-teal-200" />
               Offer idea buttons in new chat replies
             </label>
+            {!ideaButtonsAvailable && (
+              <p id="idea-buttons-status" className="text-sm text-slate-400">The idea button setting is temporarily unavailable.</p>
+            )}
             <div className="flex flex-wrap items-center gap-3">
               <button type="submit" disabled={loading || savingPreferences || preferencesUnavailable || !userId}
                 className="rounded-xl bg-teal-200 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
