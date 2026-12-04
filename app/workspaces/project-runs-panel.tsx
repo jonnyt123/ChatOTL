@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Download, ExternalLink, Pause, Play } from 'lucide-react';
+import { Download, ExternalLink, Pause, Play, Square } from 'lucide-react';
 import type { ProjectRun } from '@/lib/workspaces/run-state';
 
 const LABELS: Record<ProjectRun['state'], string> = {
@@ -11,6 +11,7 @@ const LABELS: Record<ProjectRun['state'], string> = {
   review: 'Ready for your review',
   limit: 'Step budget reached',
   failed: 'Stopped after an error',
+  ended: 'Ended',
 };
 
 export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }: {
@@ -23,6 +24,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
   const [useWebSearch, setUseWebSearch] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const [error, setError] = useState('');
   const run = runs[0];
   const isWorking = run?.state === 'queued' || run?.state === 'running';
@@ -54,7 +56,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
     return () => { controller.abort(); clearTimeout(timer); };
   }, [workspaceId, isWorking]);
 
-  async function update(action?: 'pause' | 'resume') {
+  async function update(action?: 'pause' | 'resume' | 'end') {
     if (busy) return;
     setBusy(true);
     setError('');
@@ -71,6 +73,7 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
       const result = await response.json() as { run?: ProjectRun; error?: string };
       if (!response.ok || !result.run) throw new Error(result.error ?? 'Could not update the run.');
       const next = result.run;
+      setConfirmEnd(false);
       if (!action) {
         setFeedback('');
         setUseWebSearch(false);
@@ -127,6 +130,19 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
         <button className={actionClass} type="button" disabled={busy} onClick={() => void update('resume')}>
           <Play size={15} aria-hidden="true" /> Resume
         </button>
+      )}
+      {open && (
+        confirmEnd ? (
+          <div role="group" aria-label="Confirm ending this run" className="flex flex-wrap items-center gap-2">
+            <p className="basis-full text-sm text-slate-300">Saved drafts will stay available. Any step still in progress will be discarded.</p>
+            <button className={actionClass} type="button" disabled={busy} onClick={() => void update('end')}>End this run</button>
+            <button className={actionClass} type="button" disabled={busy} onClick={() => setConfirmEnd(false)}>Keep run open</button>
+          </div>
+        ) : (
+          <button className={actionClass} type="button" disabled={busy} onClick={() => setConfirmEnd(true)}>
+            <Square size={15} aria-hidden="true" /> End run
+          </button>
+        )
       )}
       {runs.filter((item) => item.steps.length).map((item, index) => (
         <details key={item.id} open={index === 0} className="rounded-xl border border-white/10 p-3">

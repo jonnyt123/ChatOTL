@@ -76,15 +76,23 @@ export async function PATCH(request: Request) {
     const scope = await access();
     if (scope.error) return scope.error;
     const payload = await request.json().catch(() => null) as { id?: unknown; action?: unknown } | null;
-    if (!isProjectId(payload?.id) || (payload.action !== 'pause' && payload.action !== 'resume')) {
+    if (!isProjectId(payload?.id) || (payload.action !== 'pause' && payload.action !== 'resume' && payload.action !== 'end')) {
       return respond({ error: 'Invalid workspace run action.' }, 400);
     }
-    const pause = payload.action === 'pause';
-    if (!pause && !canRunWorkspaceJobs(process.env)) return respond({ error: 'The workspace runner is unavailable.' }, 503);
+    const transitions = {
+      pause: { from: ['queued', 'running'], to: 'paused' },
+      resume: { from: ['paused'], to: 'queued' },
+      end: { from: ['queued', 'running', 'paused'], to: 'ended' },
+    };
+    if (payload.action === 'resume' && !canRunWorkspaceJobs(process.env)) {
+      return respond({ error: 'The workspace runner is unavailable.' }, 503);
+    }
+    const transition = transitions[payload.action];
     const { data, error } = await createAdminClient().from('project_workspace_runs').update({
-      state: pause ? 'paused' : 'queued', lease_id: null, lease_until: null, updated_at: new Date().toISOString(),
+      state: transition.to, lease_id: null, lease_until: null, updated_at: new Date().toISOString(),
+      ...(payload.action === 'end' ? { retry_at: null, last_error: null } : {}),
     }).eq('id', payload.id).eq('user_id', scope.user.id)
-      .in('state', pause ? ['queued', 'running'] : ['paused']).select(RUN_COLUMNS).maybeSingle();
+      .in('state', transition.from).select(RUN_COLUMNS).maybeSingle();
     if (error) throw error;
     if (!data) return respond({ error: 'No matching run can take that action.' }, 409);
     return respond({ run: data });

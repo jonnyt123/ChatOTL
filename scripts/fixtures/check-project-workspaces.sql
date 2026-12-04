@@ -23,6 +23,7 @@ grant select on public.subscriptions to service_role;
 \ir ../../supabase/migrations/20261204010000_project_workspace_runs.sql
 \ir ../../supabase/migrations/20261204020000_project_workspace_checkpoints.sql
 \ir ../../supabase/migrations/20261204030000_workspace_run_backoff.sql
+\ir ../../supabase/migrations/20261204040000_workspace_end_run.sql
 
 insert into auth.users values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
@@ -155,6 +156,13 @@ begin
   select * into strict v_child from public.claim_project_workspace_run();
   if v_child.state <> 'running' or v_child.attempts <> 1 or v_child.retry_at is not null then
     raise exception 'A deferred run could not be claimed after its retry time.';
+  end if;
+  update public.project_workspace_runs set state = 'ended', lease_id = null, lease_until = null where id = v_child.id;
+  if exists (select from public.claim_project_workspace_run()) then raise exception 'An ended run was claimed again.'; end if;
+  select * into strict v_child from public.continue_project_workspace_run(
+    v_child.workspace_id, v_child.user_id, v_child.id, 'Continue a preserved draft.', false);
+  if v_child.state <> 'queued' or v_child.checkpoint <> (v_parent.steps -> -1) then
+    raise exception 'Could not continue the preserved draft after ending a run.';
   end if;
 end;
 $$;

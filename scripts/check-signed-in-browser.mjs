@@ -52,6 +52,9 @@ const fixtureInstructions = 'Always give a one-sentence summary first.';
 const workspaceGoal = 'Build a fixture project guide.';
 const workspaceCriteria = 'Include a checklist and a review step.';
 const reviewFeedback = 'Add a short launch checklist.';
+const endRunFeedback = 'This fixture run will be ended.';
+let endingStepGate;
+let endingStepStarted = false;
 const fixtureSource = 'https://example.test/today';
 
 async function readBody(request) {
@@ -105,6 +108,19 @@ const fixture = createServer(async (request, response) => {
       assert.equal(body.model, tier === 'pro' ? 'deepseek-flash' : 'deepseek-v4-pro');
       assert.equal(body.reasoning_effort, tier === 'pro' ? 'low' : 'high');
       assert.equal(task.brief.goal, workspaceGoal);
+      if (task.feedback === endRunFeedback) {
+        if (task.step === 2) {
+          endingStepStarted = true;
+          await endingStepGate;
+        }
+        const content = JSON.stringify({
+          summary: 'Fixture result',
+          artifact: task.step === 1 ? 'Saved draft before ending' : 'Late result to discard',
+          nextStep: 'Revise the wording',
+          readyForReview: false,
+        });
+        json({ choices: [{ finish_reason: 'stop', message: { content } }] }); return;
+      }
       if (task.step > 1) {
         assert.equal(task.previous.artifact, 'Initial fixture draft');
         assert.ok(task.previous.files.some(({ path }) => path === 'README.md'));
@@ -740,10 +756,37 @@ try {
     assert.equal(originalRun.steps.at(-1).files[1].content, 'export const status = "review";');
     await page.getByText('Revised fixture draft with launch checklist', { exact: true }).waitFor();
 
+    await page.getByLabel('Feedback for the next run').fill(endRunFeedback);
+    await page.getByRole('button', { name: 'Continue from draft', exact: true }).click();
+    await page.getByText('Waiting for the runner · 0 of 5 attempts', { exact: true }).waitFor();
+    assert.equal(await tick(), true);
+    await page.getByText('Saved draft before ending', { exact: true }).waitFor();
+    let releaseStep;
+    endingStepStarted = false;
+    endingStepGate = new Promise((resolve) => { releaseStep = resolve; });
+    const inFlight = tick();
+    try {
+      await page.getByText('Working · 2 of 5 attempts', { exact: true }).waitFor();
+      for (let attempt = 0; !endingStepStarted && attempt < 30; attempt += 1) await delay(100);
+      assert.equal(endingStepStarted, true, 'The provider should still be working when the run is ended.');
+      await page.getByRole('button', { name: 'End run', exact: true }).click();
+      await page.getByRole('button', { name: 'End this run', exact: true }).click();
+      await page.getByText('Ended · 2 of 5 attempts', { exact: true }).waitFor();
+    } finally {
+      releaseStep();
+    }
+    assert.equal(await inFlight, false, 'A late step cannot write after its run ends.');
+    assert.equal(await tick(), false, 'An ended run should never be claimed again.');
+    await page.reload();
+    await page.getByText('Ended · 2 of 5 attempts', { exact: true }).waitFor();
+    await page.getByText('Saved draft before ending', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Continue from draft', exact: true }).waitFor();
+    assert.deepEqual(workspaceRuns[0].steps.map(({ artifact }) => artifact), ['Saved draft before ending']);
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, DeepSeek background runs, ZIP export, draft continuation, delayed DeepSeek retry, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, DeepSeek background runs, ZIP export, draft continuation, delayed DeepSeek retry, ending an active run, and recovery.`);
     await context.close();
   }
 } finally {

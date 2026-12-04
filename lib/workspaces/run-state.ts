@@ -20,7 +20,7 @@ export type ProjectRun = {
   id: string;
   workspace_id: string;
   plan: keyof typeof WORKSPACE_MODELS;
-  state: 'queued' | 'running' | 'paused' | 'review' | 'limit' | 'failed';
+  state: 'queued' | 'running' | 'paused' | 'review' | 'limit' | 'failed' | 'ended';
   attempts: number;
   max_steps: number;
   steps: RunStep[];
