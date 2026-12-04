@@ -144,10 +144,11 @@ export default function WorkspacePanel() {
                       <span>Project name</span>
                       <input className={fieldClass} value={draft.title} required maxLength={100} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
                     </label>
-                    <label className="block space-y-1 text-sm">
-                      <span>Goal</span>
-                      <textarea className={fieldClass} rows={4} required maxLength={4000} value={draft.goal} onChange={(e) => setDraft({ ...draft, goal: e.target.value })} />
-                    </label>
+                    <div className="space-y-1 text-sm">
+                      <label htmlFor="workspace-goal">Goal</label>
+                      <textarea id="workspace-goal" className={fieldClass} rows={4} required maxLength={4000} value={draft.goal}
+                        onChange={(e) => setDraft({ ...draft, goal: e.target.value })} />
+                    </div>
                     <label className="block space-y-1 text-sm">
                       <span>Completion criteria</span>
                       <textarea className={fieldClass} rows={4} required maxLength={4000} value={draft.completion_criteria} onChange={(e) => setDraft({ ...draft, completion_criteria: e.target.value })} />
