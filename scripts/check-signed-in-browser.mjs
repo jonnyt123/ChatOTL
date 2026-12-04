@@ -35,6 +35,7 @@ let projectWasRateLimited = false;
 const cronSecret = 'fixture-cron-secret-safe';
 let messages = [];
 let personalInstructions = '';
+let chatIdeaButtons = true;
 let searchQueries = [];
 const oauthCodes = new Map();
 let documents = [];
@@ -61,6 +62,8 @@ const workspaceDirections = [
 const endRunFeedback = 'Create the “Guided launch” version. Turn the project guide into a step-by-step launch checklist.';
 const ideaPrompt = 'Brainstorm a community garden app';
 const exactOutputPrompt = 'Brainstorm a name for a book swap. Return only JSON with the key name.';
+const ideasOffPrompt = 'Brainstorm ways to organize a neighborhood book swap.';
+const ideasOffReply = 'Set up tables by genre so visitors can browse quickly.';
 const chatDirections = [
   { title: 'Plot planner', instruction: 'Build a garden app that helps neighbors reserve and plan their plots.' },
   { title: 'Harvest exchange', instruction: 'Build a garden app for sharing surplus produce with neighbors.' },
@@ -221,6 +224,19 @@ const fixture = createServer(async (request, response) => {
       const systemMessages = body.messages.filter(({ role }) => role === 'system');
       assert.ok(systemMessages.some(({ content }) =>
         content.includes('Use everyday language and short paragraphs when the user has no style preference.')));
+      if (question === ideasOffPrompt) {
+        assert.ok(systemMessages.some(({ content }) =>
+          content.includes('follow the current request first') && content.includes('return just that output')));
+        assert.ok(systemMessages.some(({ content }) => content.includes(fixtureInstructions)));
+        assert.ok(systemMessages.every(({ content }) => !content.includes('[[CHATOTL_DIRECTIONS_')));
+        if (body.stream === true) {
+          response.writeHead(200, { 'content-type': 'text/event-stream' });
+          response.end('data: ' + JSON.stringify({ choices: [{ delta: { content: ideasOffReply } }] }) + '\n\ndata: [DONE]\n\n');
+        } else {
+          json({ choices: [{ message: { content: ideasOffReply } }] });
+        }
+        return;
+      }
       if (body.stream !== true) {
         assert.ok(systemMessages.some(({ content }) =>
           content.includes('Use short Markdown headings when they help the reader follow the notes.') &&
@@ -455,10 +471,13 @@ const fixture = createServer(async (request, response) => {
       return;
     }
     if (pathname === '/rest/v1/user_settings') {
-      if (request.method === 'GET') select([{ user_id: user.id, system_instructions: personalInstructions }]);
+      if (request.method === 'GET') {
+        select([{ user_id: user.id, system_instructions: personalInstructions, chat_idea_buttons: chatIdeaButtons }]);
+      }
       else {
         const body = await readBody(request);
         personalInstructions = body.system_instructions;
+        chatIdeaButtons = body.chat_idea_buttons;
         response.writeHead(204).end();
       }
       return;
@@ -623,6 +642,7 @@ try {
     projectWasRateLimited = false;
     messages = [];
     personalInstructions = '';
+    chatIdeaButtons = true;
     searchQueries = [];
     documents = [];
     chunks = [];
@@ -646,9 +666,14 @@ try {
     await page.goto(appOrigin + '/settings');
     const instructions = page.getByRole('textbox', { name: 'How should ChatOTL respond?' });
     await instructions.fill(fixtureInstructions);
-    await page.getByRole('button', { name: 'Save instructions' }).click();
-    await page.getByText('Instructions saved.', { exact: true }).waitFor();
+    const ideaButtons = page.getByRole('checkbox', { name: 'Offer idea buttons in new chat replies', exact: true });
+    const savePreferences = page.getByRole('button', { name: 'Save preferences', exact: true });
+    const savedPreferences = page.getByText('Preferences saved.', { exact: true });
+    assert.equal(await ideaButtons.isChecked(), true);
+    await savePreferences.click();
+    await savedPreferences.waitFor();
     assert.equal(personalInstructions, fixtureInstructions);
+    assert.equal(chatIdeaButtons, true);
     await page.reload();
     await page.locator('#personal-instructions:enabled').waitFor();
     assert.equal(await instructions.inputValue(), fixtureInstructions);
@@ -1125,10 +1150,37 @@ try {
     await exactReply.getByRole('button', { name: 'Copy reply', exact: true }).waitFor();
     assert.equal(await exactReply.getByRole('region', { name: 'Choose a direction', exact: true }).count(), 0);
 
+    await page.goto(appOrigin + '/settings');
+    await ideaButtons.uncheck();
+    await savePreferences.click();
+    await savedPreferences.waitFor();
+    assert.equal(chatIdeaButtons, false);
+    await page.reload();
+    await page.locator('#personal-instructions:enabled').waitFor();
+    assert.equal(await ideaButtons.isChecked(), false);
+    assert.equal(await instructions.inputValue(), fixtureInstructions);
+    await page.getByRole('link', { name: /back to chat/i }).click();
+    await page.waitForURL(appOrigin + '/chat');
+    await sendText(ideasOffPrompt);
+    const plainReply = page.getByText(ideasOffReply, { exact: true }).locator('..');
+    await plainReply.getByRole('button', { name: 'Copy reply', exact: true }).waitFor();
+    assert.equal(await plainReply.getByRole('region', { name: 'Choose a direction', exact: true }).count(), 0);
+    const savedIdeaReply = messages.find(({ content }) => content === ideasOffReply);
+    assert.ok(savedIdeaReply);
+    assert.equal(savedIdeaReply.metadata?.idea_directions, undefined);
+
+    const nonStreamReply = await page.request.post(appOrigin + '/api/chat', {
+      data: { conversationId: savedIdeaReply.conversation_id, messages: [{ role: 'user', content: ideasOffPrompt }] },
+    });
+    assert.equal(nonStreamReply.status(), 200);
+    const { message: plainMessage } = await nonStreamReply.json();
+    assert.equal(plainMessage.content, ideasOffReply);
+    assert.equal(plainMessage.metadata?.idea_directions, undefined);
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

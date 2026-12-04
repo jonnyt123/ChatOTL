@@ -46,3 +46,10 @@ test('invalid or absent directions preserve the ordinary reply', () => {
   assert.equal(fenced.push('Keep this answer.' + marker + '\x60\x60\x60json\n' + JSON.stringify(directions) + '\n\x60\x60\x60'), 'Keep this answer.');
   assert.deepEqual(fenced.finish().directions, directions);
 });
+
+test('turning idea buttons off passes reply text through without parsing a footer', () => {
+  const splitter = splitIdeaDirections(null);
+  const text = 'Example marker:' + marker + JSON.stringify(directions);
+  assert.equal(splitter.push(text.slice(0, 24)) + splitter.push(text.slice(24)), text);
+  assert.deepEqual(splitter.finish(), { tail: '', directions: [] });
+});

@@ -34,6 +34,11 @@ create table public.document_chunks (document_id uuid not null, user_id uuid not
   chunk_index integer not null, content text not null);
 grant select, insert, delete on public.documents, public.conversation_documents, public.document_chunks to service_role;
 
+create table public.user_settings (
+  user_id uuid primary key references auth.users(id),
+  system_instructions text
+);
+
 \ir ../../supabase/migrations/20261204000000_project_workspaces.sql
 \ir ../../supabase/migrations/20261204010000_project_workspace_runs.sql
 \ir ../../supabase/migrations/20261204020000_project_workspace_checkpoints.sql
@@ -48,6 +53,25 @@ grant select, insert, delete on public.documents, public.conversation_documents,
 
 insert into auth.users (id) values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
+insert into public.user_settings (user_id, system_instructions)
+  values ('11111111-1111-4111-8111-111111111111', 'Use short sentences.');
+\ir ../../supabase/migrations/20261204110000_chat_idea_buttons.sql
+insert into public.user_settings (user_id) values ('22222222-2222-4222-8222-222222222222');
+
+do $
+begin
+  if (select count(*) from public.user_settings where chat_idea_buttons) <> 2 then
+    raise exception 'Idea buttons should default on for existing and new accounts.';
+  end if;
+  update public.user_settings set chat_idea_buttons = false
+    where user_id = '11111111-1111-4111-8111-111111111111';
+  if not exists (select 1 from public.user_settings
+    where user_id = '11111111-1111-4111-8111-111111111111'
+      and not chat_idea_buttons and system_instructions = 'Use short sentences.') then
+    raise exception 'The new preference did not preserve saved writing instructions.';
+  end if;
+end;
+$;
 
 set role service_role;
 do $$

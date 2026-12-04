@@ -235,7 +235,7 @@ export async function POST(request: Request) {
     const providerMessages: ChatMessage[] = [{ role: 'system', content: systemPrompt }];
     const { data: preferences, error: preferencesError } = await supabase
       .from('user_settings')
-      .select('system_instructions')
+      .select('system_instructions,chat_idea_buttons')
       .eq('user_id', user.id)
       .maybeSingle();
     if (preferencesError) throw preferencesError;
@@ -308,8 +308,8 @@ export async function POST(request: Request) {
     }
 
     const sources = results.map(({ title, url }) => ({ title, url }));
-    const { marker: directionMarker, prompt: directionsPrompt } = ideaDirectionsPrompt(randomUUID());
-    providerMessages.push({ role: 'system', content: directionsPrompt });
+    const ideaButtons = preferences?.chat_idea_buttons === false ? null : ideaDirectionsPrompt(randomUUID());
+    if (ideaButtons) providerMessages.push({ role: 'system', content: ideaButtons.prompt });
     providerMessages.push(...messages);
     const completion = { messages: providerMessages, model, temperature, signal: request.signal };
     const userId = user.id;
@@ -361,7 +361,7 @@ export async function POST(request: Request) {
           };
           let content = '';
           let length = 0;
-          const splitter = splitIdeaDirections(directionMarker);
+          const splitter = splitIdeaDirections(ideaButtons?.marker ?? null);
           try {
             for await (const token of provider.streamChatCompletion({ ...completion, signal })) {
               length += token.length;
@@ -400,7 +400,7 @@ export async function POST(request: Request) {
 
     const reply = await provider.createChatCompletion(completion);
     if (reply.length > 250_000) throw new Error('Response exceeded the size limit.');
-    const splitter = splitIdeaDirections(directionMarker);
+    const splitter = splitIdeaDirections(ideaButtons?.marker ?? null);
     const text = splitter.push(reply);
     const { tail, directions } = splitter.finish();
     if (!(text + tail).trim()) throw new Error('AI provider returned an empty response.');

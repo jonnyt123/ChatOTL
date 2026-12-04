@@ -43,7 +43,14 @@ export function createDirectionPrompt({ title, instruction }: IdeaDirection) {
   return `Create the “${title}” version. ${instruction}`;
 }
 
-export function splitIdeaDirections(marker: string) {
+export function splitIdeaDirections(marker: string | null) {
+  if (marker === null) {
+    return {
+      push: (chunk: string) => chunk,
+      finish: () => ({ tail: '', directions: [] }),
+    };
+  }
+
   let pending = '';
   let footer: string | null = null;
 
