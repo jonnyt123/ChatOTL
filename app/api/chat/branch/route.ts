@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createDirectionPrompt, ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
+import { getPluginAvailability } from '@/lib/chat/plugin-availability';
+import { DEFAULT_CHAT_SYSTEM_PROMPT, projectChatContext } from '@/lib/chat/system-prompt';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13,7 +16,11 @@ export async function POST(request: Request) {
     if (authError || !user) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
     const body = await request.json().catch(() => null);
-    const { conversationId, messageId } = (body ?? {}) as Record<string, unknown>;
+    const { conversationId, messageId, directionIndex } = (body ?? {}) as Record<string, unknown>;
+    if (directionIndex !== undefined &&
+        (typeof directionIndex !== 'number' || !Number.isInteger(directionIndex) || directionIndex < 0 || directionIndex > 2)) {
+      return NextResponse.json({ error: 'Choose one of the saved directions.' }, { status: 400 });
+    }
     if (typeof conversationId !== 'string' || !UUID.test(conversationId) ||
         typeof messageId !== 'string' || !UUID.test(messageId)) {
       return NextResponse.json({ error: 'Choose a reply to branch from.' }, { status: 400 });
@@ -25,10 +32,15 @@ export async function POST(request: Request) {
     if (!source) return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
 
     const { data: target, error: targetError } = await supabase.from('messages')
-      .select('id,created_at').eq('id', messageId).eq('conversation_id', conversationId)
+      .select('id,created_at,metadata').eq('id', messageId).eq('conversation_id', conversationId)
       .eq('user_id', user.id).eq('role', 'assistant').maybeSingle();
     if (targetError) throw targetError;
     if (!target) return NextResponse.json({ error: 'Reply not found.' }, { status: 404 });
+
+    const direction = directionIndex === undefined ? null : ideaDirectionsFromMetadata(target.metadata)[directionIndex];
+    if (directionIndex !== undefined && !direction) {
+      return NextResponse.json({ error: 'This reply has no saved direction at that position.' }, { status: 404 });
+    }
 
     const { data, error: readError } = await supabase.from('messages')
       .select('id,role,content,model,metadata')
@@ -45,16 +57,24 @@ export async function POST(request: Request) {
       }, { status: 422 });
     }
 
-    const title = `Branch: ${source.title || 'New chat'}`.slice(0, 100);
+    const title = direction ? `Idea: ${direction.title}` : `Branch: ${source.title || 'New chat'}`.slice(0, 100);
+    let systemPrompt = source.system_prompt;
+    if (direction && getPluginAvailability().workspaces) {
+      const { data: workspace, error } = await supabase.from('project_workspaces')
+        .select('goal,completion_criteria').eq('conversation_id', conversationId).eq('user_id', user.id).maybeSingle();
+      if (error) throw error;
+      if (workspace) systemPrompt = (systemPrompt?.trim() || DEFAULT_CHAT_SYSTEM_PROMPT) +
+        '\n\n' + projectChatContext(workspace.goal, workspace.completion_criteria);
+    }
     const { data: branch, error: createError } = await supabase.from('conversations')
-      .insert({ user_id: user.id, title, model: source.model, system_prompt: source.system_prompt })
+      .insert({ user_id: user.id, title, model: source.model, system_prompt: systemPrompt })
       .select('id,title,model,updated_at').single();
     if (createError || !branch) throw createError ?? new Error('Conversation creation failed.');
 
-    // A separate request copies the messages. Remove the new conversation if copying fails.
+    // Save the chosen request with the copied history. Remove the new branch if the insert fails.
     try {
       const newest = Date.now() - prefix.length;
-      const { error: copyError } = await supabase.from('messages').insert(prefix.map((message, index) => ({
+      const rows = prefix.map((message, index) => ({
         conversation_id: branch.id,
         user_id: user.id,
         role: message.role,
@@ -62,15 +82,30 @@ export async function POST(request: Request) {
         model: message.model,
         created_at: new Date(newest + index).toISOString(),
         metadata: { web_sources: webSourcesFromMetadata(message.metadata) },
-      })));
+      }));
+      if (direction) rows.push({
+        conversation_id: branch.id,
+        user_id: user.id,
+        role: 'user',
+        content: createDirectionPrompt(direction),
+        model: source.model,
+        created_at: new Date(newest + prefix.length).toISOString(),
+        metadata: { web_sources: [] },
+      });
+      const insert = supabase.from('messages').insert(rows);
+      const { error: copyError, data: saved } = direction
+        ? await insert.select('id,role,content,created_at,model,metadata')
+        : await insert;
       if (copyError) throw copyError;
+      if (direction && saved?.length !== rows.length) throw new Error('Direction branch was not saved in full.');
+      const messages = saved?.sort((first, second) => Date.parse(first.created_at) - Date.parse(second.created_at));
+      return NextResponse.json({ conversation: branch, ...(direction ? { messages } : {}) }, { status: 201 });
     } catch (error) {
       const { error: cleanupError } = await supabase.from('conversations').delete()
         .eq('id', branch.id).eq('user_id', user.id);
       if (cleanupError) console.error('[ChatOTL] Branch cleanup failed:', cleanupError.code);
       throw error;
     }
-    return NextResponse.json({ conversation: branch }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'Could not branch this conversation. Please try again.' }, { status: 500 });
   }

@@ -66,6 +66,8 @@ const chatDirections = [
   { title: 'Beginner coach', instruction: 'Build a garden app with guided planting lessons for new growers.' },
 ];
 const chosenChatPrompt = 'Create the “Harvest exchange” version. Build a garden app for sharing surplus produce with neighbors.';
+const secondChatPrompt = 'Create the “Plot planner” version. Build a garden app that helps neighbors reserve and plan their plots.';
+const laterChatMessage = 'Set this idea aside while we discuss a different topic.';
 let endingStepGate;
 let endingStepStarted = false;
 const fixtureSource = 'https://example.test/today';
@@ -216,10 +218,17 @@ const fixture = createServer(async (request, response) => {
         assert.ok(marker, 'The request must provide a direction marker.');
         response.end(lines('A community garden app can serve different needs.') +
           lines(marker.slice(0, 12)) + lines(marker.slice(12)) + lines(JSON.stringify(chatDirections)) + 'data: [DONE]\n\n');
-      } else if (question === chosenChatPrompt) {
+      } else if (question === chosenChatPrompt || question === secondChatPrompt) {
         assert.ok(body.messages.some(({ role, content }) => role === 'assistant' &&
           content === 'A community garden app can serve different needs.'));
-        response.end(lines('Created a draft for the harvest exchange.') + 'data: [DONE]\n\n');
+        assert.ok(body.messages.some(({ role, content }) => role === 'system' &&
+          content.includes(workspaceGoal) && content.includes(workspaceCriteria)));
+        assert.ok(body.messages.every(({ content }) => content !== laterChatMessage));
+        if (question === secondChatPrompt) {
+          assert.ok(body.messages.every(({ content }) => content !== chosenChatPrompt));
+        }
+        const reply = question === chosenChatPrompt ? 'Created a draft for the harvest exchange.' : 'Created a draft for the plot planner.';
+        response.end(lines(reply) + 'data: [DONE]\n\n');
       } else if (question === 'Interrupt the fixture reply') response.end(lines('Unfinished fixture text'));
       else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
@@ -442,8 +451,10 @@ const fixture = createServer(async (request, response) => {
         id: randomUUID(), created_at: new Date().toISOString(), ...record,
       }));
       messages.push(...rows);
-      if (Array.isArray(data)) response.writeHead(201).end();
-      else json(rows[0], 201);
+      if (Array.isArray(data)) {
+        if (url.searchParams.has('select')) json(rows, 201);
+        else response.writeHead(201).end();
+      } else json(rows[0], 201);
       return;
     }
     if (pathname === '/rest/v1/documents') {
@@ -971,9 +982,10 @@ try {
     await approvedZip.click();
     assert.equal((await approvedDownload).suggestedFilename(), 'fixture-workspace-step-2.zip');
 
-    await page.goto(appOrigin + '/chat');
-    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
-    await page.getByRole('button', { name: 'New chat', exact: true }).click();
+    await page.getByRole('link', { name: 'Open project chat' }).click();
+    await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
+    await plugins.click();
+    await picker.getByRole('button', { name: /regular chat/i }).click();
     await sendText(ideaPrompt);
     await page.getByText('A community garden app can serve different needs.', { exact: true }).waitFor();
     const chatDirectionButtons = page.getByRole('region', { name: 'Choose a direction', exact: true });
@@ -984,20 +996,47 @@ try {
     const ideaChat = conversations.find(({ id }) => messages.some((message) =>
       message.conversation_id === id && message.content === ideaPrompt));
     assert.ok(ideaChat);
+    const ideaReply = messages.find(({ conversation_id, content }) =>
+      conversation_id === ideaChat.id && content === 'A community garden app can serve different needs.');
+    assert.ok(ideaReply);
+    const conversationCount = conversations.length;
+    const invalidDirection = await page.request.post(appOrigin + '/api/chat/branch', {
+      data: { conversationId: ideaChat.id, messageId: ideaReply.id, directionIndex: 3 },
+    });
+    assert.equal(invalidDirection.status(), 400);
+    assert.equal(conversations.length, conversationCount);
+    await sendText(laterChatMessage);
+    await page.getByText('A saved fixture reply.', { exact: true }).waitFor();
     await page.reload();
-    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
-    await page.getByRole('button', { name: ideaChat.title, exact: true }).click();
     await chatDirectionButtons.waitFor();
     await composer.fill('An unsent thought');
     await chatDirectionButtons.getByRole('button', { name: 'Create Harvest exchange', exact: true }).click();
     await page.getByText(chosenChatPrompt, { exact: true }).waitFor();
     await page.getByText('Created a draft for the harvest exchange.', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Idea: Harvest exchange', exact: true }).waitFor();
     assert.equal(await composer.inputValue(), 'An unsent thought');
+
+    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    await page.getByRole('button', { name: ideaChat.title, exact: true }).click();
+    await page.getByText(laterChatMessage, { exact: true }).waitFor();
+    assert.equal(await page.getByText(chosenChatPrompt, { exact: true }).count(), 0);
+    await chatDirectionButtons.getByRole('button', { name: 'Create Plot planner', exact: true }).click();
+    await page.getByText('Created a draft for the plot planner.', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Idea: Plot planner', exact: true }).waitFor();
+
+    const harvest = conversations.find(({ title }) => title === 'Idea: Harvest exchange');
+    const planner = conversations.find(({ title }) => title === 'Idea: Plot planner');
+    assert.ok(harvest && planner && harvest.id !== planner.id);
+    assert.ok(messages.some(({ conversation_id, content }) => conversation_id === harvest.id && content === chosenChatPrompt));
+    assert.ok(messages.some(({ conversation_id, content }) => conversation_id === planner.id && content === secondChatPrompt));
+    assert.ok(messages.some(({ conversation_id, content }) => conversation_id === ideaChat.id && content === laterChatMessage));
+    assert.ok(messages.every(({ conversation_id, content }) => conversation_id !== ideaChat.id ||
+      (content !== chosenChatPrompt && content !== secondChatPrompt)));
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, chat and workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

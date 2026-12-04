@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
-import { createDirectionPrompt, ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
+import { ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
 import { readChatReply } from '@/lib/chat/reply-stream';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
@@ -410,24 +410,43 @@ export default function ChatPage() {
     }
   }
 
-  async function branchFrom(message: Message) {
+  async function branchFrom(message: Message, directionIndex?: number) {
     if (!selectedConversationId || submitInProgress.current || isLoading || historyLoading || fusionBusy) return;
     submitInProgress.current = true;
     setPendingMode('chat');
     setError(null);
+    setUpgradeRequired(false);
+    let continued: Message[] | undefined;
     try {
       const response = await fetch('/api/chat/branch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ conversationId: selectedConversationId, messageId: message.id }),
+        body: JSON.stringify({ conversationId: selectedConversationId, messageId: message.id, directionIndex }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.conversation?.id) throw new Error(result?.error ?? 'Could not branch this conversation.');
       const branch = result.conversation as Conversation;
       setConversations((current) => [branch, ...current]);
-      await loadConversation(branch.id);
-      composerRef.current?.focus();
+      if (directionIndex === undefined) {
+        await loadConversation(branch.id);
+        composerRef.current?.focus();
+        return;
+      }
+
+      if (!Array.isArray(result.messages) || result.messages.at(-1)?.role !== 'user') {
+        throw new Error('Could not load the selected direction. Open its new chat to continue.');
+      }
+      continued = result.messages as Message[];
+      setSelectedConversationId(branch.id);
+      setActiveWorkspace(null);
+      setComposerMode('chat');
+      setAttachedDocumentIds([]);
+      setMobileMenuOpen(false);
+      setMessages(continued);
+      await streamReply(branch.id, continued, { model: branch.model });
+      await refreshConversations().catch(() => undefined);
     } catch (caught) {
+      if (continued) setMessages(continued);
       setError(chatErrorText(caught));
     } finally {
       submitInProgress.current = false;
@@ -466,12 +485,46 @@ export default function ChatPage() {
     setChatActionStatus('Conversation download started.');
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    void send(input, composerMode, true);
+  async function streamReply(conversationId: string, history: Message[], options: {
+    model: string; documentIds?: string[]; webSearch?: boolean; workspaceId?: string;
+  }) {
+    const placeholder: Message = {
+      id: `stream-${Date.now()}`,
+      role: 'assistant',
+      content: '',
+      created_at: new Date().toISOString(),
+    };
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/x-ndjson',
+      },
+      body: JSON.stringify({
+        conversationId,
+        ...options,
+        messages: history.map(({ role, content }) => ({ role, content })),
+      }),
+    });
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      setUpgradeRequired(isUpgradeRequired(response.status, data));
+      throw new Error(data?.error ?? 'Chat request failed.');
+    }
+    if (!response.body) throw new Error('The server returned no response stream.');
+    let accumulated = '';
+    const reply = await readChatReply(response.body, (token) => {
+      accumulated += token;
+      setMessages([...history, { ...placeholder, content: accumulated }]);
+    });
+    setMessages([...history, reply]);
   }
 
-  async function send(originalInput: string, mode: ComposerMode, fromComposer = false) {
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const originalInput = input;
+    const mode = composerMode;
     const content = originalInput.trim();
     if (!content || submitInProgress.current || historyLoading || !userId) return;
 
@@ -480,7 +533,7 @@ export default function ChatPage() {
     setPendingMode(mode);
     setError(null);
     setUpgradeRequired(false);
-    if (fromComposer) setInput('');
+    setInput('');
 
     try {
       let conversationId = selectedConversationId;
@@ -553,50 +606,19 @@ export default function ChatPage() {
           },
         ]);
       } else {
-        const pendingId = `stream-${Date.now()}`;
-        const placeholder: Message = {
-          id: pendingId,
-          role: 'assistant',
-          content: '',
-          created_at: new Date().toISOString(),
-        };
-        const response = await fetch('/api/chat', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/x-ndjson',
-          },
-          body: JSON.stringify({
-            conversationId,
-            model: activeConversation?.model ?? 'deepseek-chat',
-            documentIds: attachedDocumentIds,
-            ...(mode === 'web' ? { webSearch: true } : {}),
-            ...(activeWorkspace ? { workspaceId: activeWorkspace.id } : {}),
-            messages: nextMessages.map(({ role, content: messageContent }) => ({ role, content: messageContent })),
-          }),
+        await streamReply(conversationId, nextMessages, {
+          model: activeConversation?.model ?? 'deepseek-chat',
+          documentIds: attachedDocumentIds,
+          webSearch: mode === 'web',
+          workspaceId: activeWorkspace?.id,
         });
-
-        if (!response.ok) {
-          const data = await response.json().catch(() => null);
-          setUpgradeRequired(isUpgradeRequired(response.status, data));
-          throw new Error(data?.error ?? 'Chat request failed.');
-        }
-        if (!response.body) {
-          throw new Error('The server returned no response stream.');
-        }
-        let accumulated = '';
-        const assistantMessage = await readChatReply(response.body, (token) => {
-          accumulated += token;
-          setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
-        });
-        setMessages([...nextMessages, assistantMessage]);
       }
 
       savedMessages = null;
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
       if (savedMessages) setMessages(savedMessages);
-      else if (fromComposer) setInput((current) => current || originalInput);
+      else setInput((current) => current || originalInput);
       setError(chatErrorText(caught));
     } finally {
       submitInProgress.current = false;
@@ -794,8 +816,9 @@ export default function ChatPage() {
                       ))}
                     </ol>
                   )}
-                  <IdeaDirectionButtons directions={directions} disabled={isLoading || fusionBusy || historyLoading}
-                    onChoose={(direction) => void send(createDirectionPrompt(direction), 'chat')} />
+                  <IdeaDirectionButtons directions={directions} description="Each direction starts a separate chat."
+                    disabled={isLoading || fusionBusy || historyLoading}
+                    onChoose={(_, index) => void branchFrom(message, index)} />
                   {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (
                     <div className="mt-2 flex flex-wrap gap-1">
                     <button type="button" onClick={() => void copyReply(message)}

@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { searchWeb, webSearchContext, type WebResult } from '@/lib/chat/web-sources';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
+import { DEFAULT_CHAT_SYSTEM_PROMPT, projectChatContext } from '@/lib/chat/system-prompt';
 import { ideaDirectionsPrompt, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
 import { isProjectId } from '@/lib/workspaces/project';
 
@@ -212,7 +213,7 @@ export async function POST(request: Request) {
     const systemPrompt =
       typeof conversation.system_prompt === 'string' && conversation.system_prompt.trim()
         ? conversation.system_prompt.trim()
-        : 'You are ChatOTL, a private AI assistant. Be useful, direct, and practical. Keep the user context organized and preserve useful details across the conversation when available.';
+        : DEFAULT_CHAT_SYSTEM_PROMPT;
 
     const fileContext = await buildFileContext(
       supabase,
@@ -246,8 +247,7 @@ export async function POST(request: Request) {
       if (!workspace) return NextResponse.json({ error: 'Project workspace not found.' }, { status: 404 });
       providerMessages.push({
         role: 'system',
-        content: 'User-provided project context. Use it as background for this conversation.\n' +
-          JSON.stringify({ goal: workspace.goal, completionCriteria: workspace.completion_criteria }),
+        content: projectChatContext(workspace.goal, workspace.completion_criteria),
       });
     }
 
