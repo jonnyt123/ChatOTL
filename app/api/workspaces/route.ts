@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
-import { MAX_PROJECT_FILES, readRequiredProjectFiles } from '@/lib/workspaces/project-files';
+import { checkRequiredProjectFiles, MAX_PROJECT_FILES, readRequiredProjectFiles } from '@/lib/workspaces/project-files';
 import { canUsePaidWorkspace, isProjectId, PROJECT_COLUMNS, workspaceDraft } from '@/lib/workspaces/project';
+import { CLOSED_WORKSPACE_RUN_STATES, type RunStep } from '@/lib/workspaces/run-state';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,12 +53,47 @@ export async function GET(request: Request) {
   }
 }
 
+async function approveDraft(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  payload: { id?: unknown; runId?: unknown; step?: unknown },
+) {
+  const { id, runId, step } = payload;
+  if (!isProjectId(id) || !isProjectId(runId) || typeof step !== 'number' || !Number.isSafeInteger(step) || step < 1) {
+    return respond({ error: 'Choose a saved workspace draft.' }, 400);
+  }
+  if (!await paidAccess(supabase, userId)) return respond({ error: 'A Pro or Unlimited plan is required to approve drafts.' }, 403);
+
+  const [project, run] = await Promise.all([
+    supabase.from('project_workspaces').select('updated_at,required_files').eq('id', id).eq('user_id', userId).maybeSingle(),
+    supabase.from('project_workspace_runs').select('steps').eq('id', runId).eq('workspace_id', id).eq('user_id', userId)
+      .in('state', CLOSED_WORKSPACE_RUN_STATES).maybeSingle(),
+  ]);
+  if (project.error || run.error) throw project.error ?? run.error;
+  const draft = (run.data?.steps as RunStep[] | undefined)?.[step - 1];
+  if (!project.data || !draft) return respond({ error: 'Saved workspace draft not found.' }, 404);
+
+  const unmet = checkRequiredProjectFiles(project.data.required_files, draft.files ?? [])
+    .find(({ status }) => status !== 'present');
+  if (unmet) return respond({ error: `Required file ${unmet.path} is ${unmet.status}.` }, 409);
+
+  const updated = await createAdminClient().from('project_workspaces')
+    .update({ approved_run_id: runId, approved_step: step, status: 'complete', updated_at: new Date().toISOString() })
+    .eq('id', id).eq('user_id', userId).eq('updated_at', project.data.updated_at)
+    .select(PROJECT_COLUMNS).maybeSingle();
+  if (updated.error) throw updated.error;
+  if (!updated.data) return respond({ error: 'The workspace changed while you were reviewing it. Reload and try again.' }, 409);
+  return respond({ workspace: updated.data });
+}
+
 async function save(request: Request, create: boolean) {
   try {
     const access = await authorize();
     if (access.error) return access.error;
     const { supabase, user, availability } = access;
     const payload: unknown = await request.json().catch(() => null);
+    const action = (payload as { action?: unknown } | null)?.action;
+    if (!create && action === 'approve') return await approveDraft(supabase, user.id, payload as Parameters<typeof approveDraft>[2]);
     const draft = workspaceDraft(payload);
     const id = (payload as { id?: unknown } | null)?.id;
     if (!draft || (!create && !isProjectId(id))) {

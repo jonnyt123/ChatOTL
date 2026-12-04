@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight, Folder, Globe, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Download, Folder, Globe, Plus } from 'lucide-react';
 import ProjectRunsPanel from './project-runs-panel';
 import type { ProjectWorkspace } from '@/lib/workspaces/project';
 
@@ -29,6 +29,8 @@ export default function WorkspacePanel() {
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const project = data?.workspaces.find(({ id }) => id === selected);
+  const approved = project?.approved_run_id && project.approved_step
+    ? { runId: project.approved_run_id, step: project.approved_step } : null;
   const fieldClass = 'w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white disabled:opacity-65';
 
   useEffect(() => {
@@ -63,35 +65,39 @@ export default function WorkspacePanel() {
     setStatus('');
   }
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function saveWorkspace(payload: Record<string, unknown>, approval = false) {
     if (!data?.canCreate || saving) return;
     setSaving(true);
     setError('');
     setStatus('');
     try {
-      const { requiredFiles, ...fields } = draft;
       const response = await fetch('/api/workspaces', {
         method: project ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...fields,
-          id: project?.id,
-          required_files: requiredFiles.split(/\r?\n/).map((path) => path.trim()).filter(Boolean),
-        }),
+        body: JSON.stringify(payload),
       });
       const result = await response.json() as { workspace?: ProjectWorkspace; error?: string };
       if (!response.ok || !result.workspace) throw new Error(result.error || 'Could not save this workspace.');
       const workspace = result.workspace;
       setData({ ...data, workspaces: [workspace, ...data.workspaces.filter(({ id }) => id !== workspace.id)] });
       setSelected(workspace.id);
-      setDraft(toDraft(workspace));
-      setStatus('Workspace saved.');
+      setDraft((current) => approval ? { ...current, status: workspace.status } : toDraft(workspace));
+      setStatus(approval ? 'Draft approved.' : 'Workspace saved.');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not save this workspace.');
     } finally {
       setSaving(false);
     }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const { requiredFiles, ...fields } = draft;
+    void saveWorkspace({
+      ...fields,
+      id: project?.id,
+      required_files: requiredFiles.split(/\r?\n/).map((path) => path.trim()).filter(Boolean),
+    });
   }
 
   return (
@@ -187,9 +193,21 @@ export default function WorkspacePanel() {
                   )}
                   <p role="status" className="text-sm text-teal-100">{status}</p>
                 </form>
+                {approved && (
+                  <section aria-label="Last approved draft" className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-300/20 bg-teal-400/5 p-3">
+                    <h3 className="text-sm font-medium">Last approved draft · Step {approved.step}</h3>
+                    <a href={`/api/workspaces/runs/${approved.runId}/archive?step=${approved.step}`}
+                      className="inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm text-teal-200 hover:bg-teal-300/10">
+                      <Download size={15} aria-hidden="true" /> Download approved ZIP
+                    </a>
+                  </section>
+                )}
                 {project && (
                   <ProjectRunsPanel key={project.id} workspaceId={project.id} canEdit={data.canCreate}
-                    canUseSearch={project.web_search_enabled && data.webSearchAvailable} />
+                    canUseSearch={project.web_search_enabled && data.webSearchAvailable}
+                    approved={approved} onApprove={data.canCreate && !saving ? (runId, step) => {
+                      void saveWorkspace({ id: project.id, action: 'approve', runId, step }, true);
+                    } : undefined} />
                 )}
               </section>
             )}

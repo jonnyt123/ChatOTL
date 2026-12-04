@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Download, ExternalLink, GitBranch } from 'lucide-react';
+import { Check, Download, ExternalLink, GitBranch } from 'lucide-react';
 import type { ProjectRun, RunStep } from '@/lib/workspaces/run-state';
 import ProjectFileReview from './project-file-review';
 
@@ -13,9 +13,11 @@ type Props = {
   parent?: RunStep;
   actionClass: string;
   onChooseStep?: (step: number) => void;
+  onApprove?: (step: number) => void;
+  approvedStep?: number;
 };
 
-export default function ProjectRunDraft({ run, latest, isDefaultSource, status, parent, actionClass, onChooseStep }: Props) {
+export default function ProjectRunDraft({ run, latest, isDefaultSource, status, parent, actionClass, onChooseStep, onApprove, approvedStep }: Props) {
   const pickerId = useId();
   const [pinnedStep, setPinnedStep] = useState<number | null>(null);
   const stepNumber = pinnedStep ?? run.steps.length;
@@ -79,6 +81,13 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
           <Download size={15} aria-hidden="true" />
           {run.steps.length === 1 ? 'Download ZIP' : `Download step ${stepNumber} ZIP`}
         </a>
+        {stepNumber === approvedStep ? (
+          <p className="inline-flex items-center gap-2 px-2 py-2 text-sm text-teal-200"><Check size={15} aria-hidden="true" /> Approved step</p>
+        ) : onApprove && (
+          <button type="button" className={actionClass} onClick={() => onApprove(stepNumber)}>
+            <Check size={15} aria-hidden="true" /> Approve step {stepNumber}
+          </button>
+        )}
         {onChooseStep && (!isDefaultSource || stepNumber !== run.steps.length) && (
           <button type="button" className={actionClass} onClick={() => onChooseStep(stepNumber)}>
             <GitBranch size={15} aria-hidden="true" /> Use step {stepNumber} for next run

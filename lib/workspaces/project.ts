@@ -5,11 +5,13 @@ export type ProjectWorkspace = {
   goal: string;
   completion_criteria: string;
   required_files: string[];
+  approved_run_id: string | null;
+  approved_step: number | null;
   status: 'in_progress' | 'complete';
   web_search_enabled: boolean;
 };
 
-export const PROJECT_COLUMNS = 'id,conversation_id,title,goal,completion_criteria,required_files,status,web_search_enabled';
+export const PROJECT_COLUMNS = 'id,conversation_id,title,goal,completion_criteria,required_files,status,web_search_enabled,approved_run_id,approved_step';
 
 export function isProjectId(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);

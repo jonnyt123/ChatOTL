@@ -2,6 +2,8 @@ import type { ProjectFile, RequiredFileCheck } from '@/lib/workspaces/project-fi
 
 export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,parent_step,feedback,retry_at,lease_until';
 
+export const CLOSED_WORKSPACE_RUN_STATES = ['review', 'limit', 'failed', 'ended'] as const;
+
 export const WORKSPACE_MODELS = {
   pro: { model: 'deepseek-flash', effort: 'low', maxTokens: 5000 },
   unlimited: { model: 'deepseek-v4-pro', effort: 'high', maxTokens: 9000 },

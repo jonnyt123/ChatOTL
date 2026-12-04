@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipForward, Square } from 'lucide-react';
-import type { ProjectRun } from '@/lib/workspaces/run-state';
+import { CLOSED_WORKSPACE_RUN_STATES, type ProjectRun } from '@/lib/workspaces/run-state';
 import ProjectRunDraft from './project-run-draft';
 
 const LABELS: Record<ProjectRun['state'], string> = {
@@ -15,10 +15,12 @@ const LABELS: Record<ProjectRun['state'], string> = {
   ended: 'Ended',
 };
 
-export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }: {
+export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch, approved, onApprove }: {
   workspaceId: string;
   canEdit: boolean;
   canUseSearch: boolean;
+  approved: { runId: string; step: number } | null;
+  onApprove?: (runId: string, step: number) => void;
 }) {
   const [runs, setRuns] = useState<ProjectRun[]>([]);
   const [runnable, setRunnable] = useState(false);
@@ -207,6 +209,9 @@ export default function ProjectRunsPanel({ workspaceId, canEdit, canUseSearch }:
         return (
           <ProjectRunDraft key={item.id} run={item} latest={index === 0} status={LABELS[item.state]}
             parent={parent} actionClass={actionClass} isDefaultSource={continuation?.id === item.id}
+            approvedStep={approved?.runId === item.id ? approved.step : undefined}
+            onApprove={onApprove && CLOSED_WORKSPACE_RUN_STATES.some((state) => item.state === state)
+              ? (step) => onApprove(item.id, step) : undefined}
             onChooseStep={showStart && !busy ? (step) => {
               setSource({ id: item.id, step });
               startControls.current?.focus();

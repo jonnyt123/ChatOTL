@@ -177,6 +177,10 @@ try {
 
   const queue = { workspace: workspace.id, useWebSearch: false };
   const { run } = await json(request('/api/workspaces/runs', { actor: owner, method: 'POST', body: queue }), 201);
+  const approve = (actor, step, status) => json(request('/api/workspaces', {
+    actor, method: 'PATCH', body: { id: workspace.id, action: 'approve', runId: run.id, step },
+  }), status);
+  await approve(owner, 1, 404);
   const denied = await owner.supabase.rpc('claim_project_workspace_run_scoped', { p_run_id: run.id, p_user_id: owner.id });
   assert.equal(denied.error?.code, '42501');
   const readRuns = (actor) => json(request('/api/workspaces/runs?workspace=' + workspace.id, { actor }));
@@ -208,6 +212,21 @@ try {
   assert.equal(strFromU8(contents['project/README.md']), '# Fixture');
   assert.match(strFromU8(contents['WORKSPACE-REVIEW.md']), /First draft/);
 
+  await approve(other, 2, 403);
+  await dataFrom(admin.from('subscriptions').insert({ user_id: other.id, plan: 'pro', status: 'active' }));
+  await approve(other, 2, 404);
+  await approve(owner, 1, 409);
+  const updateRequirements = (paths) => json(request('/api/workspaces', {
+    actor: owner, method: 'PATCH', body: { ...draft, id: workspace.id, required_files: paths },
+  }));
+  await updateRequirements([...requiredFiles, 'extra.md']);
+  await approve(owner, 2, 409);
+  await updateRequirements(requiredFiles);
+  const { workspace: approved } = await approve(owner, 2);
+  assert.equal(approved.status, 'complete');
+  assert.equal(approved.approved_run_id, run.id);
+  assert.equal(approved.approved_step, 2);
+
   const { run: branch } = await json(request('/api/workspaces/runs', {
     actor: owner, method: 'POST', body: { ...queue, parentRunId: run.id, parentStep: 1, feedback: 'Resume first draft' },
   }), 201);
@@ -215,7 +234,14 @@ try {
   assert.equal((await advance(branch.id, owner)).processed, true);
   assert.equal(providerRequests[2].previous.artifact, 'First draft');
   assert.deepEqual((await readRuns(owner)).runs.find(({ id }) => id === run.id).steps, current.steps);
-  console.log('Native Supabase workspace flow passed: password sign-in, Next.js routes, owner isolation, file review, ZIP export, saved-step recovery.');
+  const { workspaces: [latestWorkspace] } = await json(request('/api/workspaces', { actor: owner }));
+  assert.equal(latestWorkspace.approved_run_id, run.id);
+  assert.equal(latestWorkspace.approved_step, 2);
+  const pinned = await request('/api/workspaces/runs/' + latestWorkspace.approved_run_id + '/archive?step=' + latestWorkspace.approved_step, { actor: owner });
+  assert.equal(pinned.status, 200);
+  const pinnedFiles = unzipSync(new Uint8Array(await pinned.arrayBuffer()));
+  assert.equal(strFromU8(pinnedFiles['project/src/checklist.md']), '# Checklist');
+  console.log('Native Supabase workspace flow passed: password sign-in, Next.js routes, owner isolation, file review, pinned approval, ZIP export, saved-step recovery.');
 } finally {
   if (app?.exitCode === null && app.signalCode === null) {
     const stopped = once(app, 'exit');

@@ -306,13 +306,15 @@ const fixture = createServer(async (request, response) => {
       const workspace = { id: randomUUID(), user_id: user.id, conversation_id: conversation.id,
         title: body.p_title, goal: body.p_goal, completion_criteria: body.p_completion_criteria,
         web_search_enabled: body.p_web_search_enabled, required_files: body.p_required_files, status: 'in_progress',
+        updated_at: new Date().toISOString(), approved_run_id: null, approved_step: null,
       };
       workspaces.unshift(workspace);
       json(workspace, 201); return;
     }
     if (pathname === '/rest/v1/project_workspaces' && request.method === 'PATCH' && adminAuthorized) {
       const workspace = workspaces.find((row) => url.searchParams.get('id') === 'eq.' + row.id &&
-        url.searchParams.get('user_id') === 'eq.' + row.user_id);
+        url.searchParams.get('user_id') === 'eq.' + row.user_id &&
+        (!url.searchParams.has('updated_at') || url.searchParams.get('updated_at') === 'eq.' + row.updated_at));
       if (workspace) Object.assign(workspace, await readBody(request));
       json(request.headers.accept?.includes('vnd.pgrst.object') ? (workspace ?? null) : (workspace ? [workspace] : [])); return;
     }
@@ -354,7 +356,8 @@ const fixture = createServer(async (request, response) => {
     };
     const select = (rows) => json(request.headers.accept?.includes('vnd.pgrst.object') ? (rows[0] ?? null) : rows);
     if (pathname === '/rest/v1/project_workspace_runs' && request.method === 'GET') {
-      select(workspaceRuns.filter((row) => matches('id', row.id) && matches('workspace_id', row.workspace_id) && matches('user_id', row.user_id)));
+      select(workspaceRuns.filter((row) => matches('id', row.id) && matches('workspace_id', row.workspace_id) &&
+        matches('user_id', row.user_id) && matches('state', row.state)));
       return;
     }
     if (pathname === '/rest/v1/project_workspaces' && request.method === 'GET') {
@@ -834,6 +837,18 @@ try {
     ]);
 
     const originalRun = workspaceRuns[0];
+    await snapshot.selectOption({ label: 'Step 2 (latest)' });
+    const unsavedGoal = page.getByLabel('Goal', { exact: true });
+    await unsavedGoal.fill('Unsaved review notes');
+    await page.getByRole('button', { name: 'Approve step 2', exact: true }).click();
+    await page.getByText('Draft approved.', { exact: true }).waitFor();
+    assert.equal(await unsavedGoal.inputValue(), 'Unsaved review notes');
+    assert.equal(workspaces[0].goal, workspaceGoal);
+    const approvedZip = page.getByRole('link', { name: 'Download approved ZIP', exact: true });
+    const approvedPath = archiveEndpoint + '?step=2';
+    assert.equal(await approvedZip.getAttribute('href'), approvedPath);
+    await page.getByText('Approved step', { exact: true }).waitFor();
+
     subscription = { plan: 'unlimited', status: 'active' };
     await page.reload();
     await page.getByLabel('Feedback for the next run').fill(reviewFeedback);
@@ -895,11 +910,15 @@ try {
     await page.getByText('Saved draft before ending', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Continue from draft', exact: true }).waitFor();
     assert.deepEqual(workspaceRuns[0].steps.map(({ artifact }) => artifact), ['Saved draft before ending']);
+    assert.equal(await approvedZip.getAttribute('href'), approvedPath);
+    const approvedDownload = page.waitForEvent('download');
+    await approvedZip.click();
+    assert.equal((await approvedDownload).suggestedFilename(), 'fixture-workspace-step-2.zip');
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

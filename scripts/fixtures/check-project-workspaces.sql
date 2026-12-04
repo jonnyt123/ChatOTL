@@ -43,6 +43,7 @@ grant select, insert, delete on public.documents, public.conversation_documents,
 \ir ../../supabase/migrations/20261204060000_workspace_run_manual_step.sql
 \ir ../../supabase/migrations/20261204070000_workspace_run_saved_steps.sql
 \ir ../../supabase/migrations/20261204080000_workspace_required_files.sql
+\ir ../../supabase/migrations/20261204090000_workspace_approved_drafts.sql
 
 insert into auth.users (id) values ('11111111-1111-4111-8111-111111111111'), ('22222222-2222-4222-8222-222222222222');
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111', 'pro', 'active');
