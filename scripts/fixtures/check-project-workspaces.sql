@@ -5,7 +5,12 @@ create role service_role bypassrls;
 create schema auth;
 create table auth.users (id uuid primary key);
 create function auth.uid() returns uuid language sql as
-  $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  $$
+    select coalesce(
+      nullif(current_setting('request.jwt.claim.sub', true), ''),
+      nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'
+    )::uuid
+  $$;
 grant usage on schema auth to authenticated;
 create table public.conversations (
   id uuid primary key default gen_random_uuid(),
@@ -282,3 +287,7 @@ begin
 end;
 $$;
 reset role;
+
+-- Use a separate account for HTTP contract checks so SQL test runs do not consume its daily allowance.
+insert into auth.users values ('33333333-3333-4333-8333-333333333333');
+insert into public.subscriptions values ('33333333-3333-4333-8333-333333333333', 'pro', 'active');

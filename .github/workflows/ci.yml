@@ -82,3 +82,25 @@ jobs:
         env:
           PGPASSWORD: chatotl-test
         run: psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -f scripts/fixtures/check-project-workspaces.sql
+      - name: Set up Node for the PostgREST contract check
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify workspace RPCs and runner through PostgREST
+        timeout-minutes: 5
+        env:
+          CHATOTL_POSTGREST_JWT_SECRET: chatotl-disposable-postgrest-fixture-key
+        run: |
+          container="$(docker run --rm --detach --network host \
+            -e PGRST_DB_URI=postgres://postgres:chatotl-test@127.0.0.1:5432/postgres \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=3102 \
+            -e PGRST_JWT_SECRET="$CHATOTL_POSTGREST_JWT_SECRET" postgrest/postgrest:v14.0)"
+          trap 'docker stop "$container" > /dev/null' EXIT
+          if ! curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3102/ > /dev/null; then
+            docker logs "$container"
+            exit 1
+          fi
+          node scripts/check-workspace-postgrest.mjs

@@ -7,6 +7,10 @@ Project runs generate review notes and named project files when appropriate. Eac
 - Run next step and each scheduler tick claim at most one step. Both respect the same retry delay and attempt budget. An expired claim or temporary provider failure counts toward the attempt budget. DeepSeek rate limits and outages defer a retry, respecting its Retry-After delay within 24 hours. Saved drafts remain available. Pausing prevents new steps and can discard output from a request already in flight. End run closes the run and frees the workspace for a new one. It keeps saved drafts and ignores a late result from an in-flight request.
 - Web Search uses the existing workspace connection only after opt-in at start. When opted in, the first step can send up to 400 characters of the goal to Brave Search. The runner sends the brief and working draft to DeepSeek. With separate consent on a new run, it also sends up to two 1,500-character excerpts from each of the four most recently attached readable project files. The set is captured when a run starts. Detached or deleted files are skipped, and new attachments require a new run to be included. Project runs do not execute generated code or modify external services.
 
+## CI coverage
+
+CI runs the workspace migrations on disposable PostgreSQL and exercises the resulting RPCs and row policies through local PostgREST with signed fixture identities. The workspace worker uses synthetic DeepSeek responses for this check.
+
 ## Isolated preview
 
 Apply all workspace migrations to a separate test database. Set `PROJECT_WORKSPACES_ENABLED=true` and `PROJECT_RUNNER_ENABLED=true` on the isolated deployment. Save the dedicated key as the sensitive server variable `DEEPSEEK_WORKSPACE_API_KEY`. A disposable paid account can start a run and use **Run next step** once a step is eligible.
