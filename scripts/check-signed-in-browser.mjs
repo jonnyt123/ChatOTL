@@ -218,12 +218,16 @@ const fixture = createServer(async (request, response) => {
       if (request.headers.authorization !== 'Bearer ci-placeholder') { json({ error: 'Unauthorized' }, 401); return; }
       const body = await readBody(request);
       const question = body.messages.at(-1)?.content;
-      assert.ok(body.messages.some(({ role, content }) => role === 'system' &&
-        content.includes('Use everyday language and short paragraphs when the user has no style preference.') &&
-        content.includes('follow the current request first')));
+      const systemMessages = body.messages.filter(({ role }) => role === 'system');
+      assert.ok(systemMessages.some(({ content }) =>
+        content.includes('Use everyday language and short paragraphs when the user has no style preference.')));
       if (body.stream !== true) {
+        assert.ok(systemMessages.some(({ content }) =>
+          content.includes('Use short Markdown headings when they help the reader follow the notes.') &&
+          content.includes('Keep a [source:xxxxxxxx] tag')));
         json({ choices: [{ message: { content: 'Fixture combined context.' } }] }); return;
       }
+      assert.ok(systemMessages.some(({ content }) => content.includes('follow the current request first')));
       if (question === 'What does my file say?' && !body.messages.some(({ content }) => content.includes(fixtureFileText))) {
         json({ error: 'Missing uploaded file context' }, 400); return;
       }
