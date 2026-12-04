@@ -34,7 +34,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
 import { ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
-import { readChatReply } from '@/lib/chat/reply-stream';
+import { readChatReply, RetryableChatReplyError } from '@/lib/chat/reply-stream';
 import { isReferencePlugin, readReferenceLookup, referencePluginFromMetadata, REFERENCE_PLUGINS, type ReferencePluginId } from '@/lib/chat/reference-plugins';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
@@ -55,6 +55,20 @@ type Message = {
   model?: string | null;
   image_url?: string | null;
   metadata?: unknown;
+};
+
+type ChatReplyOptions = {
+  model: string;
+  documentIds?: string[];
+  webSearch?: boolean;
+  workspaceId?: string;
+  referencePlugin?: { id: ReferencePluginId; input: string };
+};
+
+type ChatReplyRequest = {
+  conversationId: string;
+  history: Message[];
+  options: ChatReplyOptions;
 };
 
 type DocumentItem = {
@@ -124,6 +138,7 @@ export default function ChatPage() {
   const isLoading = pendingMode !== null;
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [failedReply, setFailedReply] = useState<ChatReplyRequest | null>(null);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [chatActionStatus, setChatActionStatus] = useState('');
@@ -136,6 +151,8 @@ export default function ChatPage() {
 
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
   const attachedDocuments = documents.filter((document) => attachedDocumentIds.includes(document.id));
+  const replyToRetry = failedReply && failedReply.conversationId === selectedConversationId &&
+    failedReply.history.at(-1)?.id === messages.at(-1)?.id ? failedReply : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -230,6 +247,7 @@ export default function ChatPage() {
     const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     setError(null);
+    setFailedReply(null);
     setSelectedConversationId(conversationId);
     setActiveWorkspace(null);
     if (activeWorkspace || isReferencePlugin(composerMode)) setComposerMode('chat');
@@ -302,6 +320,7 @@ export default function ChatPage() {
     setAttachedDocumentIds([]);
     setInput('');
     setError(null);
+    setFailedReply(null);
     setUpgradeRequired(false);
   }
 
@@ -435,8 +454,8 @@ export default function ChatPage() {
     submitInProgress.current = true;
     setPendingMode('chat');
     setError(null);
+    setFailedReply(null);
     setUpgradeRequired(false);
-    let continued: Message[] | undefined;
     try {
       const response = await fetch('/api/chat/branch', {
         method: 'POST',
@@ -456,7 +475,7 @@ export default function ChatPage() {
       if (!Array.isArray(result.messages) || result.messages.at(-1)?.role !== 'user') {
         throw new Error('Could not load the selected direction. Open its new chat to continue.');
       }
-      continued = result.messages as Message[];
+      const continued = result.messages as Message[];
       setSelectedConversationId(branch.id);
       setActiveWorkspace(null);
       setComposerMode('chat');
@@ -464,10 +483,9 @@ export default function ChatPage() {
       setAttachedDocumentIds([]);
       setMobileMenuOpen(false);
       setMessages(continued);
-      await streamReply(branch.id, continued, { model: branch.model });
+      await streamReply({ conversationId: branch.id, history: continued, options: { model: branch.model } });
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
-      if (continued) setMessages(continued);
       setError(chatErrorText(caught));
     } finally {
       submitInProgress.current = false;
@@ -506,10 +524,8 @@ export default function ChatPage() {
     setChatActionStatus('Conversation download started.');
   }
 
-  async function streamReply(conversationId: string, history: Message[], options: {
-    model: string; documentIds?: string[]; webSearch?: boolean; workspaceId?: string;
-    referencePlugin?: { id: ReferencePluginId; input: string };
-  }) {
+  async function streamReply(request: ChatReplyRequest) {
+    const { conversationId, history, options } = request;
     const placeholder: Message = {
       id: `stream-${Date.now()}`,
       role: 'assistant',
@@ -536,11 +552,47 @@ export default function ChatPage() {
     }
     if (!response.body) throw new Error('The server returned no response stream.');
     let accumulated = '';
-    const reply = await readChatReply(response.body, (token) => {
-      accumulated += token;
-      setMessages([...history, { ...placeholder, content: accumulated }]);
-    });
-    setMessages([...history, reply]);
+    try {
+      const reply = await readChatReply(response.body, (token) => {
+        accumulated += token;
+        setMessages([...history, { ...placeholder, content: accumulated }]);
+      });
+      setMessages([...history, reply]);
+    } catch (caught) {
+      setMessages(history);
+      if (caught instanceof RetryableChatReplyError) setFailedReply(request);
+      throw caught;
+    }
+  }
+
+  async function retryReply() {
+    if (!replyToRetry || submitInProgress.current || isLoading || historyLoading || fusionBusy) return;
+    submitInProgress.current = true;
+    setPendingMode('chat');
+    setError(null);
+    setUpgradeRequired(false);
+    try {
+      const { data: latest, error: latestError } = await supabase.from('messages')
+        .select('id')
+        .eq('conversation_id', replyToRetry.conversationId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latestError) throw new Error('Could not check this chat. Please try again.');
+      setFailedReply(null);
+      if (latest?.id !== replyToRetry.history.at(-1)?.id) {
+        setError('This chat has newer messages. Open it again to see them.');
+        return;
+      }
+
+      await streamReply(replyToRetry);
+      await refreshConversations().catch(() => undefined);
+    } catch (caught) {
+      setError(chatErrorText(caught));
+    } finally {
+      submitInProgress.current = false;
+      setPendingMode(null);
+    }
   }
 
   async function submit(event: FormEvent) {
@@ -559,9 +611,10 @@ export default function ChatPage() {
     }
 
     submitInProgress.current = true;
-    let savedMessages: Message[] | null = null;
+    let messageSaved = false;
     setPendingMode(mode);
     setError(null);
+    setFailedReply(null);
     setUpgradeRequired(false);
     setInput('');
 
@@ -604,7 +657,7 @@ export default function ChatPage() {
       }
 
       const nextMessages: Message[] = [...messages, userMessage as Message];
-      savedMessages = nextMessages;
+      messageSaved = true;
       setMessages(nextMessages);
 
       if (mode === 'image') {
@@ -636,20 +689,22 @@ export default function ChatPage() {
           },
         ]);
       } else {
-        await streamReply(conversationId, nextMessages, {
-          model: activeConversation?.model ?? 'deepseek-chat',
-          documentIds: attachedDocumentIds,
-          webSearch: mode === 'web',
-          workspaceId: activeWorkspace?.id,
-          referencePlugin,
+        await streamReply({
+          conversationId,
+          history: nextMessages,
+          options: {
+            model: activeConversation?.model ?? 'deepseek-chat',
+            documentIds: attachedDocumentIds,
+            webSearch: mode === 'web',
+            workspaceId: activeWorkspace?.id,
+            referencePlugin,
+          },
         });
       }
 
-      savedMessages = null;
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
-      if (savedMessages) setMessages(savedMessages);
-      else setInput((current) => current || originalInput);
+      if (!messageSaved) setInput((current) => current || originalInput);
       setError(chatErrorText(caught));
     } finally {
       submitInProgress.current = false;
@@ -879,8 +934,15 @@ export default function ChatPage() {
         </div>
 
         {error && (
-          <div role="alert" className="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-sm text-red-200">
-            {error} {upgradeRequired && <Link href="/pricing" className="ml-2 font-semibold underline">View plans</Link>}
+          <div className="flex flex-wrap items-center justify-center gap-x-3 border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-sm text-red-200">
+            <span role="alert">{error}</span>
+            {replyToRetry && (
+              <button type="button" onClick={() => void retryReply()} disabled={isLoading || historyLoading || fusionBusy}
+                className="min-h-8 rounded-lg border border-red-300/30 px-3 font-semibold hover:bg-red-300/10 disabled:opacity-50">
+                Retry reply
+              </button>
+            )}
+            {upgradeRequired && <Link href="/pricing" className="font-semibold underline">View plans</Link>}
           </div>
         )}
 

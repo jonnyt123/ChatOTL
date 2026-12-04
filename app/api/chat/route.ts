@@ -358,6 +358,7 @@ export async function POST(request: Request) {
           };
           let content = '';
           let length = 0;
+          let savingReply = false;
           const splitter = splitIdeaDirections(ideaButtons?.marker ?? null);
           try {
             for await (const token of provider.streamChatCompletion({ ...completion, signal })) {
@@ -372,12 +373,19 @@ export async function POST(request: Request) {
             content += tail;
             if (!content.trim()) throw new Error('AI provider returned an empty response.');
             if (tail) emit({ type: 'delta', text: tail });
+            savingReply = true;
             const assistantMessage = await saveAssistantMessage(content, directions);
             emit({ type: 'done', message: assistantMessage, quota });
           } catch (error) {
             if (signal.aborted) return;
             console.error('[ChatOTL] Streaming chat failed:', error);
-            emit({ type: 'error', error: 'Response failed. Please retry.' });
+            emit({
+              type: 'error',
+              error: savingReply
+                ? 'Could not confirm the reply was saved. Reopen this chat to check.'
+                : 'Response failed. Please retry.',
+              retryable: !savingReply,
+            });
           } finally {
             if (!cancellation.signal.aborted) controller.close();
           }

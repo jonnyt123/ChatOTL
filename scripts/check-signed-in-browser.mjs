@@ -34,6 +34,7 @@ let projectModelCalls = [];
 let projectWasRateLimited = false;
 const cronSecret = 'fixture-cron-secret-safe';
 let messages = [];
+let interruptedAttempts = 0;
 let personalInstructions = '';
 let chatIdeaButtons = true;
 let chatIdeaButtonsColumn = true;
@@ -51,6 +52,10 @@ let subscription = null;
 const imageBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAAD0lEQVR4AQEEAPv/ACiglgJSAV+JsaD+AAAAAElFTkSuQmCC', 'base64');
 const fixtureFileText = 'The tide pool schedule starts at 8 a.m.';
 const fixtureInstructions = 'Always give a one-sentence summary first.';
+const interruptedPrompt = 'Interrupt the fixture reply';
+const retriedAnswer = 'A completed reply after trying again.';
+const unconfirmedPrompt = 'Leave the reply save unconfirmed';
+const unconfirmedAnswer = 'A reply saved before the connection failed.';
 const legacyInstructions = 'Use short paragraphs.';
 const workspaceGoal = 'Build a fixture project guide.';
 const workspaceCriteria = 'Include a checklist and a review step.';
@@ -296,7 +301,12 @@ const fixture = createServer(async (request, response) => {
         }
         const reply = question === chosenChatPrompt ? 'Created a draft for the harvest exchange.' : 'Created a draft for the plot planner.';
         response.end(lines(reply) + 'data: [DONE]\n\n');
-      } else if (question === 'Interrupt the fixture reply') response.end(lines('Unfinished fixture text'));
+      } else if (question === interruptedPrompt) {
+        interruptedAttempts++;
+        assert.equal(body.messages.filter(({ role, content }) => role === 'user' && content === interruptedPrompt).length, 1);
+        if (interruptedAttempts === 1) response.end(lines('Unfinished fixture text'));
+        else response.end(lines(retriedAnswer) + 'data: [DONE]\n\n');
+      } else if (question === unconfirmedPrompt) response.end(lines(unconfirmedAnswer) + 'data: [DONE]\n\n');
       else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
       else if (question === 'Review the fixture project') response.end(lines('The fixture project has a review step. [1]') + 'data: [DONE]\n\n');
@@ -521,9 +531,11 @@ const fixture = createServer(async (request, response) => {
     }
     if (pathname === '/rest/v1/messages' && request.method === 'GET') {
       const latest = url.searchParams.get('created_at')?.replace(/^lte\./, '');
-      select(messages.filter((row) => matches('conversation_id', row.conversation_id) &&
+      const matching = messages.filter((row) => matches('conversation_id', row.conversation_id) &&
         matches('id', row.id) && matches('role', row.role) &&
-        (!latest || Date.parse(row.created_at) <= Date.parse(latest))));
+        (!latest || Date.parse(row.created_at) <= Date.parse(latest)));
+      select(url.searchParams.get('order') === 'created_at.desc' && url.searchParams.get('limit') === '1'
+        ? matching.slice(-1) : matching);
       return;
     }
     if (pathname === '/rest/v1/messages' && request.method === 'POST') {
@@ -533,6 +545,10 @@ const fixture = createServer(async (request, response) => {
         id: randomUUID(), created_at: new Date().toISOString(), ...record,
       }));
       messages.push(...rows);
+      if (data.role === 'assistant' && data.content === unconfirmedAnswer) {
+        json({ message: 'Fixture reply saved without confirmation' }, 500);
+        return;
+      }
       if (Array.isArray(data)) {
         if (url.searchParams.has('select')) json(rows, 201);
         else response.writeHead(201).end();
@@ -658,6 +674,7 @@ try {
     projectModelCalls = [];
     projectWasRateLimited = false;
     messages = [];
+    interruptedAttempts = 0;
     personalInstructions = '';
     chatIdeaButtons = true;
     chatIdeaButtonsColumn = true;
@@ -741,12 +758,33 @@ try {
     await sendText('Preserve my unsaved draft');
     await page.getByText('Could not send your message. Please try again.', { exact: true }).waitFor();
     assert.equal(await composer.inputValue(), 'Preserve my unsaved draft');
-    await sendText('Interrupt the fixture reply');
+    await sendText(interruptedPrompt);
     await page.getByText('Response failed. Please retry.', { exact: true }).waitFor();
     assert.equal(await page.getByText('Unfinished fixture text', { exact: true }).count(), 0);
-    assert.ok(messages.some(({ content }) => content === 'Interrupt the fixture reply'));
+    assert.ok(messages.some(({ content }) => content === interruptedPrompt));
     assert.deepEqual(messages.filter(({ role }) => role === 'assistant').map(({ content }) => content),
       ['A saved fixture reply.']);
+
+    await composer.fill('Keep this draft for my next message.');
+    await plugins.click();
+    await picker.getByRole('button', { name: /web search/i }).click();
+    const retryReply = page.getByRole('button', { name: 'Retry reply', exact: true });
+    await retryReply.click();
+    const recovered = page.getByText(retriedAnswer, { exact: true }).locator('..');
+    await recovered.getByRole('button', { name: 'Copy reply', exact: true }).waitFor();
+    assert.equal(await composer.inputValue(), 'Keep this draft for my next message.');
+    assert.equal(messages.filter(({ content }) => content === interruptedPrompt).length, 1);
+    assert.equal(messages.filter(({ content }) => content === retriedAnswer).length, 1);
+    assert.equal(interruptedAttempts, 2);
+    assert.deepEqual(searchQueries, []);
+    assert.equal(await retryReply.count(), 0);
+
+    await plugins.click();
+    await picker.getByRole('button', { name: /regular chat/i }).click();
+    await sendText(unconfirmedPrompt);
+    await page.getByText('Could not confirm the reply was saved. Reopen this chat to check.', { exact: true }).waitFor();
+    assert.equal(await retryReply.count(), 0);
+    assert.equal(messages.filter(({ content }) => content === unconfirmedAnswer).length, 1);
 
     await plugins.click();
     await picker.getByRole('button', { name: /web search/i }).click();
@@ -765,6 +803,7 @@ try {
     if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
     await page.getByRole('button', { name: 'My first fixture message' }).click();
     await page.getByText('A saved fixture reply.', { exact: true }).waitFor();
+    await page.getByText(unconfirmedAnswer, { exact: true }).waitFor();
     await sourceLink.waitFor();
     const sourceConversation = conversations[0].id;
     const firstReply = page.getByText('A saved fixture reply.', { exact: true }).locator('..');
@@ -1216,7 +1255,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

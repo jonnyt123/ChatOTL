@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readChatReply } from '../lib/chat/reply-stream.ts';
+import { readChatReply, RetryableChatReplyError } from '../lib/chat/reply-stream.ts';
 
 const saved = { id: 'message-1', role: 'assistant', content: 'Café', created_at: '2026-07-28T00:00:00Z' };
 const encoder = new TextEncoder();
@@ -55,6 +55,16 @@ test('rejects a server error or an invalid completion and releases the lock', as
     await assert.rejects(readChatReply(stream, () => assert.fail()), expected);
     assert.equal(stream.locked, false);
   }
+});
+
+test('offers a retry only for a confirmed failure before saving the reply', async () => {
+  const frame = { type: 'error', error: 'Response failed.', retryable: true };
+  await assert.rejects(readChatReply(makeStream([JSON.stringify(frame)]), () => assert.fail()),
+    RetryableChatReplyError);
+
+  const uncertain = { type: 'error', error: 'Could not confirm the reply was saved.', retryable: false };
+  await assert.rejects(readChatReply(makeStream([JSON.stringify(uncertain)]), () => assert.fail()),
+    (error) => !(error instanceof RetryableChatReplyError) && error.message === uncertain.error);
 });
 
 test('limits unfinished frames', async () => {
