@@ -3,8 +3,8 @@ export const DEFAULT_CHAT_SYSTEM_PROMPT =
 
 export const PLAIN_REPLY_GUIDANCE = [
   'Write for someone who may be new to the topic.',
-  'Start with the answer or the next action. Use familiar words, short sentences, and short paragraphs.',
-  'Explain a technical term in everyday words the first time it matters. Give a short example when it helps.',
+  'Start with the answer or the next action in one or two sentences. Use familiar words and short paragraphs.',
+  'Keep the details that answer the question. Explain necessary technical terms in everyday words and give a short example when helpful.',
   'Match the tone and level of detail the user asks for. Keep important facts, warnings, and exact names.',
 ].join(' ');
 

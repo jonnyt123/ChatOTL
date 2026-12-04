@@ -2,7 +2,8 @@ export type IdeaDirection = { title: string; instruction: string };
 
 export const IDEA_DIRECTIONS_SPEC =
   'Offer exactly three ways to build on the same idea. Vary who it helps, how it works, or what it produces. ' +
-  'Give each option a short title in everyday words that says what the user will get. Use one short sentence to say what to create. ' +
+  'Name what each option creates with a short title in everyday words, like “One-page flyer” or “Sign-up sheet”. ' +
+  'Use the instruction for one short sentence that tells the agent what to create. ' +
   'Return three JSON objects in an array, each with a title (up to 70 characters) and instruction (up to 300 characters). ' +
   'Tie every option to the user’s idea.';
 

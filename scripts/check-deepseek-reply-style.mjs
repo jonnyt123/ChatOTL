@@ -44,8 +44,11 @@ try {
       }, process.env.DEEPSEEK_WORKSPACE_API_KEY, AbortSignal.timeout(42_000));
       assert.ok(step.files?.some(({ path, content }) => path === 'README.md' && content.trim()));
       assert.equal(step.directions?.length, 3);
+      const titles = step.directions.map(({ title }) => title);
+      assert.ok(titles.every((title) => !/^(create|make|build|write|add|design)\s/i.test(title)),
+        'Direction titles should read naturally after the Create label.');
       console.log('DeepSeek plain-language workspace sample: ' + JSON.stringify(step.summary.slice(0, 500)));
-      console.log('DeepSeek plain-language direction labels: ' + JSON.stringify(step.directions.map(({ title }) => title)));
+      console.log('DeepSeek plain-language direction labels: ' + JSON.stringify(titles));
     })(),
   ]);
   const errors = probes.flatMap((result) => result.status === 'rejected' ? [result.reason.message] : []);
