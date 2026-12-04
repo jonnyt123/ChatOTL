@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { checkRequiredProjectFiles, MAX_PROJECT_FILES, readRequiredProjectFiles } from '@/lib/workspaces/project-files';
 import { canUsePaidWorkspace, isProjectId, PROJECT_COLUMNS, workspaceDraft } from '@/lib/workspaces/project';
-import { CLOSED_WORKSPACE_RUN_STATES, type RunStep } from '@/lib/workspaces/run-state';
+import { canRunWorkspaceJobs, CLOSED_WORKSPACE_RUN_STATES, type RunStep } from '@/lib/workspaces/run-state';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,21 +33,27 @@ export async function GET(request: Request) {
     const access = await authorize();
     if (access.error) return access.error;
     const { supabase, user, availability } = access;
-    const conversation = new URL(request.url).searchParams.get('conversation');
-    const owned = supabase.from('project_workspaces').select(PROJECT_COLUMNS).eq('user_id', user.id);
+    const params = new URL(request.url).searchParams;
+    const conversation = params.get('conversation');
+    const project = params.get('project');
+    const owned = () => supabase.from('project_workspaces').select(PROJECT_COLUMNS).eq('user_id', user.id);
 
     if (conversation !== null) {
       if (!isProjectId(conversation)) return respond({ error: 'Invalid project chat.' }, 400);
-      const { data, error } = await owned.eq('conversation_id', conversation).maybeSingle();
+      const { data, error } = await owned().eq('conversation_id', conversation).maybeSingle();
       if (error) throw error;
       return respond({ workspace: data, webSearchAvailable: availability.webSearch });
     }
-    const [list, canCreate] = await Promise.all([
-      owned.order('updated_at', { ascending: false }).limit(50),
+    if (project !== null && !isProjectId(project)) return respond({ error: 'Invalid project.' }, 400);
+    const [list, canCreate, requested] = await Promise.all([
+      owned().order('updated_at', { ascending: false }).limit(50),
       paidAccess(supabase, user.id),
+      project ? owned().eq('id', project).maybeSingle() : null,
     ]);
-    if (list.error) throw list.error;
-    return respond({ workspaces: list.data ?? [], canCreate, webSearchAvailable: availability.webSearch });
+    if (list.error || requested?.error) throw list.error ?? requested?.error;
+    const workspaces = list.data ?? [];
+    if (requested?.data && !workspaces.some(({ id }) => id === project)) workspaces.push(requested.data);
+    return respond({ workspaces, canCreate, webSearchAvailable: availability.webSearch });
   } catch {
     return respond({ error: 'Could not load your workspaces.' }, 500);
   }
@@ -86,6 +92,29 @@ async function approveDraft(
   return respond({ workspace: updated.data });
 }
 
+async function launchFromChat(userId: string, payload: { launchId?: unknown; goal?: unknown }) {
+  if (!canRunWorkspaceJobs(process.env)) return respond({ error: 'Two-AI runs are unavailable.' }, 503);
+  const goal = typeof payload.goal === 'string' ? payload.goal.trim() : '';
+  if (!isProjectId(payload.launchId) || !goal || goal.length > 4000) {
+    return respond({ error: 'Enter a project brief of up to 4,000 characters.' }, 400);
+  }
+  const oneLine = goal.replace(/\s+/g, ' ');
+  const { data, error } = await createAdminClient().rpc('launch_collaborative_workspace', {
+    p_user_id: userId,
+    p_launch_id: payload.launchId,
+    p_title: oneLine.length > 52 ? oneLine.slice(0, 49) + '…' : oneLine,
+    p_goal: goal,
+    p_criteria: 'Deliver what the brief asks for and address its constraints. List any checks the user still needs to make.',
+  }).select(PROJECT_COLUMNS).single();
+  if (error?.code === '42501') {
+    return respond({ error: 'Two-AI runs are available with Pro and Unlimited.', upgradeRequired: true }, 402);
+  }
+  if (error?.code === 'P0001') return respond({ error: 'Daily workspace run limit reached.' }, 429);
+  if (error?.code === '22023') return respond({ error: 'This launch already has a different brief.' }, 409);
+  if (error || !data) throw error ?? new Error('The run was not queued.');
+  return respond({ workspace: data }, 201);
+}
+
 async function save(request: Request, create: boolean) {
   try {
     const access = await authorize();
@@ -93,6 +122,9 @@ async function save(request: Request, create: boolean) {
     const { supabase, user, availability } = access;
     const payload: unknown = await request.json().catch(() => null);
     const action = (payload as { action?: unknown } | null)?.action;
+    if (create && action === 'build_with_team') {
+      return await launchFromChat(user.id, payload as Parameters<typeof launchFromChat>[1]);
+    }
     if (!create && action === 'approve') return await approveDraft(supabase, user.id, payload as Parameters<typeof approveDraft>[2]);
     const draft = workspaceDraft(payload);
     const id = (payload as { id?: unknown } | null)?.id;

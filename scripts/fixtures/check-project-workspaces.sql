@@ -61,6 +61,7 @@ insert into public.user_settings (user_id, system_instructions)
   values ('11111111-1111-4111-8111-111111111111', 'Use short sentences.');
 \ir ../../supabase/migrations/20261204110000_chat_idea_buttons.sql
 \ir ../../supabase/migrations/20261204120000_workspace_collaboration.sql
+\ir ../../supabase/migrations/20261204130000_launch_collaboration_from_chat.sql
 insert into public.user_settings (user_id) values ('22222222-2222-4222-8222-222222222222');
 
 do $chat_settings$
@@ -137,6 +138,9 @@ begin
   end if;
   if has_function_privilege('authenticated', 'public.claim_project_workspace_run_scoped(uuid,uuid)', 'EXECUTE') then
     raise exception 'An authenticated client can bypass the workspace runner.';
+  end if;
+  if has_function_privilege('authenticated', 'public.launch_collaborative_workspace(uuid,uuid,text,text,text)', 'EXECUTE') then
+    raise exception 'An authenticated client can bypass the two-AI launch endpoint.';
   end if;
   if has_function_privilege('authenticated', 'public.queue_collaborative_workspace_run(uuid,uuid,boolean,boolean,uuid,text,integer)', 'EXECUTE') then
     raise exception 'An authenticated client can bypass the two-AI run endpoint.';

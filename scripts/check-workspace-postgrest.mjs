@@ -362,6 +362,30 @@ try {
   assert.deepEqual(teamRequests, ['builder', 'reviewer', 'reviewer', 'builder', 'reviewer']);
   assert.equal((await tick()).processed, false);
   console.log('Two-AI background run passed: one turn per tick, durable draft, reviewer retry, revisions, and ready for owner review.');
+
+  const launch = (actor, body, expected = 201) => json(request('/api/workspaces', { actor, method: 'POST', body }), expected);
+  const brief = { action: 'build_with_team', launchId: randomUUID(), goal: 'Draft a welcome guide for a neighborhood seed swap.' };
+  const free = await signIn('free-launch');
+  assert.equal((await launch(free, brief, 402)).upgradeRequired, true);
+  await launch(other, { ...brief, launchId: 'not-a-uuid' }, 400);
+  const [firstLaunch, duplicate] = await Promise.all([launch(other, brief), launch(other, brief)]);
+  assert.equal(firstLaunch.workspace.id, duplicate.workspace.id);
+  assert.equal(firstLaunch.workspace.goal, brief.goal);
+  const id = firstLaunch.workspace.id;
+  const { runs: queued } = await json(request('/api/workspaces/runs?workspace=' + id, { actor: other }));
+  assert.equal(queued.length, 1);
+  assert.equal(queued[0].state, 'queued');
+  assert.equal(queued[0].collaborative, true);
+  await launch(other, { ...brief, goal: 'A different goal for the same launch key.' }, 409);
+  const ownedConversations = () => admin.from('conversations').select('id').eq('user_id', other.id).order('id');
+  const beforeLimit = await dataFrom(ownedConversations());
+  await launch(other, { ...brief, launchId: randomUUID(), goal: 'Write a third project.' }, 429);
+  assert.deepEqual(await dataFrom(ownedConversations()), beforeLimit);
+  const accessible = await json(request('/api/workspaces?project=' + id, { actor: other }));
+  assert.ok(accessible.workspaces.some((workspace) => workspace.id === id));
+  const inaccessible = await json(request('/api/workspaces?project=' + id, { actor: owner }));
+  assert.equal(inaccessible.workspaces.some((workspace) => workspace.id === id), false);
+  console.log('Chat-to-two-AI launch passed: duplicate requests share one run, quota failures roll back, and progress stays private.');
 } finally {
   if (app?.exitCode === null && app.signalCode === null) {
     const stopped = once(app, 'exit');

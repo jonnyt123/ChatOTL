@@ -30,6 +30,7 @@ import {
   Search,
   Settings,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -87,7 +88,7 @@ type GeneratedImage = {
   url?: string | null;
 };
 
-type ComposerMode = 'chat' | 'image' | 'web' | ReferencePluginId;
+type ComposerMode = 'chat' | 'image' | 'web' | 'team' | ReferencePluginId;
 const REFERENCE_PLUGIN_ICONS = { wikipedia: BookOpen, github: GitBranch, currency: Calculator } as const;
 type ProjectChat = { workspace: ProjectWorkspace | null; webSearchAvailable: boolean };
 
@@ -122,6 +123,7 @@ export default function ChatPage() {
   const supabase = useMemo(() => createClient(), []);
   const historyRequestRef = useRef(0);
   const submitInProgress = useRef(false);
+  const teamLaunchRef = useRef<{ goal: string; id: string } | null>(null);
   const pluginDialogRef = useRef<HTMLDialogElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -140,7 +142,8 @@ export default function ChatPage() {
   const [referenceInput, setReferenceInput] = useState('');
   const reference = isReferencePlugin(composerMode) ? REFERENCE_PLUGINS[composerMode] : null;
   const [plugins, setPlugins] = useState({
-    webSearch: false, imageGeneration: false, workspaces: false, referencePlugins: [] as ReferencePluginId[],
+    webSearch: false, imageGeneration: false, workspaces: false, collaborativeRuns: false,
+    referencePlugins: [] as ReferencePluginId[],
   });
   const [activeWorkspace, setActiveWorkspace] = useState<ProjectWorkspace | null>(null);
   const [fusionMode, setFusionMode] = useState(false);
@@ -179,6 +182,7 @@ export default function ChatPage() {
           webSearch: data.webSearch === true,
           imageGeneration: data.imageGeneration === true,
           workspaces: data.workspaces === true,
+          collaborativeRuns: data.collaborativeRuns === true,
           referencePlugins: Array.isArray(data.referencePlugins) ? data.referencePlugins.filter(isReferencePlugin) : [],
         });
       }
@@ -350,6 +354,7 @@ export default function ChatPage() {
   function newChat() {
     if (isLoading || fusionBusy) return;
     historyRequestRef.current++;
+    teamLaunchRef.current = null;
     setHistoryLoading(false);
     setFocusedReplyId(null);
     setSelectedConversationId(null);
@@ -647,6 +652,10 @@ export default function ChatPage() {
     const mode = composerMode;
     const content = originalInput.trim();
     if (!content || submitInProgress.current || historyLoading || !userId) return;
+    if (mode === 'team' && content.length > 4000) {
+      setError('Enter a project brief of up to 4,000 characters.');
+      return;
+    }
     let referencePlugin: { id: ReferencePluginId; input: string } | undefined;
     if (isReferencePlugin(mode)) {
       if (!readReferenceLookup(mode, referenceInput)) {
@@ -665,6 +674,26 @@ export default function ChatPage() {
     setInput('');
 
     try {
+      if (mode === 'team') {
+        const previous = teamLaunchRef.current;
+        const launchId = previous?.goal === content ? previous.id : crypto.randomUUID();
+        teamLaunchRef.current = { goal: content, id: launchId };
+        const response = await fetch('/api/workspaces', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'build_with_team', launchId, goal: content }),
+        });
+        const result = await response.json();
+        if (!response.ok || !isProjectId(result?.workspace?.id)) {
+          setUpgradeRequired(isUpgradeRequired(response.status, result));
+          throw new Error(result?.error ?? 'Could not start the two-AI run.');
+        }
+        teamLaunchRef.current = null;
+        setComposerMode('chat');
+        router.push('/workspaces?project=' + encodeURIComponent(result.workspace.id));
+        return;
+      }
+
       let conversationId = selectedConversationId;
 
       if (!conversationId) {
@@ -887,7 +916,7 @@ export default function ChatPage() {
             </button>
             <Link href="/pricing" className="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 sm:inline">Plans</Link>
             <span className="hidden max-w-40 truncate rounded-full border border-teal-300/20 px-3 py-1 text-xs text-teal-100 sm:inline">
-              {composerMode === 'image' ? 'FLUX.2' : composerMode === 'web' ? 'Web Search' : reference?.label ?? activeConversation?.model ?? 'deepseek-chat'}
+              {composerMode === 'image' ? 'FLUX.2' : composerMode === 'team' ? 'Builder and Reviewer' : composerMode === 'web' ? 'Web Search' : reference?.label ?? activeConversation?.model ?? 'deepseek-chat'}
             </span>
           </div>
         </header>
@@ -988,7 +1017,7 @@ export default function ChatPage() {
               {isLoading && (
                 <div className="flex items-center gap-2 text-sm text-slate-400">
                   <Loader2 className="animate-spin" size={16} />
-                  {pendingMode === 'image' ? 'Creating your image…' : 'ChatOTL is thinking…'}
+                  {pendingMode === 'image' ? 'Creating your image…' : pendingMode === 'team' ? 'Starting your project…' : 'ChatOTL is thinking…'}
                 </div>
               )}
             </div>
@@ -1011,7 +1040,7 @@ export default function ChatPage() {
         <p role="status" className={chatActionStatus.startsWith('Clipboard access failed') ? 'px-4 py-2 text-center text-sm text-slate-300' : 'sr-only'}>{chatActionStatus}</p>
         <form onSubmit={submit} className="border-t border-white/10 p-4">
           <div className="mx-auto max-w-3xl">
-            {attachedDocuments.length > 0 && composerMode !== 'image' && (
+            {attachedDocuments.length > 0 && composerMode !== 'image' && composerMode !== 'team' && (
               <div className="mb-2 flex flex-wrap gap-2">
                 {attachedDocuments.map((document) => (
                   <button
@@ -1026,7 +1055,7 @@ export default function ChatPage() {
               </div>
             )}
 
-            {documents.length > 0 && composerMode !== 'image' && (
+            {documents.length > 0 && composerMode !== 'image' && composerMode !== 'team' && (
               <div className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label="Your uploaded files">
                 {documents.map((document) => {
                   const selected = attachedDocumentIds.includes(document.id);
@@ -1151,6 +1180,17 @@ export default function ChatPage() {
                       </button>
                     );
                   })}
+                  {plugins.collaborativeRuns && (
+                    <button type="button" aria-pressed={composerMode === 'team'} onClick={() => {
+                      setComposerMode('team');
+                      pluginDialogRef.current?.close();
+                      composerRef.current?.focus();
+                    }}>
+                      <Users size={18} aria-hidden="true" />
+                      <span><strong>Build with two AIs</strong><small>A Builder and Reviewer take turns on your project.</small></span>
+                      {composerMode === 'team' && <Check size={16} aria-hidden="true" />}
+                    </button>
+                  )}
                   {plugins.imageGeneration && (
                   <button type="button" aria-pressed={composerMode === 'image'}
                     onClick={() => {
@@ -1168,7 +1208,8 @@ export default function ChatPage() {
 
               <textarea
                 ref={composerRef}
-                aria-label={composerMode === 'image' ? 'Image prompt' : 'Chat message'}
+                aria-label={composerMode === 'image' ? 'Image prompt' : composerMode === 'team' ? 'Project brief' : 'Chat message'}
+                maxLength={composerMode === 'team' ? 4000 : undefined}
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={(event) => {
@@ -1178,12 +1219,12 @@ export default function ChatPage() {
                   }
                 }}
                 rows={1}
-                placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : composerMode === 'web' ? 'Search the web…' : 'Ask ChatOTL anything…'}
+                placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : composerMode === 'team' ? 'Describe what you want the AIs to build…' : composerMode === 'web' ? 'Search the web…' : 'Ask ChatOTL anything…'}
                 className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-400"
               />
               <button
                 type="submit"
-                aria-label={composerMode === 'image' ? 'Generate image' : 'Send message'}
+                aria-label={composerMode === 'image' ? 'Generate image' : composerMode === 'team' ? 'Start two-AI run' : 'Send message'}
                 disabled={isLoading || historyLoading || !input.trim() || (Boolean(reference) && !referenceInput.trim()) || !userId}
                 className={`grid h-10 w-10 place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
               >
@@ -1193,7 +1234,9 @@ export default function ChatPage() {
             <p className="mt-2 text-center text-[11px] text-slate-400">
               {composerMode === 'image'
                 ? 'Image generation uses FLUX.2 and requires Pro or Unlimited.'
-                : composerMode === 'web'
+                : composerMode === 'team'
+                  ? 'Send your brief to the Builder and Reviewer. Two-AI runs require Pro or Unlimited.'
+                  : composerMode === 'web'
                   ? 'Web Search is on. Your current message is sent to Brave Search.'
                   : reference
                     ? 'Lookup data comes from ' + reference.provider + '. Your chat question goes to DeepSeek.'

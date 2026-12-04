@@ -30,6 +30,7 @@ const session = { access_token: [jwtHeader, jwtBody, signature].join('.'), refre
 let conversations = [];
 let workspaces = [];
 let workspaceRuns = [];
+let teamLaunchRequests = [];
 let projectModelCalls = [];
 let projectWasRateLimited = false;
 const cronSecret = 'fixture-cron-secret-safe';
@@ -461,6 +462,33 @@ const fixture = createServer(async (request, response) => {
       const single = request.headers.accept?.includes('vnd.pgrst.object');
       json(single ? (row ?? null) : (row ? [row] : [])); return;
     }
+    if (pathname === '/rest/v1/rpc/launch_collaborative_workspace' && request.method === 'POST' && adminAuthorized) {
+      const body = await readBody(request);
+      assert.equal(body.p_user_id, user.id);
+      teamLaunchRequests.push(body.p_launch_id);
+      const replay = workspaces.find((item) => item.chat_launch_id === body.p_launch_id && item.user_id === user.id);
+      if (replay) {
+        json(replay, 201);
+        return;
+      }
+      const conversationId = randomUUID();
+      const updated_at = new Date().toISOString();
+      const workspace = {
+        id: randomUUID(), user_id: user.id, chat_launch_id: body.p_launch_id, conversation_id: conversationId,
+        title: body.p_title, goal: body.p_goal, completion_criteria: body.p_criteria,
+        updated_at, approved_run_id: null, approved_step: null, required_files: [], status: 'in_progress',
+        web_search_enabled: false, run_web_search_default: false, run_files_default: false,
+      };
+      conversations.push({ id: conversationId, title: body.p_title, model: 'deepseek-chat', updated_at });
+      workspaces.push(workspace);
+      workspaceRuns.push({
+        id: randomUUID(), workspace_id: workspace.id, user_id: user.id, plan: 'pro', state: 'queued',
+        collaborative: true, attempts: 0, max_steps: 6, steps: [], last_error: null, created_at: updated_at,
+        parent_run_id: null, parent_step: null, feedback: '', retry_at: null, lease_until: null, source_document_ids: [],
+      });
+      json({ code: 'XX000', message: 'Workspace was saved before the response failed' }, 500);
+      return;
+    }
     if (pathname === '/rest/v1/rpc/create_project_workspace_with_run_defaults' && request.method === 'POST' && adminAuthorized) {
       const body = await readBody(request);
       assert.equal(body.p_user_id, user.id);
@@ -715,6 +743,7 @@ try {
     conversations = [];
     workspaces = [];
     workspaceRuns = [];
+    teamLaunchRequests = [];
     projectModelCalls = [];
     projectWasRateLimited = false;
     messages = [];
@@ -1344,8 +1373,32 @@ try {
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
+
+    await plugins.click();
+    await picker.getByRole('button', { name: /build with two ais/i }).click();
+    const teamBrief = page.getByRole('textbox', { name: 'Project brief', exact: true });
+    const startTeam = page.getByRole('button', { name: 'Start two-AI run', exact: true });
+    const goal = 'Create a seed swap guide';
+    const beforeLaunch = workspaces.length;
+    await teamBrief.fill(goal);
+    await startTeam.click();
+    await page.getByText('Could not save this workspace.', { exact: true }).waitFor();
+    assert.equal(await teamBrief.inputValue(), goal);
+
+    await startTeam.click();
+    const queuedProject = workspaces.find(({ title }) => title === goal);
+    assert.ok(queuedProject);
+    await page.waitForURL(appOrigin + '/workspaces?project=' + queuedProject.id);
+    await page.getByRole('heading', { name: goal, exact: true }).waitFor();
+    await page.getByText('Builder turn · Waiting for the runner · 0 of 6 attempts', { exact: true }).waitFor();
+    assert.equal(workspaces.length, beforeLaunch + 1);
+    assert.equal(workspaceRuns.filter(({ workspace_id }) => workspace_id === queuedProject.id).length, 1);
+    assert.equal(teamLaunchRequests.length, 2);
+    assert.equal(teamLaunchRequests[0], teamLaunchRequests[1]);
+    await page.reload();
+    await page.getByRole('heading', { name: goal, exact: true }).waitFor();
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, previous idea navigation, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, previous idea navigation, chat launch and retry for two-AI runs, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {
