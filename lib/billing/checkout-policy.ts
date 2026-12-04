@@ -7,6 +7,38 @@ export function checkoutEnabled(value: string | undefined) {
   return value === 'true';
 }
 
+export function parseCheckoutSelection(body: unknown) {
+  if (!body || typeof body !== 'object') return null;
+  const { plan, interval = 'month' } = body as Record<string, unknown>;
+  if (plan !== 'pro' && plan !== 'unlimited') return null;
+  if (interval !== 'month' && interval !== 'year') return null;
+  return { plan, interval } as const;
+}
+
+type CheckoutPrice = {
+  active: boolean;
+  currency: string;
+  type: string;
+  billing_scheme: string;
+  unit_amount: number | null;
+  recurring: {
+    interval: string;
+    interval_count: number;
+    usage_type: string;
+  } | null;
+};
+
+export function stripePriceMatches(price: CheckoutPrice, amount: number, interval: 'month' | 'year') {
+  return price.active &&
+    price.currency === 'usd' &&
+    price.type === 'recurring' &&
+    price.billing_scheme === 'per_unit' &&
+    price.unit_amount === amount &&
+    price.recurring?.interval === interval &&
+    price.recurring.interval_count === 1 &&
+    price.recurring.usage_type === 'licensed';
+}
+
 /**
  * A customer should never be sent to a second subscription checkout while an
  * existing subscription still needs attention or management in Stripe.

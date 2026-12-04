@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Check, Loader2 } from 'lucide-react';
+import { PAID_PRICE_USD_CENTS } from '@/lib/billing/plan-prices';
 import { PublicFooter, PublicHeader } from '../site-chrome';
 
 type PaidPlan = 'pro' | 'unlimited';
@@ -12,8 +13,6 @@ const plans = [
   {
     id: 'free',
     name: 'Free',
-    price: '$0',
-    yearlyPrice: '$0',
     description: 'A private AI workspace for light everyday use.',
     features: ['10 AI messages per month', 'Conversation history', 'Context Fusion', 'File-grounded chat'],
     cta: 'Start free',
@@ -21,8 +20,6 @@ const plans = [
   {
     id: 'pro',
     name: 'Pro',
-    price: '$9.99',
-    yearlyPrice: '$99',
     description: 'For people who use ChatOTL as a regular assistant.',
     features: ['1,000 AI messages per month', 'Everything in Free'],
     cta: 'Choose Pro',
@@ -31,8 +28,6 @@ const plans = [
   {
     id: 'unlimited',
     name: 'Unlimited',
-    price: '$24.99',
-    yearlyPrice: '$249',
     description: 'For heavy daily use with the highest practical allowance.',
     features: ['Up to 100,000 AI messages per month', 'Everything in Pro'],
     cta: 'Choose Unlimited',
@@ -115,7 +110,7 @@ export default function PricingPage() {
               <article key={plan.id} className={`site-plan${featured ? ' site-plan-highlight' : ''}`}>
                 <h2>{plan.name}</h2>
                 <p className="site-plan-price">
-                  {interval === 'year' ? plan.yearlyPrice : plan.price}
+                  ${(plan.id === 'free' ? 0 : PAID_PRICE_USD_CENTS[plan.id][interval] / 100).toLocaleString('en-US')}
                   <small>{plan.id === 'free' || interval === 'month' ? '/month' : '/year'}</small>
                 </p>
                 <p>{plan.description}</p>
@@ -140,7 +135,7 @@ export default function PricingPage() {
             );
           })}
         </section>
-        <p className="site-pricing-note">Unlimited is subject to fair-use limits.</p>
+        <p className="site-pricing-note">Prices are in USD. Unlimited is subject to fair-use limits.</p>
       </main>
       <PublicFooter />
     </div>

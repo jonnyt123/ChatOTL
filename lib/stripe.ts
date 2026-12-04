@@ -15,10 +15,27 @@ export function getStripe() {
 export type PaidPlan = 'pro' | 'unlimited';
 export type BillingInterval = 'month' | 'year';
 
+function stripePriceIds(env: NodeJS.ProcessEnv) {
+  return {
+    pro: { month: env.STRIPE_PRICE_PRO, year: env.STRIPE_PRICE_PRO_YEARLY },
+    unlimited: { month: env.STRIPE_PRICE_UNLIMITED, year: env.STRIPE_PRICE_UNLIMITED_YEARLY },
+  };
+}
+
+export function hasCheckoutConfiguration(env: NodeJS.ProcessEnv) {
+  const { pro, unlimited } = stripePriceIds(env);
+  const prices = [pro.month, pro.year, unlimited.month, unlimited.year];
+  return Boolean(
+    env.STRIPE_SECRET_KEY?.trim() &&
+    /^whsec_[a-zA-Z0-9]+$/.test(env.STRIPE_WEBHOOK_SECRET ?? '') &&
+    env.SUPABASE_SERVICE_ROLE_KEY?.trim() &&
+    prices.every((price) => /^price_[a-zA-Z0-9]+$/.test(price ?? '')) &&
+    new Set(prices).size === prices.length,
+  );
+}
+
 export function priceIdForPlan(plan: PaidPlan, interval: BillingInterval = 'month') {
-  const priceId = interval === 'year'
-    ? plan === 'pro' ? process.env.STRIPE_PRICE_PRO_YEARLY : process.env.STRIPE_PRICE_UNLIMITED_YEARLY
-    : plan === 'pro' ? process.env.STRIPE_PRICE_PRO : process.env.STRIPE_PRICE_UNLIMITED;
+  const priceId = stripePriceIds(process.env)[plan][interval];
 
   if (!priceId) {
     throw new Error(`Missing Stripe price ID for ${plan}.`);
@@ -29,7 +46,8 @@ export function priceIdForPlan(plan: PaidPlan, interval: BillingInterval = 'mont
 
 export function planForPriceId(priceId: string | null | undefined): PaidPlan | null {
   if (!priceId) return null;
-  if (priceId === process.env.STRIPE_PRICE_PRO || priceId === process.env.STRIPE_PRICE_PRO_YEARLY) return 'pro';
-  if (priceId === process.env.STRIPE_PRICE_UNLIMITED || priceId === process.env.STRIPE_PRICE_UNLIMITED_YEARLY) return 'unlimited';
+  const ids = stripePriceIds(process.env);
+  if (priceId === ids.pro.month || priceId === ids.pro.year) return 'pro';
+  if (priceId === ids.unlimited.month || priceId === ids.unlimited.year) return 'unlimited';
   return null;
 }
