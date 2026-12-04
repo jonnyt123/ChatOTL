@@ -7,7 +7,7 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { lookupReference } from '@/lib/chat/reference-lookup';
 import { isReferencePlugin, readReferenceLookup, REFERENCE_PLUGINS, type ReferenceLookup } from '@/lib/chat/reference-plugins';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
-import { DEFAULT_CHAT_SYSTEM_PROMPT, projectChatContext } from '@/lib/chat/system-prompt';
+import { chatSystemPrompt, projectChatContext } from '@/lib/chat/system-prompt';
 import { ideaDirectionsPrompt, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
 import { isProjectId } from '@/lib/workspaces/project';
 
@@ -222,10 +222,7 @@ export async function POST(request: Request) {
     if (!allowedModels.has(model)) {
       return NextResponse.json({ error: 'Unsupported AI model.' }, { status: 400 });
     }
-    const systemPrompt =
-      typeof conversation.system_prompt === 'string' && conversation.system_prompt.trim()
-        ? conversation.system_prompt.trim()
-        : DEFAULT_CHAT_SYSTEM_PROMPT;
+    const systemPrompt = chatSystemPrompt(conversation.system_prompt);
 
     const fileContext = await buildFileContext(
       supabase,

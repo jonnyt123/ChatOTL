@@ -146,6 +146,8 @@ const fixture = createServer(async (request, response) => {
       assert.equal(request.headers.authorization, 'Bearer fixture-deepseek-workspace');
       const body = await readBody(request);
       assert.equal(body.response_format.type, 'json_object');
+      assert.ok(body.messages[0].content.includes('Use plain language in those three fields.'));
+      assert.ok(body.messages[0].content.includes('Keep code, commands, file paths'));
       const task = JSON.parse(body.messages.at(-1).content);
       const tier = body.model === 'deepseek-flash' ? 'pro' : 'unlimited';
       assert.equal(body.model, tier === 'pro' ? 'deepseek-flash' : 'deepseek-v4-pro');
@@ -215,6 +217,9 @@ const fixture = createServer(async (request, response) => {
       if (request.headers.authorization !== 'Bearer ci-placeholder') { json({ error: 'Unauthorized' }, 401); return; }
       const body = await readBody(request);
       const question = body.messages.at(-1)?.content;
+      assert.ok(body.messages.some(({ role, content }) => role === 'system' &&
+        content.includes('Write for someone who may be new to the topic.') &&
+        content.includes('Match the tone and level of detail the user asks for.')));
       if (body.stream !== true) {
         json({ choices: [{ message: { content: 'Fixture combined context.' } }] }); return;
       }
@@ -724,7 +729,7 @@ try {
     await page.getByRole('button', { name: 'My first fixture message', exact: true }).click();
     await page.getByRole('button', { name: 'Branch: My first fixture message', exact: true }).click();
     await page.getByRole('button', { name: 'Combine (2)', exact: true }).click();
-    await page.getByText(/Context Fusion is ready/).waitFor();
+    await page.getByText(/I combined 2 chats/).waitFor();
     assert.equal(fusionSources.length, 2);
 
     await plugins.click();

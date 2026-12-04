@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDefaultProvider } from '@/lib/ai/providers';
+import { PLAIN_REPLY_GUIDANCE } from '@/lib/chat/system-prompt';
 import { createClient } from '@/lib/supabase/server';
 
 const DEFAULT_SYSTEM_PROMPT =
@@ -92,11 +93,14 @@ export async function POST(request: Request) {
         {
           role: 'system',
           content:
-            'You are building a durable context packet from multiple conversations. Preserve concrete facts, user preferences, decisions, constraints, unresolved tasks, and useful technical details. Deduplicate repetition. Explicitly identify contradictions instead of silently choosing a side. Every important point must retain a [source:xxxxxxxx] provenance tag from the supplied transcript. Do not invent facts. Return concise Markdown with sections: Key context, Decisions & constraints, Open threads, Conflicts or uncertainty, and Source map.',
+            'Combine these conversations into one set of notes. Keep facts, preferences, decisions, limits, open tasks, and useful technical details. ' +
+            'Merge repeated points and identify disagreements. Keep a [source:xxxxxxxx] tag from the transcript on every important point. ' +
+            'Do not invent facts. Use Markdown sections named What to know, Decisions and limits, What is still open, Disagreements or unknowns, and Sources. ' +
+            PLAIN_REPLY_GUIDANCE,
         },
         {
           role: 'user',
-          content: `Fuse the following conversation history into one reliable context packet:\n\n${transcriptParts.join('\n\n')}`,
+          content: `Combine the following chat history into a set of notes:\n\n${transcriptParts.join('\n\n')}`,
         },
       ],
     });
@@ -125,7 +129,7 @@ export async function POST(request: Request) {
         conversation_id: conversation.id,
         user_id: user.id,
         role: 'assistant',
-        content: `Context Fusion is ready. I combined ${sources.length} conversations into this chat while preserving source tags and conflicts.\n\n${fusedContext}`,
+        content: `I combined ${sources.length} chats. The notes show where each detail came from and flag any disagreements.\n\n${fusedContext}`,
         model: 'deepseek-chat',
       })
       .select('id,role,content,created_at,model')

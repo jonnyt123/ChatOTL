@@ -1,9 +1,10 @@
 export type IdeaDirection = { title: string; instruction: string };
 
 export const IDEA_DIRECTIONS_SPEC =
-  'Offer exactly three meaningfully different directions for the same idea. Vary the audience, approach, or deliverable. ' +
-  'Give each a short standalone title and one concrete creation instruction. Use an array of three JSON objects with ' +
-  'title (up to 70 characters) and instruction (up to 300 characters). Keep each direction grounded in the user’s idea.';
+  'Offer exactly three ways to build on the same idea. Vary who it helps, how it works, or what it produces. ' +
+  'Give each option a short title in everyday words that says what the user will get. Use one short sentence to say what to create. ' +
+  'Return three JSON objects in an array, each with a title (up to 70 characters) and instruction (up to 300 characters). ' +
+  'Tie every option to the user’s idea.';
 
 export function ideaDirectionsPrompt(id: string) {
   const marker = `\n\n[[CHATOTL_DIRECTIONS_${id}]]\n`;

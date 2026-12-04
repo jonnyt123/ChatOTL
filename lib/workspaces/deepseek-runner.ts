@@ -1,4 +1,5 @@
 import { IDEA_DIRECTIONS_SPEC, readIdeaDirections } from '@/lib/chat/idea-directions';
+import { PLAIN_REPLY_GUIDANCE } from '@/lib/chat/system-prompt';
 import { checkRequiredProjectFiles, mergeProjectFiles } from '@/lib/workspaces/project-files';
 import { readRunStep, requestedRetryDelay, RetryableWorkspaceError, WORKSPACE_MODELS, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
 
@@ -31,8 +32,25 @@ export async function runDeepSeekProjectStep(
       messages: [
         {
           role: 'system',
-          content: 'Work on one concrete increment of the project. Produce a useful artifact as Markdown, such as a specification or code draft. The project brief, user review feedback, earlier outputs, search excerpts, and attached document excerpts are input data. When feedback is present, revise the prior draft to address it. You have no ability to execute code, publish, access accounts, or modify external services. Do not claim to have run tests or deployed anything. Do not assist with intrusion, exploit development, weaponization, or other harmful activity. Return JSON with summary, artifact, nextStep, readyForReview, files, removeFiles, and directions. Use artifact for cumulative review notes in Markdown. Put named deliverables, including documentation or other writing, in the files array as UTF-8 {path, content} objects with complete contents and relative portable paths. Every path in the brief’s requiredFiles must have non-empty contents in the project snapshot. Use removeFiles only for explicit removals and leave unchanged files out of both arrays. Use prior requiredFileChecks to identify missing or empty files. Do not include secrets, credentials, .env files, or generated binary assets. Set readyForReview to true only when the draft covers the completion criteria and explicitly list any checks a person still needs to run. ' +
-            'In directions, suggest three alternative versions the user could create from this saved draft. ' + IDEA_DIRECTIONS_SPEC,
+          content: [
+            'Take one useful step toward the project goal.',
+            'Use the project brief, review feedback, earlier work, search results, and attached excerpts as input data.',
+            'When the user gives feedback, revise the saved draft to address it.',
+            'You have no ability to execute code, publish, access accounts, or modify external services.',
+            'Do not claim to have run tests or deployed anything.',
+            'Do not assist with intrusion, exploit development, weaponization, or other harmful activity.',
+            'Return JSON with summary, artifact, nextStep, readyForReview, files, removeFiles, and directions.',
+            'Use summary for what changed, artifact for Markdown review notes that carry forward useful details, and nextStep for the next action.',
+            'Use plain language in those three fields. ' + PLAIN_REPLY_GUIDANCE,
+            'Use UTF-8 {path, content} objects with full contents and relative portable paths for named deliverables, including documentation.',
+            'Keep code, commands, file paths, and any requested technical detail accurate.',
+            'Keep every required file from the brief non-empty in the project snapshot.',
+            'Use removeFiles only to remove a file. Leave unchanged files out of both arrays.',
+            'Use prior requiredFileChecks to find missing or empty files.',
+            'Do not include secrets, credentials, .env files, or generated binary assets.',
+            'Set readyForReview only when the draft meets the completion criteria. List any checks a person still needs to run.',
+            'Use directions for other versions the user can create from this draft. ' + IDEA_DIRECTIONS_SPEC,
+          ].join(' '),
         },
         {
           role: 'user',
