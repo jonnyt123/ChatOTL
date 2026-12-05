@@ -30,3 +30,7 @@ Apply all workspace migrations to a separate test database. Set `PROJECT_WORKSPA
 For a scheduler-based installation, set a random `CRON_SECRET` of 16 or more characters and use an independently configured scheduler to call `GET /api/workspace-runner` with `Authorization: Bearer <CRON_SECRET>`.
 
 Verify that a disposable paid account can start a run, advance a step, pause, resume, and review the result. Queue a two-AI run through the deployment’s background runner and verify it saves steps after the user leaves the page. When testing Vercel Workflows, disable the scheduler endpoint in the isolated environment to verify Workflow-driven progress. Verify Free users cannot start and that a downgraded user cannot claim their next step. Check usage in DeepSeek before exposing the feature. Keep the runner flags disabled on production until this is verified.
+
+## Production activation regression check
+
+After a release, run `npm run release:workspace-smoke`. This is read-only and pinned to the production domain. It requires all three public capabilities (workspaces, collaborative runs, and managed background runs), signed-out workspace denial, and disabled live checkout. The plugin endpoint exposes only capability booleans; inconsistent configuration produces a boolean-only server log. Both legacy service role and current Supabase server-secret keys are accepted by the same readiness calculation.

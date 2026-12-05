@@ -9,6 +9,7 @@ function qaEnvironment(overrides = {}) {
     STRIPE_CHECKOUT_ENABLED: 'false',
     NEXT_PUBLIC_SITE_URL: 'https://chat-otl-billing-qa.vercel.app',
     NEXT_PUBLIC_SUPABASE_URL: 'https://qaprojectxyzabc.supabase.co/',
+    CHATOTL_BILLING_QA_SUPABASE_PROJECT_REF: 'qaprojectxyzabc',
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_DisposableUnitTestKey',
     SUPABASE_SERVICE_ROLE_KEY: 'DisposableUnitTestServiceRoleKey',
     STRIPE_SECRET_KEY: 'rk_test_DisposableUnitTestKey',
@@ -91,4 +92,16 @@ test('missing or invalid sensitive configuration never appears in diagnostics', 
   });
   assert.equal(printed.status, 1);
   assert.doesNotMatch(printed.stdout + printed.stderr, /VerySensitiveUnitTestKeyDoNotLog/);
+});
+
+test('QA accepts current server secrets but requires a pinned isolated project', () => {
+  assert.equal(verifyStripeQaEnvironment(qaEnvironment({
+    SUPABASE_SERVICE_ROLE_KEY: '', SUPABASE_SECRET_KEY: 'sb_secret_UnitTestOnly',
+  })).ok, true);
+  for (const patch of [
+    { CHATOTL_BILLING_QA_SUPABASE_PROJECT_REF: '' },
+    { CHATOTL_BILLING_QA_SUPABASE_PROJECT_REF: 'anotherproject' },
+    { NEXT_PUBLIC_SUPABASE_URL: 'https://unrelatedproject.supabase.co/' },
+    { SUPABASE_SERVICE_ROLE_KEY: '', SUPABASE_SECRET_KEY: ' ' },
+  ]) assert.equal(verifyStripeQaEnvironment(qaEnvironment(patch)).ok, false);
 });
