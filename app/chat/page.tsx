@@ -687,7 +687,7 @@ export default function ChatPage() {
     const content = originalInput.trim();
     if (!content || submitInProgress.current || historyLoading || !userId) return;
     if (mode === 'team' && content.length > 4000) {
-      setError('Enter a project brief of up to 4,000 characters.');
+      setError('Describe your project in up to 4,000 characters.');
       return;
     }
     let referencePlugin: { id: ReferencePluginId; input: string } | undefined;
@@ -1224,7 +1224,7 @@ export default function ChatPage() {
                       composerRef.current?.focus();
                     }}>
                       <Users size={18} aria-hidden="true" />
-                      <span><strong>Build with two AIs</strong><small>A Builder and Reviewer take turns on your project.</small></span>
+                      <span><strong>Build with two AIs</strong><small>Send one prompt. The Builder and Reviewer plan it together, then build and refine it.</small></span>
                       {composerMode === 'team' && <Check size={16} aria-hidden="true" />}
                     </button>
                   )}

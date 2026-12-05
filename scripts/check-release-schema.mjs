@@ -29,7 +29,7 @@ const checks = {
   ideaButtonPreference: ['user_settings', 'chat_idea_buttons'],
   workspaces: ['project_workspaces', 'run_files_default'],
   workspaceRuns: ['project_workspace_runs', 'brief'],
-  workflows: ['project_workspace_runs', 'workflow_run_id'],
+  workflows: ['project_workspace_runs', 'workflow_run_id,workflow_dispatch_at,planning'],
 };
 const results = Object.fromEntries(await Promise.all(Object.entries(checks).map(async ([label, [table, column]]) =>
   [label, await checkColumn(table, column)],

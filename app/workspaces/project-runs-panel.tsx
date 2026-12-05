@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipForward, Square } from 'lucide-react';
 import { createDirectionPrompt } from '@/lib/chat/idea-directions';
-import { CLOSED_WORKSPACE_RUN_STATES, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
+import { CLOSED_WORKSPACE_RUN_STATES, nextTeamPlanningPhase, TEAM_PLANNING_LABELS, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
 import ProjectRunDraft from './project-run-draft';
 
 export default function ProjectRunsPanel({
@@ -33,6 +33,7 @@ export default function ProjectRunsPanel({
   const [feedback, setFeedback] = useState('');
   const [source, setSource] = useState<{ id: string; step: number } | null>(null);
   const startControls = useRef<HTMLDivElement>(null);
+  const continuationOptions = useRef<HTMLDetailsElement>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [error, setError] = useState('');
   const [backgroundMessage, setBackgroundMessage] = useState('');
@@ -44,7 +45,8 @@ export default function ProjectRunsPanel({
   const continuation = run && !open && (run.steps.length > 0 || run.parent_run_id) ? run : null;
   const collaborative = collaborationOverride ?? ((sourceRun ?? continuation)?.collaborative === true);
   const teamTurn = run?.collaborative
-    ? workspaceRunTurn(run.state, run.steps.at(-1)?.agentReview?.status === 'pending')
+    ? workspaceRunTurn(run.state, run.steps.at(-1)?.agentReview?.status === 'pending',
+        nextTeamPlanningPhase(run.planning?.at(-1)?.phase, run.steps.length > 0))
     : null;
   const showStart = runnable && canEdit && !open;
 
@@ -148,6 +150,58 @@ export default function ProjectRunsPanel({
 
   const actionClass = 'inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-sm font-medium text-teal-200 hover:bg-white/5 disabled:opacity-50';
 
+  const startForm = showStart && (
+    <div ref={startControls} tabIndex={-1} className="space-y-3 rounded-md focus-visible:outline-2 focus-visible:outline-teal-300">
+      {source && selectedStep && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
+          <p>Starting from step {source.step} · {selectedStep.summary}</p>
+          <button type="button" className="text-teal-200 underline underline-offset-2" disabled={busy} onClick={() => setSource(null)}>
+            Clear saved step
+          </button>
+        </div>
+      )}
+      {(selectedStep || continuation) && (
+        <label className="block space-y-1 text-sm text-slate-300">
+          <span>Feedback for the next run</span>
+          <textarea rows={3} maxLength={2000} value={feedback} disabled={busy}
+            placeholder="What should ChatOTL change or finish?"
+            onChange={(event) => setFeedback(event.target.value)}
+            className="w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-slate-100" />
+        </label>
+      )}
+      <label className="flex gap-2 text-sm text-slate-300">
+        <input type="checkbox" checked={collaborative} disabled={busy}
+          onChange={(event) => setCollaborationOverride(event.target.checked)} />
+        Have two AIs plan and build together
+      </label>
+      {collaborative && (
+        <p className="text-xs text-slate-400">
+          The Builder and Reviewer agree on a plan, then take turns building and checking the result.
+          {backgroundAvailable ? ' You can leave while they work.' : ' A connected runner can keep them going while you’re away.'}
+        </p>
+      )}
+      {canUseSearch && (
+        <label className="flex gap-2 text-sm text-slate-300">
+          <input type="checkbox" checked={useWebSearch} disabled={busy}
+            onChange={(event) => setWebSearchOverride(event.target.checked)} />
+          Use saved Web Search for this run. This sends the project goal to Brave Search.
+        </label>
+      )}
+      <label className="flex gap-2 text-sm text-slate-300">
+        <input type="checkbox" checked={useProjectFiles} disabled={busy || !hasProjectFiles}
+          onChange={(event) => setProjectFilesOverride(event.target.checked)} />
+        Use attached project files for this run. This sends limited excerpts to DeepSeek.
+      </label>
+      {!hasProjectFiles && <p className="text-xs text-slate-400">Attach a readable file in project chat to use it in a run.</p>}
+      <button className={actionClass} type="button" disabled={busy} onClick={() => void update()}>
+        <Play size={15} aria-hidden="true" />
+        {source && selectedStep ? `Continue from step ${source.step}` : continuation
+          ? collaborative ? 'Continue with two AIs' : 'Continue from draft'
+          : collaborative ? 'Build with two AIs' : 'Start a run'}
+      </button>
+    </div>
+  );
+
   if (!runnable && !run) return null;
   return (
     <section aria-labelledby="project-runs" className="mt-6 space-y-4 border-t border-white/10 pt-5">
@@ -156,7 +210,8 @@ export default function ProjectRunsPanel({
       {run && (
         <p role="status" className="text-sm text-slate-300">
           {teamTurn && <>{teamTurn} · </>}
-          {workspaceRunLabel(run)} · {run.attempts} of {run.max_steps} attempts
+          {workspaceRunLabel(run)}
+          {!run.collaborative && <> · {run.attempts} of {run.max_steps} attempts</>}
         </p>
       )}
       {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}
@@ -165,57 +220,6 @@ export default function ProjectRunsPanel({
           {backgroundMessage || 'Working in the background. You can leave and come back later.'}
         </p>
       )}
-      {showStart && (
-        <div ref={startControls} tabIndex={-1} className="space-y-3 rounded-md focus-visible:outline-2 focus-visible:outline-teal-300">
-          {source && selectedStep && (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
-              <p>Starting from step {source.step} · {selectedStep.summary}</p>
-              <button type="button" className="text-teal-200 underline underline-offset-2" disabled={busy} onClick={() => setSource(null)}>
-                Clear saved step
-              </button>
-            </div>
-          )}
-          {(selectedStep || continuation) && (
-            <label className="block space-y-1 text-sm text-slate-300">
-              <span>Feedback for the next run</span>
-              <textarea rows={3} maxLength={2000} value={feedback} disabled={busy}
-                placeholder="What should ChatOTL change or finish?"
-                onChange={(event) => setFeedback(event.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-slate-100" />
-            </label>
-          )}
-          <label className="flex gap-2 text-sm text-slate-300">
-            <input type="checkbox" checked={collaborative} disabled={busy}
-              onChange={(event) => setCollaborationOverride(event.target.checked)} />
-            Have a second AI review each draft
-          </label>
-          {collaborative && (
-            <p className="text-xs text-slate-400">
-              The builder and reviewer take turns and save their progress.
-              {backgroundAvailable ? ' You can leave while they work.' : ' A connected runner can keep them going while you’re away.'}
-            </p>
-          )}
-          {canUseSearch && (
-            <label className="flex gap-2 text-sm text-slate-300">
-              <input type="checkbox" checked={useWebSearch} disabled={busy}
-                onChange={(event) => setWebSearchOverride(event.target.checked)} />
-              Use saved Web Search for this run. This sends the project goal to Brave Search.
-            </label>
-          )}
-          <label className="flex gap-2 text-sm text-slate-300">
-            <input type="checkbox" checked={useProjectFiles} disabled={busy || !hasProjectFiles}
-              onChange={(event) => setProjectFilesOverride(event.target.checked)} />
-            Use attached project files for this run. This sends limited excerpts to DeepSeek.
-          </label>
-          {!hasProjectFiles && <p className="text-xs text-slate-400">Attach a readable file in project chat to use it in a run.</p>}
-          <button className={actionClass} type="button" disabled={busy} onClick={() => void update()}>
-            <Play size={15} aria-hidden="true" />
-            {source && selectedStep ? `Continue from step ${source.step}` : continuation
-              ? collaborative ? 'Continue with two AIs' : 'Continue from draft'
-              : collaborative ? 'Build with two AIs' : 'Start a run'}
-          </button>
-        </div>
-      )}
       {open && (
         <div className="flex flex-wrap items-center gap-2">
           {isWorking && backgroundAvailable && canEdit && run?.collaborative && (
@@ -223,7 +227,7 @@ export default function ProjectRunsPanel({
               <Play size={15} aria-hidden="true" /> {run.workflow_run_id ? 'Check background work' : 'Start in background'}
             </button>
           )}
-          {isWorking && runnable && canEdit && (
+          {isWorking && runnable && canEdit && !run?.workflow_run_id && (
             <button className={actionClass} type="button" disabled={busy || stepping || !canAdvance} onClick={() => run && void advance(run.id)}>
               <SkipForward size={15} aria-hidden="true" /> {stepping ? 'Running step…' : 'Run next step'}
             </button>
@@ -251,6 +255,32 @@ export default function ProjectRunsPanel({
           )}
         </div>
       )}
+      {Boolean(run?.planning?.length) && (
+        <details open={!run?.steps.length} className="rounded-xl border border-white/10 p-3">
+          <summary className="cursor-pointer text-sm font-medium">Planning conversation</summary>
+          <ol className="mt-3 space-y-4">
+            {run?.planning?.map((note) => (
+              <li key={note.phase} className="rounded-lg bg-white/[.04] p-3 text-sm text-slate-300">
+                <h4 className="font-medium text-slate-100">{TEAM_PLANNING_LABELS[note.phase].note}</h4>
+                <p className="mt-1 whitespace-pre-wrap break-words">{note.summary}</p>
+                {note.points.length > 0 && (
+                  <ol className="mt-2 list-decimal space-y-1 pl-5">
+                    {note.points.map((point, index) => <li key={index} className="break-words">{point}</li>)}
+                  </ol>
+                )}
+                {note.checks.length > 0 && (
+                  <>
+                    <p className="mt-3 font-medium text-slate-100">Done when</p>
+                    <ul className="mt-1 list-disc space-y-1 pl-5">
+                      {note.checks.map((check, index) => <li key={index} className="break-words">{check}</li>)}
+                    </ul>
+                  </>
+                )}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
       {runs.filter((item) => item.steps.length).map((item, index) => {
         const parentRun = runs.find(({ id }) => id === item.parent_run_id);
         const parent = item.parent_step ? parentRun?.steps[item.parent_step - 1] : parentRun?.steps.at(-1);
@@ -265,10 +295,17 @@ export default function ProjectRunsPanel({
               : undefined}
             onChooseStep={showStart && !busy ? (step) => {
               setSource({ id: item.id, step });
+              if (continuationOptions.current) continuationOptions.current.open = true;
               startControls.current?.focus();
             } : undefined} />
         );
       })}
+      {run?.collaborative && showStart ? (
+        <details ref={continuationOptions} className="rounded-xl border border-white/10 p-3">
+          <summary className="cursor-pointer text-sm font-medium">Continue this project</summary>
+          <div className="mt-4">{startForm}</div>
+        </details>
+      ) : startForm}
     </section>
   );
 }

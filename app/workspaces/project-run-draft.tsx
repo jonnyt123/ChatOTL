@@ -30,10 +30,11 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
   const previous = stepNumber === 1 ? parent : run.steps[stepNumber - 2];
   const previousFiles = previous ? (previous.files ?? []) : run.parent_run_id ? undefined : [];
   const archive = `/api/workspaces/runs/${run.id}/archive?step=${stepNumber}`;
+  const title = latest && run.planning?.length && run.state === 'review' ? 'Project result' : latest ? 'Latest draft' : 'Earlier draft';
 
   return (
     <details open={latest} className="rounded-xl border border-white/10 p-3">
-      <summary className="cursor-pointer text-sm font-medium">{latest ? 'Latest draft' : 'Earlier draft'} · {status}</summary>
+      <summary className="cursor-pointer text-sm font-medium">{title} · {status}</summary>
       {run.parent_step && <p className="mt-3 text-sm text-slate-300">Continued from step {run.parent_step} of a saved draft</p>}
       {run.feedback && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-slate-300">Feedback for this run · {run.feedback}</p>}
       <ol className="mt-3 space-y-2 text-sm text-slate-300">

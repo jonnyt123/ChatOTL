@@ -79,6 +79,7 @@ grant select on public.usage_monthly to service_role;
 alter table public.usage_monthly enable row level security;
 create policy usage_select_own on public.usage_monthly for select to authenticated using ((select auth.uid()) = user_id);
 \ir ../../supabase/migrations/20261205070500_quota_private_rpc_hardening.sql
+\ir ../../supabase/migrations/20261205081828_workspace_team_planning.sql
 do $quota_check$
 begin
   if (select prosecdef from pg_proc where oid = 'public.consume_message_quota()'::regprocedure) then

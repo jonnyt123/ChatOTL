@@ -5,11 +5,11 @@ import { createClient } from '@/lib/supabase/server';
 import { mergeProjectFiles } from '@/lib/workspaces/project-files';
 import { isProjectId } from '@/lib/workspaces/project';
 import type { ProjectBrief } from '@/lib/workspaces/deepseek-runner';
-import type { RunStep } from '@/lib/workspaces/run-state';
+import type { RunStep, TeamPlanningNote } from '@/lib/workspaces/run-state';
 
 export const runtime = 'nodejs';
 
-type ArchiveRun = { brief: ProjectBrief; steps: RunStep[] };
+type ArchiveRun = { brief: ProjectBrief; steps: RunStep[]; planning?: TeamPlanningNote[] | null };
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -26,18 +26,23 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Invalid saved step.' }, { status: 400 });
     }
     const { data, error } = await supabase.from('project_workspace_runs')
-      .select('brief,steps').eq('id', id).eq('user_id', user.id).maybeSingle();
+      .select('brief,steps,planning').eq('id', id).eq('user_id', user.id).maybeSingle();
     if (error) throw error;
     const run = data as ArchiveRun | null;
     const step = stepNumber === undefined ? run?.steps.at(-1) : run?.steps[stepNumber - 1];
     if (!run || !step) return NextResponse.json({ error: 'Saved workspace step not found.' }, { status: 404 });
 
     const files = mergeProjectFiles(step.files);
+    const plan = run.planning?.find(({ phase, status }) => phase === 'agree' && status === 'ready');
     const filename = run.brief.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'chatotl-project';
     const notes = [
       '# ' + run.brief.title,
       '## Project goal\n' + run.brief.goal,
       '## Completion criteria\n' + run.brief.criteria,
+      ...(plan ? [
+        '## Agreed plan\n' + [plan.summary, ...plan.points.map((point, index) => (index + 1) + '. ' + point)].join('\n'),
+        '## Done when\n' + plan.checks.map((check) => '- ' + check).join('\n'),
+      ] : []),
       (stepNumber === undefined ? '## Latest draft' : '## Saved step ' + stepNumber) + '\n' + step.artifact,
       ...(step.nextStep ? ['## Next action\n' + step.nextStep] : []),
       ...(step.requiredFileChecks?.length ? [

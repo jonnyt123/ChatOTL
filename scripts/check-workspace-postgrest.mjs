@@ -27,6 +27,8 @@ const anonKey = fixtureKey('anon');
 const serviceKey = fixtureKey('service_role');
 const providerRequests = [];
 const teamRequests = [];
+const planPhases = ['interpret', 'suggest', 'propose', 'agree'];
+const agreedChecks = ['The welcome guide and launch checklist are saved.'];
 let recoveryBuilderGate;
 const cronSecret = 'chatotl-disposable-team-runner';
 const gateway = createServer(async (request, response) => {
@@ -40,8 +42,24 @@ const gateway = createServer(async (request, response) => {
       const completion = JSON.parse(body.toString());
       assert.equal(completion.model, 'deepseek-flash');
       const task = JSON.parse(completion.messages.at(-1).content);
-      assert.deepEqual(task.brief.requiredFiles, requiredFiles);
       if (task.brief.collaborative) {
+        if (task.phase) {
+          const index = planPhases.indexOf(task.phase);
+          assert.ok(index >= 0);
+          assert.deepEqual(task.planning.map(({ phase }) => phase), planPhases.slice(0, index));
+          if (index > 0) assert.equal(task.planning.at(-1).summary, 'Planning note for ' + planPhases[index - 1]);
+          teamRequests.push(task.phase);
+          const output = {
+            status: 'ready', summary: 'Planning note for ' + task.phase,
+            points: ['Prepare the guide and checklist.'], checks: task.phase === 'agree' ? agreedChecks : [],
+          };
+          response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+            choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(output) } }],
+          }));
+          return;
+        }
+        assert.equal(task.agreedPlan.phase, 'agree');
+        assert.deepEqual(task.agreedPlan.checks, agreedChecks);
         const reviewing = Boolean(task.draft);
         teamRequests.push(reviewing ? 'reviewer' : 'builder');
         if (reviewing && teamRequests.filter((role) => role === 'reviewer').length === 1) {
@@ -56,8 +74,12 @@ const gateway = createServer(async (request, response) => {
           assert.deepEqual(task.previous.reviewerChanges, ['Add or fill src/checklist.md.']);
           await recoveryBuilderGate;
         }
+        const missingChecklist = reviewing && !task.draft.files.some(({ path }) => path === 'src/checklist.md');
+        const needsRevision = missingChecklist && !task.brief.requiredFiles?.length;
         const output = reviewing
-          ? { status: 'ready', summary: 'The reviewed guide meets the brief.', changes: [] }
+          ? needsRevision
+            ? { status: 'changes_requested', summary: 'The launch checklist is still missing.', changes: ['Add or fill src/checklist.md.'] }
+            : { status: 'ready', summary: 'The reviewed guide meets the brief.', changes: [] }
           : {
               summary: task.previous ? 'Added the missing checklist' : 'Wrote the first guide',
               artifact: task.previous ? 'Updated guide with a checklist' : 'First guide',
@@ -71,6 +93,7 @@ const gateway = createServer(async (request, response) => {
         return;
       }
 
+      assert.deepEqual(task.brief.requiredFiles, requiredFiles);
       assert.deepEqual(task.attachedFileExcerpts, task.feedback ? [] : [
         { document_name: 'workspace-notes.txt', chunk_index: 0, excerpt: 'A disposable project reference.' },
       ]);
@@ -363,6 +386,18 @@ try {
   const overview = (actor) => json(request('/api/workspaces/runs?overview=true', { actor }));
   assert.deepEqual((await overview(owner)).projects, []);
 
+  for (const [index, phase] of planPhases.entries()) {
+    assert.equal((await tick()).processed, true);
+    const planning = await readTeamRun();
+    assert.equal(planning.max_steps, 10);
+    assert.equal(planning.attempts, index + 1);
+    assert.deepEqual(planning.planning.map((note) => note.phase), planPhases.slice(0, index + 1));
+    assert.equal(planning.planning.at(-1).phase, phase);
+    assert.deepEqual(planning.steps, []);
+    assert.equal(planning.state, 'queued');
+    assert.equal((await overview(other)).projects[0].planningPhase, planPhases[index + 1]);
+  }
+
   assert.equal((await tick()).processed, true);
   const savedDraft = await readTeamRun();
   assert.equal(savedDraft.state, 'queued');
@@ -390,14 +425,14 @@ try {
   assert.equal((await tick()).processed, true);
   const completedTeamRun = await readTeamRun();
   assert.equal(completedTeamRun.state, 'review');
-  assert.equal(completedTeamRun.attempts, 5);
+  assert.equal(completedTeamRun.attempts, 9);
   assert.equal(completedTeamRun.steps[1].agentReview.status, 'ready');
   assert.equal(completedTeamRun.steps[1].readyForReview, true);
   assert.equal(completedTeamRun.steps[1].files.length, 2);
   assert.deepEqual((await overview(other)).projects, [{
     workspaceId: teamProject.id, title: teamProject.title, state: 'review', retry_at: null, reviewPending: false,
   }]);
-  assert.deepEqual(teamRequests, ['builder', 'reviewer', 'reviewer', 'builder', 'reviewer']);
+  assert.deepEqual(teamRequests, [...planPhases, 'builder', 'reviewer', 'reviewer', 'builder', 'reviewer']);
   assert.equal((await tick()).processed, false);
   console.log('Two-AI background run passed: one turn per tick, durable draft, reviewer retry, revisions, and ready for owner review.');
 
@@ -448,12 +483,11 @@ try {
   });
   const workflowOwner = await signIn('workflow-owner');
   await dataFrom(admin.from('subscriptions').insert({ user_id: workflowOwner.id, plan: 'pro', status: 'active' }));
-  const { workspace: workflowProject } = await json(request('/api/workspaces', {
-    actor: workflowOwner, method: 'POST', body: { ...draft, title: 'Scheduler-free run fixture' },
-  }), 201);
-  const { run: durableRun } = await json(request('/api/workspaces/runs', {
-    actor: workflowOwner, method: 'POST', body: { workspace: workflowProject.id, useWebSearch: false, collaborative: true },
-  }), 201);
+  const startOfUnattended = teamRequests.length;
+  const { workspace: workflowProject } = await launch(workflowOwner, {
+    action: 'build_with_team', launchId: randomUUID(), goal: 'Build a welcome guide and launch checklist for a neighborhood book swap.',
+  });
+  const { runs: [durableRun] } = await json(request('/api/workspaces/runs?workspace=' + workflowProject.id, { actor: workflowOwner }));
   assert.equal(durableRun.collaborative, true);
   assert.ok(durableRun.workflow_run_id, 'The local Workflow runtime must acknowledge the enqueue.');
   assert.equal((await request('/api/workspace-runner')).status, 404);
@@ -470,10 +504,19 @@ try {
 
   const completed = await waitForReview();
   assert.equal(completed.state, 'review');
-  assert.equal(completed.attempts, 4);
+  assert.equal(completed.attempts, 8);
+  assert.deepEqual(completed.planning.map(({ phase }) => phase), planPhases);
+  assert.deepEqual(completed.planning.at(-1).checks, agreedChecks);
+  assert.deepEqual(teamRequests.slice(startOfUnattended), [...planPhases, 'builder', 'reviewer', 'builder', 'reviewer']);
+  assert.equal(completed.steps.at(-1).files.length, 2);
+  const completedZip = await request('/api/workspaces/runs/' + durableRun.id + '/archive', { actor: workflowOwner });
+  assert.equal(completedZip.status, 200);
+  const completedFiles = unzipSync(new Uint8Array(await completedZip.arrayBuffer()));
+  assert.equal(strFromU8(completedFiles['project/src/checklist.md']), '# Checklist');
+  assert.match(strFromU8(completedFiles['WORKSPACE-REVIEW.md']), /## Agreed plan/);
   assert.equal(completed.steps[0].agentReview.status, 'changes_requested');
   assert.equal(completed.steps[1].agentReview.status, 'ready');
-  console.log('Durable two-AI workflow passed: four model turns completed without scheduler calls.');
+  console.log('One-prompt workflow passed: four planning turns and four alternating development turns completed without input or scheduler calls.');
 
   Object.assign(process.env, workflowEnv);
   const { getRun } = await import('workflow/api');
@@ -488,7 +531,7 @@ try {
 
   // Recreate the saved state left by a workflow that stopped between turns.
   await dataFrom(admin.from('project_workspace_runs').update({
-    state: 'queued', attempts: 2, steps: [completed.steps[0]],
+    state: 'queued', attempts: 6, steps: [completed.steps[0]],
   }).eq('id', durableRun.id));
   const checkBackground = (actor, expected = 200) => json(request('/api/workspaces/runs', {
     actor, method: 'PATCH', body: { id: durableRun.id, action: 'background' },
@@ -515,7 +558,8 @@ try {
 
   const recovered = await waitForReview();
   assert.equal(recovered.state, 'review');
-  assert.equal(recovered.attempts, 4);
+  assert.equal(recovered.attempts, 8);
+  assert.deepEqual(recovered.planning, completed.planning);
   assert.equal(recovered.steps[1].agentReview.status, 'ready');
   assert.deepEqual(teamRequests.slice(callsBeforeRecovery), ['builder', 'reviewer']);
   console.log('Background recovery passed: restarted a completed workflow, kept the draft and budget, and reused the replacement for concurrent checks.');

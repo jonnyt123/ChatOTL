@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canRequestRunStep, canRunWorkspaceJobs, canScheduleWorkspaceWorkflow, nextWorkspaceTurnAt } from '../lib/workspaces/run-state.ts';
+import { canRequestRunStep, canRunWorkspaceJobs, canScheduleWorkspaceWorkflow, nextTeamPlanningPhase, nextWorkspaceTurnAt, readTeamPlanningNote } from '../lib/workspaces/run-state.ts';
 
 const now = Date.parse('2026-12-04T12:00:00Z');
 const past = new Date(now - 1000).toISOString();
@@ -50,4 +50,21 @@ test('durable work follows the saved retry and lease times and exits when paused
   assert.equal(canScheduleWorkspaceWorkflow({
     PROJECT_WORKFLOW_ENABLED: 'true', PROJECT_WORKSPACES_ENABLED: 'true', PROJECT_RUNNER_ENABLED: 'false',
   }), false);
+});
+
+test('two-AI planning advances from interpretation to an agreed plan before a draft', () => {
+  assert.equal(nextTeamPlanningPhase(null, false), 'interpret');
+  assert.equal(nextTeamPlanningPhase('interpret', false), 'suggest');
+  assert.equal(nextTeamPlanningPhase('suggest', false), 'propose');
+  assert.equal(nextTeamPlanningPhase('propose', false), 'agree');
+  assert.equal(nextTeamPlanningPhase('agree', false), null);
+  assert.equal(nextTeamPlanningPhase(null, true), null);
+});
+
+test('the final plan needs usable checks and blocked notes contain no next steps', () => {
+  const draft = { status: 'ready', summary: 'Save the guide.', points: ['Write the guide.'], checks: [] };
+  assert.throws(() => readTeamPlanningNote(JSON.stringify(draft), 'agree'));
+  const agreed = { ...draft, checks: [' The file opens. '] };
+  assert.deepEqual(readTeamPlanningNote(JSON.stringify(agreed), 'agree').checks, ['The file opens.']);
+  assert.throws(() => readTeamPlanningNote(JSON.stringify({ ...draft, status: 'blocked' }), 'interpret'));
 });
