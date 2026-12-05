@@ -46,6 +46,7 @@ test('checkout requires four distinct prices, credentials and a webhook secret',
     STRIPE_PRICE_UNLIMITED_YEARLY: 'price_unlimitedYear',
   };
   assert.equal(hasCheckoutConfiguration(env), true);
+  assert.equal(hasCheckoutConfiguration({ ...env, SUPABASE_SERVICE_ROLE_KEY: '', SUPABASE_SECRET_KEY: 'fixture-secret' }), true);
   for (const name of Object.keys(env)) {
     assert.equal(hasCheckoutConfiguration({ ...env, [name]: '' }), false, name);
   }

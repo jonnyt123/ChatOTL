@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import { getSupabaseAdminKey } from './supabase/admin-key.mjs';
 
 let stripeClient: Stripe | null = null;
 
@@ -28,7 +29,7 @@ export function hasCheckoutConfiguration(env: NodeJS.ProcessEnv) {
   return Boolean(
     env.STRIPE_SECRET_KEY?.trim() &&
     /^whsec_[a-zA-Z0-9]+$/.test(env.STRIPE_WEBHOOK_SECRET ?? '') &&
-    env.SUPABASE_SERVICE_ROLE_KEY?.trim() &&
+    getSupabaseAdminKey(env) &&
     prices.every((price) => /^price_[a-zA-Z0-9]+$/.test(price ?? '')) &&
     new Set(prices).size === prices.length,
   );

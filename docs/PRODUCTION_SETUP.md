@@ -37,7 +37,7 @@ Set the values documented in `.env.example` on the production deployment:
 - `NEXT_PUBLIC_SITE_URL=https://www.chatotl.com`
 - `NEXT_PUBLIC_SUPABASE_URL=https://hajxcajifomaeiojidah.supabase.co`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
+- `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY` for a legacy key)
 - `DEEPSEEK_API_KEY`
 - `AI_BASE_URL=https://api.deepseek.com`
 - `AI_MODEL=deepseek-chat`
@@ -48,7 +48,7 @@ Set the values documented in `.env.example` on the production deployment:
 - `BFL_API_KEY`
 - `BFL_IMAGE_MODEL=flux-2-pro`
 
-`SUPABASE_SERVICE_ROLE_KEY`, Stripe secrets, DeepSeek keys, and BFL keys are server-only secrets and must never use a `NEXT_PUBLIC_` prefix.
+Keep Supabase server keys, Stripe secrets, DeepSeek keys, and BFL keys in server-only variables without a `NEXT_PUBLIC_` prefix.
 
 ## 3. Supabase Auth URL configuration
 
