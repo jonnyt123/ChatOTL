@@ -38,7 +38,9 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
 import { ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
-import { readChatReply } from '@/lib/chat/reply-stream';
+import { readChatReply, ChatReplyDebugError } from '@/lib/chat/reply-stream';
+import { emitDebugEvent } from '@/lib/debug/events';
+import { safeRequestRef } from '@/lib/debug/diagnostics';
 import { isReferencePlugin, readReferenceLookup, referencePluginFromMetadata, REFERENCE_PLUGINS, type ReferencePluginId } from '@/lib/chat/reference-plugins';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
@@ -599,6 +601,8 @@ export default function ChatPage() {
     setCanStopReply(true);
     setReplyStopped(false);
     let retryAllowed = true;
+    let streamStarted = false;
+    let requestRef: string | undefined;
     const placeholder: Message = {
       id: 'stream-' + replyId,
       role: 'assistant',
@@ -628,6 +632,8 @@ export default function ChatPage() {
         retryAllowed = !upgrade && (response.status === 422 || response.status === 429 || response.status >= 500);
         throw new Error(data?.error ?? 'Chat request failed.');
       }
+      streamStarted = true;
+      requestRef = safeRequestRef(response.headers.get('x-vercel-id'));
       if (!response.body) throw new Error('The server returned no response stream.');
       let accumulated = '';
       const reply = await readChatReply(response.body, (token) => {
@@ -642,6 +648,7 @@ export default function ChatPage() {
         setReplyStopped(true);
         return;
       }
+      if (streamStarted) emitDebugEvent(caught instanceof ChatReplyDebugError ? caught.debugCode : 'CHAT_STREAM_FAILED', { requestRef });
       throw caught;
     } finally {
       replyController.current = null;

@@ -7,7 +7,13 @@ export type SavedChatReply = {
   metadata?: unknown;
 };
 
-export class RetryableChatReplyError extends Error {}
+export class ChatReplyDebugError extends Error {
+  readonly debugCode: 'CHAT_STREAM_PROVIDER' | 'CHAT_STREAM_SAVE' | 'CHAT_STREAM_INTERRUPTED' | 'CHAT_STREAM_INVALID' | 'CHAT_STREAM_FAILED';
+  constructor(message: string, debugCode: ChatReplyDebugError['debugCode']) { super(message); this.debugCode = debugCode; }
+}
+export class RetryableChatReplyError extends ChatReplyDebugError {
+  constructor(message: string, debugCode: ChatReplyDebugError['debugCode'] = 'CHAT_STREAM_FAILED') { super(message, debugCode); }
+}
 
 const MAX_FRAME_LENGTH = 1_000_000;
 
@@ -76,13 +82,14 @@ export async function readChatReply(
             const message = typeof frame.error === 'string' && frame.error
               ? frame.error
               : 'AI response failed. Please try again.';
-            throw frame.retryable === true ? new RetryableChatReplyError(message) : new Error(message);
+            const code = frame.debugCode === 'CHAT_STREAM_PROVIDER' || frame.debugCode === 'CHAT_STREAM_SAVE' ? frame.debugCode : 'CHAT_STREAM_FAILED';
+            throw frame.retryable === true ? new RetryableChatReplyError(message, code) : new ChatReplyDebugError(message, code);
           }
           default:
             throw new Error('ChatOTL sent an invalid reply. Please try again.');
         }
       }
-      if (done) throw new Error('The reply was interrupted before it could be confirmed.');
+      if (done) throw new ChatReplyDebugError('The reply was interrupted before it could be confirmed.', 'CHAT_STREAM_INTERRUPTED');
     }
   } finally {
     signal?.removeEventListener('abort', cancel);

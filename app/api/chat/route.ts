@@ -449,6 +449,7 @@ export async function POST(request: Request) {
             console.error('[ChatOTL] Streaming chat failed:', error);
             emit({
               type: 'error',
+              debugCode: savingReply ? 'CHAT_STREAM_SAVE' : 'CHAT_STREAM_PROVIDER',
               error: savingReply
                 ? 'Could not confirm the reply was saved. Reopen this chat to check.'
                 : 'Response failed. Please retry.',
