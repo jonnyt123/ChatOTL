@@ -1067,7 +1067,7 @@ try {
     await page.goto(appOrigin + '/workspaces');
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
     const startRun = page.getByRole('button', { name: 'Start a run', exact: true });
-    const teamChoice = page.getByRole('checkbox', { name: 'Have a second AI review each draft', exact: true });
+    const teamChoice = page.getByRole('checkbox', { name: 'Have two AIs plan and build together', exact: true });
     await teamChoice.check();
     await page.getByRole('button', { name: 'Build with two AIs', exact: true }).waitFor();
     await teamChoice.uncheck();
