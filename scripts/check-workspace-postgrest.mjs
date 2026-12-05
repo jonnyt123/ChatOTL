@@ -27,6 +27,7 @@ const anonKey = fixtureKey('anon');
 const serviceKey = fixtureKey('service_role');
 const providerRequests = [];
 const teamRequests = [];
+let recoveryBuilderGate;
 const cronSecret = 'chatotl-disposable-team-runner';
 const gateway = createServer(async (request, response) => {
   try {
@@ -53,6 +54,7 @@ const gateway = createServer(async (request, response) => {
           assert.ok(task.draft.files.some(({ path }) => path === 'README.md'));
         } else if (task.previous) {
           assert.deepEqual(task.previous.reviewerChanges, ['Add or fill src/checklist.md.']);
+          await recoveryBuilderGate;
         }
         const output = reviewing
           ? { status: 'ready', summary: 'The reviewed guide meets the brief.', changes: [] }
@@ -407,12 +409,15 @@ try {
   const stopped = once(app, 'exit');
   app.kill();
   await stopped;
-  await startApp({
-    ...appEnv,
-    PROJECT_WORKFLOW_ENABLED: 'true',
+  const workflowEnv = {
     WORKFLOW_TARGET_WORLD: 'local',
     WORKFLOW_LOCAL_BASE_URL: appOrigin,
     WORKFLOW_LOCAL_DATA_DIR: fileURLToPath(new URL('../.next/workflow-test-data', import.meta.url)),
+  };
+  await startApp({
+    ...appEnv,
+    ...workflowEnv,
+    PROJECT_WORKFLOW_ENABLED: 'true',
     CRON_SECRET: '',
   });
   const workflowOwner = await signIn('workflow-owner');
@@ -427,18 +432,67 @@ try {
   assert.ok(durableRun.workflow_run_id, 'The local Workflow runtime must acknowledge the enqueue.');
   assert.equal((await request('/api/workspace-runner')).status, 404);
 
-  let completed;
-  for (let attempt = 0; attempt < 60; attempt++) {
-    const { runs } = await json(request('/api/workspaces/runs?workspace=' + workflowProject.id, { actor: workflowOwner }));
-    completed = runs.find(({ id }) => id === durableRun.id);
-    if (completed?.state === 'review' || completed?.state === 'failed') break;
-    await delay(400);
+  async function waitForReview() {
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const { runs } = await json(request('/api/workspaces/runs?workspace=' + workflowProject.id, { actor: workflowOwner }));
+      const run = runs.find(({ id }) => id === durableRun.id);
+      if (run?.state === 'review' || run?.state === 'failed') return run;
+      await delay(400);
+    }
+    assert.fail('The workflow did not finish within the test deadline.');
   }
-  assert.equal(completed?.state, 'review');
+
+  const completed = await waitForReview();
+  assert.equal(completed.state, 'review');
   assert.equal(completed.attempts, 4);
   assert.equal(completed.steps[0].agentReview.status, 'changes_requested');
   assert.equal(completed.steps[1].agentReview.status, 'ready');
   console.log('Durable two-AI workflow passed: four model turns completed without scheduler calls.');
+
+  Object.assign(process.env, workflowEnv);
+  const { getRun } = await import('workflow/api');
+  const receipt = getRun(durableRun.workflow_run_id);
+  let workflowStatus;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    workflowStatus = await receipt.status;
+    if (workflowStatus === 'completed') break;
+    await delay(200);
+  }
+  assert.equal(workflowStatus, 'completed');
+
+  // Recreate the saved state left by a workflow that stopped between turns.
+  await dataFrom(admin.from('project_workspace_runs').update({
+    state: 'queued', attempts: 2, steps: [completed.steps[0]],
+  }).eq('id', durableRun.id));
+  const checkBackground = (actor, expected = 200) => json(request('/api/workspaces/runs', {
+    actor, method: 'PATCH', body: { id: durableRun.id, action: 'background' },
+  }), expected);
+  await checkBackground(other, 404);
+
+  const callsBeforeRecovery = teamRequests.length;
+  let releaseBuilder;
+  recoveryBuilderGate = new Promise((resolve) => { releaseBuilder = resolve; });
+  try {
+    const restarted = await checkBackground(workflowOwner);
+    assert.equal(restarted.background, 'restarted');
+    assert.ok(restarted.run.workflow_run_id);
+    assert.notEqual(restarted.run.workflow_run_id, durableRun.workflow_run_id);
+    assert.deepEqual(restarted.run.steps, [completed.steps[0]]);
+    const current = await Promise.all([checkBackground(workflowOwner), checkBackground(workflowOwner)]);
+    for (const check of current) {
+      assert.equal(check.background, 'running');
+      assert.equal(check.run.workflow_run_id, restarted.run.workflow_run_id);
+    }
+  } finally {
+    releaseBuilder();
+  }
+
+  const recovered = await waitForReview();
+  assert.equal(recovered.state, 'review');
+  assert.equal(recovered.attempts, 4);
+  assert.equal(recovered.steps[1].agentReview.status, 'ready');
+  assert.deepEqual(teamRequests.slice(callsBeforeRecovery), ['builder', 'reviewer']);
+  console.log('Background recovery passed: restarted a completed workflow, kept the draft and budget, and reused the replacement for concurrent checks.');
 } finally {
   if (app?.exitCode === null && app.signalCode === null) {
     const stopped = once(app, 'exit');

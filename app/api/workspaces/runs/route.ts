@@ -155,14 +155,34 @@ export async function PATCH(request: Request) {
     }
     if (payload.action === 'background') {
       if (!canScheduleWorkspaceWorkflow(process.env)) return respond({ error: 'Background runs are unavailable.' }, 503);
-      const workflowId = await startWorkspaceWorkflow(payload.id, scope.user.id);
-      const { data, error } = await scope.supabase.from('project_workspace_runs').select(RUN_COLUMNS)
-        .eq('id', payload.id).eq('user_id', scope.user.id).maybeSingle();
-      if (error) throw error;
-      if (!data) return respond({ error: 'Run not found.' }, 404);
-      const run = data as ProjectRun;
-      if (!run.workflow_run_id && !workflowId) return respond({ error: 'This run cannot start in the background yet.' }, 409);
-      return respond({ run });
+      const readOwnedRun = async () => {
+        const { data, error } = await scope.supabase.from('project_workspace_runs').select(RUN_COLUMNS)
+          .eq('id', payload.id).eq('user_id', scope.user.id).maybeSingle();
+        if (error) throw error;
+        return data as ProjectRun | null;
+      };
+      const before = await readOwnedRun();
+      if (!before) return respond({ error: 'Run not found.' }, 404);
+      if (!before.collaborative || !workspaceRunActive(before.state)) {
+        return respond({ error: 'This run cannot start in the background.' }, 409);
+      }
+      let workflowId: string | null;
+      try {
+        workflowId = await startWorkspaceWorkflow(before.id, scope.user.id, before.workflow_run_id);
+      } catch {
+        return respond({ error: 'Could not check background work. Try again shortly.' }, 503);
+      }
+      const run = await readOwnedRun();
+      if (!run) return respond({ error: 'Run not found.' }, 404);
+      if (!workspaceRunActive(run.state)) return respond({ run });
+      if (!run.workflow_run_id || (!workflowId && before.workflow_run_id === run.workflow_run_id)) {
+        return respond({ error: 'Background work could not be confirmed yet. Try again shortly.' }, 409);
+      }
+      return respond({
+        run,
+        background: run.workflow_run_id === before.workflow_run_id ? 'running'
+          : before.workflow_run_id ? 'restarted' : 'started',
+      });
     }
     if (payload.action === 'advance') {
       const key = process.env.DEEPSEEK_WORKSPACE_API_KEY?.trim();

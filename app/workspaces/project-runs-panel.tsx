@@ -35,6 +35,7 @@ export default function ProjectRunsPanel({
   const startControls = useRef<HTMLDivElement>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [error, setError] = useState('');
+  const [backgroundMessage, setBackgroundMessage] = useState('');
   const run = runs[0];
   const isWorking = workspaceRunActive(run?.state);
   const open = isWorking || run?.state === 'paused';
@@ -83,6 +84,7 @@ export default function ProjectRunsPanel({
     if (busy) return;
     setBusy(true);
     setError('');
+    setBackgroundMessage('');
     try {
       const response = await fetch('/api/workspaces/runs', {
         method: action ? 'PATCH' : 'POST',
@@ -97,9 +99,13 @@ export default function ProjectRunsPanel({
             : continuation ? { parentRunId: continuation.id, feedback } : {}),
         }),
       });
-      const result = await response.json() as { run?: ProjectRun; error?: string };
+      const result = await response.json() as {
+        run?: ProjectRun; error?: string; background?: 'running' | 'restarted' | 'started';
+      };
       if (!response.ok || !result.run) throw new Error(result.error ?? 'Could not update the run.');
       const next = result.run;
+      if (result.background === 'running') setBackgroundMessage('Checked. Background work is active.');
+      if (result.background === 'restarted') setBackgroundMessage('Background work restarted from your saved progress.');
       setConfirmEnd(false);
       if (!action) {
         setFeedback('');
@@ -155,7 +161,9 @@ export default function ProjectRunsPanel({
       )}
       {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}
       {isWorking && run?.workflow_run_id && (
-        <p className="text-sm text-teal-200">Working in the background. You can leave and come back later.</p>
+        <p className="text-sm text-teal-200" role="status">
+          {backgroundMessage || 'Working in the background. You can leave and come back later.'}
+        </p>
       )}
       {showStart && (
         <div ref={startControls} tabIndex={-1} className="space-y-3 rounded-md focus-visible:outline-2 focus-visible:outline-teal-300">
@@ -210,9 +218,9 @@ export default function ProjectRunsPanel({
       )}
       {open && (
         <div className="flex flex-wrap items-center gap-2">
-          {isWorking && backgroundAvailable && canEdit && run?.collaborative && !run.workflow_run_id && (
+          {isWorking && backgroundAvailable && canEdit && run?.collaborative && (
             <button className={actionClass} type="button" disabled={busy || stepping} onClick={() => void update('background')}>
-              <Play size={15} aria-hidden="true" /> Start in background
+              <Play size={15} aria-hidden="true" /> {run.workflow_run_id ? 'Check background work' : 'Start in background'}
             </button>
           )}
           {isWorking && runnable && canEdit && (
