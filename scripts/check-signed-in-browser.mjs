@@ -853,12 +853,12 @@ try {
     await sendText('Stop the fixture reply');
     const partial = page.getByText('Partial reply to discard.', { exact: true });
     await partial.waitFor();
-    const downloadPromise = page.waitForEvent('download');
+    const pendingDownloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download conversation' }).click();
-    let transcript = '';
-    for await (const chunk of await (await downloadPromise).createReadStream()) transcript += chunk.toString();
-    assert.match(transcript, /Stop the fixture reply/);
-    assert.doesNotMatch(transcript, /Partial reply to discard/);
+    let pendingTranscript = '';
+    for await (const chunk of await (await pendingDownloadPromise).createReadStream()) pendingTranscript += chunk.toString();
+    assert.match(pendingTranscript, /Stop the fixture reply/);
+    assert.doesNotMatch(pendingTranscript, /Partial reply to discard/);
     await composer.fill('A draft typed during generation');
     await page.getByRole('button', { name: 'Stop reply', exact: true }).click();
     await page.getByText('Reply stopped. Your message was saved.', { exact: true }).waitFor();
