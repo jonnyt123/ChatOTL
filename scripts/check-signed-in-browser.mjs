@@ -1469,7 +1469,7 @@ try {
     assert.ok(queuedProject);
     await page.waitForURL(appOrigin + '/workspaces?project=' + queuedProject.id);
     await page.getByRole('heading', { name: goal, exact: true }).waitFor();
-    await page.getByText('Builder is interpreting the idea · Waiting for the runner · 0 of 6 attempts', { exact: true }).waitFor();
+    await page.getByText('Builder is interpreting the idea · Waiting for the runner', { exact: true }).waitFor();
     await page.getByText('Project settings', { exact: true }).waitFor();
     assert.equal(await page.getByLabel('Completion criteria', { exact: true }).isVisible(), false);
     assert.equal(workspaces.length, beforeLaunch + 1);
@@ -1515,6 +1515,8 @@ try {
     await progressLink.click();
     await page.getByRole('heading', { name: goal, exact: true }).waitFor();
     await page.getByRole('region', { name: 'AI reviewer', exact: true }).getByText('The guide meets the brief.').waitFor();
+    await page.getByText('Continue this project', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Feedback for the next run', { exact: true }).isVisible(), false);
     await page.getByText('Planning conversation', { exact: true }).click();
     await page.getByRole('heading', { name: 'Agreed plan', exact: true }).waitFor();
     await page.getByText('The guide has a checklist', { exact: true }).waitFor();

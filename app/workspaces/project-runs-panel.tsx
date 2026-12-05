@@ -33,6 +33,7 @@ export default function ProjectRunsPanel({
   const [feedback, setFeedback] = useState('');
   const [source, setSource] = useState<{ id: string; step: number } | null>(null);
   const startControls = useRef<HTMLDivElement>(null);
+  const continuationOptions = useRef<HTMLDetailsElement>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [error, setError] = useState('');
   const [backgroundMessage, setBackgroundMessage] = useState('');
@@ -149,6 +150,58 @@ export default function ProjectRunsPanel({
 
   const actionClass = 'inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-sm font-medium text-teal-200 hover:bg-white/5 disabled:opacity-50';
 
+  const startForm = showStart && (
+    <div ref={startControls} tabIndex={-1} className="space-y-3 rounded-md focus-visible:outline-2 focus-visible:outline-teal-300">
+      {source && selectedStep && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
+          <p>Starting from step {source.step} · {selectedStep.summary}</p>
+          <button type="button" className="text-teal-200 underline underline-offset-2" disabled={busy} onClick={() => setSource(null)}>
+            Clear saved step
+          </button>
+        </div>
+      )}
+      {(selectedStep || continuation) && (
+        <label className="block space-y-1 text-sm text-slate-300">
+          <span>Feedback for the next run</span>
+          <textarea rows={3} maxLength={2000} value={feedback} disabled={busy}
+            placeholder="What should ChatOTL change or finish?"
+            onChange={(event) => setFeedback(event.target.value)}
+            className="w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-slate-100" />
+        </label>
+      )}
+      <label className="flex gap-2 text-sm text-slate-300">
+        <input type="checkbox" checked={collaborative} disabled={busy}
+          onChange={(event) => setCollaborationOverride(event.target.checked)} />
+        Have two AIs plan and build together
+      </label>
+      {collaborative && (
+        <p className="text-xs text-slate-400">
+          The Builder and Reviewer agree on a plan, then take turns building and checking the result.
+          {backgroundAvailable ? ' You can leave while they work.' : ' A connected runner can keep them going while you’re away.'}
+        </p>
+      )}
+      {canUseSearch && (
+        <label className="flex gap-2 text-sm text-slate-300">
+          <input type="checkbox" checked={useWebSearch} disabled={busy}
+            onChange={(event) => setWebSearchOverride(event.target.checked)} />
+          Use saved Web Search for this run. This sends the project goal to Brave Search.
+        </label>
+      )}
+      <label className="flex gap-2 text-sm text-slate-300">
+        <input type="checkbox" checked={useProjectFiles} disabled={busy || !hasProjectFiles}
+          onChange={(event) => setProjectFilesOverride(event.target.checked)} />
+        Use attached project files for this run. This sends limited excerpts to DeepSeek.
+      </label>
+      {!hasProjectFiles && <p className="text-xs text-slate-400">Attach a readable file in project chat to use it in a run.</p>}
+      <button className={actionClass} type="button" disabled={busy} onClick={() => void update()}>
+        <Play size={15} aria-hidden="true" />
+        {source && selectedStep ? `Continue from step ${source.step}` : continuation
+          ? collaborative ? 'Continue with two AIs' : 'Continue from draft'
+          : collaborative ? 'Build with two AIs' : 'Start a run'}
+      </button>
+    </div>
+  );
+
   if (!runnable && !run) return null;
   return (
     <section aria-labelledby="project-runs" className="mt-6 space-y-4 border-t border-white/10 pt-5">
@@ -157,7 +210,8 @@ export default function ProjectRunsPanel({
       {run && (
         <p role="status" className="text-sm text-slate-300">
           {teamTurn && <>{teamTurn} · </>}
-          {workspaceRunLabel(run)} · {run.attempts} of {run.max_steps} attempts
+          {workspaceRunLabel(run)}
+          {!run.collaborative && <> · {run.attempts} of {run.max_steps} attempts</>}
         </p>
       )}
       {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}
@@ -165,57 +219,6 @@ export default function ProjectRunsPanel({
         <p className="text-sm text-teal-200" role="status">
           {backgroundMessage || 'Working in the background. You can leave and come back later.'}
         </p>
-      )}
-      {showStart && (
-        <div ref={startControls} tabIndex={-1} className="space-y-3 rounded-md focus-visible:outline-2 focus-visible:outline-teal-300">
-          {source && selectedStep && (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
-              <p>Starting from step {source.step} · {selectedStep.summary}</p>
-              <button type="button" className="text-teal-200 underline underline-offset-2" disabled={busy} onClick={() => setSource(null)}>
-                Clear saved step
-              </button>
-            </div>
-          )}
-          {(selectedStep || continuation) && (
-            <label className="block space-y-1 text-sm text-slate-300">
-              <span>Feedback for the next run</span>
-              <textarea rows={3} maxLength={2000} value={feedback} disabled={busy}
-                placeholder="What should ChatOTL change or finish?"
-                onChange={(event) => setFeedback(event.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-slate-100" />
-            </label>
-          )}
-          <label className="flex gap-2 text-sm text-slate-300">
-            <input type="checkbox" checked={collaborative} disabled={busy}
-              onChange={(event) => setCollaborationOverride(event.target.checked)} />
-            Have two AIs plan and build together
-          </label>
-          {collaborative && (
-            <p className="text-xs text-slate-400">
-              The Builder and Reviewer agree on a plan, then take turns building and checking the result.
-              {backgroundAvailable ? ' You can leave while they work.' : ' A connected runner can keep them going while you’re away.'}
-            </p>
-          )}
-          {canUseSearch && (
-            <label className="flex gap-2 text-sm text-slate-300">
-              <input type="checkbox" checked={useWebSearch} disabled={busy}
-                onChange={(event) => setWebSearchOverride(event.target.checked)} />
-              Use saved Web Search for this run. This sends the project goal to Brave Search.
-            </label>
-          )}
-          <label className="flex gap-2 text-sm text-slate-300">
-            <input type="checkbox" checked={useProjectFiles} disabled={busy || !hasProjectFiles}
-              onChange={(event) => setProjectFilesOverride(event.target.checked)} />
-            Use attached project files for this run. This sends limited excerpts to DeepSeek.
-          </label>
-          {!hasProjectFiles && <p className="text-xs text-slate-400">Attach a readable file in project chat to use it in a run.</p>}
-          <button className={actionClass} type="button" disabled={busy} onClick={() => void update()}>
-            <Play size={15} aria-hidden="true" />
-            {source && selectedStep ? `Continue from step ${source.step}` : continuation
-              ? collaborative ? 'Continue with two AIs' : 'Continue from draft'
-              : collaborative ? 'Build with two AIs' : 'Start a run'}
-          </button>
-        </div>
       )}
       {open && (
         <div className="flex flex-wrap items-center gap-2">
@@ -292,10 +295,17 @@ export default function ProjectRunsPanel({
               : undefined}
             onChooseStep={showStart && !busy ? (step) => {
               setSource({ id: item.id, step });
+              if (continuationOptions.current) continuationOptions.current.open = true;
               startControls.current?.focus();
             } : undefined} />
         );
       })}
+      {run?.collaborative && showStart ? (
+        <details ref={continuationOptions} className="rounded-xl border border-white/10 p-3">
+          <summary className="cursor-pointer text-sm font-medium">Continue this project</summary>
+          <div className="mt-4">{startForm}</div>
+        </details>
+      ) : startForm}
     </section>
   );
 }
