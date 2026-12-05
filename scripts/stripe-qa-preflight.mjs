@@ -8,6 +8,7 @@
  * Run: npm run billing:qa-preflight
  */
 import { fileURLToPath } from 'node:url';
+import { getSupabaseAdminKey } from '../lib/supabase/admin-key.mjs';
 
 const REQUIRED_TEST_PRICES = Object.freeze({
   STRIPE_PRICE_PRO: 'price_1U1SWtAjz4gjLdDi5dxf0iPI',
@@ -76,7 +77,13 @@ export function verifyStripeQaEnvironment(env) {
   }
 
   required(env, 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', errors);
-  required(env, 'SUPABASE_SERVICE_ROLE_KEY', errors);
+  const pinnedQaRef = required(env, 'CHATOTL_BILLING_QA_SUPABASE_PROJECT_REF', errors);
+  if (pinnedQaRef && (!/^[a-z0-9]+$/.test(pinnedQaRef) || PROD_AND_LEGACY_PROJECTS.has(pinnedQaRef) || pinnedQaRef !== ref)) {
+    errors.push('QA Supabase URL must match the explicitly pinned, isolated QA project reference.');
+  }
+  if (!getSupabaseAdminKey(env)) {
+    errors.push('Missing QA Supabase server key (SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY).');
+  }
 
   const stripeKey = required(env, 'STRIPE_SECRET_KEY', errors);
   if (stripeKey && !/^(sk|rk)_test_[A-Za-z0-9]+$/.test(stripeKey)) {
@@ -99,7 +106,7 @@ export function verifyStripeQaEnvironment(env) {
     errors,
     checks: {
       isolatedSiteHost: siteUrl ? QA_HOST : null,
-      supabaseProjectRef: ref && !PROD_AND_LEGACY_PROJECTS.has(ref) ? ref : null,
+      supabaseProjectRef: ref && ref === pinnedQaRef && !PROD_AND_LEGACY_PROJECTS.has(ref) ? ref : null,
       stripeKeyEnvironment: stripeKey && /^(sk|rk)_test_[A-Za-z0-9]+$/.test(stripeKey) ? 'test' : null,
       priceCatalog: 'ChatOTL sandbox acct_1U1F3bAjz4gjLdDi',
       checkoutEnabled: false,

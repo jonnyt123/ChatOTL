@@ -1,13 +1,13 @@
 import { REFERENCE_PLUGIN_IDS } from '@/lib/chat/reference-plugins';
-import { getSupabaseAdminKey } from '@/lib/supabase/admin-key.mjs';
+import { getWorkspaceRuntimeReadiness } from '@/lib/workspaces/runtime-readiness.mjs';
 
 export function getPluginAvailability() {
-  const hasAdminKey = Boolean(getSupabaseAdminKey(process.env));
+  const readiness = getWorkspaceRuntimeReadiness(process.env);
   return {
     referencePlugins: REFERENCE_PLUGIN_IDS,
-    workspaces: process.env.PROJECT_WORKSPACES_ENABLED === 'true' && hasAdminKey,
+    workspaces: readiness.workspaces,
     webSearch: process.env.WEB_SEARCH_ENABLED === 'true' && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
     imageGeneration: process.env.IMAGE_GENERATION_ENABLED === 'true' &&
-      Boolean(process.env.BFL_API_KEY?.trim() && hasAdminKey),
+      Boolean(process.env.BFL_API_KEY?.trim() && readiness.adminConfigured),
   };
 }

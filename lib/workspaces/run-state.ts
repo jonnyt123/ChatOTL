@@ -1,6 +1,6 @@
 import type { IdeaDirection } from '@/lib/chat/idea-directions';
 import type { ProjectFile, RequiredFileCheck } from '@/lib/workspaces/project-files';
-import { getSupabaseAdminKey } from '../supabase/admin-key.mjs';
+import { getWorkspaceRuntimeReadiness } from './runtime-readiness.mjs';
 
 export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,parent_step,feedback,retry_at,lease_until,workflow_run_id,planning,collaborative:brief->collaborative';
 
@@ -125,13 +125,11 @@ export function workspaceRunTurn(state: ProjectRun['state'], reviewPending: bool
 }
 
 export function canRunWorkspaceJobs(env: NodeJS.ProcessEnv) {
-  return env.PROJECT_WORKSPACES_ENABLED === 'true' &&
-    env.PROJECT_RUNNER_ENABLED === 'true' &&
-    Boolean(env.DEEPSEEK_WORKSPACE_API_KEY?.trim() && getSupabaseAdminKey(env));
+  return getWorkspaceRuntimeReadiness(env).collaborativeRuns;
 }
 
 export function canScheduleWorkspaceWorkflow(env: NodeJS.ProcessEnv) {
-  return env.PROJECT_WORKFLOW_ENABLED === 'true' && canRunWorkspaceJobs(env);
+  return getWorkspaceRuntimeReadiness(env).backgroundRuns;
 }
 
 export function nextWorkspaceTurnAt(
@@ -191,6 +189,29 @@ export class RetryableWorkspaceError extends Error {
     super('The workspace provider is temporarily unavailable.');
     this.retryAfterMs = retryAfterMs;
   }
+}
+
+// A filtered/refused response is terminal. Only transient provider output
+// failures may use the existing bounded attempt budget and backoff.
+export function readWorkspaceCompletionContent(data: unknown): string {
+  if (!data || typeof data !== 'object') throw new RetryableWorkspaceError();
+  const choices = (data as { choices?: unknown }).choices;
+  if (!Array.isArray(choices) || !choices[0] || typeof choices[0] !== 'object') {
+    throw new RetryableWorkspaceError();
+  }
+  const choice = choices[0] as { finish_reason?: unknown; message?: { content?: unknown; refusal?: unknown } };
+  if (choice.finish_reason === 'content_filter' || choice.message?.refusal) {
+    throw new Error('The provider declined this workspace turn.');
+  }
+  if (choice.finish_reason === 'length' || choice.finish_reason === 'insufficient_system_resource' ||
+      choice.finish_reason === 'aborted' ||
+      (choice.finish_reason === 'stop' && (typeof choice.message?.content !== 'string' || !choice.message.content.trim()))) {
+    throw new RetryableWorkspaceError();
+  }
+  if (choice.finish_reason !== 'stop' || typeof choice.message?.content !== 'string') {
+    throw new Error('DeepSeek did not finish the workspace turn.');
+  }
+  return choice.message.content;
 }
 
 export function requestedRetryDelay(value: string | null, now = Date.now()) {

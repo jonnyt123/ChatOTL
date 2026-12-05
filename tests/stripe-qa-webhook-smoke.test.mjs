@@ -12,6 +12,7 @@ const validEnvironment = {
   STRIPE_CHECKOUT_ENABLED: 'false',
   NEXT_PUBLIC_SITE_URL: 'https://chat-otl-billing-qa.vercel.app',
   NEXT_PUBLIC_SUPABASE_URL: 'https://isolatedqa123.supabase.co/',
+  CHATOTL_BILLING_QA_SUPABASE_PROJECT_REF: 'isolatedqa123',
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_UnitTestOnly',
   SUPABASE_SERVICE_ROLE_KEY: 'UnitTestServiceRoleOnly',
   STRIPE_SECRET_KEY: 'rk_test_UnitTestOnly',
