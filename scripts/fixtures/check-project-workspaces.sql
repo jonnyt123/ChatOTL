@@ -66,6 +66,34 @@ insert into public.user_settings (user_id, system_instructions)
 \ir ../../supabase/migrations/20261204130000_launch_collaboration_from_chat.sql
 \ir ../../supabase/migrations/20261205000000_workspace_background_workflow.sql
 \ir ../../supabase/migrations/20261205051419_workspace_plan_enum_compat.sql
+-- Match the production quota table and RLS policy. Only the privileged helper may mutate it.
+create table public.usage_monthly (
+  user_id uuid not null references auth.users(id),
+  month_start date not null,
+  messages_used integer not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, month_start)
+);
+grant select, insert, update on public.usage_monthly to authenticated;
+grant select on public.usage_monthly to service_role;
+alter table public.usage_monthly enable row level security;
+create policy usage_select_own on public.usage_monthly for select to authenticated using ((select auth.uid()) = user_id);
+\ir ../../supabase/migrations/20261205070500_quota_private_rpc_hardening.sql
+do $quota_check$
+begin
+  if (select prosecdef from pg_proc where oid = 'public.consume_message_quota()'::regprocedure) then
+    raise exception 'Public quota RPC must be SECURITY INVOKER';
+  end if;
+  if not (select prosecdef from pg_proc where oid = 'private.consume_message_quota()'::regprocedure) then
+    raise exception 'Quota helper must retain privileged counter access';
+  end if;
+  if has_function_privilege('anon', 'public.consume_message_quota()', 'EXECUTE')
+     or has_function_privilege('anon', 'private.consume_message_quota()', 'EXECUTE') then
+    raise exception 'Anonymous quota execution must be denied';
+  end if;
+end;
+$quota_check$;
+
 insert into public.user_settings (user_id) values ('22222222-2222-4222-8222-222222222222');
 
 do $chat_settings$

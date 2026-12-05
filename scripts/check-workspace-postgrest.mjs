@@ -220,6 +220,30 @@ try {
 
   await dataFrom(admin.from('subscriptions').insert({ user_id: owner.id, plan: 'pro', status: 'active' }));
 
+  // Exercise the actual RPC via signed-in PostgREST, not a mocked response.
+  const anonymous = createClient(gatewayOrigin, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const deniedQuota = await anonymous.rpc('consume_message_quota');
+  assert.ok(deniedQuota.error, 'Anonymous quota consumption must fail.');
+  const proQuota = await dataFrom(owner.supabase.rpc('consume_message_quota'));
+  assert.deepEqual(proQuota, { allowed: true, plan: 'pro', used: 1, limit: 1000 });
+  for (let used = 1; used <= 10; used++) {
+    assert.deepEqual(await dataFrom(other.supabase.rpc('consume_message_quota')),
+      { allowed: true, plan: 'free', used, limit: 10 });
+  }
+  assert.deepEqual(await dataFrom(other.supabase.rpc('consume_message_quota')),
+    { allowed: false, plan: 'free', used: 10, limit: 10 });
+  assert.deepEqual(await dataFrom(other.supabase.from('usage_monthly').select('messages_used').eq('user_id', owner.id)), []);
+  assert.deepEqual(await dataFrom(owner.supabase.from('usage_monthly').select('messages_used').eq('user_id', owner.id)),
+    [{ messages_used: 1 }]);
+  const privateRpc = await other.supabase.schema('private').rpc('consume_message_quota');
+  assert.ok(privateRpc.error, 'Private schema must not be exposed through PostgREST.');
+  const directWrite = await other.supabase.from('usage_monthly').update({ messages_used: 0 }).eq('user_id', other.id);
+  assert.ok(!directWrite.error || directWrite.error.code === '42501');
+  assert.deepEqual(await dataFrom(other.supabase.from('usage_monthly').select('messages_used').eq('user_id', other.id)),
+    [{ messages_used: 10 }]);
+  console.log('Quota RPC passed: anonymous and private API denied, plan limits enforced, owner isolation and direct-write protection.');
+
+
   const build = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'build'], { env: appEnv, stdio: 'inherit' });
   const [buildExit] = await once(build, 'exit');
   assert.equal(buildExit, 0, 'Next.js build failed.');
