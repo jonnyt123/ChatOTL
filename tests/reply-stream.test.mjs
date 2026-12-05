@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readChatReply } from '../lib/chat/reply-stream.ts';
+import { readChatReply, RetryableChatReplyError } from '../lib/chat/reply-stream.ts';
 
 const saved = { id: 'message-1', role: 'assistant', content: 'Café', created_at: '2026-07-28T00:00:00Z' };
 const encoder = new TextEncoder();
@@ -57,6 +57,27 @@ test('rejects a server error or an invalid completion and releases the lock', as
   }
 });
 
+test('offers a retry only for a confirmed failure before saving the reply', async () => {
+  const frame = { type: 'error', error: 'Response failed.', retryable: true };
+  await assert.rejects(readChatReply(makeStream([JSON.stringify(frame)]), () => assert.fail()),
+    RetryableChatReplyError);
+
+  const uncertain = { type: 'error', error: 'Could not confirm the reply was saved.', retryable: false };
+  await assert.rejects(readChatReply(makeStream([JSON.stringify(uncertain)]), () => assert.fail()),
+    (error) => !(error instanceof RetryableChatReplyError) && error.message === uncertain.error);
+});
+
 test('limits unfinished frames', async () => {
   await assert.rejects(readChatReply(makeStream(['x'.repeat(1_000_001)]), () => assert.fail()), /too large/);
+});
+
+test('aborting a pending reply cancels the reader and releases its lock', async () => {
+  let cancelled = false;
+  const controller = new AbortController();
+  const stream = new ReadableStream({ cancel() { cancelled = true; } });
+  const reply = readChatReply(stream, () => assert.fail(), controller.signal);
+  controller.abort();
+  await assert.rejects(reply, { name: 'AbortError' });
+  assert.equal(cancelled, true);
+  assert.equal(stream.locked, false);
 });

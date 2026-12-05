@@ -20,6 +20,8 @@ function isProtectedPage(pathname: string) {
   return (
     pathname === '/chat' ||
     pathname.startsWith('/chat/') ||
+    pathname === '/workspaces' ||
+    pathname.startsWith('/workspaces/') ||
     pathname === '/settings' ||
     pathname.startsWith('/settings/')
   )

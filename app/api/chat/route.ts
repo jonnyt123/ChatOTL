@@ -1,9 +1,16 @@
+import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getDefaultProvider, type ChatMessage } from '@/lib/ai/providers';
 import { createClient } from '@/lib/supabase/server';
 import { searchWeb, webSearchContext, type WebResult } from '@/lib/chat/web-sources';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
+import { lookupReference } from '@/lib/chat/reference-lookup';
+import { isReferencePlugin, readReferenceLookup, REFERENCE_PLUGINS, type ReferenceLookup } from '@/lib/chat/reference-plugins';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
+import { readChatPreferences } from '@/lib/chat/preferences';
+import { chatSystemPrompt, projectChatContext } from '@/lib/chat/system-prompt';
+import { completeIdeaDirections, ideaDirectionsPrompt, selectedIdeaTitles, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
+import { isProjectId } from '@/lib/workspaces/project';
 
 type IncomingMessage = {
   role?: unknown;
@@ -168,7 +175,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Expected a JSON object.' }, { status: 400 });
     }
     const { conversationId: rawId, messages: rawMessages, documentIds: rawDocumentIds,
-      model: rawModel, temperature, webSearch, replyId } = body as Record<string, unknown>;
+      model: rawModel, temperature, webSearch, workspaceId, referencePlugin, ideaDirectionMessageId, replyId } = body as Record<string, unknown>;
     const conversationId = typeof rawId === 'string' ? rawId : '';
     const messages = sanitizeMessages(rawMessages);
     const documentIds = sanitizeDocumentIds(rawDocumentIds);
@@ -231,6 +238,31 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Web Search is currently unavailable.' }, { status: 503 });
     }
 
+    let lookup: ReferenceLookup | null = null;
+    if (referencePlugin !== undefined) {
+      const selection = referencePlugin as { id?: unknown; input?: unknown } | null;
+      if (webSearch === true || !isReferencePlugin(selection?.id)) {
+        return NextResponse.json({ error: 'Choose one lookup plugin per message.' }, { status: 400 });
+      }
+      lookup = readReferenceLookup(selection.id, selection.input);
+      if (!lookup) return NextResponse.json({ error: REFERENCE_PLUGINS[selection.id].inputError }, { status: 400 });
+    }
+
+    let previousIdeaTitles: string[] | undefined;
+    if (ideaDirectionMessageId !== undefined) {
+      if (!isProjectId(ideaDirectionMessageId)) {
+        return NextResponse.json({ error: 'Choose a saved idea direction.' }, { status: 400 });
+      }
+      const { data: selected, error: selectedError } = await supabase.from('messages')
+        .select('content,metadata').eq('id', ideaDirectionMessageId).eq('conversation_id', conversationId)
+        .eq('user_id', user.id).eq('role', 'user').maybeSingle();
+      if (selectedError) throw selectedError;
+      previousIdeaTitles = selectedIdeaTitles(selected?.metadata);
+      if (!previousIdeaTitles || selected?.content !== latestUserContent(messages)) {
+        return NextResponse.json({ error: 'Choose a saved idea direction.' }, { status: 400 });
+      }
+    }
+
     const requestedModel = typeof rawModel === 'string' && rawModel.trim() ? rawModel.trim() : null;
     const allowedModels = new Set(['deepseek-chat', 'deepseek-reasoner']);
     if (process.env.AI_MODEL) allowedModels.add(process.env.AI_MODEL);
@@ -238,10 +270,7 @@ export async function POST(request: Request) {
     if (!allowedModels.has(model)) {
       return NextResponse.json({ error: 'Unsupported AI model.' }, { status: 400 });
     }
-    const systemPrompt =
-      typeof conversation.system_prompt === 'string' && conversation.system_prompt.trim()
-        ? conversation.system_prompt.trim()
-        : 'You are ChatOTL, a private AI assistant. Be useful, direct, and practical. Keep the user context organized and preserve useful details across the conversation when available.';
+    const systemPrompt = chatSystemPrompt(conversation.system_prompt);
 
     const fileContext = await buildFileContext(
       supabase,
@@ -252,18 +281,28 @@ export async function POST(request: Request) {
     );
 
     const providerMessages: ChatMessage[] = [{ role: 'system', content: systemPrompt }];
-    const { data: preferences, error: preferencesError } = await supabase
-      .from('user_settings')
-      .select('system_instructions')
-      .eq('user_id', user.id)
-      .maybeSingle();
+    const { data: preferences, error: preferencesError } = await readChatPreferences(supabase, user.id);
     if (preferencesError) throw preferencesError;
     const personalInstructions = typeof preferences?.system_instructions === 'string'
       ? preferences.system_instructions.trim().slice(0, MAX_PERSONAL_INSTRUCTIONS) : '';
     if (personalInstructions) {
-      providerMessages.push({ role: 'system', content: 'Personal instructions from this user:\n' + personalInstructions });
+      providerMessages.push({ role: 'system', content: 'Saved preferences from the user. For style and format, the current request takes priority.\n' + personalInstructions });
     }
     if (fileContext) providerMessages.push({ role: 'system', content: fileContext });
+    if (workspaceId !== undefined) {
+      if (!getPluginAvailability().workspaces || !isProjectId(workspaceId)) {
+        return NextResponse.json({ error: 'This project workspace is unavailable.' }, { status: 404 });
+      }
+      const { data: workspace, error: workspaceError } = await supabase.from('project_workspaces')
+        .select('goal,completion_criteria').eq('id', workspaceId).eq('conversation_id', conversationId)
+        .eq('user_id', user.id).maybeSingle();
+      if (workspaceError) throw workspaceError;
+      if (!workspace) return NextResponse.json({ error: 'Project workspace not found.' }, { status: 404 });
+      providerMessages.push({
+        role: 'system',
+        content: projectChatContext(workspace.goal, workspace.completion_criteria),
+      });
+    }
 
     const provider = getDefaultProvider();
 
@@ -301,10 +340,44 @@ export async function POST(request: Request) {
       providerMessages.push({ role: 'system', content: webSearchContext(results) });
     }
 
+    if (lookup) {
+      const label = REFERENCE_PLUGINS[lookup.id].label;
+      try {
+        results = await lookupReference(lookup, request.signal);
+      } catch (error) {
+        if (request.signal.aborted) return new Response(null, { status: 499 });
+        console.error('[ChatOTL] Reference lookup failed:', lookup.id, error instanceof Error ? error.name : 'unknown');
+        return NextResponse.json({ error: label + ' is temporarily unavailable. Try again or choose Regular chat.' }, { status: 502 });
+      }
+      if (!results.length) {
+        return NextResponse.json({ error: label + ' found no results for that lookup.' }, { status: 422 });
+      }
+      providerMessages.push({ role: 'system', content: webSearchContext(results, label.toUpperCase() + ' RESULTS') });
+    }
+
     const sources = results.map(({ title, url }) => ({ title, url }));
+    const ideaButtons = preferences?.chat_idea_buttons === false
+      ? null : ideaDirectionsPrompt(randomUUID(), previousIdeaTitles);
+    if (ideaButtons) providerMessages.push({ role: 'system', content: ideaButtons.prompt });
     providerMessages.push(...messages);
     const completion = { messages: providerMessages, model, temperature, signal: request.signal };
-    async function saveAssistantMessage(content: string) {
+    function completeDirections(content: string, directions: IdeaDirection[], signal: AbortSignal) {
+      if (!ideaButtons || !previousIdeaTitles) return directions;
+      return completeIdeaDirections({
+        provider, model, previousTitles: previousIdeaTitles, directions, signal,
+        selectedRequest: latestUserContent(messages), finishedReply: content,
+      });
+    }
+
+    async function saveAssistantMessage(content: string, directions: IdeaDirection[]) {
+      const metadata = {
+        ...(sources.length ? { web_sources: sources } : {}),
+        ...(directions.length ? {
+          idea_directions: directions,
+          ...(previousIdeaTitles ? { idea_continuation: true } : {}),
+        } : {}),
+        ...(lookup ? { reference_plugin: lookup.id } : {}),
+      };
       const { data: assistantMessage, error: insertError } = await supabase
         .from('messages')
         .insert({
@@ -314,7 +387,7 @@ export async function POST(request: Request) {
           role: 'assistant',
           content,
           model,
-          ...(sources.length ? { metadata: { web_sources: sources } } : {}),
+          ...(Object.keys(metadata).length ? { metadata } : {}),
         })
         .select('id,role,content,created_at,model,metadata')
         .single();
@@ -350,20 +423,37 @@ export async function POST(request: Request) {
             }
           };
           let content = '';
+          let length = 0;
+          let savingReply = false;
+          const splitter = splitIdeaDirections(ideaButtons?.marker ?? null);
           try {
             for await (const token of provider.streamChatCompletion({ ...completion, signal })) {
-              content += token;
-              if (content.length > 250_000) throw new Error('Response exceeded the size limit.');
-              emit({ type: 'delta', text: token });
+              length += token.length;
+              if (length > 250_000) throw new Error('Response exceeded the size limit.');
+              const text = splitter.push(token);
+              content += text;
+              if (text) emit({ type: 'delta', text });
             }
             signal.throwIfAborted();
+            const { tail, directions } = splitter.finish();
+            content += tail;
             if (!content.trim()) throw new Error('AI provider returned an empty response.');
-            const assistantMessage = await saveAssistantMessage(content);
+            if (tail) emit({ type: 'delta', text: tail });
+            const choices = await completeDirections(content, directions, signal);
+            signal.throwIfAborted();
+            savingReply = true;
+            const assistantMessage = await saveAssistantMessage(content, choices);
             emit({ type: 'done', message: assistantMessage, quota });
           } catch (error) {
             if (signal.aborted) return;
             console.error('[ChatOTL] Streaming chat failed:', error);
-            emit({ type: 'error', error: 'Response failed. Please retry.' });
+            emit({
+              type: 'error',
+              error: savingReply
+                ? 'Could not confirm the reply was saved. Reopen this chat to check.'
+                : 'Response failed. Please retry.',
+              retryable: Boolean(savedReplyId) || !savingReply,
+            });
           } finally {
             if (!cancellation.signal.aborted) controller.close();
           }
@@ -375,12 +465,20 @@ export async function POST(request: Request) {
       return new Response(stream, { headers: STREAM_HEADERS });
     }
 
-    const content = await provider.createChatCompletion(completion);
-    if (content.length > 250_000) throw new Error('Response exceeded the size limit.');
+    const reply = await provider.createChatCompletion(completion);
+    if (reply.length > 250_000) throw new Error('Response exceeded the size limit.');
+    const splitter = splitIdeaDirections(ideaButtons?.marker ?? null);
+    const text = splitter.push(reply);
+    const { tail, directions } = splitter.finish();
+    if (!(text + tail).trim()) throw new Error('AI provider returned an empty response.');
 
-    const assistantMessage = await saveAssistantMessage(content);
+    const content = text + tail;
+    const choices = await completeDirections(content, directions, request.signal);
+    request.signal.throwIfAborted();
+    const assistantMessage = await saveAssistantMessage(content, choices);
     return NextResponse.json({ message: assistantMessage, quota });
   } catch (error) {
+    if (request.signal.aborted) return new Response(null, { status: 499 });
     console.error('[ChatOTL] Chat request failed:', error);
     return NextResponse.json({ error: 'Chat request failed. Please try again.' }, { status: 500 });
   }

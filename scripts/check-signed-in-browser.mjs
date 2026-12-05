@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { unzipSync, strFromU8 } from 'fflate';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
@@ -27,12 +28,21 @@ const signature = createHmac('sha256', randomBytes(32)).update(jwtHeader + '.' +
 const session = { access_token: [jwtHeader, jwtBody, signature].join('.'), refresh_token: 'fixture-refresh',
   expires_in: 3600, expires_at: claims.exp, token_type: 'bearer', user };
 let conversations = [];
+let workspaces = [];
+let workspaceRuns = [];
+let projectModelCalls = [];
+let projectWasRateLimited = false;
+const cronSecret = 'fixture-cron-secret-safe';
 let messages = [];
-let personalInstructions = '';
-let searchQueries = [];
+let interruptedAttempts = 0;
+let unconfirmedAttempts = 0;
+let stoppedAttempts = 0;
 let providerStopped = false;
-let stoppedReplyRequests = 0;
-let lostReplyRequests = 0;
+let unavailableIdeaReplyId = null;
+let personalInstructions = '';
+let chatIdeaButtons = true;
+let chatIdeaButtonsColumn = true;
+let searchQueries = [];
 const oauthCodes = new Map();
 let documents = [];
 let chunks = [];
@@ -46,7 +56,55 @@ let subscription = null;
 const imageBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAAD0lEQVR4AQEEAPv/ACiglgJSAV+JsaD+AAAAAElFTkSuQmCC', 'base64');
 const fixtureFileText = 'The tide pool schedule starts at 8 a.m.';
 const fixtureInstructions = 'Always give a one-sentence summary first.';
+const interruptedPrompt = 'Interrupt the fixture reply';
+const retriedAnswer = 'A completed reply after trying again.';
+const unconfirmedPrompt = 'Leave the reply save unconfirmed';
+const unconfirmedAnswer = 'A reply saved before the connection failed.';
+const legacyInstructions = 'Use short paragraphs.';
+const workspaceGoal = 'Build a fixture project guide.';
+const workspaceCriteria = 'Include a checklist and a review step.';
+const workspaceRequiredFiles = ['README.md', 'src/launch-checklist.md'];
+const reviewFeedback = 'Add a short launch checklist.';
+const workspaceDirections = [
+  { title: 'Pocket field guide', instruction: 'Create a condensed guide a visitor can carry while reviewing the project.' },
+  { title: 'Guided launch', instruction: 'Turn the project guide into a step-by-step launch checklist.' },
+  { title: 'Team workshop kit', instruction: 'Develop a facilitator guide and activities for a kickoff workshop.' },
+];
+const endRunFeedback = 'Create the “Guided launch” version. Turn the project guide into a step-by-step launch checklist.';
+const ideaPrompt = 'I have an idea for a community garden app.';
+const exactOutputPrompt = 'Brainstorm a name for a book swap. Return only JSON with the key name.';
+const ideasOffPrompt = 'Brainstorm ways to organize a neighborhood book swap.';
+const ideasOffReply = 'Set up tables by genre so visitors can browse quickly.';
+const chatDirections = [
+  { title: 'Plot planner', instruction: 'Build a garden app that helps neighbors reserve and plan their plots.' },
+  { title: 'Harvest exchange', instruction: 'Build a garden app for sharing surplus produce with neighbors.' },
+  { title: 'Beginner coach', instruction: 'Build a garden app with guided planting lessons for new growers.' },
+];
+const chosenChatPrompt = 'Create the “Harvest exchange” version. Build a garden app for sharing surplus produce with neighbors.';
+const secondChatPrompt = 'Create the “Plot planner” version. Build a garden app that helps neighbors reserve and plan their plots.';
+const nextHarvestDirections = [
+  { title: 'Seasonal listings', instruction: 'Add a harvest-sharing list for what is available each season.' },
+  { title: 'Pickup reminders', instruction: 'Add reminders for the pickup times in the exchange draft.' },
+  { title: 'Neighbor pilot', instruction: 'Create a pilot for five gardeners using the exchange draft.' },
+];
+const seasonalPrompt = 'Create the “Seasonal listings” version. Add a harvest-sharing list for what is available each season.';
+const seasonalReply = 'Added a spring, summer, and fall harvest list to the exchange.';
+const nextSeasonalDirections = [
+  { title: 'Availability filters', instruction: 'Let members filter the seasonal list by what is available today.' },
+  { title: 'Co-op handoff', instruction: 'Write a handoff guide for a co-op to maintain the seasonal list.' },
+  { title: 'Season calendar', instruction: 'Create a calendar view using the seasonal harvest list.' },
+];
+const laterChatMessage = 'Set this idea aside while we discuss a different topic.';
+let endingStepGate;
+let endingStepStarted = false;
 const fixtureSource = 'https://example.test/today';
+
+function readableWorkspaceFiles(workspace) {
+  if (!workspace) return [];
+  return linkedDocs.filter((link) => link.conversation_id === workspace.conversation_id && link.user_id === workspace.user_id &&
+    documents.some((doc) => doc.id === link.document_id && doc.user_id === workspace.user_id && doc.status === 'ready'))
+    .slice(0, 4).map(({ document_id }) => document_id);
+}
 
 async function readBody(request) {
   let body = '';
@@ -90,13 +148,137 @@ const fixture = createServer(async (request, response) => {
       json({ web: { results: [{ title: 'Fixture News', description: 'A source excerpt', url: fixtureSource }] } });
       return;
     }
+    if (pathname === '/fixture/reference/wikipedia') {
+      assert.equal(url.searchParams.get('gsrsearch'), 'Toronto');
+      json({ query: { pages: [{ pageid: 30075, title: 'Toronto', extract: 'Toronto is a fixture city on Lake Ontario.', index: 1 }] } });
+      return;
+    }
+    if (pathname === '/fixture/reference/github/repos/vercel/next.js') {
+      json({ private: false, description: 'A fixture web framework', language: 'TypeScript', default_branch: 'canary',
+        stargazers_count: 100, license: { spdx_id: 'MIT' } });
+      return;
+    }
+    if (pathname === '/fixture/reference/github/repos/vercel/next.js/readme') {
+      assert.equal(request.headers.accept, 'application/vnd.github.raw+json');
+      response.writeHead(200, { 'content-type': 'text/plain' }).end('# Fixture Next.js README\nInstall the framework to start.');
+      return;
+    }
+    if (pathname === '/fixture/reference/currency') {
+      assert.equal(url.searchParams.get('base'), 'USD');
+      assert.equal(url.searchParams.get('quotes'), 'CAD');
+      json([{ date: '2026-12-03', base: 'USD', quote: 'CAD', rate: 1.375 }]);
+      return;
+    }
+    if (pathname === '/fixture/deepseek-workspace') {
+      assert.equal(request.headers.authorization, 'Bearer fixture-deepseek-workspace');
+      const body = await readBody(request);
+      assert.equal(body.response_format.type, 'json_object');
+      assert.ok(body.messages[0].content.includes('Use plain language in those three fields.'));
+      assert.ok(body.messages[0].content.includes('Keep code, commands, file paths'));
+      const task = JSON.parse(body.messages.at(-1).content);
+      const tier = body.model === 'deepseek-flash' ? 'pro' : 'unlimited';
+      assert.equal(body.model, tier === 'pro' ? 'deepseek-flash' : 'deepseek-v4-pro');
+      assert.equal(body.reasoning_effort, tier === 'pro' ? 'low' : 'high');
+      assert.equal(task.brief.goal, workspaceGoal);
+      assert.deepEqual(task.brief.requiredFiles, workspaceRequiredFiles);
+      if (tier === 'pro') {
+        assert.deepEqual(task.attachedFileExcerpts, [{ document_name: 'fixture.txt', chunk_index: 0, excerpt: fixtureFileText }]);
+      } else assert.deepEqual(task.attachedFileExcerpts, []);
+      if (task.feedback === endRunFeedback) {
+        if (task.step === 1) {
+          assert.equal(task.previous.artifact, 'Initial fixture draft');
+          assert.deepEqual(task.previous.files.map(({ path }) => path), ['README.md', 'src/index.js', 'temporary.txt']);
+          assert.equal(task.previous.files[1].content, 'export const status = "draft";');
+        }
+        if (task.step === 2) {
+          endingStepStarted = true;
+          await endingStepGate;
+        }
+        const content = JSON.stringify({
+          summary: 'Fixture result',
+          artifact: task.step === 1 ? 'Saved draft before ending' : 'Late result to discard',
+          nextStep: 'Revise the wording',
+          readyForReview: false,
+        });
+        json({ choices: [{ finish_reason: 'stop', message: { content } }] }); return;
+      }
+      if (task.step > 1) {
+        assert.equal(task.previous.artifact, 'Initial fixture draft');
+        assert.ok(task.previous.files.some(({ path }) => path === 'README.md'));
+        assert.deepEqual(task.previous.requiredFileChecks, [
+          { path: 'README.md', status: 'present' },
+          { path: 'src/launch-checklist.md', status: 'missing' },
+        ]);
+      }
+      if (tier === 'unlimited') {
+        assert.equal(task.feedback, reviewFeedback);
+        assert.equal(task.previous.artifact, 'Fixture project ready for review');
+        assert.deepEqual(task.previous.files.map(({ path }) => path), ['README.md', 'src/index.js', 'src/launch-checklist.md']);
+      }
+      projectModelCalls.push({ model: body.model, step: task.step, webSearch: task.reference !== null });
+      if (tier === 'pro' && task.step === 2 && !projectWasRateLimited) {
+        projectWasRateLimited = true;
+        response.setHeader('Retry-After', '180');
+        json({ error: { message: 'Synthetic DeepSeek rate limit' } }, 429); return;
+      }
+      const more = tier === 'pro' && task.step === 1;
+      const content = JSON.stringify({
+        summary: more ? 'Made the first project draft.' : 'Prepared a draft for review.',
+        artifact: more ? 'Initial fixture draft' : tier === 'unlimited' ? 'Revised fixture draft with launch checklist' : 'Fixture project ready for review',
+        nextStep: '',
+        readyForReview: true,
+        files: more ? [
+          { path: 'README.md', content: '# Fixture project' },
+          { path: 'src/index.js', content: 'export const status = "draft";' },
+          { path: 'temporary.txt', content: '<strong>Remove this rough note.</strong>' },
+        ] : [
+          { path: 'src/index.js', content: tier === 'unlimited' ? 'export const status = "launch checklist";' : 'export const status = "review";' },
+          ...(tier === 'pro' ? [{ path: 'src/launch-checklist.md', content: '# Launch checklist' }] : []),
+        ],
+        removeFiles: more ? [] : ['temporary.txt'],
+        directions: workspaceDirections,
+      });
+      json({ choices: [{ finish_reason: 'stop', message: { content } }] }); return;
+    }
     if (pathname === '/v1/chat/completions') {
       if (request.headers.authorization !== 'Bearer ci-placeholder') { json({ error: 'Unauthorized' }, 401); return; }
       const body = await readBody(request);
       const question = body.messages.at(-1)?.content;
+      const systemMessages = body.messages.filter(({ role }) => role === 'system');
+      const repairsDirections = systemMessages.some(({ content }) => content.includes('The selected request and finished reply are provided as data.'));
+      if (repairsDirections) {
+        assert.notEqual(body.stream, true);
+        assert.deepEqual(JSON.parse(question), {
+          selectedRequest: chosenChatPrompt,
+          finishedReply: 'Created a draft for the harvest exchange.',
+        });
+        assert.ok(systemMessages.some(({ content }) =>
+          content.includes(JSON.stringify(chatDirections.map(({ title }) => title)))));
+        json({ choices: [{ message: { content: JSON.stringify(nextHarvestDirections) } }] });
+        return;
+      }
+      assert.ok(systemMessages.some(({ content }) =>
+        content.includes('Use everyday language and short paragraphs when the user has no style preference.')));
+      if (question === ideasOffPrompt) {
+        assert.ok(systemMessages.some(({ content }) =>
+          content.includes('follow the current request first') && content.includes('return just that output')));
+        assert.ok(systemMessages.some(({ content }) => content.includes(fixtureInstructions)));
+        assert.ok(systemMessages.every(({ content }) => !content.includes('[[CHATOTL_DIRECTIONS_')));
+        if (body.stream === true) {
+          response.writeHead(200, { 'content-type': 'text/event-stream' });
+          response.end('data: ' + JSON.stringify({ choices: [{ delta: { content: ideasOffReply } }] }) + '\n\ndata: [DONE]\n\n');
+        } else {
+          json({ choices: [{ message: { content: ideasOffReply } }] });
+        }
+        return;
+      }
       if (body.stream !== true) {
+        assert.ok(systemMessages.some(({ content }) =>
+          content.includes('Use short Markdown headings when they help the reader follow the notes.') &&
+          content.includes('Keep a [source:xxxxxxxx] tag')));
         json({ choices: [{ message: { content: 'Fixture combined context.' } }] }); return;
       }
+      assert.ok(systemMessages.some(({ content }) => content.includes('follow the current request first')));
       if (question === 'What does my file say?' && !body.messages.some(({ content }) => content.includes(fixtureFileText))) {
         json({ error: 'Missing uploaded file context' }, 400); return;
       }
@@ -106,20 +288,84 @@ const fixture = createServer(async (request, response) => {
       if (question === 'Find today’s fixture news' && !body.messages.some(({ content }) => content.includes(fixtureInstructions))) {
         json({ error: 'Missing personal instructions' }, 400); return;
       }
+      if (question === 'Review the fixture project' && !body.messages.some(({ content }) =>
+        content.includes(workspaceGoal) && content.includes(workspaceCriteria))) {
+        json({ error: 'Missing project context' }, 400); return;
+      }
+      const referenceExpectations = {
+        'Summarize the Wikipedia fixture': ['WIKIPEDIA RESULTS', 'fixture city on Lake Ontario', 'Wikipedia fixture answer [1].'],
+        'Explain the GitHub fixture': ['GITHUB RESULTS', 'Fixture Next.js README', 'GitHub fixture answer [1].'],
+        'Show the converted amount and date': ['CURRENCY CONVERTER RESULTS', '100 USD = 137.5 CAD', '100 USD equals 137.5 CAD at the published December 3 rate [1].'],
+      };
+      const referenceExpectation = referenceExpectations[question];
       const lines = (content) => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n';
+      const directionMarker = systemMessages.find(({ content }) => content.includes('[[CHATOTL_DIRECTIONS_'))?.content
+        .match(/\n\n\[\[CHATOTL_DIRECTIONS_[a-f0-9-]{36}\]\]\n/)?.[0];
       response.writeHead(200, { 'content-type': 'text/event-stream' });
-      if (question === 'Stop the fixture reply') {
-        stoppedReplyRequests += 1;
-        if (stoppedReplyRequests === 1) {
+      if (referenceExpectation) {
+        const [heading, evidence, reply] = referenceExpectation;
+        assert.ok(body.messages.some(({ role, content }) => role === 'system' &&
+          content.startsWith(heading) && content.includes(evidence)));
+        response.end(lines(reply) + 'data: [DONE]\n\n');
+      } else if (question === exactOutputPrompt) {
+        assert.ok(body.messages.some(({ role, content }) => role === 'system' &&
+          content.includes('The requested output takes priority over these optional directions.')));
+        response.end(lines('{"name":"Book Swap Sunday"}') + 'data: [DONE]\n\n');
+      } else if (question === ideaPrompt) {
+        if (!chatIdeaButtonsColumn) {
+          assert.ok(systemMessages.some(({ content }) => content.includes(legacyInstructions)));
+        }
+        assert.ok(directionMarker, 'The idea must receive a direction marker.');
+        response.end(lines('A community garden app can serve different needs.') +
+          lines(directionMarker.slice(0, 12)) + lines(directionMarker.slice(12)) +
+          lines(JSON.stringify(chatDirections)) + 'data: [DONE]\n\n');
+      } else if (question === chosenChatPrompt || question === secondChatPrompt) {
+        assert.ok(body.messages.some(({ role, content }) => role === 'assistant' &&
+          content === 'A community garden app can serve different needs.'));
+        assert.ok(body.messages.some(({ role, content }) => role === 'system' &&
+          content.includes(workspaceGoal) && content.includes(workspaceCriteria)));
+        assert.ok(body.messages.every(({ content }) => content !== laterChatMessage));
+        if (question === secondChatPrompt) {
+          assert.ok(body.messages.every(({ content }) => content !== chosenChatPrompt));
+        }
+        assert.ok(systemMessages.some(({ content }) => content.includes('The user selected an idea direction.') &&
+          content.includes(JSON.stringify(chatDirections.map(({ title }) => title)))));
+        assert.ok(directionMarker);
+        const harvest = question === chosenChatPrompt;
+        const reply = harvest ? 'Created a draft for the harvest exchange.' : 'Created a draft for the plot planner.';
+        const directions = harvest ? chatDirections : [
+          { title: 'Plot waitlist', instruction: 'Add a waitlist to the plot planner.' },
+          { title: 'Plot map', instruction: 'Draw a map of bookable garden plots.' },
+          { title: 'Weekend pilot', instruction: 'Prepare a weekend test of plot reservations.' },
+        ];
+        response.end(lines(reply) + lines(directionMarker + JSON.stringify(directions)) + 'data: [DONE]\n\n');
+      } else if (question === seasonalPrompt) {
+        assert.ok(body.messages.some(({ role, content }) => role === 'assistant' &&
+          content === 'Created a draft for the harvest exchange.'));
+        assert.ok(body.messages.some(({ role, content }) => role === 'user' && content === chosenChatPrompt));
+        assert.ok(body.messages.every(({ content }) => content !== secondChatPrompt && content !== laterChatMessage));
+        assert.ok(systemMessages.some(({ content }) => content.includes('The user selected an idea direction.') &&
+          content.includes(JSON.stringify(nextHarvestDirections.map(({ title }) => title)))));
+        assert.ok(directionMarker);
+        response.end(lines(seasonalReply) + lines(directionMarker + JSON.stringify(nextSeasonalDirections)) + 'data: [DONE]\n\n');
+      } else if (question === interruptedPrompt) {
+        interruptedAttempts++;
+        assert.equal(body.messages.filter(({ role, content }) => role === 'user' && content === interruptedPrompt).length, 1);
+        if (interruptedAttempts === 1) response.end(lines('Unfinished fixture text'));
+        else response.end(lines(retriedAnswer) + 'data: [DONE]\n\n');
+      } else if (question === unconfirmedPrompt) {
+        unconfirmedAttempts++;
+        response.end(lines(unconfirmedAnswer) + 'data: [DONE]\n\n');
+      } else if (question === 'Stop the fixture reply') {
+        stoppedAttempts++;
+        if (stoppedAttempts === 1) {
           response.write(lines('Partial reply to discard.'));
           response.once('close', () => { providerStopped = true; });
-        } else response.end(lines('Recovered fixture reply.') + 'data: [DONE]\n\n');
-      } else if (question === 'Lose response after saving') {
-        lostReplyRequests += 1;
-        response.end(lines('Reply already saved by the server.') + 'data: [DONE]\n\n');
-      } else if (question === 'Interrupt the fixture reply') response.end(lines('Unfinished fixture text'));
+        } else response.end(lines('Recovered stopped reply.') + 'data: [DONE]\n\n');
+      }
       else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
+      else if (question === 'Review the fixture project') response.end(lines('The fixture project has a review step. [1]') + 'data: [DONE]\n\n');
       else response.end(lines('A saved ') + lines('fixture reply.') + 'data: [DONE]\n\n');
       return;
     }
@@ -164,6 +410,90 @@ const fixture = createServer(async (request, response) => {
       if (image) Object.assign(image, await readBody(request));
       response.writeHead(204).end(); return;
     }
+    if (pathname === '/rest/v1/rpc/project_workspace_run_file_ids' && adminAuthorized) {
+      const body = await readBody(request);
+      const workspace = workspaces.find(({ id, user_id }) => id === body.p_workspace_id && user_id === body.p_user_id);
+      json(readableWorkspaceFiles(workspace)); return;
+    }
+    if (pathname === '/rest/v1/rpc/load_project_workspace_file_excerpts' && adminAuthorized) {
+      const body = await readBody(request);
+      const run = workspaceRuns.find((row) => row.id === body.p_run_id && row.lease_id === body.p_lease_id && row.state === 'running');
+      const document = documents.find(({ id }) => run?.source_document_ids.includes(id));
+      json(document ? [{ document_name: document.name, chunk_index: 0, excerpt: fixtureFileText }] : []); return;
+    }
+    if (['/rest/v1/rpc/queue_project_workspace_run', '/rest/v1/rpc/queue_project_workspace_run_from_step'].includes(pathname) && adminAuthorized) {
+      const body = await readBody(request);
+      const workspace = workspaces.find(({ id }) => id === body.p_workspace_id);
+      assert.equal(body.p_user_id, user.id);
+      const parent = workspaceRuns.find((run) => run.id === body.p_parent_run_id &&
+        run.workspace_id === body.p_workspace_id && run.user_id === body.p_user_id);
+      const checkpoint = body.p_parent_step
+        ? parent?.steps[body.p_parent_step - 1] : parent?.steps.at(-1) ?? parent?.checkpoint;
+      if (!workspace || (body.p_parent_run_id && !checkpoint)) {
+        json({ code: 'P0002', message: 'Saved draft not found.' }, 404); return;
+      }
+      const sources = body.p_use_files ? readableWorkspaceFiles(workspace) : [];
+      if (body.p_use_files && !sources.length) { json({ code: '22023', message: 'No usable project files.' }, 400); return; }
+      const next = {
+        id: randomUUID(), workspace_id: workspace.id, user_id: user.id,
+        plan: subscription.plan, state: 'queued', attempts: 0, max_steps: subscription.plan === 'pro' ? 3 : 5,
+        brief: { title: workspace.title, goal: workspace.goal, criteria: workspace.completion_criteria, requiredFiles: [...workspace.required_files] },
+        steps: [], use_web_search: body.p_use_search, created_at: new Date().toISOString(),
+        checkpoint: checkpoint ? structuredClone(checkpoint) : null,
+        source_document_ids: sources,
+        parent_run_id: parent?.id ?? null, parent_step: body.p_parent_step ?? null, feedback: body.p_feedback ?? '',
+      };
+      workspaceRuns.unshift(next);
+      json(next, 201); return;
+    }
+    const scopedClaim = pathname === '/rest/v1/rpc/claim_project_workspace_run_scoped';
+    if ((scopedClaim || pathname === '/rest/v1/rpc/claim_project_workspace_run') && adminAuthorized) {
+      const scope = scopedClaim ? await readBody(request) : null;
+      const run = workspaceRuns.find(({ id, user_id, state, retry_at }) =>
+        (!scope || (scope.p_run_id === id && scope.p_user_id === user_id)) &&
+        state === 'queued' && (!retry_at || Date.parse(retry_at) <= Date.now()));
+      if (run) {
+        run.state = 'running';
+        run.retry_at = null;
+        run.attempts += 1;
+        run.lease_id = randomUUID();
+        run.lease_until = new Date(Date.now() + 120_000).toISOString();
+      }
+      const single = request.headers.accept?.includes('vnd.pgrst.object');
+      json(single ? (run ?? null) : (run ? [run] : [])); return;
+    }
+    if (pathname === '/rest/v1/project_workspace_runs' && request.method === 'PATCH' && adminAuthorized) {
+      const row = workspaceRuns.find((run) => ['id', 'lease_id', 'state', 'user_id'].every((field) => {
+        const filter = url.searchParams.get(field);
+        if (!filter) return true;
+        if (filter.startsWith('in.(')) return filter.slice(4, -1).split(',').includes(run[field]);
+        return filter === 'eq.' + run[field];
+      }));
+      if (row) Object.assign(row, await readBody(request));
+      const single = request.headers.accept?.includes('vnd.pgrst.object');
+      json(single ? (row ?? null) : (row ? [row] : [])); return;
+    }
+    if (pathname === '/rest/v1/rpc/create_project_workspace_with_run_defaults' && request.method === 'POST' && adminAuthorized) {
+      const body = await readBody(request);
+      assert.equal(body.p_user_id, user.id);
+      const conversation = { id: randomUUID(), title: body.p_title, model: 'deepseek-chat', updated_at: new Date().toISOString() };
+      conversations.unshift(conversation);
+      const workspace = { id: randomUUID(), user_id: user.id, conversation_id: conversation.id,
+        title: body.p_title, goal: body.p_goal, completion_criteria: body.p_completion_criteria,
+        web_search_enabled: body.p_web_search_enabled, required_files: body.p_required_files, status: 'in_progress',
+        run_web_search_default: body.p_run_web_search_default, run_files_default: body.p_run_files_default,
+        updated_at: new Date().toISOString(), approved_run_id: null, approved_step: null,
+      };
+      workspaces.unshift(workspace);
+      json(workspace, 201); return;
+    }
+    if (pathname === '/rest/v1/project_workspaces' && request.method === 'PATCH' && adminAuthorized) {
+      const workspace = workspaces.find((row) => url.searchParams.get('id') === 'eq.' + row.id &&
+        url.searchParams.get('user_id') === 'eq.' + row.user_id &&
+        (!url.searchParams.has('updated_at') || url.searchParams.get('updated_at') === 'eq.' + row.updated_at));
+      if (workspace) Object.assign(workspace, await readBody(request));
+      json(request.headers.accept?.includes('vnd.pgrst.object') ? (workspace ?? null) : (workspace ? [workspace] : [])); return;
+    }
     if (!userAuthorized) { json({ message: 'Unauthorized' }, 401); return; }
     if (pathname === '/auth/v1/user') { json(user); return; }
     if (pathname === '/rest/v1/rpc/consume_message_quota') { json({ allowed: true, plan: 'free' }); return; }
@@ -201,11 +531,36 @@ const fixture = createServer(async (request, response) => {
       return condition === value;
     };
     const select = (rows) => json(request.headers.accept?.includes('vnd.pgrst.object') ? (rows[0] ?? null) : rows);
+    if (pathname === '/rest/v1/project_workspace_runs' && request.method === 'GET') {
+      select(workspaceRuns.filter((row) => matches('id', row.id) && matches('workspace_id', row.workspace_id) &&
+        matches('user_id', row.user_id) && matches('state', row.state)));
+      return;
+    }
+    if (pathname === '/rest/v1/project_workspaces' && request.method === 'GET') {
+      select(workspaces.filter((row) => matches('id', row.id) &&
+        matches('user_id', row.user_id) && matches('conversation_id', row.conversation_id)));
+      return;
+    }
     if (pathname === '/rest/v1/user_settings') {
-      if (request.method === 'GET') select([{ user_id: user.id, system_instructions: personalInstructions }]);
-      else {
+      const readsIdeaButtons = (url.searchParams.get('select') ?? '').includes('chat_idea_buttons');
+      if (request.method === 'GET') {
+        if (readsIdeaButtons && !chatIdeaButtonsColumn) {
+          json({ code: '42703', message: 'column user_settings.chat_idea_buttons does not exist' }, 400);
+          return;
+        }
+        select([{
+          user_id: user.id,
+          system_instructions: personalInstructions,
+          ...(readsIdeaButtons ? { chat_idea_buttons: chatIdeaButtons } : {}),
+        }]);
+      } else {
         const body = await readBody(request);
+        if ('chat_idea_buttons' in body && !chatIdeaButtonsColumn) {
+          json({ code: 'PGRST204', message: 'Missing chat_idea_buttons column' }, 400);
+          return;
+        }
         personalInstructions = body.system_instructions;
+        if ('chat_idea_buttons' in body) chatIdeaButtons = body.chat_idea_buttons;
         response.writeHead(204).end();
       }
       return;
@@ -232,9 +587,11 @@ const fixture = createServer(async (request, response) => {
     }
     if (pathname === '/rest/v1/messages' && request.method === 'GET') {
       const latest = url.searchParams.get('created_at')?.replace(/^lte\./, '');
-      select(messages.filter((row) => matches('conversation_id', row.conversation_id) &&
-        matches('id', row.id) && matches('role', row.role) && matches('user_id', row.user_id) &&
-        (!latest || Date.parse(row.created_at) <= Date.parse(latest))));
+      const matching = messages.filter((row) => row.id !== unavailableIdeaReplyId &&
+        matches('conversation_id', row.conversation_id) && matches('id', row.id) && matches('role', row.role) && matches('user_id', row.user_id) &&
+        (!latest || Date.parse(row.created_at) <= Date.parse(latest)));
+      select(url.searchParams.get('order') === 'created_at.desc' && url.searchParams.get('limit') === '1'
+        ? matching.slice(-1) : matching);
       return;
     }
     if (pathname === '/rest/v1/messages' && request.method === 'POST') {
@@ -243,12 +600,16 @@ const fixture = createServer(async (request, response) => {
       const rows = (Array.isArray(data) ? data : [data]).map((record) => ({
         id: randomUUID(), created_at: new Date().toISOString(), ...record,
       }));
-      if (rows.some(({ id }) => messages.some((message) => message.id === id))) {
-        json({ code: '23505', message: 'Duplicate message ID.' }, 409); return;
-      }
+      if (rows.some((row) => messages.some(({ id }) => id === row.id))) { json({ code: '23505', message: 'Duplicate reply' }, 409); return; }
       messages.push(...rows);
-      if (Array.isArray(data)) response.writeHead(201).end();
-      else json(rows[0], 201);
+      if (data.role === 'assistant' && data.content === unconfirmedAnswer) {
+        json({ message: 'Fixture reply saved without confirmation' }, 500);
+        return;
+      }
+      if (Array.isArray(data)) {
+        if (url.searchParams.has('select')) json(rows, 201);
+        else response.writeHead(201).end();
+      } else json(rows[0], 201);
       return;
     }
     if (pathname === '/rest/v1/documents') {
@@ -310,7 +671,8 @@ const app = spawn(process.execPath, [
 ], { stdio: 'inherit', env: {
   ...process.env, AI_BASE_URL: fixtureOrigin, WEB_SEARCH_ENABLED: 'true',
   BRAVE_SEARCH_API_KEY: 'fixture-search-token', IMAGE_GENERATION_ENABLED: 'true', BFL_API_KEY: 'fixture-image-token', BFL_IMAGE_MODEL: 'flux-2-pro',
-  SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role',
+  SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role', PROJECT_WORKSPACES_ENABLED: 'true', PROJECT_RUNNER_ENABLED: 'true',
+  DEEPSEEK_WORKSPACE_API_KEY: 'fixture-deepseek-workspace', CRON_SECRET: cronSecret,
 } });
 
 let browser;
@@ -364,12 +726,20 @@ try {
 
   for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 720 }]) {
     conversations = [];
+    workspaces = [];
+    workspaceRuns = [];
+    projectModelCalls = [];
+    projectWasRateLimited = false;
     messages = [];
-    personalInstructions = '';
-    searchQueries = [];
+    interruptedAttempts = 0;
+    unconfirmedAttempts = 0;
+    stoppedAttempts = 0;
     providerStopped = false;
-    stoppedReplyRequests = 0;
-    lostReplyRequests = 0;
+    unavailableIdeaReplyId = null;
+    personalInstructions = '';
+    chatIdeaButtons = true;
+    chatIdeaButtonsColumn = true;
+    searchQueries = [];
     documents = [];
     chunks = [];
     linkedDocs = [];
@@ -392,9 +762,14 @@ try {
     await page.goto(appOrigin + '/settings');
     const instructions = page.getByRole('textbox', { name: 'How should ChatOTL respond?' });
     await instructions.fill(fixtureInstructions);
-    await page.getByRole('button', { name: 'Save instructions' }).click();
-    await page.getByText('Instructions saved.', { exact: true }).waitFor();
+    const ideaButtons = page.getByRole('checkbox', { name: 'Offer idea buttons in new chat replies', exact: true });
+    const savePreferences = page.getByRole('button', { name: 'Save preferences', exact: true });
+    const savedPreferences = page.getByText('Preferences saved.', { exact: true });
+    assert.equal(await ideaButtons.isChecked(), true);
+    await savePreferences.click();
+    await savedPreferences.waitFor();
     assert.equal(personalInstructions, fixtureInstructions);
+    assert.equal(chatIdeaButtons, true);
     await page.reload();
     await page.locator('#personal-instructions:enabled').waitFor();
     assert.equal(await instructions.inputValue(), fixtureInstructions);
@@ -427,6 +802,7 @@ try {
     };
     await sendText('My first fixture message');
     await page.getByText('A saved fixture reply.', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('region', { name: 'Choose a direction', exact: true }).count(), 0);
     assert.deepEqual(searchQueries, [], 'Regular chat must never call the search provider.');
     await page.getByRole('button', { name: 'Copy reply' }).click();
     await page.getByRole('button', { name: 'Copied' }).waitFor();
@@ -443,62 +819,58 @@ try {
     await sendText('Preserve my unsaved draft');
     await page.getByText('Could not send your message. Please try again.', { exact: true }).waitFor();
     assert.equal(await composer.inputValue(), 'Preserve my unsaved draft');
-    await sendText('Interrupt the fixture reply');
+    await sendText(interruptedPrompt);
     await page.getByText('Response failed. Please retry.', { exact: true }).waitFor();
     assert.equal(await page.getByText('Unfinished fixture text', { exact: true }).count(), 0);
-    assert.ok(messages.some(({ content }) => content === 'Interrupt the fixture reply'));
+    assert.ok(messages.some(({ content }) => content === interruptedPrompt));
     assert.deepEqual(messages.filter(({ role }) => role === 'assistant').map(({ content }) => content),
       ['A saved fixture reply.']);
 
-    await sendText('Stop the fixture reply');
-    const partialReply = page.getByText('Partial reply to discard.', { exact: true });
-    await partialReply.waitFor();
-    const pendingDownload = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download conversation' }).click();
-    const pendingTranscript = await (await pendingDownload).createReadStream();
-    let exported = '';
-    for await (const chunk of pendingTranscript) exported += chunk.toString();
-    assert.match(exported, /Stop the fixture reply/);
-    assert.doesNotMatch(exported, /Partial reply to discard/);
-
-    await composer.fill('A draft typed during generation');
-    await page.getByRole('button', { name: 'Stop reply', exact: true }).click();
-    await page.getByText('Reply stopped. Your message was saved.', { exact: true }).waitFor({ timeout: 8_000 });
-    await partialReply.waitFor({ state: 'hidden' });
-    assert.equal(await composer.inputValue(), 'A draft typed during generation');
-    assert.ok(await composer.evaluate((element) => element === document.activeElement));
-    await send.and(page.locator('button:enabled')).waitFor();
-    for (let attempt = 0; !providerStopped && attempt < 40; attempt += 1) await delay(100);
-    assert.equal(providerStopped, true, 'Stopping the reply must close the provider connection.');
-    assert.deepEqual(await page.getByRole('main').getByRole('alert').allTextContents(), []);
-    assert.ok(messages.some(({ content }) => content === 'Stop the fixture reply'));
-    assert.ok(!messages.some(({ content }) => content === 'Partial reply to discard.'));
-    assert.ok(!messages.some(({ content }) => content === 'A draft typed during generation'));
-
+    await composer.fill('Keep this draft for my next message.');
+    await plugins.click();
+    await picker.getByRole('button', { name: /web search/i }).click();
     const retryReply = page.getByRole('button', { name: 'Retry reply', exact: true });
     await retryReply.click();
-    await page.getByText('Recovered fixture reply.', { exact: true }).waitFor();
-    assert.equal(stoppedReplyRequests, 2);
+    const recovered = page.getByText(retriedAnswer, { exact: true }).locator('..');
+    await recovered.getByRole('button', { name: 'Copy reply', exact: true }).waitFor();
+    assert.equal(await composer.inputValue(), 'Keep this draft for my next message.');
+    assert.equal(messages.filter(({ content }) => content === interruptedPrompt).length, 1);
+    assert.equal(messages.filter(({ content }) => content === retriedAnswer).length, 1);
+    assert.equal(interruptedAttempts, 2);
+    assert.deepEqual(searchQueries, []);
+    assert.equal(await retryReply.count(), 0);
+
+    await plugins.click();
+    await picker.getByRole('button', { name: /regular chat/i }).click();
+    await sendText(unconfirmedPrompt);
+    await page.getByText('Could not confirm the reply was saved. Reopen this chat to check.', { exact: true }).waitFor();
+    assert.equal(messages.filter(({ content }) => content === unconfirmedAnswer).length, 1);
+    await retryReply.click();
+    await page.getByText(unconfirmedAnswer, { exact: true }).waitFor();
+    assert.equal(unconfirmedAttempts, 1, 'Saved reply recovery must not call the provider again.');
+    assert.equal(messages.filter(({ content }) => content === unconfirmedAnswer).length, 1);
+
+    await sendText('Stop the fixture reply');
+    const partial = page.getByText('Partial reply to discard.', { exact: true });
+    await partial.waitFor();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download conversation' }).click();
+    let transcript = '';
+    for await (const chunk of await (await downloadPromise).createReadStream()) transcript += chunk.toString();
+    assert.match(transcript, /Stop the fixture reply/);
+    assert.doesNotMatch(transcript, /Partial reply to discard/);
+    await composer.fill('A draft typed during generation');
+    await page.getByRole('button', { name: 'Stop reply', exact: true }).click();
+    await page.getByText('Reply stopped. Your message was saved.', { exact: true }).waitFor();
+    await partial.waitFor({ state: 'hidden' });
+    assert.equal(await composer.inputValue(), 'A draft typed during generation');
+    for (let attempt = 0; !providerStopped && attempt < 40; attempt++) await delay(100);
+    assert.equal(providerStopped, true, 'Stopping must close the provider connection.');
+    await retryReply.click();
+    await page.getByText('Recovered stopped reply.', { exact: true }).locator('..').getByRole('button', { name: 'Copy reply' }).waitFor();
+    assert.equal(stoppedAttempts, 2);
     assert.equal(messages.filter(({ content }) => content === 'Stop the fixture reply').length, 1);
     assert.equal(await composer.inputValue(), 'A draft typed during generation');
-
-    const dropConfirmedReply = async (route) => {
-      const response = await route.fetch();
-      assert.ok(response.ok(), 'The app must save the reply before losing its delivery.');
-      const ndjson = (await response.text()).trim().split('\n');
-      assert.equal(JSON.parse(ndjson.at(-1)).type, 'done');
-      await route.abort('failed');
-    };
-    await page.route('**/api/chat', dropConfirmedReply, { times: 1 });
-    await sendText('Lose response after saving');
-    await retryReply.waitFor();
-    const recorded = messages.find(({ content }) => content === 'Reply already saved by the server.');
-    assert.ok(recorded, 'The assistant reply should already be durable.');
-    await retryReply.click();
-    await page.getByText('Reply already saved by the server.', { exact: true }).waitFor();
-    assert.equal(lostReplyRequests, 1, 'Recovery must reuse the saved reply before calling the provider.');
-    assert.deepEqual(messages.filter(({ content }) => content === 'Reply already saved by the server.').map(({ id }) => id), [recorded.id]);
-    assert.equal(messages.filter(({ content }) => content === 'Lose response after saving').length, 1);
 
     await plugins.click();
     await picker.getByRole('button', { name: /web search/i }).click();
@@ -517,6 +889,7 @@ try {
     if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
     await page.getByRole('button', { name: 'My first fixture message' }).click();
     await page.getByText('A saved fixture reply.', { exact: true }).waitFor();
+    await page.getByText(unconfirmedAnswer, { exact: true }).waitFor();
     await sourceLink.waitFor();
     const sourceConversation = conversations[0].id;
     const firstReply = page.getByText('A saved fixture reply.', { exact: true }).locator('..');
@@ -533,7 +906,7 @@ try {
     await page.getByRole('button', { name: 'My first fixture message', exact: true }).click();
     await page.getByRole('button', { name: 'Branch: My first fixture message', exact: true }).click();
     await page.getByRole('button', { name: 'Combine (2)', exact: true }).click();
-    await page.getByText(/Context Fusion is ready/).waitFor();
+    await page.getByText(/I combined 2 chats/).waitFor();
     assert.equal(fusionSources.length, 2);
 
     await plugins.click();
@@ -571,10 +944,445 @@ try {
     await image.waitFor();
     await image.evaluate((element) => element.decode());
 
+    subscription = null;
+    await page.goto(appOrigin + '/workspaces');
+    await page.getByText('Workspaces are available with Pro and Unlimited.', { exact: false }).waitFor();
+    const denied = await page.request.post(appOrigin + '/api/workspaces', {
+      data: { title: 'Fixture workspace', goal: workspaceGoal, completion_criteria: workspaceCriteria, web_search_enabled: false },
+    });
+    assert.equal(denied.status(), 403, await denied.text());
+    assert.equal(workspaces.length, 0);
+
+    subscription = { plan: 'pro', status: 'active' };
+    await page.reload();
+    await page.getByLabel('Project name').fill('Fixture workspace');
+    await page.getByLabel('Goal', { exact: true }).fill(workspaceGoal);
+    await page.getByLabel('Completion criteria').fill(workspaceCriteria);
+    const requiredFilesField = page.getByRole('textbox', { name: 'Required files', exact: true });
+    await requiredFilesField.fill(workspaceRequiredFiles.join('\n'));
+    const webPreference = page.getByLabel('Web Search by default in project chat', { exact: true });
+    const searchDefault = page.getByLabel('Use Web Search by default for runs', { exact: true });
+    const filesDefault = page.getByLabel('Use attached files by default for runs', { exact: true });
+    const runSearch = page.getByLabel(/Use saved Web Search for this run/);
+    const runFiles = page.getByLabel(/Use attached project files for this run/);
+    await webPreference.check();
+    await searchDefault.check();
+    await filesDefault.check();
+    await page.getByRole('button', { name: 'Save workspace' }).click();
+    await page.getByText('Workspace saved.', { exact: true }).waitFor();
+    assert.equal(workspaces.length, 1);
+    await page.reload();
+    await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
+    assert.equal(await webPreference.isChecked(), true);
+    assert.equal(await searchDefault.isChecked(), true);
+    assert.equal(await filesDefault.isChecked(), true);
+    await runFiles.waitFor();
+    assert.equal(await runFiles.isDisabled(), true);
+    assert.equal(await runFiles.isChecked(), false);
+    assert.equal(await requiredFilesField.inputValue(), workspaceRequiredFiles.join('\n'));
+    const invalidFiles = await page.request.patch(appOrigin + '/api/workspaces', {
+      data: { ...workspaces[0], required_files: ['../README.md'] },
+    });
+    assert.equal(invalidFiles.status(), 400);
+    await page.getByLabel('Project status').selectOption('complete');
+    await page.getByRole('button', { name: 'Save workspace' }).click();
+    await page.getByText('Workspace saved.', { exact: true }).waitFor();
+    assert.equal(workspaces[0].status, 'complete');
+    await page.getByRole('link', { name: 'Open project chat' }).click();
+    await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
+    await page.getByText('Web Search is on. Your current message is sent to Brave Search.', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'fixture.txt', exact: true }).click();
+    await sendText('Review the fixture project');
+    await page.getByText('The fixture project has a review step. [1]', { exact: true }).waitFor();
+    assert.equal(searchQueries.at(-1), 'Review the fixture project');
+    await page.getByRole('link', { name: 'Fixture News', exact: true }).waitFor();
+
+    await page.goto(appOrigin + '/workspaces');
+    await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
+    const startRun = page.getByRole('button', { name: 'Start a run', exact: true });
+    await runSearch.waitFor();
+    assert.equal(await runSearch.isChecked(), true);
+    assert.equal(await runFiles.isChecked(), true);
+    await startRun.click();
+    assert.equal((await page.request.get(appOrigin + '/api/workspace-runner')).status(), 401);
+    const tick = async () => {
+      const response = await page.request.get(appOrigin + '/api/workspace-runner', {
+        headers: { Authorization: 'Bearer ' + cronSecret },
+      });
+      assert.equal(response.status(), 200, await response.text());
+      return (await response.json()).processed;
+    };
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await page.getByText('Paused · 0 of 3 attempts', { exact: true }).waitFor();
+    assert.equal(await tick(), false);
+    await page.getByRole('button', { name: 'Resume', exact: true }).click();
+    await page.getByText('Waiting for the runner · 0 of 3 attempts', { exact: true }).waitFor();
+
+    const mismatchedRun = await page.request.patch(appOrigin + '/api/workspaces/runs', {
+      data: { action: 'advance', id: randomUUID() },
+    });
+    assert.equal(mismatchedRun.status(), 409);
+    assert.equal(workspaceRuns[0].attempts, 0);
+    const nextStep = page.getByRole('button', { name: 'Run next step', exact: true });
+    await nextStep.click();
+    await page.getByText('Initial fixture draft', { exact: true }).waitFor();
+    await page.getByText('Waiting for the runner · 1 of 3 attempts', { exact: true }).waitFor();
+    const requiredChecks = page.getByRole('region', { name: 'Required file checks', exact: true });
+    const checklistStatus = requiredChecks.getByRole('listitem').filter({ hasText: 'src/launch-checklist.md' });
+    await checklistStatus.getByText('Missing', { exact: true }).waitFor();
+    assert.equal(workspaceRuns[0].steps[0].readyForReview, false);
+
+    await page.goto(appOrigin + '/chat');
+    assert.equal(await tick(), true);
+    assert.equal(await tick(), false, 'The runner cannot claim the step before the retry time.');
+    assert.equal(workspaceRuns[0].steps.at(-1).artifact, 'Initial fixture draft');
+    assert.ok(Date.parse(workspaceRuns[0].retry_at) - Date.now() > 150_000, 'Honor the provider retry delay.');
+    await page.goto(appOrigin + '/workspaces');
+    await page.getByText('Waiting to retry · 2 of 3 attempts', { exact: true }).waitFor();
+    assert.equal(await nextStep.isDisabled(), true);
+    workspaceRuns[0].retry_at = new Date(Date.now() - 1_000).toISOString();
+    assert.equal(await tick(), true);
+    await page.reload();
+    await page.getByText('Ready for your review · 3 of 3 attempts', { exact: true }).waitFor();
+    await page.getByText('Fixture project ready for review', { exact: true }).waitFor();
+    await checklistStatus.getByText('Present', { exact: true }).waitFor();
+    await page.getByText('Attached sources · fixture.txt', { exact: true }).waitFor();
+    const projectFiles = page.getByRole('list', { name: 'Project files', exact: true });
+    const preview = page.getByRole('region', { name: 'File preview', exact: true });
+    await projectFiles.getByRole('button', { name: 'README.md', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), '# Fixture project');
+    await projectFiles.getByRole('button', { name: 'src/index.js Updated', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
+    await preview.getByRole('button', { name: 'Show previous version', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "draft";');
+    await preview.getByRole('button', { name: 'Show saved version', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
+    await projectFiles.getByRole('button', { name: 'temporary.txt Removed', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await preview.locator('pre').textContent(), '<strong>Remove this rough note.</strong>');
+    assert.equal(await preview.locator('strong').count(), 0, 'Generated file text should be displayed literally.');
+    const snapshot = page.getByLabel('Saved step', { exact: true });
+    await snapshot.selectOption({ label: 'Step 1' });
+    await projectFiles.getByRole('button', { name: 'src/index.js Added', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "draft";');
+    await snapshot.selectOption({ label: 'Step 2 (latest)' });
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'File review should fit the viewport.');
+    const downloadStepArchive = async (step) => {
+      const link = page.getByRole('link', { name: `Download step ${step} ZIP`, exact: true });
+      const event = page.waitForEvent('download');
+      await link.click();
+      const zip = await event;
+      assert.equal(zip.suggestedFilename(), `fixture-workspace-step-${step}.zip`);
+      const stream = await zip.createReadStream();
+      const parts = [];
+      for await (const part of stream) parts.push(Buffer.from(part));
+      return unzipSync(Buffer.concat(parts));
+    };
+    const archiveEndpoint = '/api/workspaces/runs/' + workspaceRuns[0].id + '/archive';
+    assert.equal((await fetch(appOrigin + archiveEndpoint + '?step=1')).status, 401);
+    assert.equal((await page.request.get(appOrigin + archiveEndpoint + '?step=0')).status(), 400);
+    assert.equal((await page.request.get(appOrigin + archiveEndpoint + '?step=3')).status(), 404);
+    const archive = await downloadStepArchive(2);
+    assert.deepEqual(Object.keys(archive).sort(), ['WORKSPACE-REVIEW.md', 'project/README.md', 'project/src/index.js', 'project/src/launch-checklist.md']);
+    assert.match(strFromU8(archive['WORKSPACE-REVIEW.md']), /Fixture project ready for review/);
+    assert.ok(strFromU8(archive['WORKSPACE-REVIEW.md']).includes('- `src/launch-checklist.md` · present'));
+    assert.equal(strFromU8(archive['project/README.md']), '# Fixture project');
+    assert.equal(strFromU8(archive['project/src/index.js']), 'export const status = "review";');
+
+    await snapshot.selectOption({ label: 'Step 1' });
+    await page.getByText('Initial fixture draft', { exact: true }).waitFor();
+    const earlierArchive = await downloadStepArchive(1);
+    assert.match(strFromU8(earlierArchive['WORKSPACE-REVIEW.md']), /Initial fixture draft/);
+    assert.ok(strFromU8(earlierArchive['WORKSPACE-REVIEW.md']).includes('- `src/launch-checklist.md` · missing'));
+    assert.equal(strFromU8(earlierArchive['project/src/index.js']), 'export const status = "draft";');
+    assert.equal(strFromU8(earlierArchive['project/temporary.txt']), '<strong>Remove this rough note.</strong>');
+    const rejectedBranch = await page.request.post(appOrigin + '/api/workspaces/runs', {
+      data: { workspace: workspaceRuns[0].workspace_id, parentRunId: workspaceRuns[0].id, parentStep: 3, useWebSearch: false },
+    });
+    assert.equal(rejectedBranch.status(), 404);
+    assert.equal(workspaceRuns.length, 1);
+    assert.deepEqual(projectModelCalls, [
+      { model: 'deepseek-flash', step: 1, webSearch: true },
+      { model: 'deepseek-flash', step: 2, webSearch: false },
+      { model: 'deepseek-flash', step: 2, webSearch: false },
+    ]);
+
+    const originalRun = workspaceRuns[0];
+    await snapshot.selectOption({ label: 'Step 2 (latest)' });
+    const unsavedGoal = page.getByLabel('Goal', { exact: true });
+    await unsavedGoal.fill('Unsaved review notes');
+    await page.getByRole('button', { name: 'Approve step 2', exact: true }).click();
+    await page.getByText('Draft approved.', { exact: true }).waitFor();
+    assert.equal(await unsavedGoal.inputValue(), 'Unsaved review notes');
+    assert.equal(workspaces[0].goal, workspaceGoal);
+    const approvedZip = page.getByRole('link', { name: 'Download approved ZIP', exact: true });
+    const approvedPath = archiveEndpoint + '?step=2';
+    assert.equal(await approvedZip.getAttribute('href'), approvedPath);
+    await page.getByText('Approved step', { exact: true }).waitFor();
+
+    subscription = { plan: 'unlimited', status: 'active' };
+    await page.reload();
+    await page.getByLabel('Feedback for the next run').fill(reviewFeedback);
+    assert.equal(await runSearch.isChecked(), true);
+    assert.equal(await runFiles.isChecked(), true);
+    await runSearch.uncheck();
+    await runFiles.uncheck();
+    await page.getByRole('button', { name: 'Continue from draft', exact: true }).click();
+    await page.getByText('Waiting for the runner · 0 of 5 attempts', { exact: true }).waitFor();
+    assert.equal(await tick(), true);
+    await page.reload();
+    await page.getByText('Ready for your review · 1 of 5 attempts', { exact: true }).waitFor();
+    assert.deepEqual(projectModelCalls.at(-1), { model: 'deepseek-v4-pro', step: 1, webSearch: false });
+    const revised = workspaceRuns[0];
+    assert.equal(revised.parent_run_id, originalRun.id);
+    assert.equal(revised.feedback, reviewFeedback);
+    assert.deepEqual(revised.steps[0].files, [
+      { path: 'README.md', content: '# Fixture project' },
+      { path: 'src/index.js', content: 'export const status = "launch checklist";' },
+      { path: 'src/launch-checklist.md', content: '# Launch checklist' },
+    ]);
+    assert.equal(originalRun.steps.at(-1).files[1].content, 'export const status = "review";');
+    await page.getByText('Revised fixture draft with launch checklist', { exact: true }).waitFor();
+    await projectFiles.getByRole('button', { name: 'src/index.js Updated', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "launch checklist";');
+    await preview.getByRole('button', { name: 'Show previous version', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
+
+    const priorDraft = page.locator('details').filter({ has: page.getByText('Earlier draft · Ready for your review', { exact: true }) });
+    await priorDraft.locator('summary').click();
+    await priorDraft.getByLabel('Saved step', { exact: true }).selectOption({ label: 'Step 1' });
+    await priorDraft.getByRole('button', { name: 'Use step 1 for next run', exact: true }).click();
+    await page.getByText('Starting from step 1 · Made the first project draft.', { exact: true }).waitFor();
+    assert.equal(await runSearch.isChecked(), true);
+    assert.equal(await runFiles.isChecked(), true);
+    await runSearch.uncheck();
+    await runFiles.uncheck();
+    const workspaceDirectionButtons = priorDraft.getByRole('region', { name: 'Choose a direction', exact: true });
+    assert.equal(await workspaceDirectionButtons.getByRole('button').count(), 3);
+    await workspaceDirectionButtons.getByRole('button', { name: 'Create Guided launch', exact: true }).click();
+    await page.getByText('Saved draft before ending', { exact: true }).waitFor();
+    assert.equal(workspaceRuns[0].parent_run_id, originalRun.id);
+    assert.equal(workspaceRuns[0].parent_step, 1);
+    assert.equal(workspaceRuns[0].feedback, endRunFeedback);
+    assert.equal(workspaceRuns[0].attempts, 1, 'Choosing a direction should start the first attempt.');
+    await page.getByText('Continued from step 1 of a saved draft', { exact: true }).waitFor();
+    assert.deepEqual(workspaceRuns[0].steps[0].files, originalRun.steps[0].files);
+    assert.equal(originalRun.steps.at(-1).artifact, 'Fixture project ready for review');
+    assert.equal(revised.steps[0].artifact, 'Revised fixture draft with launch checklist');
+    let releaseStep;
+    endingStepStarted = false;
+    endingStepGate = new Promise((resolve) => { releaseStep = resolve; });
+    const inFlight = tick();
+    try {
+      await page.getByText('Working · 2 of 5 attempts', { exact: true }).waitFor();
+      for (let attempt = 0; !endingStepStarted && attempt < 30; attempt += 1) await delay(100);
+      assert.equal(endingStepStarted, true, 'The provider should still be working when the run is ended.');
+      await page.getByRole('button', { name: 'End run', exact: true }).click();
+      await page.getByRole('button', { name: 'End this run', exact: true }).click();
+      await page.getByText('Ended · 2 of 5 attempts', { exact: true }).waitFor();
+    } finally {
+      releaseStep();
+    }
+    assert.equal(await inFlight, false, 'A late step cannot write after its run ends.');
+    assert.equal(await tick(), false, 'An ended run should never be claimed again.');
+    await page.reload();
+    await page.getByText('Ended · 2 of 5 attempts', { exact: true }).waitFor();
+    await page.getByText('Saved draft before ending', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Continue from draft', exact: true }).waitFor();
+    assert.deepEqual(workspaceRuns[0].steps.map(({ artifact }) => artifact), ['Saved draft before ending']);
+    assert.equal(await approvedZip.getAttribute('href'), approvedPath);
+    const approvedDownload = page.waitForEvent('download');
+    await approvedZip.click();
+    assert.equal((await approvedDownload).suggestedFilename(), 'fixture-workspace-step-2.zip');
+
+    await page.getByRole('link', { name: 'Open project chat' }).click();
+    await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
+    await plugins.click();
+    await picker.getByRole('button', { name: /regular chat/i }).click();
+    await sendText(ideaPrompt);
+    await page.getByText('A community garden app can serve different needs.', { exact: true }).waitFor();
+    const chatDirectionButtons = page.getByRole('region', { name: 'Choose a direction', exact: true });
+    await chatDirectionButtons.waitFor();
+    assert.deepEqual(await chatDirectionButtons.getByRole('button').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label'))),
+      ['Create Plot planner', 'Create Harvest exchange', 'Create Beginner coach']);
+    assert.equal(await page.getByText(/CHATOTL_DIRECTIONS_/).count(), 0, 'Directions markup should stay out of the transcript.');
+    const ideaChat = conversations.find(({ id }) => messages.some((message) =>
+      message.conversation_id === id && message.content === ideaPrompt));
+    assert.ok(ideaChat);
+    const ideaReply = messages.find(({ conversation_id, content }) =>
+      conversation_id === ideaChat.id && content === 'A community garden app can serve different needs.');
+    assert.ok(ideaReply);
+    const conversationCount = conversations.length;
+    const invalidDirection = await page.request.post(appOrigin + '/api/chat/branch', {
+      data: { conversationId: ideaChat.id, messageId: ideaReply.id, directionIndex: 3 },
+    });
+    assert.equal(invalidDirection.status(), 400);
+    assert.equal(conversations.length, conversationCount);
+    await sendText(laterChatMessage);
+    await page.getByText('A saved fixture reply.', { exact: true }).waitFor();
+    await page.reload();
+    await chatDirectionButtons.waitFor();
+    await composer.fill('An unsent thought');
+    await chatDirectionButtons.getByRole('button', { name: 'Create Harvest exchange', exact: true }).click();
+    await page.getByText(chosenChatPrompt, { exact: true }).waitFor();
+    await page.getByText('Created a draft for the harvest exchange.', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Idea: Harvest exchange', exact: true }).waitFor();
+    assert.equal(await composer.inputValue(), 'An unsent thought');
+    const nextDirections = page.getByRole('region', { name: 'Choose what to build next', exact: true });
+    await nextDirections.waitFor();
+    assert.deepEqual(await nextDirections.getByRole('button').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label'))),
+      nextHarvestDirections.map(({ title }) => 'Create ' + title));
+    await nextDirections.getByRole('button', { name: 'Create Seasonal listings', exact: true }).click();
+    await page.getByText(seasonalReply, { exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Idea: Seasonal listings', exact: true }).waitFor();
+    await nextDirections.waitFor();
+    assert.deepEqual(await nextDirections.getByRole('button').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label'))),
+      nextSeasonalDirections.map(({ title }) => 'Create ' + title));
+    assert.equal(await composer.inputValue(), 'An unsent thought');
+
+    await page.reload();
+    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    await page.getByRole('button', { name: 'Idea: Seasonal listings', exact: true }).click();
+    await nextDirections.getByRole('button', { name: 'Create Availability filters', exact: true }).waitFor();
+    const season = conversations.find(({ title }) => title === 'Idea: Seasonal listings');
+    const harvestChat = conversations.find(({ title }) => title === 'Idea: Harvest exchange');
+    assert.ok(season && harvestChat);
+    const harvestReply = messages.find(({ conversation_id, content }) =>
+      conversation_id === harvestChat.id && content === 'Created a draft for the harvest exchange.');
+    assert.ok(harvestReply);
+    const savedSelection = messages.find(({ conversation_id, content }) =>
+      conversation_id === season.id && content === seasonalPrompt);
+    assert.deepEqual(savedSelection?.metadata?.idea_source, { conversationId: harvestChat.id, replyId: harvestReply.id });
+
+    await composer.fill('Keep these notes while exploring.');
+    const previousOptions = page.getByRole('button', { name: 'Previous idea options', exact: true });
+    unavailableIdeaReplyId = harvestReply.id;
+    await previousOptions.click();
+    await page.getByText('The previous idea options are no longer available.', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Idea: Seasonal listings', exact: true }).waitFor();
+    await page.getByText(seasonalReply, { exact: true }).waitFor();
+    assert.equal(await composer.inputValue(), 'Keep these notes while exploring.');
+
+    unavailableIdeaReplyId = null;
+    await previousOptions.click();
+    await page.getByRole('heading', { name: 'Idea: Harvest exchange', exact: true }).waitFor();
+    await page.waitForFunction((id) => document.activeElement?.id === 'chat-ideas-' + id, harvestReply.id);
+    assert.equal(await nextDirections.getByRole('button', { name: 'Create Pickup reminders', exact: true }).count(), 1);
+    await previousOptions.click();
+    await page.getByText(laterChatMessage, { exact: true }).waitFor();
+    await page.waitForFunction((id) => document.activeElement?.id === 'chat-ideas-' + id, ideaReply.id);
+    assert.equal(await previousOptions.count(), 0);
+    assert.equal(await composer.inputValue(), 'Keep these notes while exploring.');
+    assert.equal(await page.getByText(chosenChatPrompt, { exact: true }).count(), 0);
+    await chatDirectionButtons.getByRole('button', { name: 'Create Plot planner', exact: true }).click();
+    await page.getByText('Created a draft for the plot planner.', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Idea: Plot planner', exact: true }).waitFor();
+
+    const harvest = conversations.find(({ title }) => title === 'Idea: Harvest exchange');
+    const planner = conversations.find(({ title }) => title === 'Idea: Plot planner');
+    assert.ok(harvest && planner && harvest.id !== planner.id);
+    assert.ok(messages.some(({ conversation_id, content }) => conversation_id === harvest.id && content === chosenChatPrompt));
+    assert.ok(messages.some(({ conversation_id, content }) => conversation_id === planner.id && content === secondChatPrompt));
+    assert.ok(messages.some(({ conversation_id, content }) => conversation_id === ideaChat.id && content === laterChatMessage));
+    assert.ok(messages.every(({ conversation_id, content }) => conversation_id !== ideaChat.id ||
+      (content !== chosenChatPrompt && content !== secondChatPrompt)));
+
+    const chooseReference = async (name) => {
+      await plugins.click();
+      await picker.getByRole('button', { name, exact: false }).click();
+    };
+
+    await chooseReference('Wikipedia');
+    await page.getByRole('textbox', { name: 'Wikipedia topic', exact: true }).fill('Toronto');
+    await sendText('Summarize the Wikipedia fixture');
+    await page.getByText('Wikipedia fixture answer [1].', { exact: true }).waitFor();
+    const wikiCitation = page.getByRole('list', { name: 'Wikipedia sources', exact: true }).getByRole('link', { name: 'Toronto' });
+    assert.equal(await wikiCitation.getAttribute('href'), 'https://en.wikipedia.org/?curid=30075');
+
+    await chooseReference('GitHub');
+    const repoTarget = page.getByRole('textbox', { name: 'Public GitHub repository', exact: true });
+    await repoTarget.fill('https://example.test/vercel/next.js');
+    await sendText('Explain the GitHub fixture');
+    await page.getByText('Enter a public repository as owner/repo or a GitHub repository URL.', { exact: true }).waitFor();
+    assert.equal(await composer.inputValue(), 'Explain the GitHub fixture');
+    await repoTarget.fill('https://github.com/vercel/next.js');
+    await send.click();
+    await page.getByText('GitHub fixture answer [1].', { exact: true }).waitFor();
+    const githubCitation = page.getByRole('list', { name: 'GitHub sources', exact: true }).getByRole('link', { name: 'vercel/next.js on GitHub' });
+    assert.equal(await githubCitation.getAttribute('href'), 'https://github.com/vercel/next.js');
+
+    await chooseReference('Currency Converter');
+    await page.getByRole('textbox', { name: 'Currency conversion', exact: true }).fill('100 USD to CAD');
+    await sendText('Show the converted amount and date');
+    await page.getByText('100 USD equals 137.5 CAD at the published December 3 rate [1].', { exact: true }).waitFor();
+    const currencyCitation = page.getByRole('list', { name: 'Currency Converter sources', exact: true })
+      .getByRole('link', { name: 'Frankfurter USD/CAD rate · 2026-12-03' });
+    assert.equal(await currencyCitation.getAttribute('href'), 'https://api.frankfurter.dev/v2/rates?base=USD&quotes=CAD');
+
+    await page.reload();
+    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    await page.getByRole('button', { name: 'Idea: Plot planner', exact: true }).click();
+    await currencyCitation.waitFor();
+    await githubCitation.waitFor();
+    await wikiCitation.waitFor();
+    assert.equal(await page.getByRole('textbox', { name: 'Currency conversion', exact: true }).count(), 0);
+
+    await sendText(exactOutputPrompt);
+    const exactOutput = page.getByText('{"name":"Book Swap Sunday"}', { exact: true });
+    const exactReply = exactOutput.locator('..');
+    await exactReply.getByRole('button', { name: 'Copy reply', exact: true }).waitFor();
+    assert.equal(await exactReply.getByRole('region', { name: 'Choose a direction', exact: true }).count(), 0);
+
+    await page.goto(appOrigin + '/settings');
+    await ideaButtons.uncheck();
+    await savePreferences.click();
+    await savedPreferences.waitFor();
+    assert.equal(chatIdeaButtons, false);
+    await page.reload();
+    await page.locator('#personal-instructions:enabled').waitFor();
+    assert.equal(await ideaButtons.isChecked(), false);
+    assert.equal(await instructions.inputValue(), fixtureInstructions);
+    await page.getByRole('link', { name: /back to chat/i }).click();
+    await page.waitForURL(appOrigin + '/chat');
+    await sendText(ideasOffPrompt);
+    const plainReply = page.getByText(ideasOffReply, { exact: true }).locator('..');
+    await plainReply.getByRole('button', { name: 'Copy reply', exact: true }).waitFor();
+    assert.equal(await plainReply.getByRole('region', { name: 'Choose a direction', exact: true }).count(), 0);
+    const savedIdeaReply = messages.find(({ content }) => content === ideasOffReply);
+    assert.ok(savedIdeaReply);
+    assert.equal(savedIdeaReply.metadata?.idea_directions, undefined);
+
+    const nonStreamReply = await page.request.post(appOrigin + '/api/chat', {
+      data: { conversationId: savedIdeaReply.conversation_id, messages: [{ role: 'user', content: ideasOffPrompt }] },
+    });
+    assert.equal(nonStreamReply.status(), 200);
+    const { message: plainMessage } = await nonStreamReply.json();
+    assert.equal(plainMessage.content, ideasOffReply);
+    assert.equal(plainMessage.metadata?.idea_directions, undefined);
+
+    chatIdeaButtonsColumn = false;
+    await page.goto(appOrigin + '/settings');
+    await page.getByText('The idea button setting is temporarily unavailable.', { exact: true }).waitFor();
+    assert.equal(await ideaButtons.isDisabled(), true);
+    assert.equal(await instructions.inputValue(), fixtureInstructions);
+    await instructions.fill(legacyInstructions);
+    await savePreferences.click();
+    await savedPreferences.waitFor();
+    assert.equal(personalInstructions, legacyInstructions);
+    assert.equal(chatIdeaButtons, false);
+    await page.getByRole('link', { name: /back to chat/i }).click();
+    await page.waitForURL(appOrigin + '/chat');
+    await sendText(ideaPrompt);
+    const defaultIdeaReply = page.getByText('A community garden app can serve different needs.', { exact: true }).locator('..');
+    const defaultIdeaOptions = defaultIdeaReply.getByRole('region', { name: 'Choose a direction', exact: true });
+    await defaultIdeaOptions.waitFor();
+    assert.equal(await defaultIdeaOptions.getByRole('button').count(), 3);
+
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'Chat should fit the viewport.');
     assert.deepEqual(errors, []);
-    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, plugins, search, sources, branch, fusion, file grounding, image generation, cancellation, retry, and recovery of previously saved replies.`);
+    console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, previous idea navigation, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
   }
 } finally {

@@ -10,5 +10,17 @@ globalThis.fetch = function fixtureFetch(input, init) {
   if (url.origin === 'https://api.bfl.ai' && url.pathname === '/v1/flux-2-pro') {
     return realFetch('http://127.0.0.1:3101/fixture/bfl-submit', init);
   }
+  if (url.origin === 'https://api.deepseek.com' && url.pathname === '/v1/chat/completions') {
+    return realFetch('http://127.0.0.1:3101/fixture/deepseek-workspace', init);
+  }
+  if (url.origin === 'https://en.wikipedia.org' && url.pathname === '/w/api.php') {
+    return realFetch('http://127.0.0.1:3101/fixture/reference/wikipedia' + url.search, init);
+  }
+  if (url.origin === 'https://api.github.com' && url.pathname.startsWith('/repos/')) {
+    return realFetch('http://127.0.0.1:3101/fixture/reference/github' + url.pathname, init);
+  }
+  if (url.origin === 'https://api.frankfurter.dev' && url.pathname === '/v2/rates') {
+    return realFetch('http://127.0.0.1:3101/fixture/reference/currency' + url.search, init);
+  }
   return realFetch(input, init);
 };

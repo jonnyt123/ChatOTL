@@ -1,0 +1,245 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { ArrowLeft, ArrowUpRight, Download, Folder, Globe, Plus } from 'lucide-react';
+import ProjectRunsPanel from './project-runs-panel';
+import type { ProjectWorkspace } from '@/lib/workspaces/project';
+
+const EMPTY: Draft = {
+  title: '', goal: '', completion_criteria: '', requiredFiles: '', status: 'in_progress',
+  web_search_enabled: false, run_web_search_default: false, run_files_default: false,
+};
+type Draft = Pick<ProjectWorkspace,
+  'title' | 'goal' | 'completion_criteria' | 'status' | 'web_search_enabled' | 'run_web_search_default' | 'run_files_default'
+> & { requiredFiles: string };
+
+function toDraft(workspace: ProjectWorkspace): Draft {
+  return {
+    title: workspace.title,
+    goal: workspace.goal,
+    completion_criteria: workspace.completion_criteria,
+    status: workspace.status,
+    web_search_enabled: workspace.web_search_enabled,
+    run_web_search_default: workspace.run_web_search_default,
+    run_files_default: workspace.run_files_default,
+    requiredFiles: workspace.required_files.join('\n'),
+  };
+}
+type WorkspaceList = { workspaces: ProjectWorkspace[]; canCreate: boolean; webSearchAvailable: boolean };
+
+export default function WorkspacePanel() {
+  const [data, setData] = useState<WorkspaceList | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [saving, setSaving] = useState(false);
+  const project = data?.workspaces.find(({ id }) => id === selected);
+  const approved = project?.approved_run_id && project.approved_step
+    ? { runId: project.approved_run_id, step: project.approved_step } : null;
+  const fieldClass = 'w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white disabled:opacity-65';
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch('/api/workspaces', { signal: controller.signal });
+        if (response.status === 401) {
+          window.location.assign('/auth?next=%2Fworkspaces');
+          return;
+        }
+        if (!response.ok) throw new Error('Could not load your workspaces.');
+        const result = await response.json() as WorkspaceList;
+        if (controller.signal.aborted) return;
+        setData(result);
+        if (result.workspaces[0]) {
+          setSelected(result.workspaces[0].id);
+          setDraft(toDraft(result.workspaces[0]));
+        }
+      } catch {
+        if (!controller.signal.aborted) setError('Could not load your workspaces. Reload to try again.');
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, []);
+
+  function open(next?: ProjectWorkspace) {
+    setSelected(next?.id ?? null);
+    setDraft(next ? toDraft(next) : EMPTY);
+    setError('');
+    setStatus('');
+  }
+
+  async function saveWorkspace(payload: Record<string, unknown>, approval = false) {
+    if (!data?.canCreate || saving) return;
+    setSaving(true);
+    setError('');
+    setStatus('');
+    try {
+      const response = await fetch('/api/workspaces', {
+        method: project ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json() as { workspace?: ProjectWorkspace; error?: string };
+      if (!response.ok || !result.workspace) throw new Error(result.error || 'Could not save this workspace.');
+      const workspace = result.workspace;
+      setData({ ...data, workspaces: [workspace, ...data.workspaces.filter(({ id }) => id !== workspace.id)] });
+      setSelected(workspace.id);
+      setDraft((current) => approval ? { ...current, status: workspace.status } : toDraft(workspace));
+      setStatus(approval ? 'Draft approved.' : 'Workspace saved.');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not save this workspace.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const { requiredFiles, ...fields } = draft;
+    void saveWorkspace({
+      ...fields,
+      id: project?.id,
+      required_files: requiredFiles.split(/\r?\n/).map((path) => path.trim()).filter(Boolean),
+    });
+  }
+
+  return (
+    <main className="chat-workspace min-h-dvh bg-[#090d14] p-4 text-slate-100 sm:p-8">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <Link href="/chat" className="inline-flex items-center gap-2 text-sm text-teal-200"><ArrowLeft size={16} aria-hidden="true" /> Back to chat</Link>
+        <h1 className="text-3xl font-semibold">Workspaces</h1>
+        {error && <p role="alert" className="rounded-lg border border-red-300/25 bg-red-400/10 p-3 text-sm text-red-100">{error}</p>}
+        {!data && !error && <p role="status">Loading workspaces…</p>}
+        {data && (
+          <div className="grid gap-5 md:grid-cols-[15rem_minmax(0,1fr)]">
+            <nav aria-label="Your workspaces" className="space-y-2 rounded-2xl border border-white/10 bg-white/[.04] p-3">
+              {data.canCreate && (
+                <button type="button" disabled={saving} onClick={() => open()}
+                  className="flex w-full items-center gap-2 rounded-lg bg-teal-200 px-3 py-2 text-sm font-medium text-slate-950">
+                  <Plus size={16} aria-hidden="true" /> New workspace
+                </button>
+              )}
+              {data.workspaces.map((item) => (
+                <button type="button" key={item.id} disabled={saving} onClick={() => open(item)}
+                  aria-current={selected === item.id ? 'true' : undefined}
+                  className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm ${selected === item.id ? 'bg-white/10' : 'hover:bg-white/5'}`}>
+                  <Folder className="shrink-0" size={16} aria-hidden="true" />
+                  <span className="min-w-0 truncate">{item.title}</span>
+                </button>
+              ))}
+            </nav>
+
+            {(!data.canCreate && !project) ? (
+              <p className="rounded-2xl border border-white/10 p-5">Workspaces are available with Pro and Unlimited. <Link href="/pricing" className="text-teal-200 underline">View plans</Link></p>
+            ) : (
+              <section className="min-w-0 rounded-2xl border border-white/10 bg-white/[.04] p-5">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="min-w-0 break-words text-xl font-semibold">{project?.title ?? 'New workspace'}</h2>
+                  {project && (
+                    <Link href={`/chat?workspaceChat=${encodeURIComponent(project.conversation_id)}`} className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-sm text-teal-200">
+                      Open project chat <ArrowUpRight size={16} aria-hidden="true" />
+                    </Link>
+                  )}
+                </div>
+                <form onSubmit={save} className="space-y-4">
+                  <fieldset disabled={saving || !data.canCreate} className="space-y-4">
+                    <label className="block space-y-1 text-sm">
+                      <span>Project name</span>
+                      <input className={fieldClass} value={draft.title} required maxLength={100} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+                    </label>
+                    <div className="space-y-1 text-sm">
+                      <label htmlFor="workspace-goal">Goal</label>
+                      <textarea id="workspace-goal" className={fieldClass} rows={4} required maxLength={4000} value={draft.goal}
+                        onChange={(e) => setDraft({ ...draft, goal: e.target.value })} />
+                    </div>
+                    <label className="block space-y-1 text-sm">
+                      <span>Completion criteria</span>
+                      <textarea className={fieldClass} rows={4} required maxLength={4000} value={draft.completion_criteria} onChange={(e) => setDraft({ ...draft, completion_criteria: e.target.value })} />
+                    </label>
+                    <div className="space-y-1 text-sm">
+                      <label htmlFor="required-project-files">Required files</label>
+                      <textarea id="required-project-files" aria-describedby="required-project-files-help" className={fieldClass}
+                        rows={3} maxLength={4000} value={draft.requiredFiles} placeholder={'README.md\nsrc/index.ts'}
+                        onChange={(e) => setDraft({ ...draft, requiredFiles: e.target.value })} />
+                      <p id="required-project-files-help" className="text-slate-400">
+                        Optional. Enter one relative file path per line. Runs check that each file exists and contains text before review.
+                      </p>
+                    </div>
+                    {project && (
+                      <label className="block space-y-1 text-sm">
+                        <span>Project status</span>
+                        <select className={fieldClass} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as Draft['status'] })}>
+                          <option value="in_progress">In progress</option>
+                          <option value="complete">Complete</option>
+                        </select>
+                      </label>
+                    )}
+                    <div className="space-y-2 border-t border-white/10 pt-4">
+                      <h3 className="text-sm font-semibold">Plugins</h3>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={draft.web_search_enabled}
+                          disabled={!data.webSearchAvailable && !draft.web_search_enabled}
+                          onChange={(e) => setDraft({
+                            ...draft,
+                            web_search_enabled: e.target.checked,
+                            run_web_search_default: e.target.checked && draft.run_web_search_default,
+                          })} />
+                        <Globe size={15} aria-hidden="true" /> Web Search by default in project chat
+                      </label>
+                      <p className="text-sm text-slate-400">
+                        {data.webSearchAvailable
+                          ? 'When Web Search is selected in this project chat, your current message is sent to Brave Search.'
+                          : 'Web Search is unavailable right now. Any saved preference will be kept.'}
+                      </p>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={draft.run_web_search_default}
+                          disabled={!draft.web_search_enabled || (!data.webSearchAvailable && !draft.run_web_search_default)}
+                          onChange={(e) => setDraft({ ...draft, run_web_search_default: e.target.checked })} />
+                        Use Web Search by default for runs
+                      </label>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={draft.run_files_default}
+                          onChange={(e) => setDraft({ ...draft, run_files_default: e.target.checked })} />
+                        Use attached files by default for runs
+                      </label>
+                      <p className="text-sm text-slate-400">
+                        Each run shows its plugin choices before it starts. Attach files in the project chat.
+                      </p>
+                    </div>
+                  </fieldset>
+                  {data.canCreate && (
+                    <button type="submit" disabled={saving} className="rounded-lg bg-teal-200 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
+                      {saving ? 'Saving…' : 'Save workspace'}
+                    </button>
+                  )}
+                  <p role="status" className="text-sm text-teal-100">{status}</p>
+                </form>
+                {approved && (
+                  <section aria-label="Last approved draft" className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-300/20 bg-teal-400/5 p-3">
+                    <h3 className="text-sm font-medium">Last approved draft · Step {approved.step}</h3>
+                    <a href={`/api/workspaces/runs/${approved.runId}/archive?step=${approved.step}`}
+                      className="inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm text-teal-200 hover:bg-teal-300/10">
+                      <Download size={15} aria-hidden="true" /> Download approved ZIP
+                    </a>
+                  </section>
+                )}
+                {project && (
+                  <ProjectRunsPanel key={project.id} workspaceId={project.id} canEdit={data.canCreate}
+                    canUseSearch={project.web_search_enabled && data.webSearchAvailable}
+                    defaultWebSearch={project.run_web_search_default} defaultProjectFiles={project.run_files_default}
+                    approved={approved} onApprove={data.canCreate && !saving ? (runId, step) => {
+                      void saveWorkspace({ id: project.id, action: 'approve', runId, step }, true);
+                    } : undefined} />
+                )}
+              </section>
+            )}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

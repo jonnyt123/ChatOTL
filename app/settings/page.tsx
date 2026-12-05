@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { CreditCard, Loader2, LogOut } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
+import { readChatPreferences } from '@/lib/chat/preferences';
 
 type Subscription = {
   plan: 'free' | 'pro' | 'unlimited';
@@ -37,9 +38,11 @@ export default function SettingsPage() {
   const supabase = useMemo(() => createClient(), []);
   const [userId, setUserId] = useState<string | null>(null);
   const [instructions, setInstructions] = useState('');
-  const [savingInstructions, setSavingInstructions] = useState(false);
-  const [instructionsStatus, setInstructionsStatus] = useState('');
-  const [instructionsUnavailable, setInstructionsUnavailable] = useState(false);
+  const [ideaButtons, setIdeaButtons] = useState(true);
+  const [ideaButtonsAvailable, setIdeaButtonsAvailable] = useState(true);
+  const [savingPreferences, setSavingPreferences] = useState(false);
+  const [preferencesStatus, setPreferencesStatus] = useState('');
+  const [preferencesUnavailable, setPreferencesUnavailable] = useState(false);
   const [email, setEmail] = useState<string>('');
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [messagesUsed, setMessagesUsed] = useState(0);
@@ -76,16 +79,18 @@ export default function SettingsPage() {
           .eq('user_id', data.user.id)
           .eq('month_start', monthStart)
           .maybeSingle(),
-        supabase.from('user_settings').select('system_instructions').eq('user_id', data.user.id).maybeSingle(),
+        readChatPreferences(supabase, data.user.id),
       ]);
 
       if (cancelled) return;
       setUserId(data.user.id);
       if (preferencesResult.error) {
-        setInstructionsUnavailable(true);
-        setInstructionsStatus('Instructions could not be loaded. Reload before editing.');
+        setPreferencesUnavailable(true);
+        setPreferencesStatus('Chat preferences could not be loaded. Reload before editing.');
       } else {
         setInstructions(preferencesResult.data?.system_instructions ?? '');
+        setIdeaButtons(preferencesResult.data?.chat_idea_buttons !== false);
+        setIdeaButtonsAvailable(preferencesResult.ideaButtonsAvailable);
       }
       setEmail(data.user.email ?? '');
       if (subscriptionResult.error) setError(subscriptionResult.error.message);
@@ -101,21 +106,22 @@ export default function SettingsPage() {
     };
   }, [router, supabase]);
 
-  async function saveInstructions(event: React.FormEvent<HTMLFormElement>) {
+  async function savePreferences(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!userId || savingInstructions || instructionsUnavailable) return;
-    setSavingInstructions(true);
-    setInstructionsStatus('');
+    if (!userId || savingPreferences || preferencesUnavailable) return;
+    setSavingPreferences(true);
+    setPreferencesStatus('');
     try {
       const { error: saveError } = await supabase.from('user_settings').upsert({
         user_id: userId,
         system_instructions: instructions.trim().slice(0, MAX_PERSONAL_INSTRUCTIONS),
+        ...(ideaButtonsAvailable ? { chat_idea_buttons: ideaButtons } : {}),
       }, { onConflict: 'user_id' });
-      setInstructionsStatus(saveError ? 'Could not save instructions. Please try again.' : 'Instructions saved.');
+      setPreferencesStatus(saveError ? 'Could not save preferences. Please try again.' : 'Preferences saved.');
     } catch {
-      setInstructionsStatus('Could not save instructions. Please try again.');
+      setPreferencesStatus('Could not save preferences. Please try again.');
     } finally {
-      setSavingInstructions(false);
+      setSavingPreferences(false);
     }
   }
 
@@ -202,24 +208,35 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <section className="mt-5 rounded-3xl border border-white/10 bg-white/[.045] p-6" aria-labelledby="instructions-heading">
-          <h2 id="instructions-heading" className="font-semibold">Personal instructions</h2>
-          <form onSubmit={saveInstructions} className="mt-3 space-y-3">
+        <section className="mt-5 rounded-3xl border border-white/10 bg-white/[.045] p-6" aria-labelledby="chat-preferences-heading">
+          <h2 id="chat-preferences-heading" className="font-semibold">Chat preferences</h2>
+          <form onSubmit={savePreferences} className="mt-3 space-y-3">
             <label className="block text-sm text-slate-300" htmlFor="personal-instructions">How should ChatOTL respond?</label>
             <p id="instructions-hint" className="text-sm text-slate-400">
-              For example, ask for short replies or plain language. Applies to your text chat replies.
+              Set a default tone, level of detail, or answer format. You can ask for something different in any chat.
             </p>
             <textarea id="personal-instructions" aria-describedby="instructions-hint" rows={4}
               maxLength={MAX_PERSONAL_INSTRUCTIONS} value={instructions}
-              disabled={loading || savingInstructions || instructionsUnavailable}
-              onChange={(event) => { setInstructions(event.target.value); setInstructionsStatus(''); }}
+              disabled={loading || savingPreferences || preferencesUnavailable}
+              onChange={(event) => { setInstructions(event.target.value); setPreferencesStatus(''); }}
               className="w-full rounded-xl border border-white/15 bg-black/20 p-3 text-sm" />
+            <label className="flex items-center gap-2 text-sm text-slate-300">
+              <input type="checkbox" checked={ideaButtons}
+                disabled={loading || savingPreferences || preferencesUnavailable || !ideaButtonsAvailable}
+                aria-describedby={ideaButtonsAvailable ? undefined : 'idea-buttons-status'}
+                onChange={(event) => { setIdeaButtons(event.target.checked); setPreferencesStatus(''); }}
+                className="h-4 w-4 accent-teal-200" />
+              Offer idea buttons in new chat replies
+            </label>
+            {!ideaButtonsAvailable && (
+              <p id="idea-buttons-status" className="text-sm text-slate-400">The idea button setting is temporarily unavailable.</p>
+            )}
             <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" disabled={loading || savingInstructions || instructionsUnavailable || !userId}
+              <button type="submit" disabled={loading || savingPreferences || preferencesUnavailable || !userId}
                 className="rounded-xl bg-teal-200 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
-                {savingInstructions ? 'Saving…' : 'Save instructions'}
+                {savingPreferences ? 'Saving…' : 'Save preferences'}
               </button>
-              <p role="status" className="text-sm text-slate-300">{instructionsStatus}</p>
+              <p role="status" className="text-sm text-slate-300">{preferencesStatus}</p>
             </div>
           </form>
         </section>
