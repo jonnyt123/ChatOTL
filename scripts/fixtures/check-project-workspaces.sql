@@ -18,8 +18,10 @@ create table public.conversations (
   title text not null,
   model text not null
 );
+-- Match the hosted database rather than masking enum/text comparison errors.
+create type public.subscription_plan as enum ('free', 'pro', 'unlimited');
 create table public.subscriptions (
-  user_id uuid primary key references auth.users(id), plan text not null, status text not null
+  user_id uuid primary key references auth.users(id), plan public.subscription_plan not null, status text not null
 );
 grant select, insert on public.conversations to service_role;
 grant select, insert on public.subscriptions to service_role;
@@ -63,6 +65,7 @@ insert into public.user_settings (user_id, system_instructions)
 \ir ../../supabase/migrations/20261204120000_workspace_collaboration.sql
 \ir ../../supabase/migrations/20261204130000_launch_collaboration_from_chat.sql
 \ir ../../supabase/migrations/20261205000000_workspace_background_workflow.sql
+\ir ../../supabase/migrations/20261205051419_workspace_plan_enum_compat.sql
 insert into public.user_settings (user_id) values ('22222222-2222-4222-8222-222222222222');
 
 do $chat_settings$
