@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { planForPriceId, priceIdForPlan } from '../lib/stripe.ts';
+import { hasCheckoutConfiguration, planForPriceId, priceIdForPlan } from '../lib/stripe.ts';
 
 const values = {
   STRIPE_PRICE_PRO: 'price_test_pro_month',
@@ -33,4 +33,23 @@ test('missing price configuration fails closed', () => {
   delete process.env.STRIPE_PRICE_PRO_YEARLY;
   assert.throws(() => priceIdForPlan('pro', 'year'), /Missing Stripe price ID/);
   process.env.STRIPE_PRICE_PRO_YEARLY = values.STRIPE_PRICE_PRO_YEARLY;
+});
+
+test('checkout requires four distinct prices, credentials and a webhook secret', () => {
+  const env = {
+    STRIPE_SECRET_KEY: 'sk_test_fixture',
+    STRIPE_WEBHOOK_SECRET: 'whsec_fixture',
+    SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role',
+    STRIPE_PRICE_PRO: 'price_pro',
+    STRIPE_PRICE_PRO_YEARLY: 'price_proYear',
+    STRIPE_PRICE_UNLIMITED: 'price_unlimited',
+    STRIPE_PRICE_UNLIMITED_YEARLY: 'price_unlimitedYear',
+  };
+  assert.equal(hasCheckoutConfiguration(env), true);
+  for (const name of Object.keys(env)) {
+    assert.equal(hasCheckoutConfiguration({ ...env, [name]: '' }), false, name);
+  }
+  assert.equal(hasCheckoutConfiguration({ ...env, STRIPE_PRICE_PRO: 'not-a-price' }), false);
+  assert.equal(hasCheckoutConfiguration({ ...env, STRIPE_WEBHOOK_SECRET: 'not-a-secret' }), false);
+  assert.equal(hasCheckoutConfiguration({ ...env, STRIPE_PRICE_UNLIMITED: env.STRIPE_PRICE_PRO }), false);
 });

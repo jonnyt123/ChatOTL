@@ -30,6 +30,7 @@ import {
   Plus,
   Search,
   Settings,
+  Square,
   Trash2,
   Users,
   X,
@@ -37,7 +38,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
 import { ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
-import { readChatReply, RetryableChatReplyError } from '@/lib/chat/reply-stream';
+import { readChatReply } from '@/lib/chat/reply-stream';
 import { isReferencePlugin, readReferenceLookup, referencePluginFromMetadata, REFERENCE_PLUGINS, type ReferencePluginId } from '@/lib/chat/reference-plugins';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
@@ -70,6 +71,7 @@ type ChatReplyOptions = {
 };
 
 type ChatReplyRequest = {
+  replyId: string;
   conversationId: string;
   history: Message[];
   options: ChatReplyOptions;
@@ -125,6 +127,7 @@ export default function ChatPage() {
   const historyRequestRef = useRef(0);
   const submitInProgress = useRef(false);
   const teamLaunchRef = useRef<{ goal: string; id: string } | null>(null);
+  const replyController = useRef<AbortController | null>(null);
   const pluginDialogRef = useRef<HTMLDialogElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -157,6 +160,8 @@ export default function ChatPage() {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [failedReply, setFailedReply] = useState<ChatReplyRequest | null>(null);
+  const [canStopReply, setCanStopReply] = useState(false);
+  const [replyStopped, setReplyStopped] = useState(false);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [chatActionStatus, setChatActionStatus] = useState('');
@@ -278,6 +283,7 @@ export default function ChatPage() {
     setHistoryLoading(true);
     setError(null);
     setFailedReply(null);
+    setReplyStopped(false);
     setFocusedReplyId(null);
     setMobileMenuOpen(false);
 
@@ -368,6 +374,7 @@ export default function ChatPage() {
     setInput('');
     setError(null);
     setFailedReply(null);
+    setReplyStopped(false);
     setUpgradeRequired(false);
   }
 
@@ -502,6 +509,7 @@ export default function ChatPage() {
     setPendingMode('chat');
     setError(null);
     setFailedReply(null);
+    setReplyStopped(false);
     setUpgradeRequired(false);
     try {
       const response = await fetch('/api/chat/branch', {
@@ -532,6 +540,7 @@ export default function ChatPage() {
       setMobileMenuOpen(false);
       setMessages(continued);
       await streamReply({
+        replyId: crypto.randomUUID(),
         conversationId: branch.id,
         history: continued,
         options: { model: branch.model, ideaDirectionMessageId: continued.at(-1)?.id },
@@ -560,7 +569,7 @@ export default function ChatPage() {
   function downloadConversation() {
     const title = (activeConversation?.title ?? 'ChatOTL conversation').replace(/\s+/g, ' ').trim();
     const filename = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
-    const transcript = [title, ...messages.map(({ role, content, metadata }) => {
+    const transcript = [title, ...messages.filter(({ id }) => !id.startsWith('stream-')).map(({ role, content, metadata }) => {
       const sources = webSourcesFromMetadata(metadata);
       const sourceLines = sources.map(({ title, url }, index) => `[${index + 1}] ${title} — ${url}`);
       return [`${role === 'user' ? 'You' : 'ChatOTL'}:\n${content}`, ...sourceLines].join('\n');
@@ -576,44 +585,67 @@ export default function ChatPage() {
     setChatActionStatus('Conversation download started.');
   }
 
+  function stopReply() {
+    if (!replyController.current) return;
+    replyController.current.abort();
+    setCanStopReply(false);
+    composerRef.current?.focus();
+  }
+
   async function streamReply(request: ChatReplyRequest) {
-    const { conversationId, history, options } = request;
+    const { replyId, conversationId, history, options } = request;
+    const controller = new AbortController();
+    replyController.current = controller;
+    setCanStopReply(true);
+    setReplyStopped(false);
+    let retryAllowed = true;
     const placeholder: Message = {
-      id: `stream-${Date.now()}`,
+      id: 'stream-' + replyId,
       role: 'assistant',
       content: '',
       created_at: new Date().toISOString(),
     };
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/x-ndjson',
-      },
-      body: JSON.stringify({
-        conversationId,
-        ...options,
-        messages: history.map(({ role, content }) => ({ role, content })),
-      }),
-    });
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => null);
-      setUpgradeRequired(isUpgradeRequired(response.status, data));
-      throw new Error(data?.error ?? 'Chat request failed.');
-    }
-    if (!response.body) throw new Error('The server returned no response stream.');
-    let accumulated = '';
     try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/x-ndjson',
+        },
+        body: JSON.stringify({
+          conversationId,
+          replyId,
+          ...options,
+          messages: history.map(({ role, content }) => ({ role, content })),
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        const upgrade = isUpgradeRequired(response.status, data);
+        setUpgradeRequired(upgrade);
+        retryAllowed = !upgrade && (response.status === 422 || response.status === 429 || response.status >= 500);
+        throw new Error(data?.error ?? 'Chat request failed.');
+      }
+      if (!response.body) throw new Error('The server returned no response stream.');
+      let accumulated = '';
       const reply = await readChatReply(response.body, (token) => {
         accumulated += token;
         setMessages([...history, { ...placeholder, content: accumulated }]);
-      });
+      }, controller.signal);
       setMessages([...history, reply]);
     } catch (caught) {
       setMessages(history);
-      if (caught instanceof RetryableChatReplyError) setFailedReply(request);
+      if (retryAllowed || controller.signal.aborted) setFailedReply(request);
+      if (controller.signal.aborted) {
+        setReplyStopped(true);
+        return;
+      }
       throw caught;
+    } finally {
+      replyController.current = null;
+      setCanStopReply(false);
     }
   }
 
@@ -632,7 +664,8 @@ export default function ChatPage() {
         .maybeSingle();
       if (latestError) throw new Error('Could not check this chat. Please try again.');
       setFailedReply(null);
-      if (latest?.id !== replyToRetry.history.at(-1)?.id) {
+      setReplyStopped(false);
+      if (latest?.id !== replyToRetry.history.at(-1)?.id && latest?.id !== replyToRetry.replyId) {
         setError('This chat has newer messages. Open it again to see them.');
         return;
       }
@@ -671,6 +704,7 @@ export default function ChatPage() {
     setPendingMode(mode);
     setError(null);
     setFailedReply(null);
+    setReplyStopped(false);
     setUpgradeRequired(false);
     setInput('');
 
@@ -766,6 +800,7 @@ export default function ChatPage() {
         ]);
       } else {
         await streamReply({
+          replyId: crypto.randomUUID(),
           conversationId,
           history: nextMessages,
           options: {
@@ -911,7 +946,7 @@ export default function ChatPage() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={downloadConversation}
-              disabled={!messages.length || isLoading || historyLoading}
+              disabled={historyLoading || !messages.some(({ id }) => !id.startsWith('stream-'))}
               title="Download conversation" aria-label="Download conversation"
               className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-40">
               <Download size={17} aria-hidden="true" />
@@ -1026,9 +1061,9 @@ export default function ChatPage() {
           )}
         </div>
 
-        {error && (
+        {(error || replyStopped) && (
           <div className="flex flex-wrap items-center justify-center gap-x-3 border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-sm text-red-200">
-            <span role="alert">{error}</span>
+            {error ? <span role="alert">{error}</span> : <span role="status">Reply stopped. Your message was saved.</span>}
             {replyToRetry && (
               <button type="button" onClick={() => void retryReply()} disabled={isLoading || historyLoading || fusionBusy}
                 className="min-h-8 rounded-lg border border-red-300/30 px-3 font-semibold hover:bg-red-300/10 disabled:opacity-50">
@@ -1224,7 +1259,14 @@ export default function ChatPage() {
                 placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : composerMode === 'team' ? 'Describe what you want the AIs to build…' : composerMode === 'web' ? 'Search the web…' : 'Ask ChatOTL anything…'}
                 className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-400"
               />
+              {canStopReply ? (
+                <button key="stop-reply" type="button" aria-label="Stop reply" title="Stop reply" onClick={stopReply}
+                  className="grid h-10 w-10 flex-none place-items-center rounded-2xl bg-teal-200 text-slate-950">
+                  <Square size={16} fill="currentColor" aria-hidden="true" />
+                </button>
+              ) : (
               <button
+                key="send-reply"
                 type="submit"
                 aria-label={composerMode === 'image' ? 'Generate image' : composerMode === 'team' ? 'Start two-AI run' : 'Send message'}
                 disabled={isLoading || historyLoading || !input.trim() || (Boolean(reference) && !referenceInput.trim()) || !userId}
@@ -1232,6 +1274,7 @@ export default function ChatPage() {
               >
                 {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
               </button>
+              )}
             </div>
             <p className="mt-2 text-center text-[11px] text-slate-400">
               {composerMode === 'image'

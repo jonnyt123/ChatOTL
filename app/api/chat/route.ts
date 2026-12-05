@@ -152,6 +152,12 @@ async function buildFileContext(
   ].join('\n');
 }
 
+const STREAM_HEADERS = {
+  'Content-Type': 'application/x-ndjson; charset=utf-8',
+  'Cache-Control': 'no-cache, no-transform',
+  'X-Content-Type-Options': 'nosniff',
+};
+
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
@@ -169,7 +175,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Expected a JSON object.' }, { status: 400 });
     }
     const { conversationId: rawId, messages: rawMessages, documentIds: rawDocumentIds,
-      model: rawModel, temperature, webSearch, workspaceId, referencePlugin, ideaDirectionMessageId } = body as Record<string, unknown>;
+      model: rawModel, temperature, webSearch, workspaceId, referencePlugin, ideaDirectionMessageId, replyId } = body as Record<string, unknown>;
     const conversationId = typeof rawId === 'string' ? rawId : '';
     const messages = sanitizeMessages(rawMessages);
     const documentIds = sanitizeDocumentIds(rawDocumentIds);
@@ -185,20 +191,9 @@ export async function POST(request: Request) {
     if (webSearch !== undefined && typeof webSearch !== 'boolean') {
       return NextResponse.json({ error: 'Invalid web search selection.' }, { status: 400 });
     }
-    const webSearchKey = webSearch === true && getPluginAvailability().webSearch
-      ? process.env.BRAVE_SEARCH_API_KEY?.trim() : undefined;
-    if (webSearch === true && !webSearchKey) {
-      return NextResponse.json({ error: 'Web Search is currently unavailable.' }, { status: 503 });
-    }
-
-    let lookup: ReferenceLookup | null = null;
-    if (referencePlugin !== undefined) {
-      const selection = referencePlugin as { id?: unknown; input?: unknown } | null;
-      if (webSearch === true || !isReferencePlugin(selection?.id)) {
-        return NextResponse.json({ error: 'Choose one lookup plugin per message.' }, { status: 400 });
-      }
-      lookup = readReferenceLookup(selection.id, selection.input);
-      if (!lookup) return NextResponse.json({ error: REFERENCE_PLUGINS[selection.id].inputError }, { status: 400 });
+    if (replyId !== undefined &&
+        (typeof replyId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(replyId))) {
+      return NextResponse.json({ error: 'Invalid reply identifier.' }, { status: 400 });
     }
 
     if (temperature !== undefined &&
@@ -214,6 +209,43 @@ export async function POST(request: Request) {
 
     if (conversationError || !conversation) {
       return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 });
+    }
+
+    const savedReplyId = typeof replyId === 'string' ? replyId : undefined;
+    const userId = user.id;
+    const streaming = request.headers.get('accept')?.includes('application/x-ndjson');
+    async function findSavedReply(id: string) {
+      const { data, error } = await supabase.from('messages')
+        .select('id,role,content,created_at,model,metadata')
+        .eq('id', id).eq('conversation_id', conversationId).eq('user_id', userId)
+        .eq('role', 'assistant').maybeSingle();
+      if (error) throw error;
+      return data;
+    }
+
+    if (savedReplyId) {
+      const saved = await findSavedReply(savedReplyId);
+      if (saved) {
+        return streaming
+          ? new Response(JSON.stringify({ type: 'done', message: saved }) + '\n', { headers: STREAM_HEADERS })
+          : NextResponse.json({ message: saved });
+      }
+    }
+
+    const webSearchKey = webSearch === true && getPluginAvailability().webSearch
+      ? process.env.BRAVE_SEARCH_API_KEY?.trim() : undefined;
+    if (webSearch === true && !webSearchKey) {
+      return NextResponse.json({ error: 'Web Search is currently unavailable.' }, { status: 503 });
+    }
+
+    let lookup: ReferenceLookup | null = null;
+    if (referencePlugin !== undefined) {
+      const selection = referencePlugin as { id?: unknown; input?: unknown } | null;
+      if (webSearch === true || !isReferencePlugin(selection?.id)) {
+        return NextResponse.json({ error: 'Choose one lookup plugin per message.' }, { status: 400 });
+      }
+      lookup = readReferenceLookup(selection.id, selection.input);
+      if (!lookup) return NextResponse.json({ error: REFERENCE_PLUGINS[selection.id].inputError }, { status: 400 });
     }
 
     let previousIdeaTitles: string[] | undefined;
@@ -276,6 +308,7 @@ export async function POST(request: Request) {
 
     // Validate model selection, document access and AI configuration before
     // charging the user a message credit for the request.
+    if (request.signal.aborted) return new Response(null, { status: 499 });
     const { data: quotaData, error: quotaError } = await supabase.rpc('consume_message_quota');
     if (quotaError) throw quotaError;
 
@@ -291,11 +324,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (request.signal.aborted) return new Response(null, { status: 499 });
     let results: WebResult[] = [];
     if (webSearchKey) {
       try {
         results = await searchWeb(latestUserContent(messages), webSearchKey, request.signal);
       } catch (error) {
+        if (request.signal.aborted) return new Response(null, { status: 499 });
         console.error('[ChatOTL] Web search request failed:', error instanceof Error ? error.name : 'unknown');
         return NextResponse.json({ error: 'Web Search is temporarily unavailable. Turn it off to send a regular chat.' }, { status: 502 });
       }
@@ -310,6 +345,7 @@ export async function POST(request: Request) {
       try {
         results = await lookupReference(lookup, request.signal);
       } catch (error) {
+        if (request.signal.aborted) return new Response(null, { status: 499 });
         console.error('[ChatOTL] Reference lookup failed:', lookup.id, error instanceof Error ? error.name : 'unknown');
         return NextResponse.json({ error: label + ' is temporarily unavailable. Try again or choose Regular chat.' }, { status: 502 });
       }
@@ -325,8 +361,6 @@ export async function POST(request: Request) {
     if (ideaButtons) providerMessages.push({ role: 'system', content: ideaButtons.prompt });
     providerMessages.push(...messages);
     const completion = { messages: providerMessages, model, temperature, signal: request.signal };
-    const userId = user.id;
-
     function completeDirections(content: string, directions: IdeaDirection[], signal: AbortSignal) {
       if (!ideaButtons || !previousIdeaTitles) return directions;
       return completeIdeaDirections({
@@ -347,6 +381,7 @@ export async function POST(request: Request) {
       const { data: assistantMessage, error: insertError } = await supabase
         .from('messages')
         .insert({
+          ...(savedReplyId ? { id: savedReplyId } : {}),
           conversation_id: conversationId,
           user_id: userId,
           role: 'assistant',
@@ -357,6 +392,10 @@ export async function POST(request: Request) {
         .select('id,role,content,created_at,model,metadata')
         .single();
 
+      if (savedReplyId && insertError?.code === '23505') {
+        const saved = await findSavedReply(savedReplyId);
+        if (saved) return saved;
+      }
       if (insertError || !assistantMessage) {
         throw insertError ?? new Error('Could not save the assistant response.');
       }
@@ -372,7 +411,7 @@ export async function POST(request: Request) {
       return assistantMessage;
     }
 
-    if (request.headers.get('accept')?.includes('application/x-ndjson')) {
+    if (streaming) {
       const encoder = new TextEncoder();
       const cancellation = new AbortController();
       const signal = AbortSignal.any([request.signal, cancellation.signal]);
@@ -413,7 +452,7 @@ export async function POST(request: Request) {
               error: savingReply
                 ? 'Could not confirm the reply was saved. Reopen this chat to check.'
                 : 'Response failed. Please retry.',
-              retryable: !savingReply,
+              retryable: Boolean(savedReplyId) || !savingReply,
             });
           } finally {
             if (!cancellation.signal.aborted) controller.close();
@@ -423,13 +462,7 @@ export async function POST(request: Request) {
           cancellation.abort();
         },
       });
-      return new Response(stream, {
-        headers: {
-          'Content-Type': 'application/x-ndjson; charset=utf-8',
-          'Cache-Control': 'no-cache, no-transform',
-          'X-Content-Type-Options': 'nosniff',
-        },
-      });
+      return new Response(stream, { headers: STREAM_HEADERS });
     }
 
     const reply = await provider.createChatCompletion(completion);
@@ -445,6 +478,7 @@ export async function POST(request: Request) {
     const assistantMessage = await saveAssistantMessage(content, choices);
     return NextResponse.json({ message: assistantMessage, quota });
   } catch (error) {
+    if (request.signal.aborted) return new Response(null, { status: 499 });
     console.error('[ChatOTL] Chat request failed:', error);
     return NextResponse.json({ error: 'Chat request failed. Please try again.' }, { status: 500 });
   }

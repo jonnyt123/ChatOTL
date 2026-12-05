@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { billingFixtureEnv, createBillingFixture } from './fixtures/stripe-billing.mjs';
 
 const appOrigin = 'http://127.0.0.1:3100';
 const fixtureOrigin = 'http://127.0.0.1:3101';
@@ -36,6 +37,9 @@ let projectWasRateLimited = false;
 const cronSecret = 'fixture-cron-secret-safe';
 let messages = [];
 let interruptedAttempts = 0;
+let unconfirmedAttempts = 0;
+let stoppedAttempts = 0;
+let providerStopped = false;
 let unavailableIdeaReplyId = null;
 let personalInstructions = '';
 let chatIdeaButtons = true;
@@ -51,6 +55,7 @@ const imageStorage = new Map();
 let imageGenerations = [];
 let imageRequests = [];
 let subscription = null;
+let billing = createBillingFixture(user);
 const imageBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAAD0lEQVR4AQEEAPv/ACiglgJSAV+JsaD+AAAAAElFTkSuQmCC', 'base64');
 const fixtureFileText = 'The tide pool schedule starts at 8 a.m.';
 const fixtureInstructions = 'Always give a one-sentence summary first.';
@@ -134,6 +139,10 @@ const fixture = createServer(async (request, response) => {
       if (body?.email !== user.email || body.password !== 'fixture-only-password') {
         json({ message: 'Invalid credentials' }, 400);
       } else json(session);
+      return;
+    }
+    if (pathname.startsWith('/fixture/stripe/')) {
+      await billing.handleStripe(request, url, json);
       return;
     }
     if (pathname === '/fixture/web-search') {
@@ -351,7 +360,16 @@ const fixture = createServer(async (request, response) => {
         assert.equal(body.messages.filter(({ role, content }) => role === 'user' && content === interruptedPrompt).length, 1);
         if (interruptedAttempts === 1) response.end(lines('Unfinished fixture text'));
         else response.end(lines(retriedAnswer) + 'data: [DONE]\n\n');
-      } else if (question === unconfirmedPrompt) response.end(lines(unconfirmedAnswer) + 'data: [DONE]\n\n');
+      } else if (question === unconfirmedPrompt) {
+        unconfirmedAttempts++;
+        response.end(lines(unconfirmedAnswer) + 'data: [DONE]\n\n');
+      } else if (question === 'Stop the fixture reply') {
+        stoppedAttempts++;
+        if (stoppedAttempts === 1) {
+          response.write(lines('Partial reply to discard.'));
+          response.once('close', () => { providerStopped = true; });
+        } else response.end(lines('Recovered stopped reply.') + 'data: [DONE]\n\n');
+      }
       else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
       else if (question === 'Review the fixture project') response.end(lines('The fixture project has a review step. [1]') + 'data: [DONE]\n\n');
@@ -510,6 +528,29 @@ const fixture = createServer(async (request, response) => {
       if (workspace) Object.assign(workspace, await readBody(request));
       json(request.headers.accept?.includes('vnd.pgrst.object') ? (workspace ?? null) : (workspace ? [workspace] : [])); return;
     }
+    if (pathname === '/rest/v1/subscriptions' && (userAuthorized || adminAuthorized)) {
+      if (request.method === 'POST' && adminAuthorized) {
+        const next = await readBody(request);
+        assert.equal(next.user_id, user.id);
+        if (!subscription || !request.headers.prefer?.includes('resolution=ignore-duplicates')) {
+          subscription = { ...subscription, ...next };
+        }
+        response.writeHead(201).end();
+      } else if (request.method === 'PATCH' && adminAuthorized) {
+        const next = await readBody(request);
+        assert.equal(url.searchParams.get('user_id'), 'eq.' + user.id);
+        assert.equal(url.searchParams.get('stripe_customer_id'), 'is.null');
+        if (subscription && !subscription.stripe_customer_id) Object.assign(subscription, next);
+        response.writeHead(204).end();
+      } else if (request.method === 'GET') {
+        const filters = ['user_id', 'stripe_customer_id'].map((field) => [field, url.searchParams.get(field)]);
+        const matched = subscription && filters.every(([field, condition]) => !condition ||
+          condition === 'eq.' + (subscription[field] ?? (field === 'user_id' ? user.id : '')));
+        const single = request.headers.accept?.includes('vnd.pgrst.object');
+        json(single ? (matched ? subscription : null) : (matched ? [subscription] : []));
+      } else json({ message: 'Unauthorized' }, 401);
+      return;
+    }
     if (!userAuthorized) { json({ message: 'Unauthorized' }, 401); return; }
     if (pathname === '/auth/v1/user') { json(user); return; }
     if (pathname === '/rest/v1/rpc/consume_message_quota') { json({ allowed: true, plan: 'free' }); return; }
@@ -611,7 +652,7 @@ const fixture = createServer(async (request, response) => {
     if (pathname === '/rest/v1/messages' && request.method === 'GET') {
       const latest = url.searchParams.get('created_at')?.replace(/^lte\./, '');
       const matching = messages.filter((row) => row.id !== unavailableIdeaReplyId &&
-        matches('conversation_id', row.conversation_id) && matches('id', row.id) && matches('role', row.role) &&
+        matches('conversation_id', row.conversation_id) && matches('id', row.id) && matches('role', row.role) && matches('user_id', row.user_id) &&
         (!latest || Date.parse(row.created_at) <= Date.parse(latest)));
       select(url.searchParams.get('order') === 'created_at.desc' && url.searchParams.get('limit') === '1'
         ? matching.slice(-1) : matching);
@@ -623,6 +664,7 @@ const fixture = createServer(async (request, response) => {
       const rows = (Array.isArray(data) ? data : [data]).map((record) => ({
         id: randomUUID(), created_at: new Date().toISOString(), ...record,
       }));
+      if (rows.some((row) => messages.some(({ id }) => id === row.id))) { json({ code: '23505', message: 'Duplicate reply' }, 409); return; }
       messages.push(...rows);
       if (data.role === 'assistant' && data.content === unconfirmedAnswer) {
         json({ message: 'Fixture reply saved without confirmation' }, 500);
@@ -666,7 +708,6 @@ const fixture = createServer(async (request, response) => {
     if (pathname === '/rest/v1/context_fusion_sources' && request.method === 'POST') {
       fusionSources.push(...await readBody(request)); response.writeHead(201).end(); return;
     }
-    if (pathname === '/rest/v1/subscriptions') { select(subscription ? [subscription] : []); return; }
     if (pathname === '/rest/v1/image_generations') {
       if (request.method === 'POST') {
         imageGenerations.push(await readBody(request));
@@ -689,9 +730,10 @@ await new Promise((resolve, reject) => {
 });
 const app = spawn(process.execPath, [
   '--import', fileURLToPath(new URL('./fixtures/redirect-web-search.mjs', import.meta.url)),
+  '--import', fileURLToPath(new URL('./fixtures/redirect-stripe.mjs', import.meta.url)),
   'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100',
 ], { stdio: 'inherit', env: {
-  ...process.env, AI_BASE_URL: fixtureOrigin, WEB_SEARCH_ENABLED: 'true',
+  ...process.env, ...billingFixtureEnv, NEXT_PUBLIC_SITE_URL: appOrigin, AI_BASE_URL: fixtureOrigin, WEB_SEARCH_ENABLED: 'true',
   BRAVE_SEARCH_API_KEY: 'fixture-search-token', IMAGE_GENERATION_ENABLED: 'true', BFL_API_KEY: 'fixture-image-token', BFL_IMAGE_MODEL: 'flux-2-pro',
   SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role', PROJECT_WORKSPACES_ENABLED: 'true', PROJECT_RUNNER_ENABLED: 'true',
   DEEPSEEK_WORKSPACE_API_KEY: 'fixture-deepseek-workspace', CRON_SECRET: cronSecret,
@@ -755,6 +797,9 @@ try {
     projectWasRateLimited = false;
     messages = [];
     interruptedAttempts = 0;
+    unconfirmedAttempts = 0;
+    stoppedAttempts = 0;
+    providerStopped = false;
     unavailableIdeaReplyId = null;
     personalInstructions = '';
     chatIdeaButtons = true;
@@ -769,6 +814,7 @@ try {
     imageGenerations = [];
     imageRequests = [];
     subscription = null;
+    billing = createBillingFixture(user);
     const context = await browser.newContext({ viewport, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
     const errors = [];
@@ -864,8 +910,33 @@ try {
     await picker.getByRole('button', { name: /regular chat/i }).click();
     await sendText(unconfirmedPrompt);
     await page.getByText('Could not confirm the reply was saved. Reopen this chat to check.', { exact: true }).waitFor();
-    assert.equal(await retryReply.count(), 0);
     assert.equal(messages.filter(({ content }) => content === unconfirmedAnswer).length, 1);
+    await retryReply.click();
+    await page.getByText(unconfirmedAnswer, { exact: true }).waitFor();
+    assert.equal(unconfirmedAttempts, 1, 'Saved reply recovery must not call the provider again.');
+    assert.equal(messages.filter(({ content }) => content === unconfirmedAnswer).length, 1);
+
+    await sendText('Stop the fixture reply');
+    const partial = page.getByText('Partial reply to discard.', { exact: true });
+    await partial.waitFor();
+    const pendingDownloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download conversation' }).click();
+    let pendingTranscript = '';
+    for await (const chunk of await (await pendingDownloadPromise).createReadStream()) pendingTranscript += chunk.toString();
+    assert.match(pendingTranscript, /Stop the fixture reply/);
+    assert.doesNotMatch(pendingTranscript, /Partial reply to discard/);
+    await composer.fill('A draft typed during generation');
+    await page.getByRole('button', { name: 'Stop reply', exact: true }).click();
+    await page.getByText('Reply stopped. Your message was saved.', { exact: true }).waitFor();
+    await partial.waitFor({ state: 'hidden' });
+    assert.equal(await composer.inputValue(), 'A draft typed during generation');
+    for (let attempt = 0; !providerStopped && attempt < 40; attempt++) await delay(100);
+    assert.equal(providerStopped, true, 'Stopping must close the provider connection.');
+    await retryReply.click();
+    await page.getByText('Recovered stopped reply.', { exact: true }).locator('..').getByRole('button', { name: 'Copy reply' }).waitFor();
+    assert.equal(stoppedAttempts, 2);
+    assert.equal(messages.filter(({ content }) => content === 'Stop the fixture reply').length, 1);
+    assert.equal(await composer.inputValue(), 'A draft typed during generation');
 
     await plugins.click();
     await picker.getByRole('button', { name: /web search/i }).click();
@@ -1430,6 +1501,10 @@ try {
     await progressLink.click();
     await page.getByRole('heading', { name: goal, exact: true }).waitFor();
     await page.getByRole('region', { name: 'AI reviewer', exact: true }).getByText('The guide meets the brief.').waitFor();
+    if (viewport.width === 1440) {
+      subscription = null;
+      await billing.verifyLifecycle(page, appOrigin, () => subscription);
+    }
     assert.deepEqual(errors, []);
     console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, previous idea navigation, chat launch and retry for two-AI runs, live two-AI progress in chat, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
