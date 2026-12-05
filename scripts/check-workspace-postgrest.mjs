@@ -442,6 +442,8 @@ try {
     ...appEnv,
     ...workflowEnv,
     PROJECT_WORKFLOW_ENABLED: 'true',
+    SUPABASE_SECRET_KEY: serviceKey,
+    SUPABASE_SERVICE_ROLE_KEY: '',
     CRON_SECRET: '',
   });
   const workflowOwner = await signIn('workflow-owner');

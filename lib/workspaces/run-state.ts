@@ -1,5 +1,6 @@
 import type { IdeaDirection } from '@/lib/chat/idea-directions';
 import type { ProjectFile, RequiredFileCheck } from '@/lib/workspaces/project-files';
+import { getSupabaseAdminKey } from '../supabase/admin-key.mjs';
 
 export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,parent_step,feedback,retry_at,lease_until,workflow_run_id,collaborative:brief->collaborative';
 
@@ -80,7 +81,7 @@ export function workspaceRunTurn(state: ProjectRun['state'], reviewPending: bool
 export function canRunWorkspaceJobs(env: NodeJS.ProcessEnv) {
   return env.PROJECT_WORKSPACES_ENABLED === 'true' &&
     env.PROJECT_RUNNER_ENABLED === 'true' &&
-    Boolean(env.DEEPSEEK_WORKSPACE_API_KEY?.trim() && env.SUPABASE_SERVICE_ROLE_KEY?.trim());
+    Boolean(env.DEEPSEEK_WORKSPACE_API_KEY?.trim() && getSupabaseAdminKey(env));
 }
 
 export function canScheduleWorkspaceWorkflow(env: NodeJS.ProcessEnv) {
