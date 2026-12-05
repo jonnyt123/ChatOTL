@@ -19,7 +19,9 @@ From chat, open **Plugins**, select **Build with two AIs**, and send a brief des
 
 The authenticated runner handles one turn per request, even when the workspace page is closed. A provider retry, pause, or end action uses the existing run lease. Pro gets six attempts and Unlimited gets ten. A run stops when the reviewer finds the draft ready, the reviewer cannot proceed, or the run reaches its attempt budget. The user can review and approve the saved result.
 
-Apply the workspace migrations, including `20261204130000_launch_collaboration_from_chat.sql`, before enabling the feature on a hosted database. A separately configured scheduler is required for work to continue while the user is away.
+Apply the workspace migrations through `20261205000000_workspace_background_workflow.sql`. On a deployment with Vercel Workflows, set `PROJECT_WORKFLOW_ENABLED=true` after verifying the isolated database and DeepSeek key. Starting or resuming a two-AI run then starts a durable workflow automatically. The project shows when it is working in the background. **Start in background** retries a start that could not be confirmed.
+
+The workflow claims the same saved run, wakes after a provider delay or an active lease, and exits on pause, end, completion, or the attempt limit. Resuming starts a new workflow. The authenticated runner endpoint remains available for installations that use a separate scheduler.
 
 ## Isolated preview
 

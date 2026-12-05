@@ -62,6 +62,7 @@ insert into public.user_settings (user_id, system_instructions)
 \ir ../../supabase/migrations/20261204110000_chat_idea_buttons.sql
 \ir ../../supabase/migrations/20261204120000_workspace_collaboration.sql
 \ir ../../supabase/migrations/20261204130000_launch_collaboration_from_chat.sql
+\ir ../../supabase/migrations/20261205000000_workspace_background_workflow.sql
 insert into public.user_settings (user_id) values ('22222222-2222-4222-8222-222222222222');
 
 do $chat_settings$

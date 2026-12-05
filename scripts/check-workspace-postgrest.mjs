@@ -176,6 +176,20 @@ async function json(request, status = 200) {
 gateway.listen(3101, '127.0.0.1');
 await once(gateway, 'listening');
 let app;
+async function startApp(env) {
+  app = spawn(process.execPath, [
+    '--import', fileURLToPath(new URL('./fixtures/redirect-web-search.mjs', import.meta.url)),
+    'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100',
+  ], { env, stdio: 'inherit' });
+  for (let attempt = 0; ; attempt++) {
+    assert.equal(app.exitCode, null);
+    const response = await fetch(appOrigin, { signal: AbortSignal.timeout(1000) }).catch(() => null);
+    if (response?.ok) break;
+    assert.ok(attempt < 80, 'Next.js did not start.');
+    await delay(250);
+  }
+}
+
 try {
   const owner = await signIn('owner');
   const other = await signIn('free');
@@ -207,17 +221,7 @@ try {
   const build = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'build'], { env: appEnv, stdio: 'inherit' });
   const [buildExit] = await once(build, 'exit');
   assert.equal(buildExit, 0, 'Next.js build failed.');
-  app = spawn(process.execPath, [
-    '--import', fileURLToPath(new URL('./fixtures/redirect-web-search.mjs', import.meta.url)),
-    'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100',
-  ], { env: appEnv, stdio: 'inherit' });
-  for (let attempt = 0; ; attempt++) {
-    assert.equal(app.exitCode, null);
-    const response = await fetch(appOrigin, { signal: AbortSignal.timeout(1000) }).catch(() => null);
-    if (response?.ok) break;
-    assert.ok(attempt < 80, 'Next.js did not start.');
-    await delay(250);
-  }
+  await startApp(appEnv);
 
   const signedOut = await request('/workspaces');
   assert.equal(signedOut.status, 307);
@@ -399,6 +403,40 @@ try {
   assert.deepEqual(recent.map(({ workspaceId }) => workspaceId), [id, teamProject.id]);
   assert.deepEqual((await overview(owner)).projects, []);
   console.log('Two-AI project overview passed: active and finished runs, pending reviews, and owner-only summaries.');
+
+  const stopped = once(app, 'exit');
+  app.kill();
+  await stopped;
+  await startApp({
+    ...appEnv,
+    PROJECT_WORKFLOW_ENABLED: 'true',
+    WORKFLOW_LOCAL_BASE_URL: appOrigin,
+    WORKFLOW_LOCAL_DATA_DIR: '.next/workflow-test-data',
+    CRON_SECRET: '',
+  });
+  const workflowOwner = await signIn('workflow-owner');
+  await dataFrom(admin.from('subscriptions').insert({ user_id: workflowOwner.id, plan: 'pro', status: 'active' }));
+  const { workspace: workflowProject } = await json(request('/api/workspaces', {
+    actor: workflowOwner, method: 'POST', body: { ...draft, title: 'Scheduler-free run fixture' },
+  }), 201);
+  const { run: durableRun } = await json(request('/api/workspaces/runs', {
+    actor: workflowOwner, method: 'POST', body: { workspace: workflowProject.id, useWebSearch: false, collaborative: true },
+  }), 201);
+  assert.ok(durableRun.workflow_run_id, 'Vercel Workflow must acknowledge the enqueue.');
+  assert.equal((await request('/api/workspace-runner')).status, 404);
+
+  let completed;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const { runs } = await json(request('/api/workspaces/runs?workspace=' + workflowProject.id, { actor: workflowOwner }));
+    completed = runs.find(({ id }) => id === durableRun.id);
+    if (completed?.state === 'review' || completed?.state === 'failed') break;
+    await delay(400);
+  }
+  assert.equal(completed?.state, 'review');
+  assert.equal(completed.attempts, 4);
+  assert.equal(completed.steps[0].agentReview.status, 'changes_requested');
+  assert.equal(completed.steps[1].agentReview.status, 'ready');
+  console.log('Durable two-AI workflow passed: four model turns completed without scheduler calls.');
 } finally {
   if (app?.exitCode === null && app.signalCode === null) {
     const stopped = once(app, 'exit');

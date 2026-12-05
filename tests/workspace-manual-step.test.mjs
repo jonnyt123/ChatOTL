@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canRequestRunStep, canRunWorkspaceJobs } from '../lib/workspaces/run-state.ts';
+import { canRequestRunStep, canRunWorkspaceJobs, canScheduleWorkspaceWorkflow, nextWorkspaceTurnAt } from '../lib/workspaces/run-state.ts';
 
 const now = Date.parse('2026-12-04T12:00:00Z');
 const past = new Date(now - 1000).toISOString();
@@ -36,4 +36,17 @@ test('manual runs require rollout flags and server credentials', () => {
   assert.equal(canRunWorkspaceJobs({ ...env, PROJECT_RUNNER_ENABLED: 'false' }), false);
   assert.equal(canRunWorkspaceJobs({ ...env, SUPABASE_SERVICE_ROLE_KEY: '' }), false);
   assert.equal(canRunWorkspaceJobs({ ...env, DEEPSEEK_WORKSPACE_API_KEY: ' ' }), false);
+});
+
+test('durable work follows the saved retry and lease times and exits when paused', () => {
+  const now = Date.parse('2026-12-05T10:00:00Z');
+  const later = new Date(now + 60_000).toISOString();
+  assert.equal(nextWorkspaceTurnAt({ state: 'queued', retry_at: later, lease_until: null }, now), now + 60_000);
+  assert.equal(nextWorkspaceTurnAt({ state: 'running', retry_at: null, lease_until: later }, now), now + 60_000);
+  assert.equal(nextWorkspaceTurnAt({ state: 'queued', retry_at: null, lease_until: null }, now), now);
+  assert.equal(nextWorkspaceTurnAt({ state: 'paused', retry_at: later, lease_until: null }, now), null);
+  assert.equal(nextWorkspaceTurnAt({ state: 'review', retry_at: null, lease_until: null }, now), null);
+  assert.equal(canScheduleWorkspaceWorkflow({
+    PROJECT_WORKFLOW_ENABLED: 'true', PROJECT_WORKSPACES_ENABLED: 'true', PROJECT_RUNNER_ENABLED: 'false',
+  }), false);
 });

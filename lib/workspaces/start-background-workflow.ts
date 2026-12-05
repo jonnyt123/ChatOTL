@@ -1,0 +1,34 @@
+import { start } from 'workflow/api';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { continueWorkspaceWorkflow } from '@/lib/workspaces/background-workflow';
+import { canScheduleWorkspaceWorkflow } from '@/lib/workspaces/run-state';
+
+export async function startWorkspaceWorkflow(id: string, userId: string): Promise<string | null> {
+  if (!canScheduleWorkspaceWorkflow(process.env)) return null;
+  const admin = createAdminClient();
+  const now = Date.now();
+  const dispatchAt = new Date(now).toISOString();
+  const expired = new Date(now - 90_000).toISOString();
+  const { data: reserved, error } = await admin.from('project_workspace_runs').update({ workflow_dispatch_at: dispatchAt })
+    .eq('id', id).eq('user_id', userId).in('state', ['queued', 'running'])
+    .filter('brief->>collaborative', 'eq', 'true').is('workflow_run_id', null)
+    .or('workflow_dispatch_at.is.null,workflow_dispatch_at.lt.' + expired)
+    .select('id').maybeSingle();
+  if (error) throw new Error('Could not reserve a background workflow.');
+  if (!reserved) return null;
+
+  let workflowId: string;
+  try {
+    const run = await start(continueWorkspaceWorkflow, [{ id, userId, dispatchAt }]);
+    workflowId = run.runId;
+  } catch {
+    await admin.from('project_workspace_runs').update({ workflow_dispatch_at: null })
+      .eq('id', id).eq('user_id', userId).eq('workflow_dispatch_at', dispatchAt);
+    throw new Error('Could not start the background workflow.');
+  }
+
+  const { error: saveError } = await admin.from('project_workspace_runs').update({ workflow_run_id: workflowId })
+    .eq('id', id).eq('user_id', userId).eq('workflow_dispatch_at', dispatchAt);
+  if (saveError) throw new Error('Could not confirm the background workflow.');
+  return workflowId;
+}

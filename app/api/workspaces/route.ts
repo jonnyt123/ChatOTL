@@ -4,7 +4,8 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { checkRequiredProjectFiles, MAX_PROJECT_FILES, readRequiredProjectFiles } from '@/lib/workspaces/project-files';
 import { canUsePaidWorkspace, isProjectId, PROJECT_COLUMNS, workspaceDraft } from '@/lib/workspaces/project';
-import { canRunWorkspaceJobs, CLOSED_WORKSPACE_RUN_STATES, type RunStep } from '@/lib/workspaces/run-state';
+import { canRunWorkspaceJobs, canScheduleWorkspaceWorkflow, CLOSED_WORKSPACE_RUN_STATES, type RunStep } from '@/lib/workspaces/run-state';
+import { startWorkspaceWorkflow } from '@/lib/workspaces/start-background-workflow';
 
 export const dynamic = 'force-dynamic';
 
@@ -99,7 +100,8 @@ async function launchFromChat(userId: string, payload: { launchId?: unknown; goa
     return respond({ error: 'Enter a project brief of up to 4,000 characters.' }, 400);
   }
   const oneLine = goal.replace(/\s+/g, ' ');
-  const { data, error } = await createAdminClient().rpc('launch_collaborative_workspace', {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc('launch_collaborative_workspace', {
     p_user_id: userId,
     p_launch_id: payload.launchId,
     p_title: oneLine.length > 52 ? oneLine.slice(0, 49) + '…' : oneLine,
@@ -112,6 +114,11 @@ async function launchFromChat(userId: string, payload: { launchId?: unknown; goa
   if (error?.code === 'P0001') return respond({ error: 'Daily workspace run limit reached.' }, 429);
   if (error?.code === '22023') return respond({ error: 'This launch already has a different brief.' }, 409);
   if (error || !data) throw error ?? new Error('The run was not queued.');
+  if (canScheduleWorkspaceWorkflow(process.env)) {
+    const { data: run } = await admin.from('project_workspace_runs').select('id')
+      .eq('workspace_id', data.id).eq('user_id', userId).in('state', ['queued', 'running']).maybeSingle();
+    if (run) await startWorkspaceWorkflow(run.id, userId).catch(() => null);
+  }
   return respond({ workspace: data }, 201);
 }
 

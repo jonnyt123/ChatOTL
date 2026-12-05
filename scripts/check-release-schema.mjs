@@ -29,6 +29,7 @@ const checks = {
   ideaButtonPreference: ['user_settings', 'chat_idea_buttons'],
   workspaces: ['project_workspaces', 'run_files_default'],
   workspaceRuns: ['project_workspace_runs', 'brief'],
+  workflows: ['project_workspace_runs', 'workflow_run_id'],
 };
 const results = Object.fromEntries(await Promise.all(Object.entries(checks).map(async ([label, [table, column]]) =>
   [label, await checkColumn(table, column)],
@@ -36,10 +37,15 @@ const results = Object.fromEntries(await Promise.all(Object.entries(checks).map(
 const gates = {
   workspaceEnabled: process.env.PROJECT_WORKSPACES_ENABLED === 'true',
   runnerEnabled: process.env.PROJECT_RUNNER_ENABLED === 'true',
+  workflowEnabled: process.env.PROJECT_WORKFLOW_ENABLED === 'true',
   webSearchConfigured: Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
 };
 console.log('ChatOTL release schema ' + JSON.stringify({ database: base.hostname, results, gates }));
 assert.ok(results.chat.available && results.writingPreferences.available, 'Chat and writing preferences must be available.');
 if (gates.workspaceEnabled || gates.runnerEnabled) {
   assert.ok(results.workspaces.available && results.workspaceRuns.available, 'Apply the workspace migrations before enabling workspaces.');
+}
+
+if (gates.workflowEnabled) {
+  assert.ok(results.workflows.available, 'Apply the background workflow migration before enabling it.');
 }

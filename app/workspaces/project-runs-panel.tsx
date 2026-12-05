@@ -19,6 +19,7 @@ export default function ProjectRunsPanel({
 }) {
   const [runs, setRuns] = useState<ProjectRun[]>([]);
   const [runnable, setRunnable] = useState(false);
+  const [backgroundAvailable, setBackgroundAvailable] = useState(false);
   const [canAdvance, setCanAdvance] = useState(false);
   const [stepping, setStepping] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
@@ -56,11 +57,12 @@ export default function ProjectRunsPanel({
         });
         if (!response.ok) throw new Error('Could not refresh workspace runs.');
         const result = await response.json() as {
-          runs: ProjectRun[]; runnable: boolean; canAdvance: boolean; hasProjectFiles: boolean;
+          runs: ProjectRun[]; runnable: boolean; backgroundAvailable: boolean; canAdvance: boolean; hasProjectFiles: boolean;
         };
         if (controller.signal.aborted) return;
         setRuns(result.runs);
         setRunnable(result.runnable);
+        setBackgroundAvailable(result.backgroundAvailable);
         setCanAdvance(result.canAdvance);
         setHasProjectFiles(result.hasProjectFiles);
         if (result.runs[0]?.state === 'running' || result.runs[0]?.state === 'queued') {
@@ -75,7 +77,7 @@ export default function ProjectRunsPanel({
     return () => { controller.abort(); clearTimeout(timer); };
   }, [workspaceId, isWorking, refreshCount]);
 
-  async function update(action?: 'pause' | 'resume' | 'end', direction?: {
+  async function update(action?: 'pause' | 'resume' | 'end' | 'background', direction?: {
     runId: string; step: number; prompt: string;
   }) {
     if (busy) return;
@@ -107,7 +109,7 @@ export default function ProjectRunsPanel({
         setCollaborationOverride(null);
       }
       setRuns((current) => [next, ...current.filter(({ id }) => id !== next.id)]);
-      if (!action && (direction || collaborative)) void advance(next.id, true);
+      if (!action && !next.workflow_run_id && (direction || collaborative)) void advance(next.id, true);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not update the run.');
     } finally {
@@ -152,6 +154,9 @@ export default function ProjectRunsPanel({
         </p>
       )}
       {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}
+      {isWorking && run?.workflow_run_id && (
+        <p className="text-sm text-teal-200">Working in the background. You can leave and come back later.</p>
+      )}
       {showStart && (
         <div ref={startControls} tabIndex={-1} className="space-y-3 rounded-md focus-visible:outline-2 focus-visible:outline-teal-300">
           {source && selectedStep && (
@@ -178,7 +183,8 @@ export default function ProjectRunsPanel({
           </label>
           {collaborative && (
             <p className="text-xs text-slate-400">
-              The builder and reviewer take turns and save their progress. A connected background runner keeps them going while you’re away.
+              The builder and reviewer take turns and save their progress.
+              {backgroundAvailable ? ' You can leave while they work.' : ' A connected runner can keep them going while you’re away.'}
             </p>
           )}
           {canUseSearch && (
@@ -204,6 +210,11 @@ export default function ProjectRunsPanel({
       )}
       {open && (
         <div className="flex flex-wrap items-center gap-2">
+          {isWorking && backgroundAvailable && canEdit && run?.collaborative && !run.workflow_run_id && (
+            <button className={actionClass} type="button" disabled={busy || stepping} onClick={() => void update('background')}>
+              <Play size={15} aria-hidden="true" /> Start in background
+            </button>
+          )}
           {isWorking && runnable && canEdit && (
             <button className={actionClass} type="button" disabled={busy || stepping || !canAdvance} onClick={() => run && void advance(run.id)}>
               <SkipForward size={15} aria-hidden="true" /> {stepping ? 'Running step…' : 'Run next step'}

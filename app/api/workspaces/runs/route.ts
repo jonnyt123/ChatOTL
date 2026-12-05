@@ -3,8 +3,9 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { isProjectId } from '@/lib/workspaces/project';
-import { canRequestRunStep, canRunWorkspaceJobs, RUN_COLUMNS, workspaceRunActive, type ProjectRun, type TwoAiProjectProgress } from '@/lib/workspaces/run-state';
+import { canRequestRunStep, canRunWorkspaceJobs, canScheduleWorkspaceWorkflow, RUN_COLUMNS, workspaceRunActive, type ProjectRun, type TwoAiProjectProgress } from '@/lib/workspaces/run-state';
 import { runWorkspaceStep } from '@/lib/workspaces/run-worker';
+import { startWorkspaceWorkflow } from '@/lib/workspaces/start-background-workflow';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -80,6 +81,7 @@ export async function GET(request: Request) {
     const runs = (data ?? []) as ProjectRun[];
     return respond({
       runs, runnable,
+      backgroundAvailable: canScheduleWorkspaceWorkflow(process.env),
       canAdvance: runnable && canRequestRunStep(runs[0]),
       hasProjectFiles: Array.isArray(attachments?.data) && attachments.data.length > 0,
     });
@@ -135,7 +137,9 @@ export async function POST(request: Request) {
     }
     if (error?.code === 'P0001') return respond({ error: 'Daily workspace run limit reached.' }, 429);
     if (error) throw error;
-    return respond({ run: data }, 201);
+    const run = data as ProjectRun;
+    if (run.collaborative) run.workflow_run_id = await startWorkspaceWorkflow(run.id, scope.user.id).catch(() => null);
+    return respond({ run }, 201);
   } catch {
     return respond({ error: 'Could not start the workspace run.' }, 500);
   }
@@ -146,8 +150,19 @@ export async function PATCH(request: Request) {
     const scope = await access();
     if (scope.error) return scope.error;
     const payload = await request.json().catch(() => null) as { id?: unknown; action?: unknown } | null;
-    if (!isProjectId(payload?.id) || (payload.action !== 'pause' && payload.action !== 'resume' && payload.action !== 'end' && payload.action !== 'advance')) {
+    if (!isProjectId(payload?.id) || (payload.action !== 'pause' && payload.action !== 'resume' && payload.action !== 'end' && payload.action !== 'advance' && payload.action !== 'background')) {
       return respond({ error: 'Invalid workspace run action.' }, 400);
+    }
+    if (payload.action === 'background') {
+      if (!canScheduleWorkspaceWorkflow(process.env)) return respond({ error: 'Background runs are unavailable.' }, 503);
+      const workflowId = await startWorkspaceWorkflow(payload.id, scope.user.id);
+      const { data, error } = await scope.supabase.from('project_workspace_runs').select(RUN_COLUMNS)
+        .eq('id', payload.id).eq('user_id', scope.user.id).maybeSingle();
+      if (error) throw error;
+      if (!data) return respond({ error: 'Run not found.' }, 404);
+      const run = data as ProjectRun;
+      if (!run.workflow_run_id && !workflowId) return respond({ error: 'This run cannot start in the background yet.' }, 409);
+      return respond({ run });
     }
     if (payload.action === 'advance') {
       const key = process.env.DEEPSEEK_WORKSPACE_API_KEY?.trim();
@@ -174,12 +189,17 @@ export async function PATCH(request: Request) {
     const transition = transitions[payload.action];
     const { data, error } = await createAdminClient().from('project_workspace_runs').update({
       state: transition.to, lease_id: null, lease_until: null, updated_at: new Date().toISOString(),
+      workflow_run_id: null, workflow_dispatch_at: null,
       ...(payload.action === 'end' ? { retry_at: null, last_error: null } : {}),
     }).eq('id', payload.id).eq('user_id', scope.user.id)
       .in('state', transition.from).select(RUN_COLUMNS).maybeSingle();
     if (error) throw error;
     if (!data) return respond({ error: 'No matching run can take that action.' }, 409);
-    return respond({ run: data });
+    const run = data as ProjectRun;
+    if (payload.action === 'resume' && run.collaborative) {
+      run.workflow_run_id = await startWorkspaceWorkflow(run.id, scope.user.id).catch(() => null);
+    }
+    return respond({ run });
   } catch {
     return respond({ error: 'Could not update the workspace run.' }, 500);
   }
