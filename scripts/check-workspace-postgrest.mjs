@@ -62,6 +62,13 @@ const gateway = createServer(async (request, response) => {
         assert.deepEqual(task.agreedPlan.checks, agreedChecks);
         const reviewing = Boolean(task.draft);
         teamRequests.push(reviewing ? 'reviewer' : 'builder');
+        if (!reviewing && teamRequests.filter((role) => role === 'builder').length === 1) {
+          // Simulate a real provider completing transport but returning truncated JSON.
+          response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+            choices: [{ finish_reason: 'length', message: { content: '{"summary":"' } }],
+          }));
+          return;
+        }
         if (reviewing && teamRequests.filter((role) => role === 'reviewer').length === 1) {
           response.writeHead(429, { 'Retry-After': '1' }).end();
           return;
@@ -399,6 +406,16 @@ try {
   }
 
   assert.equal((await tick()).processed, true);
+  const truncatedDraft = await readTeamRun();
+  assert.equal(truncatedDraft.state, 'queued');
+  assert.equal(truncatedDraft.attempts, 5);
+  assert.deepEqual(truncatedDraft.steps, []);
+  assert.deepEqual(truncatedDraft.planning.map(note => note.phase), planPhases);
+  assert.ok(truncatedDraft.retry_at);
+  assert.equal((await tick()).processed, false);
+  await dataFrom(admin.from('project_workspace_runs').update({ retry_at: new Date(0).toISOString() }).eq('id', team.id));
+
+  assert.equal((await tick()).processed, true);
   const savedDraft = await readTeamRun();
   assert.equal(savedDraft.state, 'queued');
   assert.equal(savedDraft.steps[0].readyForReview, false);
@@ -425,16 +442,16 @@ try {
   assert.equal((await tick()).processed, true);
   const completedTeamRun = await readTeamRun();
   assert.equal(completedTeamRun.state, 'review');
-  assert.equal(completedTeamRun.attempts, 9);
+  assert.equal(completedTeamRun.attempts, 10);
   assert.equal(completedTeamRun.steps[1].agentReview.status, 'ready');
   assert.equal(completedTeamRun.steps[1].readyForReview, true);
   assert.equal(completedTeamRun.steps[1].files.length, 2);
   assert.deepEqual((await overview(other)).projects, [{
     workspaceId: teamProject.id, title: teamProject.title, state: 'review', retry_at: null, reviewPending: false,
   }]);
-  assert.deepEqual(teamRequests, [...planPhases, 'builder', 'reviewer', 'reviewer', 'builder', 'reviewer']);
+  assert.deepEqual(teamRequests, [...planPhases, 'builder', 'builder', 'reviewer', 'reviewer', 'builder', 'reviewer']);
   assert.equal((await tick()).processed, false);
-  console.log('Two-AI background run passed: one turn per tick, durable draft, reviewer retry, revisions, and ready for owner review.');
+  console.log('Two-AI background run passed: one turn per tick, truncated Builder recovery, durable draft, reviewer retry, revisions, and ready for owner review.');
 
   const launch = (actor, body, expected = 201) => json(request('/api/workspaces', { actor, method: 'POST', body }), expected);
   const brief = { action: 'build_with_team', launchId: randomUUID(), goal: 'Draft a welcome guide for a neighborhood seed swap.' };

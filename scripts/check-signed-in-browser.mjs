@@ -1391,9 +1391,21 @@ try {
       .getByRole('link', { name: 'Frankfurter USD/CAD rate · 2026-12-03' });
     assert.equal(await currencyCitation.getAttribute('href'), 'https://api.frankfurter.dev/v2/rates?base=USD&quotes=CAD');
 
+    await page.getByRole('heading', { name: 'Idea: Plot planner', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Stop reply', exact: true }).waitFor({ state: 'hidden' });
+    assert.ok(messages.some(({ conversation_id, role, content, metadata }) =>
+      conversation_id === planner.id && role === 'assistant' && content.includes('137.5 CAD') && metadata),
+      'The fixture must have persisted the cited currency reply before reload.');
     await page.reload();
     if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    const historyLoaded = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname.endsWith('/rest/v1/messages') &&
+        url.searchParams.get('conversation_id') === 'eq.' + planner.id && response.ok();
+    });
     await page.getByRole('button', { name: 'Idea: Plot planner', exact: true }).click();
+    await historyLoaded;
+    await page.getByRole('heading', { name: 'Idea: Plot planner', exact: true }).waitFor();
     await currencyCitation.waitFor();
     await githubCitation.waitFor();
     await wikiCitation.waitFor();

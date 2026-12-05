@@ -1,7 +1,7 @@
 import { IDEA_DIRECTIONS_SPEC, readIdeaDirections } from '@/lib/chat/idea-directions';
 import { PLAIN_REPLY_GUIDANCE } from '@/lib/chat/system-prompt';
 import { checkRequiredProjectFiles, mergeProjectFiles } from '@/lib/workspaces/project-files';
-import { readAgentReview, readRunStep, readTeamPlanningNote, requestedRetryDelay, RetryableWorkspaceError, WORKSPACE_MODELS, type CompletedAgentReview, type ProjectRun, type RunStep, type TeamPlanningNote, type TeamPlanningPhase } from '@/lib/workspaces/run-state';
+import { readAgentReview, readRunStep, readTeamPlanningNote, readWorkspaceCompletionContent, requestedRetryDelay, RetryableWorkspaceError, WORKSPACE_MODELS, type CompletedAgentReview, type ProjectRun, type RunStep, type TeamPlanningNote, type TeamPlanningPhase } from '@/lib/workspaces/run-state';
 
 export type ProjectBrief = { title: string; goal: string; criteria: string; requiredFiles?: string[]; collaborative?: boolean };
 type Input = Pick<ProjectRun, 'plan' | 'steps'> & {
@@ -87,7 +87,8 @@ export async function runDeepSeekProjectStep(
           'You have no ability to execute code, publish, access accounts, or modify external services.',
           'Do not claim to have run tests or deployed anything.',
           'Do not assist with intrusion, exploit development, weaponization, or other harmful activity.',
-          'Return JSON with summary, artifact, nextStep, readyForReview, files, removeFiles, and directions.',
+          'Return one JSON object with this shape: {"summary":"What changed","artifact":"Markdown review notes","nextStep":"Next action","readyForReview":false,"files":[{"path":"README.md","content":"Complete file contents"}],"removeFiles":[],"directions":[]}.',
+          'Keep each response compact enough to finish within its token budget. Prefer one or a few complete files per turn; save remaining work for the next step.',
           'Use summary for what changed, artifact for Markdown review notes that carry forward useful details, and nextStep for the next action.',
           'Use plain language in those three fields. ' + PLAIN_REPLY_GUIDANCE,
           'Use UTF-8 {path, content} objects with full contents and relative portable paths for named deliverables, including documentation.',
@@ -123,8 +124,17 @@ export async function runDeepSeekProjectStep(
       },
     ],
   }, key, signal, request);
-  const { step, changedFiles, removedPaths, directions: rawDirections } = readRunStep(content);
-  const files = mergeProjectFiles(previous?.files, changedFiles, removedPaths);
+  // The provider can emit malformed JSON or an invalid file snapshot. Never
+  // persist partial or unsafe paths; retry the whole turn within its budget.
+  let parsed: ReturnType<typeof readRunStep>;
+  let files: ReturnType<typeof mergeProjectFiles>;
+  try {
+    parsed = readRunStep(content);
+    files = mergeProjectFiles(previous?.files, parsed.changedFiles, parsed.removedPaths);
+  } catch {
+    throw new RetryableWorkspaceError();
+  }
+  const { step, directions: rawDirections } = parsed;
   const directions = readIdeaDirections(rawDirections);
   const draft = { ...step, files, ...(directions.length ? { directions } : {}) };
   if (!required.length) return draft;
@@ -158,7 +168,7 @@ export async function runDeepSeekProjectReview(
           ...(teamPlan ? ['Use the agreed checks to determine whether the work satisfies the user’s brief. Request changes for incomplete deliverables instead of asking the user for another choice.'] : []),
           'You cannot run code or tests, deploy, modify files, contact anyone, or access other services.',
           'Do not request or assist with intrusion, exploit development, weaponization, or other harmful activity.',
-          'Return a JSON object with status, summary, and changes. Use plain language.',
+          'Return one JSON object with this shape: {"status":"ready","summary":"Short review","changes":[]}. Use plain language.',
           'Use status ready when the draft meets the criteria and is ready for the user to look over.',
           'Use changes_requested with one to five specific changes for the builder when it needs work.',
           'Use blocked if the work was declined for safety or cannot be completed within the project scope. Explain briefly and provide no changes.',
@@ -185,7 +195,12 @@ export async function runDeepSeekProjectReview(
       },
     ],
   }, key, signal, request);
-  const review = readAgentReview(content);
+  let review: CompletedAgentReview;
+  try {
+    review = readAgentReview(content);
+  } catch {
+    throw new RetryableWorkspaceError();
+  }
   const missing = requiredFileChecks.filter(({ status }) => status !== 'present');
   if (review.status !== 'ready') return review;
   if (!missing.length) {
@@ -235,10 +250,11 @@ async function workspaceCompletion({ plan, messages }: {
     }
     throw new Error('DeepSeek model request failed with HTTP ' + response.status + '.');
   }
-  const data = await response.json() as { choices?: { finish_reason?: string; message?: { content?: string } }[] };
-  const choice = data.choices?.[0];
-  if (choice?.finish_reason !== 'stop' || !choice.message?.content) {
-    throw new Error('DeepSeek did not finish the workspace turn.');
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new RetryableWorkspaceError();
   }
-  return choice.message.content;
+  return readWorkspaceCompletionContent(data);
 }

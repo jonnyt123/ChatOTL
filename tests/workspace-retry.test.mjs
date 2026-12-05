@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { requestedRetryDelay, RetryableWorkspaceError, runFailureUpdate } from '../lib/workspaces/run-state.ts';
+import { readWorkspaceCompletionContent, requestedRetryDelay, RetryableWorkspaceError, runFailureUpdate } from '../lib/workspaces/run-state.ts';
 
 const now = Date.parse('2026-12-04T00:00:00Z');
 
@@ -26,4 +26,17 @@ test('nonretryable errors and exhausted attempts never return to the queue', () 
   const result = runFailureUpdate({ attempts: 3, max_steps: 3 }, new RetryableWorkspaceError(), now);
   assert.equal(result.state, 'limit');
   assert.equal(result.retry_at, null);
+});
+
+test('truncated, blank and interrupted provider responses retry without saving partial content', () => {
+  const completion = (finish_reason, content, refusal) => ({ choices: [{ finish_reason, message: { content, refusal } }] });
+  assert.equal(readWorkspaceCompletionContent(completion('stop', '{"ok":true}')), '{"ok":true}');
+  for (const payload of [
+    null, {}, { choices: [] }, completion('length', '{"partial":'),
+    completion('stop', '   '), completion('stop', null),
+    completion('insufficient_system_resource', ''), completion('aborted', ''),
+  ]) assert.throws(() => readWorkspaceCompletionContent(payload), RetryableWorkspaceError);
+  for (const payload of [completion('content_filter', ''), completion('stop', '', 'Declined'), completion('tool_calls', '')]) {
+    assert.throws(() => readWorkspaceCompletionContent(payload), error => error instanceof Error && !(error instanceof RetryableWorkspaceError));
+  }
 });
