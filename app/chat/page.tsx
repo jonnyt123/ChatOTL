@@ -1,17 +1,22 @@
 'use client';
 
-import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import NextImage from 'next/image';
 import Link from 'next/link';
 import { Brand } from '../site-chrome';
+import IdeaDirectionButtons from '../idea-direction-buttons';
 import { useRouter } from 'next/navigation';
 import {
+  ArrowLeft,
   ArrowUp,
+  BookOpen,
+  Calculator,
   Check,
   Copy,
   CreditCard,
   Download,
   FileText,
+  Folder,
   GitBranch,
   Globe,
   ImageIcon,
@@ -29,9 +34,12 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
-import { readChatReply } from '@/lib/chat/reply-stream';
+import { ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
+import { readChatReply, RetryableChatReplyError } from '@/lib/chat/reply-stream';
+import { isReferencePlugin, readReferenceLookup, referencePluginFromMetadata, REFERENCE_PLUGINS, type ReferencePluginId } from '@/lib/chat/reference-plugins';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
+import { isProjectId, type ProjectWorkspace } from '@/lib/workspaces/project';
 
 type Conversation = {
   id: string;
@@ -50,6 +58,21 @@ type Message = {
   metadata?: unknown;
 };
 
+type ChatReplyOptions = {
+  model: string;
+  documentIds?: string[];
+  webSearch?: boolean;
+  workspaceId?: string;
+  ideaDirectionMessageId?: string;
+  referencePlugin?: { id: ReferencePluginId; input: string };
+};
+
+type ChatReplyRequest = {
+  conversationId: string;
+  history: Message[];
+  options: ChatReplyOptions;
+};
+
 type DocumentItem = {
   id: string;
   name: string;
@@ -64,12 +87,34 @@ type GeneratedImage = {
   url?: string | null;
 };
 
-type ComposerMode = 'chat' | 'image' | 'web';
+type ComposerMode = 'chat' | 'image' | 'web' | ReferencePluginId;
+const REFERENCE_PLUGIN_ICONS = { wikipedia: BookOpen, github: GitBranch, currency: Calculator } as const;
+type ProjectChat = { workspace: ProjectWorkspace | null; webSearchAvailable: boolean };
+
+async function projectChat(conversationId: string): Promise<ProjectChat | null> {
+  try {
+    const response = await fetch('/api/workspaces?conversation=' + encodeURIComponent(conversationId), { cache: 'no-store' });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
 
 function deriveTitle(content: string) {
   const compact = content.replace(/\s+/g, ' ').trim();
   if (!compact) return 'New chat';
   return compact.length > 52 ? `${compact.slice(0, 49)}…` : compact;
+}
+
+function previousIdeaSource(messages: Message[]) {
+  for (const message of messages) {
+    if (message.role !== 'user') continue;
+    const source = (message.metadata as { idea_source?: { conversationId?: unknown; replyId?: unknown } } | null)?.idea_source;
+    if (isProjectId(source?.conversationId) && isProjectId(source?.replyId)) {
+      return { conversationId: source.conversationId, replyId: source.replyId };
+    }
+  }
+  return null;
 }
 
 export default function ChatPage() {
@@ -80,25 +125,34 @@ export default function ChatPage() {
   const pluginDialogRef = useRef<HTMLDialogElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const referenceInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [focusedReplyId, setFocusedReplyId] = useState<string | null>(null);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [attachedDocumentIds, setAttachedDocumentIds] = useState<string[]>([]);
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [composerMode, setComposerMode] = useState<ComposerMode>('chat');
-  const [plugins, setPlugins] = useState({ webSearch: false, imageGeneration: false });
+  const [referenceInput, setReferenceInput] = useState('');
+  const reference = isReferencePlugin(composerMode) ? REFERENCE_PLUGINS[composerMode] : null;
+  const [plugins, setPlugins] = useState({
+    webSearch: false, imageGeneration: false, workspaces: false, referencePlugins: [] as ReferencePluginId[],
+  });
+  const [activeWorkspace, setActiveWorkspace] = useState<ProjectWorkspace | null>(null);
   const [fusionMode, setFusionMode] = useState(false);
   const [fusionIds, setFusionIds] = useState<string[]>([]);
   const [fusionBusy, setFusionBusy] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [deletingDocumentId, setDeletingDocumentId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [pendingMode, setPendingMode] = useState<ComposerMode | null>(null);
+  const isLoading = pendingMode !== null;
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [failedReply, setFailedReply] = useState<ChatReplyRequest | null>(null);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [chatActionStatus, setChatActionStatus] = useState('');
@@ -110,19 +164,40 @@ export default function ChatPage() {
   }, [conversations, search]);
 
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
+  const previousIdea = previousIdeaSource(messages);
   const attachedDocuments = documents.filter((document) => attachedDocumentIds.includes(document.id));
+  const replyToRetry = failedReply && failedReply.conversationId === selectedConversationId &&
+    failedReply.history.at(-1)?.id === messages.at(-1)?.id ? failedReply : null;
 
   useEffect(() => {
     const controller = new AbortController();
     void fetch('/api/plugins', { signal: controller.signal, cache: 'no-store' }).then(async (response) => {
       if (!response.ok) return;
-      const data = await response.json() as { webSearch?: boolean; imageGeneration?: boolean };
+      const data = await response.json() as Partial<typeof plugins>;
       if (!controller.signal.aborted) {
-        setPlugins({ webSearch: data.webSearch === true, imageGeneration: data.imageGeneration === true });
+        setPlugins({
+          webSearch: data.webSearch === true,
+          imageGeneration: data.imageGeneration === true,
+          workspaces: data.workspaces === true,
+          referencePlugins: Array.isArray(data.referencePlugins) ? data.referencePlugins.filter(isReferencePlugin) : [],
+        });
       }
     }).catch(() => undefined);
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (isReferencePlugin(composerMode)) referenceInputRef.current?.focus();
+  }, [composerMode]);
+
+  useEffect(() => {
+    if (!focusedReplyId || historyLoading) return;
+    const options = document.getElementById('chat-ideas-' + focusedReplyId);
+    options?.focus({ preventScroll: true });
+    options?.scrollIntoView({ block: 'start' });
+  }, [focusedReplyId, historyLoading]);
+
+  const openInitialProjectChat = useEffectEvent((id: string, settings: ProjectChat) => loadConversation(id, { project: settings }));
 
   useEffect(() => {
     let cancelled = false;
@@ -155,6 +230,16 @@ export default function ChatPage() {
         if (!cancelled) setDocuments((filesData.documents ?? []) as DocumentItem[]);
       }
 
+      const requested = new URLSearchParams(window.location.search).get('workspaceChat');
+      if (isProjectId(requested)) {
+        const settings = await projectChat(requested);
+        if (cancelled) return;
+        if (settings?.workspace) {
+          await openInitialProjectChat(requested, settings);
+          return;
+        }
+        setError('Could not open this project chat.');
+      }
       setHistoryLoading(false);
     }
 
@@ -179,18 +264,20 @@ export default function ChatPage() {
     setConversations((data ?? []) as Conversation[]);
   }
 
-  async function loadConversation(conversationId: string) {
+  async function loadConversation(conversationId: string, { project, replyId }: {
+    project?: ProjectChat;
+    replyId?: string;
+  } = {}) {
     if (isLoading || fusionBusy) return;
     const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     setError(null);
-    setSelectedConversationId(conversationId);
+    setFailedReply(null);
+    setFocusedReplyId(null);
     setMobileMenuOpen(false);
-    setMessages([]);
-    setAttachedDocumentIds([]);
 
     try {
-      const [messageResult, linkedResult, imageMap] = await Promise.all([
+      const [messageResult, linkedResult, imageMap, projectSettings, origin] = await Promise.all([
         supabase
           .from('messages')
           .select('id,role,content,created_at,model,metadata')
@@ -211,19 +298,45 @@ export default function ChatPage() {
             return images;
           })
           .catch(() => new Map<string, string>()),
+        project ?? (plugins.workspaces ? projectChat(conversationId) : null),
+        replyId && userId ? supabase.from('conversations')
+          .select('id,title,model,updated_at')
+          .eq('id', conversationId)
+          .eq('user_id', userId)
+          .eq('archived', false)
+          .maybeSingle() : null,
       ]);
 
       if (historyRequestRef.current !== requestId) return;
       if (messageResult.error) throw new Error(messageResult.error.message);
-      if (linkedResult.error) setError(linkedResult.error.message);
-      else setAttachedDocumentIds((linkedResult.data ?? []).map((row) => row.document_id as string));
-
       const visible = (messageResult.data ?? [])
         .filter((message) => message.role === 'user' || message.role === 'assistant')
         .map((message) => ({
           ...(message as Message),
           image_url: imageMap.get(message.id) ?? null,
         }));
+
+      if (replyId) {
+        if (origin?.error) throw new Error('Could not load the previous idea options. Please try again.');
+        const originReply = visible.find((message) => message.role === 'assistant' && message.id === replyId);
+        if (!origin?.data || !originReply || ideaDirectionsFromMetadata(originReply.metadata).length !== 3) {
+          setError('The previous idea options are no longer available.');
+          return;
+        }
+        const conversation = origin.data as Conversation;
+        setConversations((current) => current.some(({ id }) => id === conversation.id) ? current : [...current, conversation]);
+        setFocusedReplyId(replyId);
+      }
+
+      const workspace = projectSettings?.workspace ?? null;
+      if (workspace || activeWorkspace || isReferencePlugin(composerMode)) {
+        setComposerMode(workspace?.web_search_enabled && projectSettings?.webSearchAvailable ? 'web' : 'chat');
+      }
+      if (linkedResult.error) setError(linkedResult.error.message);
+      setAttachedDocumentIds((linkedResult.data ?? []).map((row) => row.document_id as string));
+      setSelectedConversationId(conversationId);
+      setActiveWorkspace(workspace);
+      setReferenceInput('');
       setMessages(visible);
     } catch (caught) {
       if (historyRequestRef.current === requestId) {
@@ -238,13 +351,17 @@ export default function ChatPage() {
     if (isLoading || fusionBusy) return;
     historyRequestRef.current++;
     setHistoryLoading(false);
+    setFocusedReplyId(null);
     setSelectedConversationId(null);
+    setActiveWorkspace(null);
     setComposerMode('chat');
+    setReferenceInput('');
     setMobileMenuOpen(false);
     setMessages([]);
     setAttachedDocumentIds([]);
     setInput('');
     setError(null);
+    setFailedReply(null);
     setUpgradeRequired(false);
   }
 
@@ -373,28 +490,52 @@ export default function ChatPage() {
     }
   }
 
-  async function branchFrom(message: Message) {
+  async function branchFrom(message: Message, directionIndex?: number) {
     if (!selectedConversationId || submitInProgress.current || isLoading || historyLoading || fusionBusy) return;
     submitInProgress.current = true;
-    setIsLoading(true);
+    setPendingMode('chat');
     setError(null);
+    setFailedReply(null);
+    setUpgradeRequired(false);
     try {
       const response = await fetch('/api/chat/branch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ conversationId: selectedConversationId, messageId: message.id }),
+        body: JSON.stringify({ conversationId: selectedConversationId, messageId: message.id, directionIndex }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.conversation?.id) throw new Error(result?.error ?? 'Could not branch this conversation.');
       const branch = result.conversation as Conversation;
       setConversations((current) => [branch, ...current]);
-      await loadConversation(branch.id);
-      composerRef.current?.focus();
+      if (directionIndex === undefined) {
+        await loadConversation(branch.id);
+        composerRef.current?.focus();
+        return;
+      }
+
+      if (!Array.isArray(result.messages) || result.messages.at(-1)?.role !== 'user') {
+        throw new Error('Could not load the selected direction. Open its new chat to continue.');
+      }
+      const continued = result.messages as Message[];
+      setSelectedConversationId(branch.id);
+      setFocusedReplyId(null);
+      setActiveWorkspace(null);
+      setComposerMode('chat');
+      setReferenceInput('');
+      setAttachedDocumentIds([]);
+      setMobileMenuOpen(false);
+      setMessages(continued);
+      await streamReply({
+        conversationId: branch.id,
+        history: continued,
+        options: { model: branch.model, ideaDirectionMessageId: continued.at(-1)?.id },
+      });
+      await refreshConversations().catch(() => undefined);
     } catch (caught) {
       setError(chatErrorText(caught));
     } finally {
       submitInProgress.current = false;
-      setIsLoading(false);
+      setPendingMode(null);
     }
   }
 
@@ -429,16 +570,97 @@ export default function ChatPage() {
     setChatActionStatus('Conversation download started.');
   }
 
+  async function streamReply(request: ChatReplyRequest) {
+    const { conversationId, history, options } = request;
+    const placeholder: Message = {
+      id: `stream-${Date.now()}`,
+      role: 'assistant',
+      content: '',
+      created_at: new Date().toISOString(),
+    };
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/x-ndjson',
+      },
+      body: JSON.stringify({
+        conversationId,
+        ...options,
+        messages: history.map(({ role, content }) => ({ role, content })),
+      }),
+    });
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      setUpgradeRequired(isUpgradeRequired(response.status, data));
+      throw new Error(data?.error ?? 'Chat request failed.');
+    }
+    if (!response.body) throw new Error('The server returned no response stream.');
+    let accumulated = '';
+    try {
+      const reply = await readChatReply(response.body, (token) => {
+        accumulated += token;
+        setMessages([...history, { ...placeholder, content: accumulated }]);
+      });
+      setMessages([...history, reply]);
+    } catch (caught) {
+      setMessages(history);
+      if (caught instanceof RetryableChatReplyError) setFailedReply(request);
+      throw caught;
+    }
+  }
+
+  async function retryReply() {
+    if (!replyToRetry || submitInProgress.current || isLoading || historyLoading || fusionBusy) return;
+    submitInProgress.current = true;
+    setPendingMode('chat');
+    setError(null);
+    setUpgradeRequired(false);
+    try {
+      const { data: latest, error: latestError } = await supabase.from('messages')
+        .select('id')
+        .eq('conversation_id', replyToRetry.conversationId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latestError) throw new Error('Could not check this chat. Please try again.');
+      setFailedReply(null);
+      if (latest?.id !== replyToRetry.history.at(-1)?.id) {
+        setError('This chat has newer messages. Open it again to see them.');
+        return;
+      }
+
+      await streamReply(replyToRetry);
+      await refreshConversations().catch(() => undefined);
+    } catch (caught) {
+      setError(chatErrorText(caught));
+    } finally {
+      submitInProgress.current = false;
+      setPendingMode(null);
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const originalInput = input;
+    const mode = composerMode;
     const content = originalInput.trim();
     if (!content || submitInProgress.current || historyLoading || !userId) return;
+    let referencePlugin: { id: ReferencePluginId; input: string } | undefined;
+    if (isReferencePlugin(mode)) {
+      if (!readReferenceLookup(mode, referenceInput)) {
+        setError(REFERENCE_PLUGINS[mode].inputError);
+        return;
+      }
+      referencePlugin = { id: mode, input: referenceInput.trim() };
+    }
 
     submitInProgress.current = true;
-    let savedMessages: Message[] | null = null;
-    setIsLoading(true);
+    let messageSaved = false;
+    setPendingMode(mode);
     setError(null);
+    setFailedReply(null);
     setUpgradeRequired(false);
     setInput('');
 
@@ -481,10 +703,10 @@ export default function ChatPage() {
       }
 
       const nextMessages: Message[] = [...messages, userMessage as Message];
-      savedMessages = nextMessages;
+      messageSaved = true;
       setMessages(nextMessages);
 
-      if (composerMode === 'image') {
+      if (mode === 'image') {
         const response = await fetch('/api/images', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -513,53 +735,26 @@ export default function ChatPage() {
           },
         ]);
       } else {
-        const pendingId = `stream-${Date.now()}`;
-        const placeholder: Message = {
-          id: pendingId,
-          role: 'assistant',
-          content: '',
-          created_at: new Date().toISOString(),
-        };
-        const response = await fetch('/api/chat', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/x-ndjson',
-          },
-          body: JSON.stringify({
-            conversationId,
+        await streamReply({
+          conversationId,
+          history: nextMessages,
+          options: {
             model: activeConversation?.model ?? 'deepseek-chat',
             documentIds: attachedDocumentIds,
-            ...(composerMode === 'web' ? { webSearch: true } : {}),
-            messages: nextMessages.map(({ role, content: messageContent }) => ({ role, content: messageContent })),
-          }),
+            webSearch: mode === 'web',
+            workspaceId: activeWorkspace?.id,
+            referencePlugin,
+          },
         });
-
-        if (!response.ok) {
-          const data = await response.json().catch(() => null);
-          setUpgradeRequired(isUpgradeRequired(response.status, data));
-          throw new Error(data?.error ?? 'Chat request failed.');
-        }
-        if (!response.body) {
-          throw new Error('The server returned no response stream.');
-        }
-        let accumulated = '';
-        const assistantMessage = await readChatReply(response.body, (token) => {
-          accumulated += token;
-          setMessages([...nextMessages, { ...placeholder, content: accumulated }]);
-        });
-        setMessages([...nextMessages, assistantMessage]);
       }
 
-      savedMessages = null;
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
-      if (savedMessages) setMessages(savedMessages);
-      else setInput((current) => current || originalInput);
+      if (!messageSaved) setInput((current) => current || originalInput);
       setError(chatErrorText(caught));
     } finally {
       submitInProgress.current = false;
-      setIsLoading(false);
+      setPendingMode(null);
     }
   }
 
@@ -663,6 +858,11 @@ export default function ChatPage() {
         )}
 
         <div className="mt-4 border-t border-white/10 pt-3">
+          {plugins.workspaces && (
+            <Link href="/workspaces" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
+              <Folder size={16} aria-hidden="true" /> Workspaces
+            </Link>
+          )}
           <Link href="/pricing" className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10">
             <CreditCard size={16} /> Plans & pricing
           </Link>
@@ -676,7 +876,7 @@ export default function ChatPage() {
         <header className="flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 sm:px-5">
           <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open conversations" aria-expanded={mobileMenuOpen} className="mr-3 rounded-xl border border-white/10 p-2 text-slate-200 md:hidden"><Menu size={19} /></button>
           <div className="min-w-0">
-            <h1 className="truncate font-semibold">{activeConversation?.title ?? 'New conversation'}</h1>
+            <h1 className="truncate font-semibold">{activeWorkspace?.title ?? activeConversation?.title ?? 'New conversation'}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={downloadConversation}
@@ -687,13 +887,23 @@ export default function ChatPage() {
             </button>
             <Link href="/pricing" className="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 sm:inline">Plans</Link>
             <span className="hidden max-w-40 truncate rounded-full border border-teal-300/20 px-3 py-1 text-xs text-teal-100 sm:inline">
-              {composerMode === 'image' ? 'FLUX.2' : composerMode === 'web' ? 'Web Search' : activeConversation?.model ?? 'deepseek-chat'}
+              {composerMode === 'image' ? 'FLUX.2' : composerMode === 'web' ? 'Web Search' : reference?.label ?? activeConversation?.model ?? 'deepseek-chat'}
             </span>
           </div>
         </header>
 
+        {previousIdea && previousIdea.conversationId !== selectedConversationId && (
+          <div className="shrink-0 border-b border-white/10 px-3 sm:px-5">
+            <button type="button" disabled={isLoading || historyLoading || fusionBusy}
+              onClick={() => void loadConversation(previousIdea.conversationId, { replyId: previousIdea.replyId })}
+              className="inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-teal-200 hover:bg-white/5 disabled:opacity-50">
+              <ArrowLeft size={16} aria-hidden="true" /> Previous idea options
+            </button>
+          </div>
+        )}
+
         <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
-          {historyLoading && selectedConversationId ? (
+          {historyLoading ? (
             <div className="mx-auto flex h-full max-w-2xl items-center justify-center gap-2 text-sm text-slate-400">
               <Loader2 className="animate-spin" size={16} /> Loading conversation…
             </div>
@@ -720,13 +930,18 @@ export default function ChatPage() {
             <div className="mx-auto max-w-3xl space-y-5">
               {messages.map((message) => {
                 const sources = webSourcesFromMetadata(message.metadata);
+                const directions = message.role === 'assistant' ? ideaDirectionsFromMetadata(message.metadata) : [];
+                const referenceSource = referencePluginFromMetadata(message.metadata);
+                const isIdeaContinuation = (message.metadata as { idea_continuation?: unknown } | null)?.idea_continuation === true;
                 return (
                 <article
                   key={message.id}
                   className={
                     message.role === 'user'
                       ? 'ml-auto max-w-[85%] rounded-3xl bg-teal-200 p-4 text-slate-950'
-                      : 'max-w-[85%] rounded-3xl border border-white/10 bg-white/[.045] p-4 text-slate-100'
+                      : `max-w-[85%] rounded-3xl border bg-white/[.045] p-4 text-slate-100 ${
+                        message.id === focusedReplyId ? 'border-teal-200/50' : 'border-white/10'
+                      }`
                   }
                 >
                   {message.image_url && (
@@ -741,12 +956,18 @@ export default function ChatPage() {
                   )}
                   <p className="whitespace-pre-wrap break-words leading-7">{message.content}</p>
                   {sources.length > 0 && (
-                    <ol aria-label="Web sources" className="mt-3 list-decimal space-y-1 border-t border-white/10 pt-3 pl-5 text-sm">
+                    <ol aria-label={referenceSource ? REFERENCE_PLUGINS[referenceSource].label + ' sources' : 'Web sources'} className="mt-3 list-decimal space-y-1 border-t border-white/10 pt-3 pl-5 text-sm">
                       {sources.map(({ url, title }) => (
                         <li key={url}><a href={url} target="_blank" rel="noopener noreferrer nofollow" className="text-teal-200 underline">{title}</a></li>
                       ))}
                     </ol>
                   )}
+                  <IdeaDirectionButtons directions={directions}
+                    focusId={message.id === focusedReplyId ? 'chat-ideas-' + message.id : undefined}
+                    heading={isIdeaContinuation ? 'Choose what to build next' : undefined}
+                    description="Each direction starts a separate chat."
+                    disabled={isLoading || fusionBusy || historyLoading}
+                    onChoose={(_, index) => void branchFrom(message, index)} />
                   {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (
                     <div className="mt-2 flex flex-wrap gap-1">
                     <button type="button" onClick={() => void copyReply(message)}
@@ -767,7 +988,7 @@ export default function ChatPage() {
               {isLoading && (
                 <div className="flex items-center gap-2 text-sm text-slate-400">
                   <Loader2 className="animate-spin" size={16} />
-                  {composerMode === 'image' ? 'Creating your image…' : 'ChatOTL is thinking…'}
+                  {pendingMode === 'image' ? 'Creating your image…' : 'ChatOTL is thinking…'}
                 </div>
               )}
             </div>
@@ -775,8 +996,15 @@ export default function ChatPage() {
         </div>
 
         {error && (
-          <div role="alert" className="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-sm text-red-200">
-            {error} {upgradeRequired && <Link href="/pricing" className="ml-2 font-semibold underline">View plans</Link>}
+          <div className="flex flex-wrap items-center justify-center gap-x-3 border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-center text-sm text-red-200">
+            <span role="alert">{error}</span>
+            {replyToRetry && (
+              <button type="button" onClick={() => void retryReply()} disabled={isLoading || historyLoading || fusionBusy}
+                className="min-h-8 rounded-lg border border-red-300/30 px-3 font-semibold hover:bg-red-300/10 disabled:opacity-50">
+                Retry reply
+              </button>
+            )}
+            {upgradeRequired && <Link href="/pricing" className="font-semibold underline">View plans</Link>}
           </div>
         )}
 
@@ -838,6 +1066,15 @@ export default function ChatPage() {
               </div>
             )}
 
+            {reference && (
+              <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-teal-300/20 bg-teal-300/5 px-3 py-2">
+                <label htmlFor="chat-reference-input" className="text-sm text-teal-100">{reference.inputLabel}</label>
+                <input ref={referenceInputRef} id="chat-reference-input" maxLength={250} value={referenceInput}
+                  disabled={isLoading || historyLoading} placeholder={reference.example}
+                  onChange={(event) => setReferenceInput(event.target.value)}
+                  className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/25 px-2 py-1.5 text-sm text-white placeholder:text-slate-400" />
+              </div>
+            )}
             <div className="chat-composer flex flex-wrap items-end gap-2 rounded-2xl border border-white/10 bg-white/[.06] p-2 sm:flex-nowrap sm:p-3">
               <input
                 ref={fileInputRef}
@@ -857,7 +1094,7 @@ export default function ChatPage() {
               >
                 <Plug size={17} aria-hidden="true" /> Plugins
               </button>
-              <dialog ref={pluginDialogRef} id="chat-plugin-picker" className="plugin-dialog" aria-labelledby="chat-plugin-title">
+              <dialog ref={pluginDialogRef} id="chat-plugin-picker" className="plugin-dialog max-h-[85dvh] overflow-y-auto" aria-labelledby="chat-plugin-title">
                 <header>
                   <h2 id="chat-plugin-title">Plugins</h2>
                   <button type="button" className="plugin-close" aria-label="Close plugins"
@@ -896,6 +1133,24 @@ export default function ChatPage() {
                       {composerMode === 'web' && <Check size={16} aria-hidden="true" />}
                     </button>
                   )}
+                  {plugins.referencePlugins.map((id) => {
+                    const tool = REFERENCE_PLUGINS[id];
+                    const Icon = REFERENCE_PLUGIN_ICONS[id];
+                    return (
+                      <button key={id} type="button" aria-pressed={composerMode === id} onClick={() => {
+                        pluginDialogRef.current?.close();
+                        if (composerMode === id) referenceInputRef.current?.focus();
+                        else {
+                          setReferenceInput('');
+                          setComposerMode(id);
+                        }
+                      }}>
+                        <Icon size={18} aria-hidden="true" />
+                        <span><strong>{tool.label}</strong><small>{tool.description}</small></span>
+                        {composerMode === id && <Check size={16} aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
                   {plugins.imageGeneration && (
                   <button type="button" aria-pressed={composerMode === 'image'}
                     onClick={() => {
@@ -929,7 +1184,7 @@ export default function ChatPage() {
               <button
                 type="submit"
                 aria-label={composerMode === 'image' ? 'Generate image' : 'Send message'}
-                disabled={isLoading || historyLoading || !input.trim() || !userId}
+                disabled={isLoading || historyLoading || !input.trim() || (Boolean(reference) && !referenceInput.trim()) || !userId}
                 className={`grid h-10 w-10 place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
               >
                 {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
@@ -940,7 +1195,9 @@ export default function ChatPage() {
                 ? 'Image generation uses FLUX.2 and requires Pro or Unlimited.'
                 : composerMode === 'web'
                   ? 'Web Search is on. Your current message is sent to Brave Search.'
-                  : attachedDocumentIds.length
+                  : reference
+                    ? 'Lookup data comes from ' + reference.provider + '. Your chat question goes to DeepSeek.'
+                    : attachedDocumentIds.length
                     ? `${attachedDocumentIds.length} file${attachedDocumentIds.length === 1 ? '' : 's'} attached for grounded answers.`
                   : 'Attach files for grounded answers. ChatOTL can cite the retrieved file chunks it uses.'}
             </p>

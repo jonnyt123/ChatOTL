@@ -7,6 +7,8 @@ export type SavedChatReply = {
   metadata?: unknown;
 };
 
+export class RetryableChatReplyError extends Error {}
+
 const MAX_FRAME_LENGTH = 1_000_000;
 
 function parseFrame(line: string): Record<string, unknown> {
@@ -65,10 +67,12 @@ export async function readChatReply(
           case 'done':
             if (isSavedReply(frame.message)) return frame.message;
             throw new Error('ChatOTL could not confirm the reply was saved.');
-          case 'error':
-            throw new Error(typeof frame.error === 'string' && frame.error
+          case 'error': {
+            const message = typeof frame.error === 'string' && frame.error
               ? frame.error
-              : 'AI response failed. Please try again.');
+              : 'AI response failed. Please try again.';
+            throw frame.retryable === true ? new RetryableChatReplyError(message) : new Error(message);
+          }
           default:
             throw new Error('ChatOTL sent an invalid reply. Please try again.');
         }
