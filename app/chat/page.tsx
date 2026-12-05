@@ -915,7 +915,7 @@ export default function ChatPage() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={downloadConversation}
-              disabled={!messages.length || isLoading || historyLoading}
+              disabled={historyLoading || !messages.some(({ id }) => !id.startsWith('stream-'))}
               title="Download conversation" aria-label="Download conversation"
               className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-40">
               <Download size={17} aria-hidden="true" />
