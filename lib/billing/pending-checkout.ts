@@ -23,6 +23,7 @@ export function pendingCheckoutDecision(
   userId: string,
   plan: PaidPlan,
   interval: BillingInterval,
+  priceId: string,
 ): PendingCheckoutDecision {
   const open = sessions.filter((session) =>
     session.status === 'open' && session.mode === 'subscription',
@@ -35,23 +36,15 @@ export function pendingCheckoutDecision(
     session.url &&
     session.metadata?.userId === userId &&
     session.metadata?.plan === plan &&
-    session.metadata?.interval === interval
+    session.metadata?.interval === interval &&
+    session.metadata?.priceId === priceId
   ) {
     return { kind: 'reuse', url: session.url };
   }
   return { kind: 'conflict' };
 }
 
-/** Collapse near-simultaneous double-clicks and retry requests into one Checkout session. */
-export function checkoutIdempotencyKey(
-  userId: string,
-  plan: PaidPlan,
-  interval: BillingInterval,
-  timestampMilliseconds: number,
-) {
-  if (!Number.isFinite(timestampMilliseconds) || timestampMilliseconds < 0) {
-    throw new Error('Invalid Checkout creation timestamp.');
-  }
-  const minuteBucket = Math.floor(timestampMilliseconds / 60_000);
-  return `chatotl-checkout-${userId}-${plan}-${interval}-${minuteBucket}`;
+/** Concurrent selections for one customer and one observed session share a Stripe key. */
+export function checkoutIdempotencyKey(customerId: string, latestSessionId?: string) {
+  return `chatotl-checkout-v2-${customerId}-${latestSessionId ?? 'first'}`;
 }

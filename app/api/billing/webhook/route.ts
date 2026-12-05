@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type Stripe from 'stripe';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { subscriptionPriceMetadata } from '@/lib/billing/subscription-price-metadata';
 import { checkoutCanSyncFromPaymentStatus, entitlementSafeSubscriptionStatus, subscriptionIdFromInvoice, type LatestInvoicePayment } from '@/lib/billing/invoice-payment-policy';
@@ -122,18 +123,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Stripe webhook configuration is incomplete.' }, { status: 400 });
   }
 
+  let event: Stripe.Event;
+  try {
+    event = getStripe().webhooks.constructEvent(await request.text(), signature, webhookSecret);
+  } catch {
+    return NextResponse.json({ error: 'Invalid Stripe webhook signature or payload.' }, { status: 400 });
+  }
+
+  // Reject signed test events on live billing and vice versa before touching the database.
+  if (!stripeEventMatchesApiMode(event.livemode, process.env.STRIPE_SECRET_KEY)) {
+    return NextResponse.json({ error: 'Stripe webhook mode does not match this endpoint.' }, { status: 400 });
+  }
+
   try {
     const stripe = getStripe();
-    const payload = await request.text();
-    const event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
-
-    // Stripe test mode and live mode are separate financial environments.
-    // Check mode AFTER cryptographic signature verification, BEFORE any DB
-    // access or Stripe writes; a miswired endpoint must fail closed.
-    if (!stripeEventMatchesApiMode(event.livemode, process.env.STRIPE_SECRET_KEY)) {
-      throw new Error('Signed Stripe event mode does not match the configured API key.');
-    }
-
     if (
       event.type === 'checkout.session.completed' ||
       event.type === 'checkout.session.async_payment_succeeded'
@@ -184,7 +187,7 @@ export async function POST(request: Request) {
     console.error('[ChatOTL] Stripe webhook processing failed:', error);
     return NextResponse.json(
       { error: 'Stripe webhook could not be processed.' },
-      { status: 400 },
+      { status: 500 },
     );
   }
 }

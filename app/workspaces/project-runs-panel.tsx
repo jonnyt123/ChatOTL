@@ -3,18 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipForward, Square } from 'lucide-react';
 import { createDirectionPrompt } from '@/lib/chat/idea-directions';
-import { CLOSED_WORKSPACE_RUN_STATES, type ProjectRun } from '@/lib/workspaces/run-state';
+import { CLOSED_WORKSPACE_RUN_STATES, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
 import ProjectRunDraft from './project-run-draft';
-
-const LABELS: Record<ProjectRun['state'], string> = {
-  queued: 'Waiting for the runner',
-  running: 'Working',
-  paused: 'Paused',
-  review: 'Ready for your review',
-  limit: 'Step budget reached',
-  failed: 'Stopped after an error',
-  ended: 'Ended',
-};
 
 export default function ProjectRunsPanel({
   workspaceId, canEdit, canUseSearch, defaultWebSearch, defaultProjectFiles, approved, onApprove,
@@ -29,10 +19,12 @@ export default function ProjectRunsPanel({
 }) {
   const [runs, setRuns] = useState<ProjectRun[]>([]);
   const [runnable, setRunnable] = useState(false);
+  const [backgroundAvailable, setBackgroundAvailable] = useState(false);
   const [canAdvance, setCanAdvance] = useState(false);
   const [stepping, setStepping] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [hasProjectFiles, setHasProjectFiles] = useState(false);
+  const [collaborationOverride, setCollaborationOverride] = useState<boolean | null>(null);
   const [webSearchOverride, setWebSearchOverride] = useState<boolean | null>(null);
   const [projectFilesOverride, setProjectFilesOverride] = useState<boolean | null>(null);
   const useWebSearch = canUseSearch && (webSearchOverride ?? defaultWebSearch);
@@ -43,11 +35,17 @@ export default function ProjectRunsPanel({
   const startControls = useRef<HTMLDivElement>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [error, setError] = useState('');
+  const [backgroundMessage, setBackgroundMessage] = useState('');
   const run = runs[0];
-  const isWorking = run?.state === 'queued' || run?.state === 'running';
+  const isWorking = workspaceRunActive(run?.state);
   const open = isWorking || run?.state === 'paused';
-  const selectedStep = source && runs.find(({ id }) => id === source.id)?.steps[source.step - 1];
+  const sourceRun = source && runs.find(({ id }) => id === source.id);
+  const selectedStep = source && sourceRun?.steps[source.step - 1];
   const continuation = run && !open && (run.steps.length > 0 || run.parent_run_id) ? run : null;
+  const collaborative = collaborationOverride ?? ((sourceRun ?? continuation)?.collaborative === true);
+  const teamTurn = run?.collaborative
+    ? workspaceRunTurn(run.state, run.steps.at(-1)?.agentReview?.status === 'pending')
+    : null;
   const showStart = runnable && canEdit && !open;
 
   useEffect(() => {
@@ -60,11 +58,12 @@ export default function ProjectRunsPanel({
         });
         if (!response.ok) throw new Error('Could not refresh workspace runs.');
         const result = await response.json() as {
-          runs: ProjectRun[]; runnable: boolean; canAdvance: boolean; hasProjectFiles: boolean;
+          runs: ProjectRun[]; runnable: boolean; backgroundAvailable: boolean; canAdvance: boolean; hasProjectFiles: boolean;
         };
         if (controller.signal.aborted) return;
         setRuns(result.runs);
         setRunnable(result.runnable);
+        setBackgroundAvailable(result.backgroundAvailable);
         setCanAdvance(result.canAdvance);
         setHasProjectFiles(result.hasProjectFiles);
         if (result.runs[0]?.state === 'running' || result.runs[0]?.state === 'queued') {
@@ -79,12 +78,13 @@ export default function ProjectRunsPanel({
     return () => { controller.abort(); clearTimeout(timer); };
   }, [workspaceId, isWorking, refreshCount]);
 
-  async function update(action?: 'pause' | 'resume' | 'end', direction?: {
+  async function update(action?: 'pause' | 'resume' | 'end' | 'background', direction?: {
     runId: string; step: number; prompt: string;
   }) {
     if (busy) return;
     setBusy(true);
     setError('');
+    setBackgroundMessage('');
     try {
       const response = await fetch('/api/workspaces/runs', {
         method: action ? 'PATCH' : 'POST',
@@ -93,23 +93,29 @@ export default function ProjectRunsPanel({
           workspace: workspaceId,
           useWebSearch,
           useProjectFiles,
+          collaborative,
           ...(direction ? { parentRunId: direction.runId, parentStep: direction.step, feedback: direction.prompt }
             : source && selectedStep ? { parentRunId: source.id, parentStep: source.step, feedback }
             : continuation ? { parentRunId: continuation.id, feedback } : {}),
         }),
       });
-      const result = await response.json() as { run?: ProjectRun; error?: string };
+      const result = await response.json() as {
+        run?: ProjectRun; error?: string; background?: 'running' | 'restarted' | 'started';
+      };
       if (!response.ok || !result.run) throw new Error(result.error ?? 'Could not update the run.');
       const next = result.run;
+      if (result.background === 'running') setBackgroundMessage('Checked. Background work is active.');
+      if (result.background === 'restarted') setBackgroundMessage('Background work restarted from your saved progress.');
       setConfirmEnd(false);
       if (!action) {
         setFeedback('');
         setSource(null);
         setWebSearchOverride(null);
         setProjectFilesOverride(null);
+        setCollaborationOverride(null);
       }
       setRuns((current) => [next, ...current.filter(({ id }) => id !== next.id)]);
-      if (direction) void advance(next.id, true);
+      if (!action && !next.workflow_run_id && (direction || collaborative)) void advance(next.id, true);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not update the run.');
     } finally {
@@ -117,8 +123,8 @@ export default function ProjectRunsPanel({
     }
   }
 
-  async function advance(id: string, fromDirection = false) {
-    if (!fromDirection && (!canAdvance || busy || stepping)) return;
+  async function advance(id: string, afterQueue = false) {
+    if (!afterQueue && (!canAdvance || busy || stepping)) return;
     setStepping(true);
     setCanAdvance(false);
     setError('');
@@ -128,7 +134,7 @@ export default function ProjectRunsPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'advance', id }),
       });
-      if (!response.ok && !(fromDirection && response.status === 409)) {
+      if (!response.ok && !(afterQueue && response.status === 409)) {
         const result = await response.json().catch(() => null) as { error?: string } | null;
         throw new Error(result?.error ?? 'Could not run the next step.');
       }
@@ -149,10 +155,16 @@ export default function ProjectRunsPanel({
       {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
       {run && (
         <p role="status" className="text-sm text-slate-300">
-          {run.state === 'queued' && run.retry_at ? 'Waiting to retry' : LABELS[run.state]} · {run.attempts} of {run.max_steps} attempts
+          {teamTurn && <>{teamTurn} · </>}
+          {workspaceRunLabel(run)} · {run.attempts} of {run.max_steps} attempts
         </p>
       )}
       {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}
+      {isWorking && run?.workflow_run_id && (
+        <p className="text-sm text-teal-200" role="status">
+          {backgroundMessage || 'Working in the background. You can leave and come back later.'}
+        </p>
+      )}
       {showStart && (
         <div ref={startControls} tabIndex={-1} className="space-y-3 rounded-md focus-visible:outline-2 focus-visible:outline-teal-300">
           {source && selectedStep && (
@@ -172,6 +184,17 @@ export default function ProjectRunsPanel({
                 className="w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-slate-100" />
             </label>
           )}
+          <label className="flex gap-2 text-sm text-slate-300">
+            <input type="checkbox" checked={collaborative} disabled={busy}
+              onChange={(event) => setCollaborationOverride(event.target.checked)} />
+            Have a second AI review each draft
+          </label>
+          {collaborative && (
+            <p className="text-xs text-slate-400">
+              The builder and reviewer take turns and save their progress.
+              {backgroundAvailable ? ' You can leave while they work.' : ' A connected runner can keep them going while you’re away.'}
+            </p>
+          )}
           {canUseSearch && (
             <label className="flex gap-2 text-sm text-slate-300">
               <input type="checkbox" checked={useWebSearch} disabled={busy}
@@ -187,12 +210,19 @@ export default function ProjectRunsPanel({
           {!hasProjectFiles && <p className="text-xs text-slate-400">Attach a readable file in project chat to use it in a run.</p>}
           <button className={actionClass} type="button" disabled={busy} onClick={() => void update()}>
             <Play size={15} aria-hidden="true" />
-            {source && selectedStep ? `Continue from step ${source.step}` : continuation ? 'Continue from draft' : 'Start a run'}
+            {source && selectedStep ? `Continue from step ${source.step}` : continuation
+              ? collaborative ? 'Continue with two AIs' : 'Continue from draft'
+              : collaborative ? 'Build with two AIs' : 'Start a run'}
           </button>
         </div>
       )}
       {open && (
         <div className="flex flex-wrap items-center gap-2">
+          {isWorking && backgroundAvailable && canEdit && run?.collaborative && (
+            <button className={actionClass} type="button" disabled={busy || stepping} onClick={() => void update('background')}>
+              <Play size={15} aria-hidden="true" /> {run.workflow_run_id ? 'Check background work' : 'Start in background'}
+            </button>
+          )}
           {isWorking && runnable && canEdit && (
             <button className={actionClass} type="button" disabled={busy || stepping || !canAdvance} onClick={() => run && void advance(run.id)}>
               <SkipForward size={15} aria-hidden="true" /> {stepping ? 'Running step…' : 'Run next step'}
@@ -225,7 +255,7 @@ export default function ProjectRunsPanel({
         const parentRun = runs.find(({ id }) => id === item.parent_run_id);
         const parent = item.parent_step ? parentRun?.steps[item.parent_step - 1] : parentRun?.steps.at(-1);
         return (
-          <ProjectRunDraft key={item.id} run={item} latest={index === 0} status={LABELS[item.state]}
+          <ProjectRunDraft key={item.id} run={item} latest={index === 0} status={WORKSPACE_RUN_LABELS[item.state]}
             parent={parent} actionClass={actionClass} isDefaultSource={continuation?.id === item.id}
             approvedStep={approved?.runId === item.id ? approved.step : undefined}
             onApprove={onApprove && CLOSED_WORKSPACE_RUN_STATES.some((state) => item.state === state)

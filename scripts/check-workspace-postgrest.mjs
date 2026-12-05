@@ -26,6 +26,9 @@ function fixtureKey(role) {
 const anonKey = fixtureKey('anon');
 const serviceKey = fixtureKey('service_role');
 const providerRequests = [];
+const teamRequests = [];
+let recoveryBuilderGate;
+const cronSecret = 'chatotl-disposable-team-runner';
 const gateway = createServer(async (request, response) => {
   try {
     const incoming = new URL(request.url, gatewayOrigin);
@@ -38,6 +41,36 @@ const gateway = createServer(async (request, response) => {
       assert.equal(completion.model, 'deepseek-flash');
       const task = JSON.parse(completion.messages.at(-1).content);
       assert.deepEqual(task.brief.requiredFiles, requiredFiles);
+      if (task.brief.collaborative) {
+        const reviewing = Boolean(task.draft);
+        teamRequests.push(reviewing ? 'reviewer' : 'builder');
+        if (reviewing && teamRequests.filter((role) => role === 'reviewer').length === 1) {
+          response.writeHead(429, { 'Retry-After': '1' }).end();
+          return;
+        }
+        if (reviewing) {
+          assert.match(completion.messages[0].content, /independent reviewer/);
+          assert.equal(task.attachedFileExcerpts, undefined);
+          assert.ok(task.draft.files.some(({ path }) => path === 'README.md'));
+        } else if (task.previous) {
+          assert.deepEqual(task.previous.reviewerChanges, ['Add or fill src/checklist.md.']);
+          await recoveryBuilderGate;
+        }
+        const output = reviewing
+          ? { status: 'ready', summary: 'The reviewed guide meets the brief.', changes: [] }
+          : {
+              summary: task.previous ? 'Added the missing checklist' : 'Wrote the first guide',
+              artifact: task.previous ? 'Updated guide with a checklist' : 'First guide',
+              nextStep: '',
+              readyForReview: true,
+              files: task.previous ? [{ path: 'src/checklist.md', content: '# Checklist' }] : [{ path: 'README.md', content: '# Team project' }],
+            };
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+          choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(output) } }],
+        }));
+        return;
+      }
+
       assert.deepEqual(task.attachedFileExcerpts, task.feedback ? [] : [
         { document_name: 'workspace-notes.txt', chunk_index: 0, excerpt: 'A disposable project reference.' },
       ]);
@@ -91,7 +124,7 @@ const appEnv = {
   PROJECT_WORKSPACES_ENABLED: 'true',
   PROJECT_RUNNER_ENABLED: 'true',
   DEEPSEEK_WORKSPACE_API_KEY: 'fixture-deepseek',
-  CRON_SECRET: '',
+  CRON_SECRET: cronSecret,
 };
 const admin = createClient(gatewayOrigin, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -145,6 +178,20 @@ async function json(request, status = 200) {
 gateway.listen(3101, '127.0.0.1');
 await once(gateway, 'listening');
 let app;
+async function startApp(env) {
+  app = spawn(process.execPath, [
+    '--import', fileURLToPath(new URL('./fixtures/redirect-web-search.mjs', import.meta.url)),
+    'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100',
+  ], { env, stdio: 'inherit' });
+  for (let attempt = 0; ; attempt++) {
+    assert.equal(app.exitCode, null);
+    const response = await fetch(appOrigin, { signal: AbortSignal.timeout(1000) }).catch(() => null);
+    if (response?.ok) break;
+    assert.ok(attempt < 80, 'Next.js did not start.');
+    await delay(250);
+  }
+}
+
 try {
   const owner = await signIn('owner');
   const other = await signIn('free');
@@ -176,17 +223,7 @@ try {
   const build = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'build'], { env: appEnv, stdio: 'inherit' });
   const [buildExit] = await once(build, 'exit');
   assert.equal(buildExit, 0, 'Next.js build failed.');
-  app = spawn(process.execPath, [
-    '--import', fileURLToPath(new URL('./fixtures/redirect-web-search.mjs', import.meta.url)),
-    'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100',
-  ], { env: appEnv, stdio: 'inherit' });
-  for (let attempt = 0; ; attempt++) {
-    assert.equal(app.exitCode, null);
-    const response = await fetch(appOrigin, { signal: AbortSignal.timeout(1000) }).catch(() => null);
-    if (response?.ok) break;
-    assert.ok(attempt < 80, 'Next.js did not start.');
-    await delay(250);
-  }
+  await startApp(appEnv);
 
   const signedOut = await request('/workspaces');
   assert.equal(signedOut.status, 307);
@@ -284,6 +321,178 @@ try {
   const pinnedFiles = unzipSync(new Uint8Array(await pinned.arrayBuffer()));
   assert.equal(strFromU8(pinnedFiles['project/src/checklist.md']), '# Checklist');
   console.log('Native Supabase workspace flow passed: password sign-in, Next.js routes, owner isolation, saved plugin defaults, file review, pinned approval, ZIP export, saved-step recovery.');
+
+  const { workspace: teamProject } = await json(request('/api/workspaces', {
+    actor: other, method: 'POST', body: { ...draft, title: 'Two-AI fixture project' },
+  }), 201);
+  const teamQueue = { workspace: teamProject.id, useWebSearch: false, collaborative: true };
+  await json(request('/api/workspaces/runs', { actor: owner, method: 'POST', body: teamQueue }), 404);
+  const { run: team } = await json(request('/api/workspaces/runs', { actor: other, method: 'POST', body: teamQueue }), 201);
+  assert.equal(team.collaborative, true);
+  assert.equal(team.max_steps, 6);
+
+  const tick = () => json(fetch(appOrigin + '/api/workspace-runner', {
+    headers: { Authorization: 'Bearer ' + cronSecret },
+  }));
+  const readTeamRun = async (actor = other) => (await json(request('/api/workspaces/runs?workspace=' + teamProject.id, { actor }))).runs[0];
+  assert.equal(await readTeamRun(owner), undefined);
+  const overview = (actor) => json(request('/api/workspaces/runs?overview=true', { actor }));
+  assert.deepEqual((await overview(owner)).projects, []);
+
+  assert.equal((await tick()).processed, true);
+  const savedDraft = await readTeamRun();
+  assert.equal(savedDraft.state, 'queued');
+  assert.equal(savedDraft.steps[0].readyForReview, false);
+  assert.equal(savedDraft.steps[0].agentReview.status, 'pending');
+  assert.deepEqual((await overview(other)).projects, [{
+    workspaceId: teamProject.id, title: teamProject.title, state: 'queued', retry_at: null, reviewPending: true,
+  }]);
+
+  assert.equal((await tick()).processed, true);
+  const awaitingRetry = await readTeamRun();
+  assert.ok(awaitingRetry.retry_at);
+  assert.deepEqual(awaitingRetry.steps, savedDraft.steps);
+  assert.equal((await tick()).processed, false);
+  await dataFrom(admin.from('project_workspace_runs').update({ retry_at: new Date(0).toISOString() }).eq('id', team.id));
+
+  assert.equal((await tick()).processed, true);
+  const firstReview = await readTeamRun();
+  assert.equal(firstReview.steps.length, 1);
+  assert.equal(firstReview.steps[0].agentReview.status, 'changes_requested');
+  assert.deepEqual(firstReview.steps[0].agentReview.changes, ['Add or fill src/checklist.md.']);
+
+  assert.equal((await tick()).processed, true);
+  assert.equal((await readTeamRun()).steps[1].agentReview.status, 'pending');
+  assert.equal((await tick()).processed, true);
+  const completedTeamRun = await readTeamRun();
+  assert.equal(completedTeamRun.state, 'review');
+  assert.equal(completedTeamRun.attempts, 5);
+  assert.equal(completedTeamRun.steps[1].agentReview.status, 'ready');
+  assert.equal(completedTeamRun.steps[1].readyForReview, true);
+  assert.equal(completedTeamRun.steps[1].files.length, 2);
+  assert.deepEqual((await overview(other)).projects, [{
+    workspaceId: teamProject.id, title: teamProject.title, state: 'review', retry_at: null, reviewPending: false,
+  }]);
+  assert.deepEqual(teamRequests, ['builder', 'reviewer', 'reviewer', 'builder', 'reviewer']);
+  assert.equal((await tick()).processed, false);
+  console.log('Two-AI background run passed: one turn per tick, durable draft, reviewer retry, revisions, and ready for owner review.');
+
+  const launch = (actor, body, expected = 201) => json(request('/api/workspaces', { actor, method: 'POST', body }), expected);
+  const brief = { action: 'build_with_team', launchId: randomUUID(), goal: 'Draft a welcome guide for a neighborhood seed swap.' };
+  const free = await signIn('free-launch');
+  assert.equal((await launch(free, brief, 402)).upgradeRequired, true);
+  await launch(other, { ...brief, launchId: 'not-a-uuid' }, 400);
+  const [firstLaunch, duplicate] = await Promise.all([launch(other, brief), launch(other, brief)]);
+  assert.equal(firstLaunch.workspace.id, duplicate.workspace.id);
+  assert.equal(firstLaunch.workspace.goal, brief.goal);
+  const id = firstLaunch.workspace.id;
+  const { runs: queued } = await json(request('/api/workspaces/runs?workspace=' + id, { actor: other }));
+  assert.equal(queued.length, 1);
+  assert.equal(queued[0].state, 'queued');
+  assert.equal(queued[0].collaborative, true);
+  await launch(other, { ...brief, goal: 'A different goal for the same launch key.' }, 409);
+  const ownedConversations = () => admin.from('conversations').select('id').eq('user_id', other.id).order('id');
+  const beforeLimit = await dataFrom(ownedConversations());
+  await launch(other, { ...brief, launchId: randomUUID(), goal: 'Write a third project.' }, 429);
+  assert.deepEqual(await dataFrom(ownedConversations()), beforeLimit);
+  const accessible = await json(request('/api/workspaces?project=' + id, { actor: other }));
+  assert.ok(accessible.workspaces.some((workspace) => workspace.id === id));
+  const inaccessible = await json(request('/api/workspaces?project=' + id, { actor: owner }));
+  assert.equal(inaccessible.workspaces.some((workspace) => workspace.id === id), false);
+  console.log('Chat-to-two-AI launch passed: duplicate requests share one run, quota failures roll back, and progress stays private.');
+
+  const recent = (await overview(other)).projects;
+  assert.deepEqual(recent.map(({ workspaceId }) => workspaceId), [id, teamProject.id]);
+  assert.deepEqual((await overview(owner)).projects, []);
+  console.log('Two-AI project overview passed: active and finished runs, pending reviews, and owner-only summaries.');
+
+  const stopped = once(app, 'exit');
+  app.kill();
+  await stopped;
+  const workflowEnv = {
+    WORKFLOW_TARGET_WORLD: 'local',
+    WORKFLOW_LOCAL_BASE_URL: appOrigin,
+    WORKFLOW_LOCAL_DATA_DIR: fileURLToPath(new URL('../.next/workflow-test-data', import.meta.url)),
+  };
+  await startApp({
+    ...appEnv,
+    ...workflowEnv,
+    PROJECT_WORKFLOW_ENABLED: 'true',
+    CRON_SECRET: '',
+  });
+  const workflowOwner = await signIn('workflow-owner');
+  await dataFrom(admin.from('subscriptions').insert({ user_id: workflowOwner.id, plan: 'pro', status: 'active' }));
+  const { workspace: workflowProject } = await json(request('/api/workspaces', {
+    actor: workflowOwner, method: 'POST', body: { ...draft, title: 'Scheduler-free run fixture' },
+  }), 201);
+  const { run: durableRun } = await json(request('/api/workspaces/runs', {
+    actor: workflowOwner, method: 'POST', body: { workspace: workflowProject.id, useWebSearch: false, collaborative: true },
+  }), 201);
+  assert.equal(durableRun.collaborative, true);
+  assert.ok(durableRun.workflow_run_id, 'The local Workflow runtime must acknowledge the enqueue.');
+  assert.equal((await request('/api/workspace-runner')).status, 404);
+
+  async function waitForReview() {
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const { runs } = await json(request('/api/workspaces/runs?workspace=' + workflowProject.id, { actor: workflowOwner }));
+      const run = runs.find(({ id }) => id === durableRun.id);
+      if (run?.state === 'review' || run?.state === 'failed') return run;
+      await delay(400);
+    }
+    assert.fail('The workflow did not finish within the test deadline.');
+  }
+
+  const completed = await waitForReview();
+  assert.equal(completed.state, 'review');
+  assert.equal(completed.attempts, 4);
+  assert.equal(completed.steps[0].agentReview.status, 'changes_requested');
+  assert.equal(completed.steps[1].agentReview.status, 'ready');
+  console.log('Durable two-AI workflow passed: four model turns completed without scheduler calls.');
+
+  Object.assign(process.env, workflowEnv);
+  const { getRun } = await import('workflow/api');
+  const receipt = getRun(durableRun.workflow_run_id);
+  let workflowStatus;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    workflowStatus = await receipt.status;
+    if (workflowStatus === 'completed') break;
+    await delay(200);
+  }
+  assert.equal(workflowStatus, 'completed');
+
+  // Recreate the saved state left by a workflow that stopped between turns.
+  await dataFrom(admin.from('project_workspace_runs').update({
+    state: 'queued', attempts: 2, steps: [completed.steps[0]],
+  }).eq('id', durableRun.id));
+  const checkBackground = (actor, expected = 200) => json(request('/api/workspaces/runs', {
+    actor, method: 'PATCH', body: { id: durableRun.id, action: 'background' },
+  }), expected);
+  await checkBackground(other, 404);
+
+  const callsBeforeRecovery = teamRequests.length;
+  let releaseBuilder;
+  recoveryBuilderGate = new Promise((resolve) => { releaseBuilder = resolve; });
+  try {
+    const restarted = await checkBackground(workflowOwner);
+    assert.equal(restarted.background, 'restarted');
+    assert.ok(restarted.run.workflow_run_id);
+    assert.notEqual(restarted.run.workflow_run_id, durableRun.workflow_run_id);
+    assert.deepEqual(restarted.run.steps, [completed.steps[0]]);
+    const current = await Promise.all([checkBackground(workflowOwner), checkBackground(workflowOwner)]);
+    for (const check of current) {
+      assert.equal(check.background, 'running');
+      assert.equal(check.run.workflow_run_id, restarted.run.workflow_run_id);
+    }
+  } finally {
+    releaseBuilder();
+  }
+
+  const recovered = await waitForReview();
+  assert.equal(recovered.state, 'review');
+  assert.equal(recovered.attempts, 4);
+  assert.equal(recovered.steps[1].agentReview.status, 'ready');
+  assert.deepEqual(teamRequests.slice(callsBeforeRecovery), ['builder', 'reviewer']);
+  console.log('Background recovery passed: restarted a completed workflow, kept the draft and budget, and reused the replacement for concurrent checks.');
 } finally {
   if (app?.exitCode === null && app.signalCode === null) {
     const stopped = once(app, 'exit');

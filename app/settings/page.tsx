@@ -49,6 +49,7 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [billingBusy, setBillingBusy] = useState(false);
+  const [checkoutReturn, setCheckoutReturn] = useState<'checking' | 'active' | 'pending' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const plan = effectivePlan(subscription);
@@ -57,22 +58,40 @@ export default function SettingsPage() {
 
   useEffect(() => {
     let cancelled = false;
+    let planTimer: ReturnType<typeof setTimeout> | undefined;
+    const returnedFromCheckout = new URLSearchParams(window.location.search).get('billing') === 'success';
+
+    function loadSubscription(userId: string) {
+      return supabase.from('subscriptions')
+        .select('plan,status,stripe_customer_id,current_period_end,cancel_at_period_end')
+        .eq('user_id', userId)
+        .maybeSingle();
+    }
+
+    function checkPlan(userId: string, remaining: number) {
+      planTimer = setTimeout(async () => {
+        const { data, error } = await loadSubscription(userId);
+        if (cancelled) return;
+        const current = (data as Subscription | null) ?? null;
+        if (!error) setSubscription(current);
+        if (!error && effectivePlan(current) !== 'free') setCheckoutReturn('active');
+        else if (remaining > 1) checkPlan(userId, remaining - 1);
+        else setCheckoutReturn('pending');
+      }, 2_000);
+    }
 
     async function loadAccount() {
       const { data, error: userError } = await supabase.auth.getUser();
       if (cancelled) return;
       if (userError || !data.user) {
-        router.replace('/auth?next=/settings');
+        const next = returnedFromCheckout ? '/settings?billing=success' : '/settings';
+        router.replace('/auth?next=' + encodeURIComponent(next));
         return;
       }
 
       const monthStart = `${new Date().toISOString().slice(0, 7)}-01`;
       const [subscriptionResult, usageResult, preferencesResult] = await Promise.all([
-        supabase
-          .from('subscriptions')
-          .select('plan,status,stripe_customer_id,current_period_end,cancel_at_period_end')
-          .eq('user_id', data.user.id)
-          .maybeSingle(),
+        loadSubscription(data.user.id),
         supabase
           .from('usage_monthly')
           .select('messages_used')
@@ -93,8 +112,14 @@ export default function SettingsPage() {
         setIdeaButtonsAvailable(preferencesResult.ideaButtonsAvailable);
       }
       setEmail(data.user.email ?? '');
+      const current = (subscriptionResult.data as Subscription | null) ?? null;
       if (subscriptionResult.error) setError(subscriptionResult.error.message);
-      else setSubscription((subscriptionResult.data as Subscription | null) ?? null);
+      else setSubscription(current);
+      if (returnedFromCheckout) {
+        const active = !subscriptionResult.error && effectivePlan(current) !== 'free';
+        setCheckoutReturn(active ? 'active' : 'checking');
+        if (!active) checkPlan(data.user.id, 10);
+      }
       if (usageResult.error) setError(usageResult.error.message);
       else setMessagesUsed(Number(usageResult.data?.messages_used ?? 0));
       setLoading(false);
@@ -103,6 +128,7 @@ export default function SettingsPage() {
     void loadAccount();
     return () => {
       cancelled = true;
+      clearTimeout(planTimer);
     };
   }, [router, supabase]);
 
@@ -153,6 +179,15 @@ export default function SettingsPage() {
         <h1 className="mt-6 text-3xl font-semibold tracking-tight">Settings</h1>
         <p className="mt-2 text-slate-400">Manage your ChatOTL account, plan, and usage.</p>
 
+        {checkoutReturn && (
+          <p role="status" className="mt-5 rounded-2xl border border-teal-300/20 bg-teal-300/10 p-3 text-sm text-teal-100">
+            {checkoutReturn === 'active'
+              ? 'Your paid plan is active.'
+              : checkoutReturn === 'checking'
+                ? 'Checking whether your paid plan is active…'
+                : 'Your plan is still pending. If you completed checkout, refresh Settings in a moment.'}
+          </p>
+        )}
         {error && <p className="mt-5 rounded-2xl border border-red-300/20 bg-red-300/10 p-3 text-sm text-red-100">{error}</p>}
 
         <section className="mt-8 rounded-3xl border border-white/10 bg-white/[.045] p-6">

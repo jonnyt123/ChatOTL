@@ -1,7 +1,7 @@
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { searchWeb, webSearchContext } from '@/lib/chat/web-sources';
 import type { createAdminClient } from '@/lib/supabase/admin';
-import { runDeepSeekProjectStep, type ProjectBrief } from '@/lib/workspaces/deepseek-runner';
+import { runDeepSeekProjectReview, runDeepSeekProjectStep, type ProjectBrief } from '@/lib/workspaces/deepseek-runner';
 import { nextRunState, runFailureUpdate, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
 
 type ClaimedRun = ProjectRun & { brief: ProjectBrief; use_web_search: boolean; lease_id: string; checkpoint: RunStep | null; source_document_ids?: string[] };
@@ -24,24 +24,47 @@ export async function runWorkspaceStep(
   const signal = AbortSignal.timeout(42_000);
   let update: Record<string, unknown>;
   try {
-    const priorSources = run.steps.at(-1)?.sources ?? run.checkpoint?.sources ?? [];
-    const webKey = process.env.BRAVE_SEARCH_API_KEY?.trim();
-    const results = run.use_web_search && !run.steps.length && getPluginAvailability().webSearch && webKey
-      ? await searchWeb(run.brief.goal, webKey, signal)
-      : [];
-    const sources = results.length ? results.map(({ title, url }) => ({ title, url })) : priorSources.slice(0, 5);
-    const reference = results.length ? webSearchContext(results) : undefined;
-    const files = run.source_document_ids?.length
-      ? await admin.rpc('load_project_workspace_file_excerpts', { p_run_id: run.id, p_lease_id: run.lease_id }).abortSignal(signal)
-      : null;
-    if (files?.error) throw files.error;
-    const fileExcerpts = (files?.data ?? []) as { document_name: string; chunk_index: number; excerpt: string }[];
-    const fileSources = [...new Set(fileExcerpts.map(({ document_name }) => document_name))];
-    const step = await runDeepSeekProjectStep({ ...run, reference, fileExcerpts }, key, signal);
+    const latest = run.steps.at(-1);
+    const collaborative = run.brief.collaborative === true;
+    let step: RunStep;
+    let steps: RunStep[];
+    if (collaborative && latest?.agentReview?.status === 'pending') {
+      const review = await runDeepSeekProjectReview({ plan: run.plan, brief: run.brief, draft: latest }, key, signal);
+      step = {
+        ...latest,
+        agentReview: review,
+        readyForReview: review.status === 'ready',
+        nextStep: review.changes[0] ?? '',
+      };
+      steps = [...run.steps.slice(0, -1), step];
+    } else {
+      const priorSources = run.steps.at(-1)?.sources ?? run.checkpoint?.sources ?? [];
+      const webKey = process.env.BRAVE_SEARCH_API_KEY?.trim();
+      const results = run.use_web_search && !run.steps.length && getPluginAvailability().webSearch && webKey
+        ? await searchWeb(run.brief.goal, webKey, signal)
+        : [];
+      const sources = results.length ? results.map(({ title, url }) => ({ title, url })) : priorSources.slice(0, 5);
+      const reference = results.length ? webSearchContext(results) : undefined;
+      const files = run.source_document_ids?.length
+        ? await admin.rpc('load_project_workspace_file_excerpts', { p_run_id: run.id, p_lease_id: run.lease_id }).abortSignal(signal)
+        : null;
+      if (files?.error) throw files.error;
+      const fileExcerpts = (files?.data ?? []) as { document_name: string; chunk_index: number; excerpt: string }[];
+      const fileSources = [...new Set(fileExcerpts.map(({ document_name }) => document_name))];
+      const draft = await runDeepSeekProjectStep({ ...run, reference, fileExcerpts }, key, signal);
+      step = {
+        ...draft,
+        sources,
+        ...(fileSources.length ? { fileSources } : {}),
+        ...(collaborative ? { readyForReview: false, agentReview: { status: 'pending' } } : {}),
+      };
+      steps = [...run.steps, step];
+    }
+    const stoppedByReview = step.agentReview?.status === 'blocked';
     update = {
-      steps: [...run.steps, { ...step, sources, ...(fileSources.length ? { fileSources } : {}) }],
-      state: nextRunState(run, step),
-      last_error: null,
+      steps,
+      state: stoppedByReview ? 'failed' : nextRunState(run, step),
+      last_error: stoppedByReview ? 'The reviewer stopped this run. See the saved review for details.' : null,
       retry_at: null,
     };
   } catch (error) {

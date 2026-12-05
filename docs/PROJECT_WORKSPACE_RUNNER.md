@@ -13,10 +13,20 @@ CI runs the workspace migrations on disposable PostgreSQL. It signs in through l
 
 For a real-provider smoke check, run `node scripts/check-deepseek-workspace-runner.mjs` in Vercel Preview with the Chat and Workspace DeepSeek keys. The script uses synthetic prompts and a loopback Supabase fixture. It checks three directions in chat and both workspace tiers, then requests a draft from selected directions.
 
+## Two-AI runs
+
+From chat, open **Plugins**, select **Build with two AIs**, and send a brief describing the result you want. ChatOTL creates the project and queues its run together, then opens its progress page. The **Two-AI projects** section in chat shows the current turn or review status and links back to the saved drafts. It uses the submitted brief as the goal. To choose requirements and plugins before starting, use **Have a second AI review each draft** in Workspaces. The first model call saves a draft. An independent DeepSeek call reviews it against the project brief. The next builder turn receives the saved feedback and revises the draft. The workspace shows each saved version and the reviewer’s notes.
+
+The authenticated runner handles one turn per request, even when the workspace page is closed. A provider retry, pause, or end action uses the existing run lease. Pro gets six attempts and Unlimited gets ten. A run stops when the reviewer finds the draft ready, the reviewer cannot proceed, or the run reaches its attempt budget. The user can review and approve the saved result.
+
+Apply the workspace migrations through `20261205000000_workspace_background_workflow.sql`. On a deployment with Vercel Workflows, set `PROJECT_WORKFLOW_ENABLED=true` after verifying the isolated database and DeepSeek key. Starting or resuming a two-AI run then starts a durable workflow automatically. The project shows when it is working in the background. **Start in background** retries a start that could not be confirmed. **Check background work** checks the current workflow. If it has stopped while the project is still active, it starts a replacement from the saved progress with the same attempt budget.
+
+The workflow claims the same saved run, wakes after a provider delay or an active lease, and exits on pause, end, completion, or the attempt limit. Resuming starts a new workflow. The authenticated runner endpoint remains available for installations that use a separate scheduler.
+
 ## Isolated preview
 
 Apply all workspace migrations to a separate test database. Set `PROJECT_WORKSPACES_ENABLED=true` and `PROJECT_RUNNER_ENABLED=true` on the isolated deployment. Save the dedicated key as the sensitive server variable `DEEPSEEK_WORKSPACE_API_KEY`. A disposable paid account can start a run and use **Run next step** once a step is eligible.
 
-For unattended runs, set a random `CRON_SECRET` of 16 or more characters and use an independently configured scheduler to call `GET /api/workspace-runner` with `Authorization: Bearer <CRON_SECRET>`.
+For a scheduler-based installation, set a random `CRON_SECRET` of 16 or more characters and use an independently configured scheduler to call `GET /api/workspace-runner` with `Authorization: Bearer <CRON_SECRET>`.
 
-Verify that a disposable paid account can start a run, advance a step, pause, resume, and review the result. If the isolated deployment uses a scheduler, verify the run saves steps after the user leaves the page. Verify Free users cannot start and that a downgraded user cannot claim their next step. Check usage in DeepSeek before exposing the feature. Keep the runner flags disabled on production until this is verified.
+Verify that a disposable paid account can start a run, advance a step, pause, resume, and review the result. Queue a two-AI run through the deployment’s background runner and verify it saves steps after the user leaves the page. When testing Vercel Workflows, disable the scheduler endpoint in the isolated environment to verify Workflow-driven progress. Verify Free users cannot start and that a downgraded user cannot claim their next step. Check usage in DeepSeek before exposing the feature. Keep the runner flags disabled on production until this is verified.

@@ -1,7 +1,7 @@
 import type { IdeaDirection } from '@/lib/chat/idea-directions';
 import type { ProjectFile, RequiredFileCheck } from '@/lib/workspaces/project-files';
 
-export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,parent_step,feedback,retry_at,lease_until';
+export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,parent_step,feedback,retry_at,lease_until,workflow_run_id,collaborative:brief->collaborative';
 
 export const CLOSED_WORKSPACE_RUN_STATES = ['review', 'limit', 'failed', 'ended'] as const;
 
@@ -9,6 +9,12 @@ export const WORKSPACE_MODELS = {
   pro: { model: 'deepseek-flash', effort: 'low', maxTokens: 5000 },
   unlimited: { model: 'deepseek-v4-pro', effort: 'high', maxTokens: 9000 },
 } as const;
+
+export type AgentReview =
+  | { status: 'pending' }
+  | { status: 'ready' | 'changes_requested' | 'blocked'; summary: string; changes: string[] };
+
+export type CompletedAgentReview = Exclude<AgentReview, { status: 'pending' }>;
 
 export type RunStep = {
   summary: string;
@@ -20,6 +26,7 @@ export type RunStep = {
   requiredFileChecks?: RequiredFileCheck[];
   fileSources?: string[];
   directions?: IdeaDirection[];
+  agentReview?: AgentReview;
 };
 
 export type ProjectRun = {
@@ -35,14 +42,59 @@ export type ProjectRun = {
   parent_run_id: string | null;
   parent_step: number | null;
   feedback: string;
+  collaborative?: boolean | null;
+  workflow_run_id?: string | null;
   retry_at: string | null;
   lease_until: string | null;
 };
+
+export type TwoAiProjectProgress = Pick<ProjectRun, 'state' | 'retry_at'> & {
+  workspaceId: string;
+  title: string;
+  reviewPending: boolean;
+};
+
+export const WORKSPACE_RUN_LABELS: Record<ProjectRun['state'], string> = {
+  queued: 'Waiting for the runner',
+  running: 'Working',
+  paused: 'Paused',
+  review: 'Ready for your review',
+  limit: 'Step budget reached',
+  failed: 'Stopped after an error',
+  ended: 'Ended',
+};
+
+export function workspaceRunActive(state: ProjectRun['state'] | undefined) {
+  return state === 'queued' || state === 'running';
+}
+
+export function workspaceRunLabel(run: Pick<ProjectRun, 'state' | 'retry_at'>) {
+  return run.state === 'queued' && run.retry_at ? 'Waiting to retry' : WORKSPACE_RUN_LABELS[run.state];
+}
+
+export function workspaceRunTurn(state: ProjectRun['state'], reviewPending: boolean) {
+  if (!workspaceRunActive(state)) return null;
+  return reviewPending ? 'Reviewer turn' : 'Builder turn';
+}
 
 export function canRunWorkspaceJobs(env: NodeJS.ProcessEnv) {
   return env.PROJECT_WORKSPACES_ENABLED === 'true' &&
     env.PROJECT_RUNNER_ENABLED === 'true' &&
     Boolean(env.DEEPSEEK_WORKSPACE_API_KEY?.trim() && env.SUPABASE_SERVICE_ROLE_KEY?.trim());
+}
+
+export function canScheduleWorkspaceWorkflow(env: NodeJS.ProcessEnv) {
+  return env.PROJECT_WORKFLOW_ENABLED === 'true' && canRunWorkspaceJobs(env);
+}
+
+export function nextWorkspaceTurnAt(
+  run: Pick<ProjectRun, 'state' | 'retry_at' | 'lease_until'> | null,
+  now: number,
+) {
+  if (!run || !workspaceRunActive(run.state)) return null;
+  const value = run.state === 'running' ? run.lease_until : run.retry_at;
+  const due = value ? Date.parse(value) : now;
+  return Number.isFinite(due) ? Math.max(now, due) : now;
 }
 
 export function canRequestRunStep(run: Pick<ProjectRun, 'state' | 'attempts' | 'max_steps' | 'retry_at' | 'lease_until'> | undefined, now = Date.now()) {
@@ -66,6 +118,18 @@ export function readRunStep(content: string) {
     removedPaths: value.removeFiles,
     ...(value.directions === undefined ? {} : { directions: value.directions }),
   };
+}
+
+export function readAgentReview(content: string): CompletedAgentReview {
+  const result = JSON.parse(content) as Record<string, unknown> | null;
+  if (!result || (result.status !== 'ready' && result.status !== 'changes_requested' && result.status !== 'blocked') ||
+      typeof result.summary !== 'string' || !result.summary.trim() || result.summary.length > 1000 ||
+      !Array.isArray(result.changes) || result.changes.length > 5 ||
+      !result.changes.every((change): change is string => typeof change === 'string' && Boolean(change.trim()) && change.length <= 500) ||
+      (result.status === 'changes_requested' ? result.changes.length === 0 : result.changes.length !== 0)) {
+    throw new Error('DeepSeek returned an invalid draft review.');
+  }
+  return { status: result.status, summary: result.summary.trim(), changes: result.changes.map((change) => change.trim()) };
 }
 
 export function nextRunState(run: Pick<ProjectRun, 'attempts' | 'max_steps'>, step: Pick<RunStep, 'readyForReview'>): ProjectRun['state'] {

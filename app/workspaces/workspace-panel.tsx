@@ -44,18 +44,23 @@ export default function WorkspacePanel() {
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await fetch('/api/workspaces', { signal: controller.signal });
+        const requested = new URLSearchParams(window.location.search).get('project');
+        const endpoint = requested ? '/api/workspaces?project=' + encodeURIComponent(requested) : '/api/workspaces';
+        const response = await fetch(endpoint, { signal: controller.signal });
         if (response.status === 401) {
-          window.location.assign('/auth?next=%2Fworkspaces');
+          window.location.assign('/auth?next=' + encodeURIComponent('/workspaces' + window.location.search));
           return;
         }
         if (!response.ok) throw new Error('Could not load your workspaces.');
         const result = await response.json() as WorkspaceList;
         if (controller.signal.aborted) return;
         setData(result);
-        if (result.workspaces[0]) {
-          setSelected(result.workspaces[0].id);
-          setDraft(toDraft(result.workspaces[0]));
+        const selectedProject = requested ? result.workspaces.find(({ id }) => id === requested) : result.workspaces[0];
+        if (selectedProject) {
+          setSelected(selectedProject.id);
+          setDraft(toDraft(selectedProject));
+        } else if (requested) {
+          setError('Could not find this project.');
         }
       } catch {
         if (!controller.signal.aborted) setError('Could not load your workspaces. Reload to try again.');
@@ -66,6 +71,12 @@ export default function WorkspacePanel() {
   }, []);
 
   function open(next?: ProjectWorkspace) {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('project')) {
+      if (next) url.searchParams.set('project', next.id);
+      else url.searchParams.delete('project');
+      window.history.replaceState(window.history.state, '', url);
+    }
     setSelected(next?.id ?? null);
     setDraft(next ? toDraft(next) : EMPTY);
     setError('');

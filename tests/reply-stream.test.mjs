@@ -70,3 +70,14 @@ test('offers a retry only for a confirmed failure before saving the reply', asyn
 test('limits unfinished frames', async () => {
   await assert.rejects(readChatReply(makeStream(['x'.repeat(1_000_001)]), () => assert.fail()), /too large/);
 });
+
+test('aborting a pending reply cancels the reader and releases its lock', async () => {
+  let cancelled = false;
+  const controller = new AbortController();
+  const stream = new ReadableStream({ cancel() { cancelled = true; } });
+  const reply = readChatReply(stream, () => assert.fail(), controller.signal);
+  controller.abort();
+  await assert.rejects(reply, { name: 'AbortError' });
+  assert.equal(cancelled, true);
+  assert.equal(stream.locked, false);
+});

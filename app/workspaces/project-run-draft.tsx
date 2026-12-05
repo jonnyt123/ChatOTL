@@ -52,7 +52,23 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
         </div>
       )}
       <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/25 p-3 text-sm">{draft.artifact}</pre>
-      {draft.nextStep && <p className="mt-3 text-sm text-slate-300">{draft.nextStep}</p>}
+      {draft.agentReview ? (
+        <section aria-label="AI reviewer" className="mt-3 rounded-lg border border-white/10 p-3 text-sm text-slate-300">
+          <h4 className="font-medium text-slate-100">Reviewer</h4>
+          {draft.agentReview.status === 'pending' ? (
+            <p className="mt-1">The builder saved this draft. Review is pending.</p>
+          ) : (
+            <>
+              <p className="mt-1 whitespace-pre-wrap break-words">{draft.agentReview.summary}</p>
+              {draft.agentReview.changes.length > 0 && (
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {draft.agentReview.changes.map((change, index) => <li key={index} className="break-words">{change}</li>)}
+                </ul>
+              )}
+            </>
+          )}
+        </section>
+      ) : draft.nextStep && <p className="mt-3 text-sm text-slate-300">{draft.nextStep}</p>}
       {onChooseDirection && draft.directions && (
         <IdeaDirectionButtons directions={draft.directions} onChoose={(direction) => onChooseDirection(stepNumber, direction)} />
       )}
