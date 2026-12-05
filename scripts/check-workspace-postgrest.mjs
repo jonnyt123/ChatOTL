@@ -410,8 +410,9 @@ try {
   await startApp({
     ...appEnv,
     PROJECT_WORKFLOW_ENABLED: 'true',
+    WORKFLOW_TARGET_WORLD: 'local',
     WORKFLOW_LOCAL_BASE_URL: appOrigin,
-    WORKFLOW_LOCAL_DATA_DIR: '.next/workflow-test-data',
+    WORKFLOW_LOCAL_DATA_DIR: fileURLToPath(new URL('../.next/workflow-test-data', import.meta.url)),
     CRON_SECRET: '',
   });
   const workflowOwner = await signIn('workflow-owner');
@@ -422,7 +423,8 @@ try {
   const { run: durableRun } = await json(request('/api/workspaces/runs', {
     actor: workflowOwner, method: 'POST', body: { workspace: workflowProject.id, useWebSearch: false, collaborative: true },
   }), 201);
-  assert.ok(durableRun.workflow_run_id, 'Vercel Workflow must acknowledge the enqueue.');
+  assert.equal(durableRun.collaborative, true);
+  assert.ok(durableRun.workflow_run_id, 'The local Workflow runtime must acknowledge the enqueue.');
   assert.equal((await request('/api/workspace-runner')).status, 404);
 
   let completed;

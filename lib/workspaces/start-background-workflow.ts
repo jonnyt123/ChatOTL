@@ -14,14 +14,19 @@ export async function startWorkspaceWorkflow(id: string, userId: string): Promis
     .filter('brief->>collaborative', 'eq', 'true').is('workflow_run_id', null)
     .or('workflow_dispatch_at.is.null,workflow_dispatch_at.lt.' + expired)
     .select('id').maybeSingle();
-  if (error) throw new Error('Could not reserve a background workflow.');
+  if (error) {
+    console.error('Workspace workflow reservation failed.', error.code);
+    throw new Error('Could not reserve a background workflow.');
+  }
   if (!reserved) return null;
 
   let workflowId: string;
   try {
     const run = await start(continueWorkspaceWorkflow, [{ id, userId, dispatchAt }]);
     workflowId = run.runId;
-  } catch {
+  } catch (error) {
+    const inFixture = process.env.CHATOTL_POSTGREST_JWT_SECRET?.startsWith('chatotl-disposable-');
+    console.error('Workspace workflow start failed.', inFixture ? error : undefined);
     await admin.from('project_workspace_runs').update({ workflow_dispatch_at: null })
       .eq('id', id).eq('user_id', userId).eq('workflow_dispatch_at', dispatchAt);
     throw new Error('Could not start the background workflow.');
@@ -29,6 +34,9 @@ export async function startWorkspaceWorkflow(id: string, userId: string): Promis
 
   const { error: saveError } = await admin.from('project_workspace_runs').update({ workflow_run_id: workflowId })
     .eq('id', id).eq('user_id', userId).eq('workflow_dispatch_at', dispatchAt);
-  if (saveError) throw new Error('Could not confirm the background workflow.');
+  if (saveError) {
+    console.error('Workspace workflow confirmation failed.', saveError.code);
+    throw new Error('Could not confirm the background workflow.');
+  }
   return workflowId;
 }
