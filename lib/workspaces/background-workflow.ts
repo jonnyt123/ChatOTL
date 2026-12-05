@@ -1,7 +1,7 @@
 import { sleep } from 'workflow';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { canScheduleWorkspaceWorkflow, nextWorkspaceTurnAt } from '@/lib/workspaces/run-state';
-import { runWorkspaceStep } from '@/lib/workspaces/run-worker';
+import { BACKGROUND_TURN_TIMEOUT_MS, runWorkspaceStep } from '@/lib/workspaces/run-worker';
 
 type Target = { id: string; userId: string; dispatchAt: string };
 
@@ -48,6 +48,6 @@ async function takeWorkspaceTurn(target: Target): Promise<number | null> {
   const now = Date.now();
   const due = nextWorkspaceTurnAt(before, now);
   if (due === null || due > now) return due;
-  await runWorkspaceStep(admin, key, target);
+  await runWorkspaceStep(admin, key, target, BACKGROUND_TURN_TIMEOUT_MS);
   return nextWorkspaceTurnAt(await read(), Date.now() + 1000);
 }
