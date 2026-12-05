@@ -8,10 +8,14 @@ type ClaimedRun = ProjectRun & { brief: ProjectBrief; use_web_search: boolean; l
 
 type StepOutcome = 'unavailable' | 'superseded' | 'saved';
 
+// Leave time for the database write before the two-minute claim expires.
+export const BACKGROUND_TURN_TIMEOUT_MS = 90_000;
+
 export async function runWorkspaceStep(
   admin: ReturnType<typeof createAdminClient>,
   key: string,
   target?: { id: string; userId: string },
+  turnTimeoutMs = 42_000,
 ): Promise<StepOutcome> {
   const claim = target
     ? admin.rpc('claim_project_workspace_run_scoped', { p_run_id: target.id, p_user_id: target.userId })
@@ -21,7 +25,7 @@ export async function runWorkspaceStep(
   if (!data) return 'unavailable';
 
   const run = data as ClaimedRun;
-  const signal = AbortSignal.timeout(42_000);
+  const signal = AbortSignal.timeout(turnTimeoutMs);
   let update: Record<string, unknown>;
   try {
     const collaborative = run.brief.collaborative === true;
