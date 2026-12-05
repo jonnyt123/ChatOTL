@@ -7,6 +7,7 @@ import { CreditCard, Loader2, LogOut } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
 import { readChatPreferences } from '@/lib/chat/preferences';
+import { DEBUG_ENABLE_EVENT } from '@/lib/debug/events';
 
 type Subscription = {
   plan: 'free' | 'pro' | 'unlimited';
@@ -178,6 +179,8 @@ export default function SettingsPage() {
         <Link href="/chat" className="text-sm text-teal-200 hover:text-teal-100">← Back to chat</Link>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight">Settings</h1>
         <p className="mt-2 text-slate-400">Manage your ChatOTL account, plan, and usage.</p>
+        <button type="button" onClick={() => window.dispatchEvent(new Event(DEBUG_ENABLE_EVENT))}
+          className="mt-3 rounded-lg border border-white/15 px-3 py-2 text-xs text-slate-400 hover:text-teal-200">Enable temporary developer console</button>
 
         {checkoutReturn && (
           <p role="status" className="mt-5 rounded-2xl border border-teal-300/20 bg-teal-300/10 p-3 text-sm text-teal-100">

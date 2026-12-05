@@ -826,7 +826,32 @@ try {
     await page.getByLabel('Password', { exact: true }).fill('fixture-only-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.waitForURL(appOrigin + '/chat');
+    await page.goto(appOrigin + '/chat?debug=1');
+    const debugPanel = page.getByRole('complementary', { name: 'Developer debugging console' });
+    await debugPanel.waitFor();
+    await page.evaluate(async () => {
+      await fetch('/api/other-debug-test?secret=fixture-private-query');
+      window.dispatchEvent(new CustomEvent('chatotl:debug-event', { detail: {
+        code: 'WORKSPACE_FAILED', attempts: 5, maxSteps: 10, message: 'fixture-private-content',
+      } }));
+    });
+    const report = debugPanel.getByRole('textbox', { name: 'Debug report' });
+    await page.waitForFunction(() => document.querySelector('[aria-label="Debug report"]')?.value.includes('WORKSPACE_FAILED'));
+    const debug = JSON.parse(await report.inputValue());
+    assert.ok(debug.entries.some(entry => entry.code === 'HTTP_ERROR' && entry.status === 404 && entry.endpoint === '/api/other'));
+    assert.ok(debug.entries.some(entry => entry.code === 'WORKSPACE_FAILED' && entry.attempts === 5));
+    assert.doesNotMatch(await report.inputValue(), /fixture-private/);
+    await debugPanel.getByRole('button', { name: 'Copy debug report' }).click();
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /WORKSPACE_FAILED/);
+    await debugPanel.getByRole('button', { name: 'Clear entries' }).click();
+    assert.equal(JSON.parse(await report.inputValue()).entries.length, 0);
+    await debugPanel.getByRole('button', { name: 'Disable debug' }).click();
+    await debugPanel.waitFor({ state: 'hidden' });
     await page.goto(appOrigin + '/settings');
+    await page.getByRole('button', { name: 'Enable temporary developer console' }).click();
+    await debugPanel.waitFor();
+    await debugPanel.getByRole('button', { name: 'Disable debug' }).click();
+    await debugPanel.waitFor({ state: 'hidden' });
     const instructions = page.getByRole('textbox', { name: 'How should ChatOTL respond?' });
     await instructions.fill(fixtureInstructions);
     const ideaButtons = page.getByRole('checkbox', { name: 'Offer idea buttons in new chat replies', exact: true });

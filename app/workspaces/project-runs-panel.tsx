@@ -5,6 +5,7 @@ import { Pause, Play, SkipForward, Square } from 'lucide-react';
 import { createDirectionPrompt } from '@/lib/chat/idea-directions';
 import { CLOSED_WORKSPACE_RUN_STATES, nextTeamPlanningPhase, TEAM_PLANNING_LABELS, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
 import ProjectRunDraft from './project-run-draft';
+import { emitDebugEvent, DEBUG_ENABLE_EVENT } from '@/lib/debug/events';
 
 export default function ProjectRunsPanel({
   workspaceId, canEdit, canUseSearch, defaultWebSearch, defaultProjectFiles, approved, onApprove,
@@ -49,6 +50,17 @@ export default function ProjectRunsPanel({
         nextTeamPlanningPhase(run.planning?.at(-1)?.phase, run.steps.length > 0))
     : null;
   const showStart = runnable && canEdit && !open;
+  const lastDiagnostic = useRef('');
+  useEffect(() => {
+    if (!run) return;
+    const code = run.state === 'failed' ? 'WORKSPACE_FAILED' : run.state === 'limit' ? 'WORKSPACE_LIMIT' : run.retry_at ? 'WORKSPACE_RETRY' : null;
+    if (!code) { lastDiagnostic.current = ''; return; }
+    const key = run.id + ':' + code + ':' + run.attempts;
+    const report = () => emitDebugEvent(code, { attempts: run.attempts, maxSteps: run.max_steps });
+    if (lastDiagnostic.current !== key) { lastDiagnostic.current = key; report(); }
+    window.addEventListener(DEBUG_ENABLE_EVENT, report);
+    return () => window.removeEventListener(DEBUG_ENABLE_EVENT, report);
+  }, [run]);
 
   useEffect(() => {
     const controller = new AbortController();
