@@ -2,7 +2,7 @@ import type { IdeaDirection } from '@/lib/chat/idea-directions';
 import type { ProjectFile, RequiredFileCheck } from '@/lib/workspaces/project-files';
 import { getSupabaseAdminKey } from '../supabase/admin-key.mjs';
 
-export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,parent_step,feedback,retry_at,lease_until,workflow_run_id,collaborative:brief->collaborative';
+export const RUN_COLUMNS = 'id,workspace_id,plan,state,attempts,max_steps,steps,last_error,created_at,parent_run_id,parent_step,feedback,retry_at,lease_until,workflow_run_id,planning,collaborative:brief->collaborative';
 
 export const CLOSED_WORKSPACE_RUN_STATES = ['review', 'limit', 'failed', 'ended'] as const;
 
@@ -30,6 +30,50 @@ export type RunStep = {
   agentReview?: AgentReview;
 };
 
+export const TEAM_PLANNING_PHASES = ['interpret', 'suggest', 'propose', 'agree'] as const;
+export type TeamPlanningPhase = typeof TEAM_PLANNING_PHASES[number];
+export type TeamPlanningNote = {
+  phase: TeamPlanningPhase;
+  status: 'ready' | 'blocked';
+  summary: string;
+  points: string[];
+  checks: string[];
+};
+
+export const TEAM_PLANNING_LABELS: Record<TeamPlanningPhase, { note: string; activity: string }> = {
+  interpret: { note: 'Builder’s interpretation', activity: 'Builder is interpreting the idea' },
+  suggest: { note: 'Reviewer’s suggestion', activity: 'Reviewer is suggesting an approach' },
+  propose: { note: 'Builder’s proposed plan', activity: 'Builder is proposing a plan' },
+  agree: { note: 'Agreed plan', activity: 'Reviewer is finalizing the plan' },
+};
+
+export function nextTeamPlanningPhase(last: TeamPlanningPhase | null | undefined, hasDraft: boolean) {
+  if (hasDraft) return null;
+  return TEAM_PLANNING_PHASES[last ? TEAM_PLANNING_PHASES.indexOf(last) + 1 : 0] ?? null;
+}
+
+export function readTeamPlanningNote(content: string, phase: TeamPlanningPhase): TeamPlanningNote {
+  const result = JSON.parse(content) as Record<string, unknown> | null;
+  const validList = (value: unknown): value is string[] =>
+    Array.isArray(value) && value.length <= 5 &&
+    value.every((item) => typeof item === 'string' && Boolean(item.trim()) && item.length <= 400);
+
+  if (!result || (result.status !== 'ready' && result.status !== 'blocked') ||
+      typeof result.summary !== 'string' || !result.summary.trim() || result.summary.length > 1000 ||
+      !validList(result.points) || !validList(result.checks) ||
+      (result.status === 'blocked' && (result.points.length || result.checks.length)) ||
+      (result.status === 'ready' && (!result.points.length || (phase === 'agree' && !result.checks.length)))) {
+    throw new Error('DeepSeek returned an invalid project planning note.');
+  }
+  return {
+    phase,
+    status: result.status,
+    summary: result.summary.trim(),
+    points: result.points.map((point) => point.trim()),
+    checks: result.checks.map((check) => check.trim()),
+  };
+}
+
 export type ProjectRun = {
   id: string;
   workspace_id: string;
@@ -45,6 +89,7 @@ export type ProjectRun = {
   feedback: string;
   collaborative?: boolean | null;
   workflow_run_id?: string | null;
+  planning?: TeamPlanningNote[] | null;
   retry_at: string | null;
   lease_until: string | null;
 };
@@ -53,6 +98,7 @@ export type TwoAiProjectProgress = Pick<ProjectRun, 'state' | 'retry_at'> & {
   workspaceId: string;
   title: string;
   reviewPending: boolean;
+  planningPhase?: TeamPlanningPhase;
 };
 
 export const WORKSPACE_RUN_LABELS: Record<ProjectRun['state'], string> = {
@@ -73,9 +119,9 @@ export function workspaceRunLabel(run: Pick<ProjectRun, 'state' | 'retry_at'>) {
   return run.state === 'queued' && run.retry_at ? 'Waiting to retry' : WORKSPACE_RUN_LABELS[run.state];
 }
 
-export function workspaceRunTurn(state: ProjectRun['state'], reviewPending: boolean) {
+export function workspaceRunTurn(state: ProjectRun['state'], reviewPending: boolean, phase?: TeamPlanningPhase | null) {
   if (!workspaceRunActive(state)) return null;
-  return reviewPending ? 'Reviewer turn' : 'Builder turn';
+  return phase ? TEAM_PLANNING_LABELS[phase].activity : reviewPending ? 'Reviewer turn' : 'Builder turn';
 }
 
 export function canRunWorkspaceJobs(env: NodeJS.ProcessEnv) {

@@ -596,6 +596,7 @@ const fixture = createServer(async (request, response) => {
         ? runs.slice().sort((first, second) => Date.parse(second.created_at) - Date.parse(first.created_at)).map((run) => ({
           workspace_id: run.workspace_id, state: run.state, retry_at: run.retry_at ?? null,
           collaborative: run.collaborative ?? null, review_status: run.steps.at(-1)?.agentReview?.status ?? null,
+          last_planning_phase: run.planning?.at(-1)?.phase ?? null,
         }))
         : runs);
       return;
@@ -1468,7 +1469,9 @@ try {
     assert.ok(queuedProject);
     await page.waitForURL(appOrigin + '/workspaces?project=' + queuedProject.id);
     await page.getByRole('heading', { name: goal, exact: true }).waitFor();
-    await page.getByText('Builder turn · Waiting for the runner · 0 of 6 attempts', { exact: true }).waitFor();
+    await page.getByText('Builder is interpreting the idea · Waiting for the runner · 0 of 6 attempts', { exact: true }).waitFor();
+    await page.getByText('Project settings', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Completion criteria', { exact: true }).isVisible(), false);
     assert.equal(workspaces.length, beforeLaunch + 1);
     assert.equal(workspaceRuns.filter(({ workspace_id }) => workspace_id === queuedProject.id).length, 1);
     assert.equal(teamLaunchRequests.length, 2);
@@ -1482,10 +1485,21 @@ try {
     if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
     const overview = page.getByRole('region', { name: 'Two-AI projects', exact: true });
     const progressLink = overview.getByRole('link', { name: new RegExp(goal) });
-    await progressLink.getByText('Builder turn · Waiting for the runner', { exact: true }).waitFor();
+    await progressLink.getByText('Builder is interpreting the idea · Waiting for the runner', { exact: true }).waitFor();
     assert.equal(await progressLink.getAttribute('href'), '/workspaces?project=' + queuedProject.id);
 
+    const planNotes = ['interpret', 'suggest', 'propose', 'agree'].map((phase) => ({
+      phase, status: 'ready', summary: 'Saved note for ' + phase, points: ['Build the seed swap guide'],
+      checks: phase === 'agree' ? ['The guide has a checklist'] : [],
+    }));
     backgroundRun.attempts = 1;
+    backgroundRun.max_steps = 10;
+    backgroundRun.planning = planNotes.slice(0, 1);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await progressLink.getByText('Reviewer is suggesting an approach · Waiting for the runner', { exact: true }).waitFor();
+
+    backgroundRun.attempts = 5;
+    backgroundRun.planning = planNotes;
     backgroundRun.steps = [{
       summary: 'Wrote the first guide', artifact: 'Seed swap guide draft', nextStep: '',
       readyForReview: false, sources: [], agentReview: { status: 'pending' },
@@ -1501,6 +1515,9 @@ try {
     await progressLink.click();
     await page.getByRole('heading', { name: goal, exact: true }).waitFor();
     await page.getByRole('region', { name: 'AI reviewer', exact: true }).getByText('The guide meets the brief.').waitFor();
+    await page.getByText('Planning conversation', { exact: true }).click();
+    await page.getByRole('heading', { name: 'Agreed plan', exact: true }).waitFor();
+    await page.getByText('The guide has a checklist', { exact: true }).waitFor();
     if (viewport.width === 1440) {
       subscription = null;
       await billing.verifyLifecycle(page, appOrigin, () => subscription);

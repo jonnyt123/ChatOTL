@@ -50,7 +50,7 @@ export default function TwoAiProjects() {
     <section aria-label="Two-AI projects" className="mb-3 space-y-1 border-b border-white/10 pb-3">
       <h2 className="px-2 pb-1 text-xs uppercase tracking-wider text-slate-400">Two-AI projects</h2>
       {projects.map((project) => {
-        const turn = workspaceRunTurn(project.state, project.reviewPending);
+        const turn = workspaceRunTurn(project.state, project.reviewPending, project.planningPhase);
         return (
           <Link key={project.workspaceId} href={'/workspaces?project=' + encodeURIComponent(project.workspaceId)}
             className="block rounded-xl px-2 py-2 hover:bg-white/5">

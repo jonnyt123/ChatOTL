@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipForward, Square } from 'lucide-react';
 import { createDirectionPrompt } from '@/lib/chat/idea-directions';
-import { CLOSED_WORKSPACE_RUN_STATES, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
+import { CLOSED_WORKSPACE_RUN_STATES, nextTeamPlanningPhase, TEAM_PLANNING_LABELS, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
 import ProjectRunDraft from './project-run-draft';
 
 export default function ProjectRunsPanel({
@@ -44,7 +44,8 @@ export default function ProjectRunsPanel({
   const continuation = run && !open && (run.steps.length > 0 || run.parent_run_id) ? run : null;
   const collaborative = collaborationOverride ?? ((sourceRun ?? continuation)?.collaborative === true);
   const teamTurn = run?.collaborative
-    ? workspaceRunTurn(run.state, run.steps.at(-1)?.agentReview?.status === 'pending')
+    ? workspaceRunTurn(run.state, run.steps.at(-1)?.agentReview?.status === 'pending',
+        nextTeamPlanningPhase(run.planning?.at(-1)?.phase, run.steps.length > 0))
     : null;
   const showStart = runnable && canEdit && !open;
 
@@ -187,11 +188,11 @@ export default function ProjectRunsPanel({
           <label className="flex gap-2 text-sm text-slate-300">
             <input type="checkbox" checked={collaborative} disabled={busy}
               onChange={(event) => setCollaborationOverride(event.target.checked)} />
-            Have a second AI review each draft
+            Have two AIs plan and build together
           </label>
           {collaborative && (
             <p className="text-xs text-slate-400">
-              The builder and reviewer take turns and save their progress.
+              The Builder and Reviewer agree on a plan, then take turns building and checking the result.
               {backgroundAvailable ? ' You can leave while they work.' : ' A connected runner can keep them going while you’re away.'}
             </p>
           )}
@@ -223,7 +224,7 @@ export default function ProjectRunsPanel({
               <Play size={15} aria-hidden="true" /> {run.workflow_run_id ? 'Check background work' : 'Start in background'}
             </button>
           )}
-          {isWorking && runnable && canEdit && (
+          {isWorking && runnable && canEdit && !run?.workflow_run_id && (
             <button className={actionClass} type="button" disabled={busy || stepping || !canAdvance} onClick={() => run && void advance(run.id)}>
               <SkipForward size={15} aria-hidden="true" /> {stepping ? 'Running step…' : 'Run next step'}
             </button>
@@ -250,6 +251,32 @@ export default function ProjectRunsPanel({
             </button>
           )}
         </div>
+      )}
+      {Boolean(run?.planning?.length) && (
+        <details open={!run?.steps.length} className="rounded-xl border border-white/10 p-3">
+          <summary className="cursor-pointer text-sm font-medium">Planning conversation</summary>
+          <ol className="mt-3 space-y-4">
+            {run?.planning?.map((note) => (
+              <li key={note.phase} className="rounded-lg bg-white/[.04] p-3 text-sm text-slate-300">
+                <h4 className="font-medium text-slate-100">{TEAM_PLANNING_LABELS[note.phase].note}</h4>
+                <p className="mt-1 whitespace-pre-wrap break-words">{note.summary}</p>
+                {note.points.length > 0 && (
+                  <ol className="mt-2 list-decimal space-y-1 pl-5">
+                    {note.points.map((point, index) => <li key={index} className="break-words">{point}</li>)}
+                  </ol>
+                )}
+                {note.checks.length > 0 && (
+                  <>
+                    <p className="mt-3 font-medium text-slate-100">Done when</p>
+                    <ul className="mt-1 list-disc space-y-1 pl-5">
+                      {note.checks.map((check, index) => <li key={index} className="break-words">{check}</li>)}
+                    </ul>
+                  </>
+                )}
+              </li>
+            ))}
+          </ol>
+        </details>
       )}
       {runs.filter((item) => item.steps.length).map((item, index) => {
         const parentRun = runs.find(({ id }) => id === item.parent_run_id);

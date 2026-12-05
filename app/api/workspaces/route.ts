@@ -106,7 +106,7 @@ async function launchFromChat(userId: string, payload: { launchId?: unknown; goa
     p_launch_id: payload.launchId,
     p_title: oneLine.length > 52 ? oneLine.slice(0, 49) + '…' : oneLine,
     p_goal: goal,
-    p_criteria: 'Deliver what the brief asks for and address its constraints. List any checks the user still needs to make.',
+    p_criteria: 'Complete the project described in the prompt. Use reasonable assumptions, save a usable deliverable, and review it against the prompt and the agreed plan. List checks the user still needs to make.',
   }).select(PROJECT_COLUMNS).single();
   if (error?.code === '42501') {
     return respond({ error: 'Two-AI runs are available with Pro and Unlimited.', upgradeRequired: true }, 402);

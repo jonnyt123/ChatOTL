@@ -9,7 +9,7 @@ export async function continueWorkspaceWorkflow(target: Target) {
   'use workflow';
 
   try {
-    // An Unlimited run uses at most ten model turns. Extra wakes allow for retries and leases.
+    // An Unlimited run uses at most fourteen model turns. Extra wakes allow for retries and leases.
     for (let wake = 0; wake < 32; wake++) {
       const next = await takeWorkspaceTurn(target);
       if (next === null) return;

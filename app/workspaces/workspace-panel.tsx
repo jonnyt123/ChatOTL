@@ -35,6 +35,7 @@ export default function WorkspacePanel() {
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
+  const [progressFirst, setProgressFirst] = useState(false);
   const project = data?.workspaces.find(({ id }) => id === selected);
   const approved = project?.approved_run_id && project.approved_step
     ? { runId: project.approved_run_id, step: project.approved_step } : null;
@@ -57,6 +58,7 @@ export default function WorkspacePanel() {
         setData(result);
         const selectedProject = requested ? result.workspaces.find(({ id }) => id === requested) : result.workspaces[0];
         if (selectedProject) {
+          setProgressFirst(Boolean(requested));
           setSelected(selectedProject.id);
           setDraft(toDraft(selectedProject));
         } else if (requested) {
@@ -77,6 +79,7 @@ export default function WorkspacePanel() {
       else url.searchParams.delete('project');
       window.history.replaceState(window.history.state, '', url);
     }
+    setProgressFirst(Boolean(next && url.searchParams.has('project')));
     setSelected(next?.id ?? null);
     setDraft(next ? toDraft(next) : EMPTY);
     setError('');
@@ -118,6 +121,90 @@ export default function WorkspacePanel() {
     });
   }
 
+  const runPanel = data && project && (
+      <ProjectRunsPanel key={project.id} workspaceId={project.id} canEdit={data.canCreate}
+        canUseSearch={project.web_search_enabled && data.webSearchAvailable}
+        defaultWebSearch={project.run_web_search_default} defaultProjectFiles={project.run_files_default}
+        approved={approved} onApprove={data.canCreate && !saving ? (runId, step) => {
+          void saveWorkspace({ id: project.id, action: 'approve', runId, step }, true);
+        } : undefined} />
+  );
+  const settingsForm = data && (
+    <form onSubmit={save} className="space-y-4">
+      <fieldset disabled={saving || !data.canCreate} className="space-y-4">
+        <label className="block space-y-1 text-sm">
+          <span>Project name</span>
+          <input className={fieldClass} value={draft.title} required maxLength={100} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+        </label>
+        <div className="space-y-1 text-sm">
+          <label htmlFor="workspace-goal">Goal</label>
+          <textarea id="workspace-goal" className={fieldClass} rows={4} required maxLength={4000} value={draft.goal}
+            onChange={(e) => setDraft({ ...draft, goal: e.target.value })} />
+        </div>
+        <label className="block space-y-1 text-sm">
+          <span>Completion criteria</span>
+          <textarea className={fieldClass} rows={4} required maxLength={4000} value={draft.completion_criteria} onChange={(e) => setDraft({ ...draft, completion_criteria: e.target.value })} />
+        </label>
+        <div className="space-y-1 text-sm">
+          <label htmlFor="required-project-files">Required files</label>
+          <textarea id="required-project-files" aria-describedby="required-project-files-help" className={fieldClass}
+            rows={3} maxLength={4000} value={draft.requiredFiles} placeholder={'README.md\nsrc/index.ts'}
+            onChange={(e) => setDraft({ ...draft, requiredFiles: e.target.value })} />
+          <p id="required-project-files-help" className="text-slate-400">
+            Optional. Enter one relative file path per line. Runs check that each file exists and contains text before review.
+          </p>
+        </div>
+        {project && (
+          <label className="block space-y-1 text-sm">
+            <span>Project status</span>
+            <select className={fieldClass} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as Draft['status'] })}>
+              <option value="in_progress">In progress</option>
+              <option value="complete">Complete</option>
+            </select>
+          </label>
+        )}
+        <div className="space-y-2 border-t border-white/10 pt-4">
+          <h3 className="text-sm font-semibold">Plugins</h3>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={draft.web_search_enabled}
+              disabled={!data.webSearchAvailable && !draft.web_search_enabled}
+              onChange={(e) => setDraft({
+                ...draft,
+                web_search_enabled: e.target.checked,
+                run_web_search_default: e.target.checked && draft.run_web_search_default,
+              })} />
+            <Globe size={15} aria-hidden="true" /> Web Search by default in project chat
+          </label>
+          <p className="text-sm text-slate-400">
+            {data.webSearchAvailable
+              ? 'When Web Search is selected in this project chat, your current message is sent to Brave Search.'
+              : 'Web Search is unavailable right now. Any saved preference will be kept.'}
+          </p>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={draft.run_web_search_default}
+              disabled={!draft.web_search_enabled || (!data.webSearchAvailable && !draft.run_web_search_default)}
+              onChange={(e) => setDraft({ ...draft, run_web_search_default: e.target.checked })} />
+            Use Web Search by default for runs
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={draft.run_files_default}
+              onChange={(e) => setDraft({ ...draft, run_files_default: e.target.checked })} />
+            Use attached files by default for runs
+          </label>
+          <p className="text-sm text-slate-400">
+            Each run shows its plugin choices before it starts. Attach files in the project chat.
+          </p>
+        </div>
+      </fieldset>
+      {data.canCreate && (
+        <button type="submit" disabled={saving} className="rounded-lg bg-teal-200 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
+          {saving ? 'Saving…' : 'Save workspace'}
+        </button>
+      )}
+      <p role="status" className="text-sm text-teal-100">{status}</p>
+    </form>
+  );
+
   return (
     <main className="chat-workspace min-h-dvh bg-[#090d14] p-4 text-slate-100 sm:p-8">
       <div className="mx-auto max-w-5xl space-y-6">
@@ -156,79 +243,13 @@ export default function WorkspacePanel() {
                     </Link>
                   )}
                 </div>
-                <form onSubmit={save} className="space-y-4">
-                  <fieldset disabled={saving || !data.canCreate} className="space-y-4">
-                    <label className="block space-y-1 text-sm">
-                      <span>Project name</span>
-                      <input className={fieldClass} value={draft.title} required maxLength={100} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-                    </label>
-                    <div className="space-y-1 text-sm">
-                      <label htmlFor="workspace-goal">Goal</label>
-                      <textarea id="workspace-goal" className={fieldClass} rows={4} required maxLength={4000} value={draft.goal}
-                        onChange={(e) => setDraft({ ...draft, goal: e.target.value })} />
-                    </div>
-                    <label className="block space-y-1 text-sm">
-                      <span>Completion criteria</span>
-                      <textarea className={fieldClass} rows={4} required maxLength={4000} value={draft.completion_criteria} onChange={(e) => setDraft({ ...draft, completion_criteria: e.target.value })} />
-                    </label>
-                    <div className="space-y-1 text-sm">
-                      <label htmlFor="required-project-files">Required files</label>
-                      <textarea id="required-project-files" aria-describedby="required-project-files-help" className={fieldClass}
-                        rows={3} maxLength={4000} value={draft.requiredFiles} placeholder={'README.md\nsrc/index.ts'}
-                        onChange={(e) => setDraft({ ...draft, requiredFiles: e.target.value })} />
-                      <p id="required-project-files-help" className="text-slate-400">
-                        Optional. Enter one relative file path per line. Runs check that each file exists and contains text before review.
-                      </p>
-                    </div>
-                    {project && (
-                      <label className="block space-y-1 text-sm">
-                        <span>Project status</span>
-                        <select className={fieldClass} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as Draft['status'] })}>
-                          <option value="in_progress">In progress</option>
-                          <option value="complete">Complete</option>
-                        </select>
-                      </label>
-                    )}
-                    <div className="space-y-2 border-t border-white/10 pt-4">
-                      <h3 className="text-sm font-semibold">Plugins</h3>
-                      <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={draft.web_search_enabled}
-                          disabled={!data.webSearchAvailable && !draft.web_search_enabled}
-                          onChange={(e) => setDraft({
-                            ...draft,
-                            web_search_enabled: e.target.checked,
-                            run_web_search_default: e.target.checked && draft.run_web_search_default,
-                          })} />
-                        <Globe size={15} aria-hidden="true" /> Web Search by default in project chat
-                      </label>
-                      <p className="text-sm text-slate-400">
-                        {data.webSearchAvailable
-                          ? 'When Web Search is selected in this project chat, your current message is sent to Brave Search.'
-                          : 'Web Search is unavailable right now. Any saved preference will be kept.'}
-                      </p>
-                      <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={draft.run_web_search_default}
-                          disabled={!draft.web_search_enabled || (!data.webSearchAvailable && !draft.run_web_search_default)}
-                          onChange={(e) => setDraft({ ...draft, run_web_search_default: e.target.checked })} />
-                        Use Web Search by default for runs
-                      </label>
-                      <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={draft.run_files_default}
-                          onChange={(e) => setDraft({ ...draft, run_files_default: e.target.checked })} />
-                        Use attached files by default for runs
-                      </label>
-                      <p className="text-sm text-slate-400">
-                        Each run shows its plugin choices before it starts. Attach files in the project chat.
-                      </p>
-                    </div>
-                  </fieldset>
-                  {data.canCreate && (
-                    <button type="submit" disabled={saving} className="rounded-lg bg-teal-200 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
-                      {saving ? 'Saving…' : 'Save workspace'}
-                    </button>
-                  )}
-                  <p role="status" className="text-sm text-teal-100">{status}</p>
-                </form>
+                {progressFirst && runPanel}
+                {progressFirst && project ? (
+                  <details key={project.id} className="mt-5 rounded-xl border border-white/10 p-3">
+                    <summary className="cursor-pointer text-sm font-medium">Project settings</summary>
+                    <div className="mt-4">{settingsForm}</div>
+                  </details>
+                ) : settingsForm}
                 {approved && (
                   <section aria-label="Last approved draft" className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-300/20 bg-teal-400/5 p-3">
                     <h3 className="text-sm font-medium">Last approved draft · Step {approved.step}</h3>
@@ -238,14 +259,7 @@ export default function WorkspacePanel() {
                     </a>
                   </section>
                 )}
-                {project && (
-                  <ProjectRunsPanel key={project.id} workspaceId={project.id} canEdit={data.canCreate}
-                    canUseSearch={project.web_search_enabled && data.webSearchAvailable}
-                    defaultWebSearch={project.run_web_search_default} defaultProjectFiles={project.run_files_default}
-                    approved={approved} onApprove={data.canCreate && !saving ? (runId, step) => {
-                      void saveWorkspace({ id: project.id, action: 'approve', runId, step }, true);
-                    } : undefined} />
-                )}
+                {!progressFirst && runPanel}
               </section>
             )}
           </div>

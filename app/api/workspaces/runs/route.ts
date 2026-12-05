@@ -3,7 +3,7 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { isProjectId } from '@/lib/workspaces/project';
-import { canRequestRunStep, canRunWorkspaceJobs, canScheduleWorkspaceWorkflow, RUN_COLUMNS, workspaceRunActive, type ProjectRun, type TwoAiProjectProgress } from '@/lib/workspaces/run-state';
+import { canRequestRunStep, canRunWorkspaceJobs, canScheduleWorkspaceWorkflow, nextTeamPlanningPhase, RUN_COLUMNS, workspaceRunActive, type ProjectRun, type TeamPlanningPhase, type TwoAiProjectProgress } from '@/lib/workspaces/run-state';
 import { runWorkspaceStep } from '@/lib/workspaces/run-worker';
 import { startWorkspaceWorkflow } from '@/lib/workspaces/start-background-workflow';
 
@@ -25,12 +25,13 @@ async function access() {
 
 type OverviewRun = Pick<ProjectRun, 'workspace_id' | 'state' | 'retry_at' | 'collaborative'> & {
   review_status: string | null;
+  last_planning_phase: TeamPlanningPhase | null;
 };
 
 async function readTwoAiProjects(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
   // PostgREST supports negative JSON indexes, which the SDK's type parser does not infer.
   const { data, error } = await supabase.from('project_workspace_runs')
-    .select('workspace_id,state,retry_at,collaborative:brief->collaborative,review_status:steps->-1->agentReview->>status')
+    .select('workspace_id,state,retry_at,collaborative:brief->collaborative,review_status:steps->-1->agentReview->>status,last_planning_phase:planning->-1->>phase')
     .eq('user_id', userId).order('created_at', { ascending: false }).limit(36)
     .overrideTypes<OverviewRun[], { merge: false }>();
   if (error) throw error;
@@ -51,9 +52,11 @@ async function readTwoAiProjects(supabase: Awaited<ReturnType<typeof createClien
   for (const run of current) {
     const title = titles.get(run.workspace_id);
     if (typeof title !== 'string') continue;
+    const phase = workspaceRunActive(run.state) ? nextTeamPlanningPhase(run.last_planning_phase, Boolean(run.review_status)) : null;
     projects.push({
       workspaceId: run.workspace_id, title, state: run.state, retry_at: run.retry_at,
       reviewPending: run.review_status === 'pending',
+      ...(phase ? { planningPhase: phase } : {}),
     });
   }
   projects.sort((first, second) => Number(workspaceRunActive(second.state)) - Number(workspaceRunActive(first.state)));
