@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readChatReply, RetryableChatReplyError } from '../lib/chat/reply-stream.ts';
+import { readChatReply, RetryableChatReplyError, ChatReplyDebugError } from '../lib/chat/reply-stream.ts';
 
 const saved = { id: 'message-1', role: 'assistant', content: 'Café', created_at: '2026-07-28T00:00:00Z' };
 const encoder = new TextEncoder();
@@ -80,4 +80,14 @@ test('aborting a pending reply cancels the reader and releases its lock', async 
   await assert.rejects(reply, { name: 'AbortError' });
   assert.equal(cancelled, true);
   assert.equal(stream.locked, false);
+});
+
+test('stream diagnostic codes use a fixed allowlist and retain retry semantics', async () => {
+  for (const [debugCode, expected] of [['CHAT_STREAM_SAVE','CHAT_STREAM_SAVE'], ['CHAT_STREAM_PROVIDER','CHAT_STREAM_PROVIDER'], ['private-message','CHAT_STREAM_FAILED']]) {
+    const frame = { type: 'error', error: 'Response failed.', retryable: true, debugCode };
+    await assert.rejects(readChatReply(makeStream([JSON.stringify(frame)]), () => assert.fail()),
+      error => error instanceof RetryableChatReplyError && error.debugCode === expected);
+  }
+  await assert.rejects(readChatReply(makeStream(['{"type":"delta","text":"Partial"}\n']), () => {}),
+    error => error instanceof ChatReplyDebugError && error.debugCode === 'CHAT_STREAM_INTERRUPTED');
 });

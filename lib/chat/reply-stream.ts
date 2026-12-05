@@ -8,7 +8,8 @@ export type SavedChatReply = {
 };
 
 export class ChatReplyDebugError extends Error {
-  constructor(message: string, readonly debugCode: 'CHAT_STREAM_PROVIDER' | 'CHAT_STREAM_SAVE' | 'CHAT_STREAM_INTERRUPTED' | 'CHAT_STREAM_INVALID' | 'CHAT_STREAM_FAILED') { super(message); }
+  readonly debugCode: 'CHAT_STREAM_PROVIDER' | 'CHAT_STREAM_SAVE' | 'CHAT_STREAM_INTERRUPTED' | 'CHAT_STREAM_INVALID' | 'CHAT_STREAM_FAILED';
+  constructor(message: string, debugCode: ChatReplyDebugError['debugCode']) { super(message); this.debugCode = debugCode; }
 }
 export class RetryableChatReplyError extends ChatReplyDebugError {
   constructor(message: string, debugCode: ChatReplyDebugError['debugCode'] = 'CHAT_STREAM_FAILED') { super(message, debugCode); }

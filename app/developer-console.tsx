@@ -77,10 +77,12 @@ export default function DeveloperConsole() {
     try { saved = activeDebugExpiry(sessionStorage.getItem(DEBUG_STORAGE_KEY)); } catch { /* blocked storage */ }
     const url = new URL(window.location.href);
     if (url.searchParams.get('debug') === '1') {
+      const expiry = saved ?? Date.now() + DEBUG_DURATION_MS;
+      try { sessionStorage.setItem(DEBUG_STORAGE_KEY, String(expiry)); } catch { /* blocked storage */ }
       url.searchParams.delete('debug');
       window.history.replaceState(window.history.state, '', url);
       // Defer initial React state updates out of the effect body.
-      queueMicrotask(() => { if (!disposed) enable(saved ?? undefined); });
+      queueMicrotask(() => { if (!disposed) enable(expiry); });
     } else if (saved) {
       queueMicrotask(() => { if (!disposed) enable(saved); });
     }
