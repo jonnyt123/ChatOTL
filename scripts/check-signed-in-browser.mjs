@@ -1539,6 +1539,7 @@ try {
     await page.getByText('Builder is interpreting the idea', { exact: true }).waitFor();
     const stage = page.getByRole('list', { name: 'Project stages', exact: true }).locator('[aria-current=step]');
     assert.equal(await stage.textContent(), 'Plan');
+    await page.getByText(/\d+ of \d+ attempts used · \d+ remaining/).waitFor();
     if (viewport.width < 768) {
       const projectPicker = page.getByLabel('Choose a project', { exact: true });
       await projectPicker.waitFor();
