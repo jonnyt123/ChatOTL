@@ -179,7 +179,7 @@ export default function ProjectRunsPanel({
         <label className="flex gap-2 text-sm text-slate-300">
           <input type="checkbox" checked={useWebSearch} disabled={busy}
             onChange={(event) => setWebSearchOverride(event.target.checked)} />
-          Use saved Web Search for this run. This sends the project goal to Brave Search.
+          Use saved Web Search for this run. This sends the project goal to an external search provider.
         </label>
       )}
       <label className="flex gap-2 text-sm text-slate-300">

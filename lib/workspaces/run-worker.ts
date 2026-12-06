@@ -1,5 +1,4 @@
-import { getPluginAvailability } from '@/lib/chat/plugin-availability';
-import { searchWeb, webSearchContext } from '@/lib/chat/web-sources';
+import { getWebSearchConfig, searchWeb, webSearchContext } from '@/lib/chat/web-sources';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { runDeepSeekProjectReview, runDeepSeekProjectStep, runDeepSeekTeamPlanning, type ProjectBrief } from '@/lib/workspaces/deepseek-runner';
 import { nextRunState, nextTeamPlanningPhase, runFailureUpdate, workspaceFailureDiagnostic, TEAM_PLANNING_PHASES, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
@@ -76,10 +75,8 @@ async function developDraft(
     steps = [...run.steps.slice(0, -1), step];
   } else {
     const priorSources = run.steps.at(-1)?.sources ?? run.checkpoint?.sources ?? [];
-    const webKey = process.env.BRAVE_SEARCH_API_KEY?.trim();
-    const results = run.use_web_search && !run.steps.length && getPluginAvailability().webSearch && webKey
-      ? await searchWeb(run.brief.goal, webKey, signal)
-      : [];
+    const searchConfig = run.use_web_search && !run.steps.length ? getWebSearchConfig(process.env) : null;
+    const results = searchConfig ? await searchWeb(run.brief.goal, searchConfig, signal) : [];
     const sources = results.length ? results.map(({ title, url }) => ({ title, url })) : priorSources.slice(0, 5);
     const reference = results.length ? webSearchContext(results) : undefined;
     const files = run.source_document_ids?.length

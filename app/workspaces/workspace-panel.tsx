@@ -185,7 +185,7 @@ export default function WorkspacePanel() {
           </label>
           <p className="text-sm text-slate-400">
             {data.webSearchAvailable
-              ? 'When Web Search is selected in this project chat, your current message is sent to Brave Search.'
+              ? 'When Web Search is selected in this project chat, your current message is sent to an external search provider.'
               : 'Web Search is unavailable right now. Any saved preference will be kept.'}
           </p>
           <label className="flex items-center gap-2 text-sm">

@@ -185,13 +185,19 @@ After migration and secrets are configured:
 
 ## Web Search and feature availability
 
-Web Search requires `WEB_SEARCH_ENABLED=true` and a server-side
-`BRAVE_SEARCH_API_KEY`. Leave the flag off until
-the integration can be verified with an approved test account. No database
-migration is needed. Source links are saved in the existing message metadata.
+Set `WEB_SEARCH_ENABLED=true` and add a sensitive Production variable
+named `TAVILY_API_KEY` or `BRAVE_SEARCH_API_KEY` in Vercel, then redeploy.
+Tavily's free plan requires no payment method and includes 1,000 API credits
+per month. Each basic search uses one credit. The allowance is shared across
+the app, and Tavily stops searches when the free credits run out. Brave is
+used if both keys are configured.
+[Tavily pricing](https://www.tavily.com/pricing) · [Tavily API keys](https://app.tavily.com/)
+
 On an enabled search, the server sends up to 400 characters of the current
-message to Brave after the normal chat allowance check. Standard chat does not
-call Brave. The AI provider receives the search excerpts as untrusted context.
+message to the configured search provider after the normal chat allowance
+check. Regular chat never makes a search request. The AI provider receives
+the excerpts as untrusted context, and source links are saved in the existing
+message metadata.
 
 Before advertising Web Search in a live release, confirm that a signed-in
 user can enable it, open the source links, and reopen the saved conversation.

@@ -148,13 +148,17 @@ const fixture = createServer(async (request, response) => {
       return;
     }
     if (pathname === '/fixture/web-search') {
-      if (request.headers['x-subscription-token'] !== 'fixture-search-token') {
+      if (request.headers.authorization !== 'Bearer fixture-search-token') {
         json({ error: 'Missing fixture token' }, 401); return;
       }
-      const query = url.searchParams.get('q');
+      assert.equal(request.method, 'POST');
+      const search = await readBody(request);
+      assert.equal(search.search_depth, 'basic');
+      assert.equal(search.auto_parameters, false);
+      const { query } = search;
       searchQueries.push(query);
       if (query === 'Search outage') { json({ error: 'Unavailable' }, 503); return; }
-      json({ web: { results: [{ title: 'Fixture News', description: 'A source excerpt', url: fixtureSource }] } });
+      json({ results: [{ title: 'Fixture News', content: 'A source excerpt', url: fixtureSource }] });
       return;
     }
     if (pathname === '/fixture/reference/wikipedia') {
@@ -737,7 +741,7 @@ const app = spawn(process.execPath, [
   'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3100',
 ], { stdio: 'inherit', env: {
   ...process.env, ...billingFixtureEnv, NEXT_PUBLIC_SITE_URL: appOrigin, AI_BASE_URL: fixtureOrigin, WEB_SEARCH_ENABLED: 'true',
-  BRAVE_SEARCH_API_KEY: 'fixture-search-token', IMAGE_GENERATION_ENABLED: 'true', BFL_API_KEY: 'fixture-image-token', BFL_IMAGE_MODEL: 'flux-2-pro',
+  BRAVE_SEARCH_API_KEY: '', TAVILY_API_KEY: 'fixture-search-token', IMAGE_GENERATION_ENABLED: 'true', BFL_API_KEY: 'fixture-image-token', BFL_IMAGE_MODEL: 'flux-2-pro',
   SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role', PROJECT_WORKSPACES_ENABLED: 'true', PROJECT_RUNNER_ENABLED: 'true',
   DEEPSEEK_WORKSPACE_API_KEY: 'fixture-deepseek-workspace', CRON_SECRET: cronSecret,
 } });
@@ -968,7 +972,7 @@ try {
 
     await plugins.click();
     await picker.getByRole('button', { name: /web search/i }).click();
-    await page.getByText('Web Search is on. Your current message is sent to Brave Search.', { exact: true }).waitFor();
+    await page.getByText('Web Search is on. Your current message is sent to an external search provider.', { exact: true }).waitFor();
     await sendText('Find today’s fixture news');
     await page.getByText('Fixture news [1].', { exact: true }).waitFor();
     const sourceLink = page.getByRole('link', { name: 'Fixture News', exact: true });
@@ -1087,7 +1091,7 @@ try {
     assert.equal(workspaces[0].status, 'complete');
     await page.getByRole('link', { name: 'Open project chat' }).click();
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
-    await page.getByText('Web Search is on. Your current message is sent to Brave Search.', { exact: true }).waitFor();
+    await page.getByText('Web Search is on. Your current message is sent to an external search provider.', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'fixture.txt', exact: true }).click();
     await sendText('Review the fixture project');
     await page.getByText('The fixture project has a review step. [1]', { exact: true }).waitFor();
