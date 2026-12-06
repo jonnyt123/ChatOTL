@@ -123,7 +123,9 @@ const fixture = createServer(async (request, response) => {
     response.setHeader('access-control-allow-methods', 'GET, POST, PATCH, DELETE, OPTIONS');
     response.setHeader('access-control-allow-headers', request.headers['access-control-request-headers'] ?? '*');
     if (request.method === 'OPTIONS') { response.writeHead(204).end(); return; }
-    const json = (data, code = 200) => response.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(data));
+    const json = (data, code = 200) => response.writeHead(code, {
+      'content-type': 'application/json', 'cache-control': 'no-store',
+    }).end(JSON.stringify(data));
     if (pathname === '/auth/v1/token' && request.method === 'POST') {
       const body = await readBody(request);
       if (url.searchParams.get('grant_type') === 'pkce') {
@@ -1343,13 +1345,31 @@ try {
       nextSeasonalDirections.map(({ title }) => 'Create ' + title));
     assert.equal(await composer.inputValue(), 'An unsent thought');
 
-    await page.reload();
-    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
-    await page.getByRole('button', { name: 'Idea: Seasonal listings', exact: true }).click();
-    await nextDirections.getByRole('button', { name: 'Create Availability filters', exact: true }).waitFor();
     const season = conversations.find(({ title }) => title === 'Idea: Seasonal listings');
     const harvestChat = conversations.find(({ title }) => title === 'Idea: Harvest exchange');
     assert.ok(season && harvestChat);
+    const savedSeasonalReply = messages.find(({ conversation_id, content }) =>
+      conversation_id === season.id && content === seasonalReply);
+    assert.ok(savedSeasonalReply, 'The reviewed idea reply must be saved before reopening the chat.');
+    assert.deepEqual(savedSeasonalReply.metadata?.idea_directions, nextSeasonalDirections);
+
+    await page.reload();
+    if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
+    const historyLoaded = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname === '/rest/v1/messages' && url.searchParams.get('conversation_id') === 'eq.' + season.id &&
+        response.request().method() === 'GET';
+    });
+    const [history] = await Promise.all([
+      historyLoaded,
+      page.getByRole('button', { name: 'Idea: Seasonal listings', exact: true }).click(),
+    ]);
+    assert.equal(history.status(), 200);
+    const persistedHistory = await history.json();
+    assert.ok(persistedHistory.some(({ id }) => id === savedSeasonalReply.id),
+      'The history response must include the saved idea reply.');
+    await page.getByRole('heading', { name: 'Idea: Seasonal listings', exact: true }).waitFor();
+    await nextDirections.getByRole('button', { name: 'Create Availability filters', exact: true }).waitFor();
     const harvestReply = messages.find(({ conversation_id, content }) =>
       conversation_id === harvestChat.id && content === 'Created a draft for the harvest exchange.');
     assert.ok(harvestReply);
