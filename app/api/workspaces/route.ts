@@ -111,7 +111,7 @@ async function launchFromChat(userId: string, payload: { launchId?: unknown; goa
   if (error?.code === '42501') {
     return respond({ error: 'Two-AI runs are available with Pro and Unlimited.', upgradeRequired: true }, 402);
   }
-  if (error?.code === 'P0001') return respond({ error: 'Daily workspace run limit reached.' }, 429);
+  if (error?.code === 'P0001') return respond({ code: 'WORKSPACE_DAILY_LIMIT', error: 'Workspace run limit reached for the rolling 24-hour period. Retry an eligible failed run without starting a new one.' }, 429);
   if (error?.code === '22023') return respond({ error: 'This launch already has a different brief.' }, 409);
   if (error || !data) throw error ?? new Error('The run was not queued.');
   if (canScheduleWorkspaceWorkflow(process.env)) {

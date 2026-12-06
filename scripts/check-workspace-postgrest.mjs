@@ -76,7 +76,11 @@ const gateway = createServer(async (request, response) => {
         if (reviewing) {
           assert.match(completion.messages[0].content, /independent reviewer/);
           assert.equal(task.attachedFileExcerpts, undefined);
-          assert.ok(task.draft.files.some(({ path }) => path === 'README.md'));
+          const guide = task.draft.files.find(({ path }) => path === 'README.md');
+          assert.ok(guide);
+          assert.equal(guide.content, '# Team project\n' + 'Detailed project section. '.repeat(120) + '\nEND OF COMPLETE GUIDE');
+          assert.ok(guide.content.length > 2400);
+          assert.equal(guide.truncated, undefined);
         } else if (task.previous) {
           assert.deepEqual(task.previous.reviewerChanges, ['Add or fill src/checklist.md.']);
           await recoveryBuilderGate;
@@ -92,7 +96,7 @@ const gateway = createServer(async (request, response) => {
               artifact: task.previous ? 'Updated guide with a checklist' : 'First guide',
               nextStep: '',
               readyForReview: true,
-              files: task.previous ? [{ path: 'src/checklist.md', content: '# Checklist' }] : [{ path: 'README.md', content: '# Team project' }],
+              files: task.previous ? [{ path: 'src/checklist.md', content: '# Checklist' }] : [{ path: 'README.md', content: '# Team project\n' + 'Detailed project section. '.repeat(120) + '\nEND OF COMPLETE GUIDE' }],
             };
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
           choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(output) } }],

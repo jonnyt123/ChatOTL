@@ -19,6 +19,12 @@ export default function TwoAiProgress({ run, activity, backgroundMessage }: {
     <div className={styles.progress}>
       <h3 id="project-runs">Project progress</h3>
       <p className={styles.progressStatus} role="status">{progress}</p>
+      <p className={styles.progressHint}>
+        {run.attempts} of {run.max_steps} attempts used · {Math.max(0, run.max_steps - run.attempts)} remaining
+      </p>
+      {run.state === 'review' && (
+        <p className={styles.progressHint}>AI review complete. Test and verify the saved deliverable before relying on it.</p>
+      )}
       {workspaceRunActive(run.state) && run.workflow_run_id && (
         <p className={styles.progressHint}>{backgroundMessage || 'Working in the background. You can leave and come back later.'}</p>
       )}
