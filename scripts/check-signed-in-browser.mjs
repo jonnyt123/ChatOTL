@@ -1355,17 +1355,17 @@ try {
 
     await page.reload();
     if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
-    const historyLoaded = page.waitForResponse((response) => {
+    const seasonalHistoryResponse = page.waitForResponse((response) => {
       const url = new URL(response.url());
       return url.pathname === '/rest/v1/messages' && url.searchParams.get('conversation_id') === 'eq.' + season.id &&
         response.request().method() === 'GET';
     });
-    const [history] = await Promise.all([
-      historyLoaded,
+    const [seasonalHistory] = await Promise.all([
+      seasonalHistoryResponse,
       page.getByRole('button', { name: 'Idea: Seasonal listings', exact: true }).click(),
     ]);
-    assert.equal(history.status(), 200);
-    const persistedHistory = await history.json();
+    assert.equal(seasonalHistory.status(), 200);
+    const persistedHistory = await seasonalHistory.json();
     assert.ok(persistedHistory.some(({ id }) => id === savedSeasonalReply.id),
       'The history response must include the saved idea reply.');
     await page.getByRole('heading', { name: 'Idea: Seasonal listings', exact: true }).waitFor();
