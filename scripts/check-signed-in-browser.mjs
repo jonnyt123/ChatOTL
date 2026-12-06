@@ -1353,7 +1353,8 @@ try {
     await editPreview.getByRole('button',{name:'Delete file',exact:true}).click();
     await page.getByRole('button',{name:'Confirm delete',exact:true}).click();
     await page.getByRole('list',{name:'Project files',exact:true}).getByRole('button',{name:'renamed.txt Removed',exact:true}).waitFor();
-    await page.getByLabel('Saved step',{exact:true}).selectOption({label:'Step 1'});
+    const latestDraft = page.locator('details').filter({ has: page.getByText('Latest draft · Ended', { exact: true }) });
+    await latestDraft.getByLabel('Saved step',{exact:true}).selectOption({label:'Step 1'});
     await page.getByRole('button',{name:'Restore step 1',exact:true}).click();
     await page.getByRole('button',{name:'Confirm restore',exact:true}).click();
     await page.getByText('Restored files from step 1',{exact:false}).waitFor();
