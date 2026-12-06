@@ -3,7 +3,7 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { isProjectId } from '@/lib/workspaces/project';
-import { canRequestRunStep, canRetryFailedWorkspaceRun, canRunWorkspaceJobs, canScheduleWorkspaceWorkflow, nextTeamPlanningPhase, RUN_COLUMNS, workspaceRunActive, type ProjectRun, type TeamPlanningPhase, type TwoAiProjectProgress } from '@/lib/workspaces/run-state';
+import { canRequestRunStep, canRetryFailedWorkspaceRun, isWorkspaceSearchFailure, canRunWorkspaceJobs, canScheduleWorkspaceWorkflow, nextTeamPlanningPhase, RUN_COLUMNS, workspaceRunActive, type ProjectRun, type TeamPlanningPhase, type TwoAiProjectProgress } from '@/lib/workspaces/run-state';
 import { runWorkspaceStep } from '@/lib/workspaces/run-worker';
 import { startWorkspaceWorkflow } from '@/lib/workspaces/start-background-workflow';
 
@@ -152,10 +152,11 @@ export async function PATCH(request: Request) {
   try {
     const scope = await access();
     if (scope.error) return scope.error;
-    const payload = await request.json().catch(() => null) as { id?: unknown; action?: unknown } | null;
+    const payload = await request.json().catch(() => null) as { id?: unknown; action?: unknown; withoutWebSearch?: unknown } | null;
     if (!isProjectId(payload?.id) || (payload.action !== 'pause' && payload.action !== 'resume' && payload.action !== 'end' && payload.action !== 'advance' && payload.action !== 'background' && payload.action !== 'retry')) {
       return respond({ error: 'Invalid workspace run action.' }, 400);
     }
+    if (payload.withoutWebSearch !== undefined && (payload.action !== 'retry' || typeof payload.withoutWebSearch !== 'boolean')) return respond({ error: 'Invalid retry options.' }, 400);
     if (payload.action === 'retry') {
       if (!canRunWorkspaceJobs(process.env)) return respond({ error: 'The workspace runner is unavailable.' }, 503);
       const { data: owned, error: readError } = await scope.supabase.from('project_workspace_runs').select(RUN_COLUMNS)
@@ -164,6 +165,7 @@ export async function PATCH(request: Request) {
       if (!owned) return respond({ error: 'Run not found.' }, 404);
       const before = owned as ProjectRun;
       if (!canRetryFailedWorkspaceRun(before)) return respond({ error: 'This run cannot be retried with its remaining attempts.' }, 409);
+      if (payload.withoutWebSearch === true && !isWorkspaceSearchFailure(before.last_error)) return respond({ error: 'Only a failed Web Search run can use this retry option.' }, 409);
       const { data: entitlement, error: entitlementError } = await scope.supabase.from('subscriptions').select('plan,status')
         .eq('user_id', scope.user.id).maybeSingle();
       if (entitlementError) throw entitlementError;
@@ -175,6 +177,7 @@ export async function PATCH(request: Request) {
       // unique open-run index prevents concurrent runs for one workspace.
       const { data, error } = await createAdminClient().from('project_workspace_runs').update({
         state: 'queued', last_error: null, retry_at: null, lease_id: null, lease_until: null,
+        ...(payload.withoutWebSearch === true ? { use_web_search: false } : {}),
         workflow_run_id: null, workflow_dispatch_at: null, updated_at: new Date().toISOString(),
       }).eq('id', before.id).eq('user_id', scope.user.id).eq('state', 'failed')
         .eq('attempts', before.attempts).eq('max_steps', before.max_steps).eq('last_error', before.last_error!)

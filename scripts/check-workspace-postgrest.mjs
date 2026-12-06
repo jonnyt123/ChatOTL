@@ -506,6 +506,22 @@ try {
   assert.equal(afterRetry.runs.length,1);
   await dataFrom(admin.from('project_workspace_runs').update({state:'review', attempts:completedTeamRun.attempts, steps:completedTeamRun.steps, last_error:null}).eq('id',team.id));
   console.log('Failed-run recovery passed: same run and remaining budget at daily quota, saved plan retained, cross-account and duplicate retry denied.');
+  // Recover a real saved row after a search outage without using another daily slot.
+  const searchFailure = 'Web Search has reached its usage limit. Retry this run later, or continue without Web Search.';
+  const retryWithoutSearch = (actor,status) => json(request('/api/workspaces/runs',{actor,method:'PATCH',body:{id:team.id,action:'retry',withoutWebSearch:true}}),status);
+  await dataFrom(admin.from('project_workspace_runs').update({state:'failed',attempts:5,steps:[],last_error:oldFailure}).eq('id',team.id));
+  await retryWithoutSearch(other,409);
+  await dataFrom(admin.from('project_workspace_runs').update({use_web_search:true,last_error:searchFailure}).eq('id',team.id));
+  await retryWithoutSearch(owner,404);
+  const {run: withoutSearch} = await retryWithoutSearch(other,200);
+  assert.equal(withoutSearch.id,team.id);
+  assert.equal(withoutSearch.attempts,5);
+  assert.deepEqual(withoutSearch.planning,completedTeamRun.planning);
+  const searchRow = await dataFrom(admin.from('project_workspace_runs').select('use_web_search').eq('id',team.id).single());
+  assert.equal(searchRow.use_web_search,false);
+  await retryWithoutSearch(other,409);
+  await dataFrom(admin.from('project_workspace_runs').update({state:'review',attempts:completedTeamRun.attempts,steps:completedTeamRun.steps,last_error:null}).eq('id',team.id));
+  console.log('Search recovery passed: same budget, saved plan, explicitly disabled search, unauthorized and duplicate requests denied.');
 
   const stopped = once(app, 'exit');
   app.kill();

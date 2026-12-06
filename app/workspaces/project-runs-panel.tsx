@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Pause, Play, SkipForward, SlidersHorizontal, Square } from 'lucide-react';
 import { createDirectionPrompt } from '@/lib/chat/idea-directions';
-import { CLOSED_WORKSPACE_RUN_STATES, canRetryFailedWorkspaceRun, workspaceFailureDiagnostic, nextTeamPlanningPhase, TEAM_PLANNING_LABELS, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
+import { CLOSED_WORKSPACE_RUN_STATES, canRetryFailedWorkspaceRun, isWorkspaceSearchFailure, workspaceFailureDiagnostic, nextTeamPlanningPhase, TEAM_PLANNING_LABELS, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
 import ProjectRunDraft from './project-run-draft';
 import TwoAiProgress from './two-ai-progress';
 import styles from './workspace-studio.module.css';
@@ -53,6 +53,7 @@ export default function ProjectRunsPanel({
     : null;
   const showStart = runnable && canEdit && !open;
   const retryAvailable = runnable && canEdit && canRetryFailedWorkspaceRun(run);
+  const searchRetryAvailable = retryAvailable && isWorkspaceSearchFailure(run?.last_error);
   const retryAt = run?.state === 'queued' && run.retry_at ? new Date(run.retry_at) : null;
   const lastDiagnostic = useRef('');
   useEffect(() => {
@@ -99,7 +100,7 @@ export default function ProjectRunsPanel({
 
   async function update(action?: 'pause' | 'resume' | 'end' | 'background' | 'retry', direction?: {
     runId: string; step: number; prompt: string;
-  }) {
+  }, withoutWebSearch = false) {
     if (busy) return;
     setBusy(true);
     setError('');
@@ -108,7 +109,7 @@ export default function ProjectRunsPanel({
       const response = await fetch('/api/workspaces/runs', {
         method: action ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(action ? { action, id: run?.id } : {
+        body: JSON.stringify(action ? { action, id: run?.id, ...(withoutWebSearch ? { withoutWebSearch: true } : {}) } : {
           workspace: workspaceId,
           useWebSearch,
           useProjectFiles,
@@ -283,7 +284,10 @@ export default function ProjectRunsPanel({
       {retryAvailable && run && (
         <div className="space-y-2 rounded-xl border border-teal-300/20 p-3">
           <p className="text-sm text-slate-300">Keep your saved planning and use the {run.max_steps - run.attempts} remaining attempts. This does not create a new run or use another daily run slot.</p>
-          <button type="button" className={actionClass} disabled={busy || stepping} onClick={() => void update('retry')}><Play size={15} aria-hidden="true" /> Retry failed run</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={actionClass} disabled={busy || stepping} onClick={() => void update('retry')}><Play size={15} aria-hidden="true" /> Retry failed run</button>
+            {searchRetryAvailable && <button type="button" className={actionClass} disabled={busy || stepping} onClick={() => void update('retry', undefined, true)}>Retry without Web Search</button>}
+          </div>
         </div>
       )}
       {isWorking && run?.workflow_run_id && !run.collaborative && (

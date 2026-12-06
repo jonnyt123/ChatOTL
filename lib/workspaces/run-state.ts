@@ -184,6 +184,19 @@ export function nextRunState(run: Pick<ProjectRun, 'attempts' | 'max_steps'>, st
 
 export const LEGACY_WORKSPACE_FAILURE = 'The provider could not complete this step. Saved progress is still available.';
 
+export const WORKSPACE_SEARCH_FAILURES = {
+  unavailable: 'Web Search is unavailable. Retry this run when search is available, or continue without Web Search.',
+  quota: 'Web Search has reached its usage limit. Retry this run later, or continue without Web Search.',
+  request: 'Web Search could not complete the request. Retry this run, or continue without Web Search.',
+} as const;
+export class WorkspaceSearchError extends Error {
+  constructor(kind: keyof typeof WORKSPACE_SEARCH_FAILURES) { super(WORKSPACE_SEARCH_FAILURES[kind]); }
+}
+
+export function isWorkspaceSearchFailure(message: string | null | undefined): boolean {
+  return Object.values(WORKSPACE_SEARCH_FAILURES).some(value => value === message);
+}
+
 export class WorkspaceProviderError extends Error {
   readonly kind: 'http' | 'declined' | 'finish';
   readonly status?: number;
@@ -198,15 +211,18 @@ export class WorkspaceProviderError extends Error {
 // only their existing budget; known policy refusals/blocked plans are never reopened.
 export function canRetryFailedWorkspaceRun(run: Pick<ProjectRun, 'state' | 'attempts' | 'max_steps' | 'last_error' | 'planning' | 'steps'> | undefined) {
   return !!run && run.state === 'failed' && run.attempts < run.max_steps &&
-    run.last_error === LEGACY_WORKSPACE_FAILURE &&
+    (run.last_error === LEGACY_WORKSPACE_FAILURE || isWorkspaceSearchFailure(run.last_error)) &&
     !run.planning?.some(note => note.status === 'blocked') &&
     run.steps.at(-1)?.agentReview?.status !== 'blocked';
 }
 
 export function workspaceFailureDiagnostic(message: string | null | undefined): {
-  code: 'WORKSPACE_FAILED' | 'WORKSPACE_PROVIDER_HTTP' | 'WORKSPACE_PROVIDER_DECLINED' | 'WORKSPACE_PROVIDER_FINISH';
+  code: 'WORKSPACE_FAILED' | 'WORKSPACE_PROVIDER_HTTP' | 'WORKSPACE_PROVIDER_DECLINED' | 'WORKSPACE_PROVIDER_FINISH' | 'WORKSPACE_SEARCH_UNAVAILABLE' | 'WORKSPACE_SEARCH_QUOTA' | 'WORKSPACE_SEARCH_FAILED';
   status?: number;
 } {
+  if (message === WORKSPACE_SEARCH_FAILURES.unavailable) return { code: 'WORKSPACE_SEARCH_UNAVAILABLE' };
+  if (message === WORKSPACE_SEARCH_FAILURES.quota) return { code: 'WORKSPACE_SEARCH_QUOTA' };
+  if (message === WORKSPACE_SEARCH_FAILURES.request) return { code: 'WORKSPACE_SEARCH_FAILED' };
   const match = message?.match(/^DeepSeek rejected the workspace request \(HTTP ([45][0-9]{2})\)\./);
   if (match) return { code: 'WORKSPACE_PROVIDER_HTTP', status: Number(match[1]) };
   if (message === 'The provider declined this workspace turn.') return { code: 'WORKSPACE_PROVIDER_DECLINED' };
@@ -273,7 +289,7 @@ export function runFailureUpdate(
       retry_at: new Date(now + Math.max(backoff, providerDelay)).toISOString(),
     };
   }
-  const message = error instanceof WorkspaceProviderError
+  const message = error instanceof WorkspaceSearchError ? error.message : error instanceof WorkspaceProviderError
     ? error.kind === 'http' && typeof error.status === 'number' && Number.isInteger(error.status) && error.status >= 400 && error.status <= 599
       ? 'DeepSeek rejected the workspace request (HTTP ' + error.status + '). Saved progress is still available.'
       : error.message
