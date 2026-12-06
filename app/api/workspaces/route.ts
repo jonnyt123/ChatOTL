@@ -54,7 +54,7 @@ export async function GET(request: Request) {
     if (list.error || requested?.error) throw list.error ?? requested?.error;
     const workspaces = list.data ?? [];
     if (requested?.data && !workspaces.some(({ id }) => id === project)) workspaces.push(requested.data);
-    return respond({ workspaces, canCreate, webSearchAvailable: availability.webSearch });
+    return respond({ workspaces, canCreate, twoAiAvailable: canRunWorkspaceJobs(process.env), webSearchAvailable: availability.webSearch });
   } catch {
     return respond({ error: 'Could not load your workspaces.' }, 500);
   }

@@ -1038,7 +1038,7 @@ try {
 
     subscription = null;
     await page.goto(appOrigin + '/workspaces');
-    await page.getByText('Workspaces are available with Pro and Unlimited.', { exact: false }).waitFor();
+    await page.getByText('Available with Pro and Unlimited.', { exact: false }).waitFor();
     const denied = await page.request.post(appOrigin + '/api/workspaces', {
       data: { title: 'Fixture workspace', goal: workspaceGoal, completion_criteria: workspaceCriteria, web_search_enabled: false },
     });
@@ -1047,6 +1047,7 @@ try {
 
     subscription = { plan: 'pro', status: 'active' };
     await page.reload();
+    await page.getByRole('button', { name: 'Set up manually', exact: true }).click();
     await page.getByLabel('Project name').fill('Fixture workspace');
     await page.getByLabel('Goal', { exact: true }).fill(workspaceGoal);
     await page.getByLabel('Completion criteria').fill(workspaceCriteria);
@@ -1065,6 +1066,8 @@ try {
     assert.equal(workspaces.length, 1);
     await page.reload();
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
+    const projectSettings = page.getByText('Project settings', { exact: true });
+    await projectSettings.click();
     assert.equal(await webPreference.isChecked(), true);
     assert.equal(await searchDefault.isChecked(), true);
     assert.equal(await filesDefault.isChecked(), true);
@@ -1209,6 +1212,7 @@ try {
     const originalRun = workspaceRuns[0];
     await snapshot.selectOption({ label: 'Step 2 (latest)' });
     const unsavedGoal = page.getByLabel('Goal', { exact: true });
+    if (!await unsavedGoal.isVisible()) await projectSettings.click();
     await unsavedGoal.fill('Unsaved review notes');
     await page.getByRole('button', { name: 'Approve step 2', exact: true }).click();
     await page.getByText('Draft approved.', { exact: true }).waitFor();
@@ -1508,7 +1512,15 @@ try {
     assert.ok(queuedProject);
     await page.waitForURL(appOrigin + '/workspaces?project=' + queuedProject.id);
     await page.getByRole('heading', { name: goal, exact: true }).waitFor();
-    await page.getByText('Builder is interpreting the idea · Waiting for the runner', { exact: true }).waitFor();
+    await page.getByText('Builder is interpreting the idea', { exact: true }).waitFor();
+    const stage = page.getByRole('list', { name: 'Project stages', exact: true }).locator('[aria-current=step]');
+    assert.equal(await stage.textContent(), 'Plan');
+    if (viewport.width < 768) {
+      const projectPicker = page.getByLabel('Choose a project', { exact: true });
+      await projectPicker.waitFor();
+      assert.equal(await projectPicker.inputValue(), queuedProject.id);
+    }
+    await page.screenshot({ path: join(screenshotDir, `two-ai-progress-${viewport.width}.png`) });
     await page.getByText('Project settings', { exact: true }).waitFor();
     assert.equal(await page.getByLabel('Completion criteria', { exact: true }).isVisible(), false);
     assert.equal(workspaces.length, beforeLaunch + 1);
@@ -1555,10 +1567,42 @@ try {
     await page.getByRole('heading', { name: goal, exact: true }).waitFor();
     await page.getByRole('region', { name: 'AI reviewer', exact: true }).getByText('The guide meets the brief.').waitFor();
     await page.getByText('Continue this project', { exact: true }).waitFor();
-    assert.equal(await page.getByLabel('Feedback for the next run', { exact: true }).isVisible(), false);
+    assert.equal(await page.getByLabel('What should change? (optional)', { exact: true }).isVisible(), false);
+    await page.getByText('Project result', { exact: true }).waitFor();
+    await page.getByRole('link', { name: 'Download ZIP', exact: true }).waitFor();
+    await page.screenshot({ path: join(screenshotDir, `two-ai-result-${viewport.width}.png`) });
+    await page.getByText('Continue this project', { exact: true }).click();
+    await page.getByLabel('What should change? (optional)', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Continue with two AIs', exact: true }).waitFor();
+    assert.equal(await page.getByRole('checkbox', { name: 'Have two AIs plan and build together', exact: true }).isVisible(), false);
     await page.getByText('Planning conversation', { exact: true }).click();
     await page.getByRole('heading', { name: 'Agreed plan', exact: true }).waitFor();
     await page.getByText('The guide has a checklist', { exact: true }).waitFor();
+
+    await page.getByRole('button', { name: 'New project', exact: true }).click();
+    await page.getByRole('heading', { name: 'Build with two AIs', exact: true }).waitFor();
+    const prompt = page.getByRole('textbox', { name: 'What do you want to make?', exact: true });
+    await prompt.waitFor();
+    assert.equal(await page.getByRole('textbox').count(), 1);
+    assert.equal(await page.getByRole('checkbox').count(), 0);
+    const newGoal = 'Write a short guide for a community tool library';
+    await prompt.fill(newGoal);
+    await page.screenshot({ path: join(screenshotDir, `two-ai-launch-${viewport.width}.png`) });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+    const launchButton = page.getByRole('button', { name: 'Start project', exact: true });
+    const projectsBeforeStudioLaunch = workspaces.length;
+    await launchButton.click();
+    await page.getByText('Could not save this workspace.', { exact: true }).waitFor();
+    assert.equal(await prompt.inputValue(), newGoal);
+    await launchButton.click();
+    await page.getByRole('heading', { name: newGoal, exact: true }).waitFor();
+    const studioProject = workspaces.find(({ title }) => title === newGoal);
+    assert.ok(studioProject);
+    await page.waitForURL(appOrigin + '/workspaces?project=' + studioProject.id);
+    assert.equal(workspaces.length, projectsBeforeStudioLaunch + 1);
+    assert.equal(workspaceRuns.filter(({ workspace_id }) => workspace_id === studioProject.id).length, 1);
+    assert.equal(teamLaunchRequests.at(-1), teamLaunchRequests.at(-2));
+    assert.equal(await page.getByLabel('Completion criteria', { exact: true }).isVisible(), false);
     if (viewport.width === 1440) {
       subscription = null;
       await billing.verifyLifecycle(page, appOrigin, () => subscription);
