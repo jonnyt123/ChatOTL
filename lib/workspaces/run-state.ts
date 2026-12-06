@@ -217,10 +217,52 @@ export function canRetryFailedWorkspaceRun(run: Pick<ProjectRun, 'state' | 'atte
     run.steps.at(-1)?.agentReview?.status !== 'blocked';
 }
 
+const WORKSPACE_RETRY_REASONS = {
+  truncated: { message: 'DeepSeek reached the response limit before finishing. Saved progress is still available.', code: 'WORKSPACE_PROVIDER_TRUNCATED' },
+  empty: { message: 'DeepSeek returned an empty response. Saved progress is still available.', code: 'WORKSPACE_PROVIDER_EMPTY' },
+  invalid: { message: 'DeepSeek returned an invalid response structure. Saved progress is still available.', code: 'WORKSPACE_PROVIDER_INVALID_RESPONSE' },
+  files: { message: 'The generated file changes failed archive validation. Saved progress is still available.', code: 'WORKSPACE_PROVIDER_INVALID_FILES' },
+  interrupted: { message: 'DeepSeek interrupted the workspace turn. Saved progress is still available.', code: 'WORKSPACE_PROVIDER_INTERRUPTED' },
+  timeout: { message: 'The DeepSeek workspace request timed out. Saved progress is still available.', code: 'WORKSPACE_PROVIDER_TIMEOUT' },
+  network: { message: 'The DeepSeek workspace connection failed. Saved progress is still available.', code: 'WORKSPACE_PROVIDER_NETWORK' },
+} as const;
+type WorkspaceRetryReason = keyof typeof WORKSPACE_RETRY_REASONS | 'temporary' | 'http';
+
+function workspaceRetryMessage(error: unknown): string | null {
+  if (error instanceof DOMException && error.name === 'TimeoutError') return WORKSPACE_RETRY_REASONS.timeout.message;
+  if (!(error instanceof RetryableWorkspaceError)) return null;
+  if (error.reason === 'temporary') return null;
+  if (error.reason === 'http') {
+    return typeof error.status === 'number' && Number.isInteger(error.status) && error.status >= 400 && error.status <= 599
+      ? 'DeepSeek temporarily rejected the workspace request (HTTP ' + error.status + '). Saved progress is still available.'
+      : null;
+  }
+  return WORKSPACE_RETRY_REASONS[error.reason].message;
+}
+
+/** Only allowlisted persisted reasons, never raw upstream output, enter the next prompt. */
+export function workspaceRetryGuidance(message: string | null | undefined): string[] {
+  if (message === WORKSPACE_RETRY_REASONS.truncated.message) {
+    return ['The previous response exceeded its output budget. Return a much shorter valid JSON object. For a Builder turn, complete one small file at a time and defer additional files.'];
+  }
+  if (message === WORKSPACE_RETRY_REASONS.invalid.message || message === WORKSPACE_RETRY_REASONS.empty.message) {
+    return ['The previous response was incomplete or invalid. Return only the specified non-empty JSON object; verify all required fields and value types.'];
+  }
+  if (message === WORKSPACE_RETRY_REASONS.files.message) {
+    return ['The previous file changes failed validation. Use one small complete text file, a valid relative path and the archive capacity. Avoid case collisions, file/directory conflicts and simultaneous removal and replacement of the same path.'];
+  }
+  return [];
+}
+
 export function workspaceFailureDiagnostic(message: string | null | undefined): {
-  code: 'WORKSPACE_FAILED' | 'WORKSPACE_PROVIDER_HTTP' | 'WORKSPACE_PROVIDER_DECLINED' | 'WORKSPACE_PROVIDER_FINISH' | 'WORKSPACE_SEARCH_UNAVAILABLE' | 'WORKSPACE_SEARCH_QUOTA' | 'WORKSPACE_SEARCH_FAILED';
+  code: 'WORKSPACE_FAILED' | 'WORKSPACE_PROVIDER_HTTP' | 'WORKSPACE_PROVIDER_DECLINED' | 'WORKSPACE_PROVIDER_FINISH' | 'WORKSPACE_SEARCH_UNAVAILABLE' | 'WORKSPACE_SEARCH_QUOTA' | 'WORKSPACE_SEARCH_FAILED' | 'WORKSPACE_PROVIDER_TRANSIENT_HTTP' | 'WORKSPACE_PROVIDER_RATE_LIMIT' | typeof WORKSPACE_RETRY_REASONS[keyof typeof WORKSPACE_RETRY_REASONS]['code'];
   status?: number;
 } {
+  for (const reason of Object.values(WORKSPACE_RETRY_REASONS)) {
+    if (message === reason.message) return { code: reason.code };
+  }
+  const transient = message?.match(/^DeepSeek temporarily rejected the workspace request \(HTTP ([45][0-9]{2})\)\./);
+  if (transient) return { code: transient[1] === '429' ? 'WORKSPACE_PROVIDER_RATE_LIMIT' : 'WORKSPACE_PROVIDER_TRANSIENT_HTTP', status: Number(transient[1]) };
   if (message === WORKSPACE_SEARCH_FAILURES.unavailable) return { code: 'WORKSPACE_SEARCH_UNAVAILABLE' };
   if (message === WORKSPACE_SEARCH_FAILURES.quota) return { code: 'WORKSPACE_SEARCH_QUOTA' };
   if (message === WORKSPACE_SEARCH_FAILURES.request) return { code: 'WORKSPACE_SEARCH_FAILED' };
@@ -233,29 +275,33 @@ export function workspaceFailureDiagnostic(message: string | null | undefined): 
 
 export class RetryableWorkspaceError extends Error {
   readonly retryAfterMs: number;
+  readonly reason: WorkspaceRetryReason;
+  readonly status?: number;
 
-  constructor(retryAfterMs = 0) {
+  constructor(retryAfterMs = 0, reason: WorkspaceRetryReason = 'temporary', status?: number) {
     super('The workspace provider is temporarily unavailable.');
     this.retryAfterMs = retryAfterMs;
+    this.reason = reason;
+    this.status = status;
   }
 }
 
 // A filtered/refused response is terminal. Only transient provider output
 // failures may use the existing bounded attempt budget and backoff.
 export function readWorkspaceCompletionContent(data: unknown): string {
-  if (!data || typeof data !== 'object') throw new RetryableWorkspaceError();
+  if (!data || typeof data !== 'object') throw new RetryableWorkspaceError(0, 'invalid');
   const choices = (data as { choices?: unknown }).choices;
   if (!Array.isArray(choices) || !choices[0] || typeof choices[0] !== 'object') {
-    throw new RetryableWorkspaceError();
+    throw new RetryableWorkspaceError(0, 'invalid');
   }
   const choice = choices[0] as { finish_reason?: unknown; message?: { content?: unknown; refusal?: unknown } };
   if (choice.finish_reason === 'content_filter' || choice.message?.refusal) {
     throw new WorkspaceProviderError('declined');
   }
-  if (choice.finish_reason === 'length' || choice.finish_reason === 'insufficient_system_resource' ||
-      choice.finish_reason === 'aborted' ||
-      (choice.finish_reason === 'stop' && (typeof choice.message?.content !== 'string' || !choice.message.content.trim()))) {
-    throw new RetryableWorkspaceError();
+  if (choice.finish_reason === 'length') throw new RetryableWorkspaceError(0, 'truncated');
+  if (choice.finish_reason === 'insufficient_system_resource' || choice.finish_reason === 'aborted') throw new RetryableWorkspaceError(0, 'interrupted');
+  if (choice.finish_reason === 'stop' && (typeof choice.message?.content !== 'string' || !choice.message.content.trim())) {
+    throw new RetryableWorkspaceError(0, 'empty');
   }
   if (choice.finish_reason !== 'stop' || typeof choice.message?.content !== 'string') {
     throw new WorkspaceProviderError('finish');
@@ -275,8 +321,9 @@ export function runFailureUpdate(
   now = Date.now(),
 ): Pick<ProjectRun, 'state' | 'last_error' | 'retry_at'> {
   if (error instanceof RetryableWorkspaceError || (error instanceof DOMException && error.name === 'TimeoutError')) {
+    const retryMessage = workspaceRetryMessage(error);
     if (run.attempts >= run.max_steps) {
-      return { state: 'limit', last_error: 'The provider did not recover within the attempt budget. Saved progress is still available.', retry_at: null };
+      return { state: 'limit', last_error: retryMessage ?? 'The provider did not recover within the attempt budget. Saved progress is still available.', retry_at: null };
     }
     const drafts = run.steps ?? [];
     const completedReviews = drafts.filter(({ agentReview }) => agentReview && agentReview.status !== 'pending').length;
@@ -286,7 +333,7 @@ export function runFailureUpdate(
     const providerDelay = error instanceof RetryableWorkspaceError ? error.retryAfterMs : 0;
     return {
       state: 'queued',
-      last_error: null,
+      last_error: retryMessage,
       retry_at: new Date(now + Math.max(backoff, providerDelay)).toISOString(),
     };
   }

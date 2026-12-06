@@ -47,7 +47,7 @@ export async function runWorkspaceStep(
   } catch (error) {
     const failure = runFailureUpdate(run, error);
     update = failure;
-    if (failure.state === 'failed') console.warn('Workspace turn failed', JSON.stringify({ ...workspaceFailureDiagnostic(failure.last_error), attempts: run.attempts, maxSteps: run.max_steps }));
+    console.warn('Workspace turn outcome', JSON.stringify({ state: failure.state, ...workspaceFailureDiagnostic(failure.last_error), attempts: run.attempts, maxSteps: run.max_steps }));
   }
 
   const { data: written, error: writeError } = await admin.from('project_workspace_runs')
@@ -65,7 +65,7 @@ async function developDraft(
   let step: RunStep;
   let steps: RunStep[];
   if (collaborative && latest?.agentReview?.status === 'pending') {
-    const review = await runDeepSeekProjectReview({ plan: run.plan, brief: run.brief, draft: latest, teamPlan }, key, signal);
+    const review = await runDeepSeekProjectReview({ plan: run.plan, brief: run.brief, draft: latest, teamPlan, last_error: run.last_error }, key, signal);
     step = {
       ...latest,
       agentReview: review,

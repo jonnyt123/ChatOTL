@@ -58,7 +58,8 @@ export default function ProjectRunsPanel({
   const lastDiagnostic = useRef('');
   useEffect(() => {
     if (!run) return;
-    const diagnostic = run.state === 'failed' ? workspaceFailureDiagnostic(run.last_error) : null;
+    const failure = run.last_error ? workspaceFailureDiagnostic(run.last_error) : null;
+    const diagnostic = failure && (run.state === 'failed' || failure.code !== 'WORKSPACE_FAILED') ? failure : null;
     const code = diagnostic?.code ?? (run.state === 'limit' ? 'WORKSPACE_LIMIT' : run.retry_at ? 'WORKSPACE_RETRY' : null);
     if (!code) { lastDiagnostic.current = ''; return; }
     const key = run.id + ':' + code + ':' + run.attempts;
@@ -280,7 +281,7 @@ export default function ProjectRunsPanel({
           <time dateTime={retryAt.toISOString()}>{retryAt.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time>.
         </p>
       )}
-      {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}
+      {run?.last_error && <p className={isWorking ? 'text-sm text-amber-200' : 'text-sm text-red-200'}>{isWorking ? 'Previous attempt: ' : ''}{run.last_error}</p>}
       {retryAvailable && run && (
         <div className="space-y-2 rounded-xl border border-teal-300/20 p-3">
           <p className="text-sm text-slate-300">Keep your saved planning and use the {run.max_steps - run.attempts} remaining attempts. This does not create a new run or use another daily run slot.</p>
