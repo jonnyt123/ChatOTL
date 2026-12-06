@@ -2,8 +2,8 @@ export type ProjectFile = { path: string; content: string };
 export type RequiredFileCheck = { path: string; status: 'present' | 'missing' | 'empty' };
 
 export const MAX_PROJECT_FILES = 24;
-const MAX_FILE_BYTES = 24_000;
-const MAX_TOTAL_BYTES = 60_000;
+export const MAX_FILE_BYTES = 24_000;
+export const MAX_TOTAL_BYTES = 60_000;
 const encoder = new TextEncoder();
 
 function projectPath(value: unknown): string {
@@ -56,9 +56,19 @@ export function mergeProjectFiles(previous: unknown, changed?: unknown, removed?
   if (removed !== undefined && (!Array.isArray(removed) || removed.length > MAX_PROJECT_FILES)) {
     throw new Error('Invalid project file removal list.');
   }
+  const removedPaths = new Set<string>();
   for (const entry of removed ?? []) {
     const path = projectPath(entry);
-    if (updates.some((file) => file.path === path)) throw new Error('Conflicting project file changes.');
+    const canonical = path.toLowerCase();
+    if (removedPaths.has(canonical) || updates.some((file) => file.path.toLowerCase() === canonical)) {
+      throw new Error('Conflicting project file changes.');
+    }
+    removedPaths.add(canonical);
+    // A case-only mismatch is ambiguous on portable filesystems. Reject it
+    // rather than silently failing to remove an existing file.
+    if (!files.has(path) && [...files.keys()].some((existing) => existing.toLowerCase() === canonical)) {
+      throw new Error('Conflicting project file changes.');
+    }
     files.delete(path);
   }
   for (const file of updates) files.set(file.path, file);
