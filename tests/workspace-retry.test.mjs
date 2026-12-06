@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readWorkspaceCompletionContent, requestedRetryDelay, RetryableWorkspaceError, runFailureUpdate, WorkspaceProviderError, LEGACY_WORKSPACE_FAILURE, canRetryFailedWorkspaceRun, workspaceFailureDiagnostic } from '../lib/workspaces/run-state.ts';
+import { readWorkspaceCompletionContent, requestedRetryDelay, RetryableWorkspaceError, runFailureUpdate, WorkspaceProviderError, LEGACY_WORKSPACE_FAILURE, canRetryFailedWorkspaceRun, workspaceFailureDiagnostic, WorkspaceSearchError, isWorkspaceSearchFailure } from '../lib/workspaces/run-state.ts';
 
 const now = Date.parse('2026-12-04T00:00:00Z');
 
@@ -71,4 +71,17 @@ test('failed run recovery preserves the budget and excludes explicit refusals an
   assert.deepEqual(workspaceFailureDiagnostic(failure.last_error), {code:'WORKSPACE_PROVIDER_HTTP',status:402});
   assert.equal(canRetryFailedWorkspaceRun({...run,...failure}), false);
   assert.equal(workspaceFailureDiagnostic(runFailureUpdate(run,new WorkspaceProviderError('declined'),now).last_error).code,'WORKSPACE_PROVIDER_DECLINED');
+});
+
+test('search failure is distinguishable and eligible for explicit recovery without exposing upstream details', () => {
+  const run = {state:'failed', attempts:5, max_steps:14, planning:[], steps:[]};
+  for (const [kind,code] of [['quota','WORKSPACE_SEARCH_QUOTA'],['unavailable','WORKSPACE_SEARCH_UNAVAILABLE'],['request','WORKSPACE_SEARCH_FAILED']]) {
+    const failure = runFailureUpdate(run,new WorkspaceSearchError(kind),now);
+    assert.equal(failure.state,'failed');
+    assert.equal(failure.retry_at,null);
+    assert.equal(workspaceFailureDiagnostic(failure.last_error).code,code);
+    assert.equal(isWorkspaceSearchFailure(failure.last_error),true);
+    assert.equal(canRetryFailedWorkspaceRun({...run,...failure}),true);
+  }
+  assert.equal(isWorkspaceSearchFailure('private upstream data'),false);
 });

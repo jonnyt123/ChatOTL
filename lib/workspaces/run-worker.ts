@@ -1,7 +1,7 @@
-import { getWebSearchConfig, searchWeb, webSearchContext } from '@/lib/chat/web-sources';
+import { getWebSearchConfig, searchWeb, webSearchContext, WebSearchQuotaError } from '@/lib/chat/web-sources';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { runDeepSeekProjectReview, runDeepSeekProjectStep, runDeepSeekTeamPlanning, type ProjectBrief } from '@/lib/workspaces/deepseek-runner';
-import { nextRunState, nextTeamPlanningPhase, runFailureUpdate, workspaceFailureDiagnostic, TEAM_PLANNING_PHASES, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
+import { nextRunState, nextTeamPlanningPhase, runFailureUpdate, workspaceFailureDiagnostic, WorkspaceSearchError, TEAM_PLANNING_PHASES, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
 
 type ClaimedRun = ProjectRun & { brief: ProjectBrief; use_web_search: boolean; lease_id: string; checkpoint: RunStep | null; source_document_ids?: string[] };
 
@@ -75,8 +75,14 @@ async function developDraft(
     steps = [...run.steps.slice(0, -1), step];
   } else {
     const priorSources = run.steps.at(-1)?.sources ?? run.checkpoint?.sources ?? [];
-    const searchConfig = run.use_web_search && !run.steps.length ? getWebSearchConfig(process.env) : null;
-    const results = searchConfig ? await searchWeb(run.brief.goal, searchConfig, signal) : [];
+    const shouldSearch = run.use_web_search && !run.steps.length;
+    const searchConfig = shouldSearch ? getWebSearchConfig(process.env) : null;
+    if (shouldSearch && !searchConfig) throw new WorkspaceSearchError('unavailable');
+    const results = searchConfig ? await searchWeb(run.brief.goal, searchConfig, signal).catch((error: unknown) => {
+      // A search failure must not masquerade as a DeepSeek failure, or silently
+      // remove explicitly requested research. Preserve the run for owner recovery.
+      throw new WorkspaceSearchError(error instanceof WebSearchQuotaError ? 'quota' : 'request');
+    }) : [];
     const sources = results.length ? results.map(({ title, url }) => ({ title, url })) : priorSources.slice(0, 5);
     const reference = results.length ? webSearchContext(results) : undefined;
     const files = run.source_document_ids?.length
