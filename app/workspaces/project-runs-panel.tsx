@@ -308,6 +308,10 @@ export default function ProjectRunsPanel({
           <ProjectRunDraft key={item.id} run={item} latest={index === 0} status={WORKSPACE_RUN_LABELS[item.state]}
             parent={parent} actionClass={actionClass} isDefaultSource={continuation?.id === item.id}
             approvedStep={approved?.runId === item.id ? approved.step : undefined}
+            onRevision={!open && !busy && !stepping && item.id === run?.id ? (revised) => {
+              setRuns(current => current.map(existing => existing.id === revised.id ? revised : existing));
+              setRefreshCount(count => count + 1);
+            } : undefined}
             onApprove={onApprove && CLOSED_WORKSPACE_RUN_STATES.some((state) => item.state === state)
               ? (step) => onApprove(item.id, step) : undefined}
             onChooseDirection={showStart && !busy && !stepping && CLOSED_WORKSPACE_RUN_STATES.some((state) => item.state === state)

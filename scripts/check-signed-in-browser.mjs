@@ -476,7 +476,7 @@ const fixture = createServer(async (request, response) => {
       json(single ? (run ?? null) : (run ? [run] : [])); return;
     }
     if (pathname === '/rest/v1/project_workspace_runs' && request.method === 'PATCH' && adminAuthorized) {
-      const row = workspaceRuns.find((run) => ['id', 'lease_id', 'state', 'user_id'].every((field) => {
+      const row = workspaceRuns.find((run) => ['id', 'lease_id', 'state', 'user_id', 'updated_at'].every((field) => {
         const filter = url.searchParams.get(field);
         if (!filter) return true;
         if (filter.startsWith('in.(')) return filter.slice(4, -1).split(',').includes(run[field]);
@@ -1323,6 +1323,23 @@ try {
     const approvedDownload = page.waitForEvent('download');
     await approvedZip.click();
     assert.equal((await approvedDownload).suggestedFilename(), 'fixture-workspace-step-2.zip');
+
+    const savedRun = workspaceRuns[0];
+    const originalSnapshot = structuredClone(savedRun.steps[0]);
+    const editPreview = page.getByRole('region', { name: 'File preview', exact: true });
+    await page.getByRole('list', { name: 'Project files', exact: true }).getByRole('button', { name: 'README.md', exact: true }).click();
+    await editPreview.getByRole('button', { name: 'Edit file', exact: true }).click();
+    await editPreview.getByRole('textbox', { name: 'Edit file contents', exact: true }).fill('# Owner revision');
+    await editPreview.getByRole('button', { name: 'Save new version', exact: true }).click();
+    await page.getByText('Manual revision · Not AI reviewed', { exact: true }).waitFor();
+    assert.equal(savedRun.steps.length, 2);
+    assert.deepEqual(savedRun.steps[0], originalSnapshot);
+    assert.equal(savedRun.steps[1].manualRevision, true);
+    assert.equal(savedRun.attempts, 2);
+    await page.reload();
+    await page.getByText('Manual revision · Not AI reviewed', { exact: true }).waitFor();
+    assert.equal(await editPreview.locator('pre').textContent(), '# Owner revision');
+    assert.equal(await approvedZip.getAttribute('href'), approvedPath);
 
     await page.getByRole('link', { name: 'Open project chat' }).click();
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();

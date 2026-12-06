@@ -631,6 +631,26 @@ try {
   assert.equal(recovered.steps[1].agentReview.status, 'ready');
   assert.deepEqual(teamRequests.slice(callsBeforeRecovery), ['builder', 'reviewer']);
   console.log('Background recovery passed: restarted a completed workflow, kept the draft and budget, and reused the replacement for concurrent checks.');
+
+  const revisionPath = '/api/workspaces/runs/' + durableRun.id + '/revision';
+  const edit = { step: recovered.steps.length, path: 'README.md', content: '# Owner revised guide' };
+  const revise = (actor, body = edit) => request(revisionPath, { actor, method: 'POST', body });
+  assert.equal((await revise(other)).status, 404);
+  assert.equal((await revise(workflowOwner, { ...edit, path: '../unsafe' })).status, 400);
+  const results = await Promise.all([revise(workflowOwner), revise(workflowOwner)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [201,409]);
+  const { run: edited } = await results.find(r => r.status === 201).json();
+  assert.equal(edited.state, 'ended');
+  assert.equal(edited.attempts, recovered.attempts);
+  assert.deepEqual(edited.steps.slice(0,-1), recovered.steps);
+  assert.equal(edited.steps.at(-1).manualRevision, true);
+  assert.equal(edited.steps.at(-1).agentReview, undefined);
+  assert.equal(edited.steps.at(-1).files.find(file => file.path === 'README.md').content, edit.content);
+  const newZip = await request('/api/workspaces/runs/' + durableRun.id + '/archive', { actor: workflowOwner });
+  assert.equal(strFromU8(unzipSync(new Uint8Array(await newZip.arrayBuffer()))['project/README.md']), edit.content);
+  const historicalZip = await request('/api/workspaces/runs/' + durableRun.id + '/archive?step=' + edit.step, { actor: workflowOwner });
+  assert.equal(strFromU8(unzipSync(new Uint8Array(await historicalZip.arrayBuffer()))['project/README.md']), recovered.steps.at(-1).files.find(file => file.path === 'README.md').content);
+  console.log('Manual revision passed: immutable original, exact archive, same budget, and concurrent/cross-account edits denied.');
 } finally {
   if (app?.exitCode === null && app.signalCode === null) {
     const stopped = once(app, 'exit');

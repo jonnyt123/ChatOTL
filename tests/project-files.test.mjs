@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mergeProjectFiles, projectFileCapacity } from '../lib/workspaces/project-files.ts';
+import { mergeProjectFiles, projectFileCapacity, editProjectFile } from '../lib/workspaces/project-files.ts';
 
 const file = (path, content = '') => ({ path, content });
 
@@ -49,4 +49,14 @@ test('capacity counts UTF-8 bytes and the current snapshot rather than removed f
   });
   assert.equal(projectFileCapacity(previous).bytesUsed, 9);
   assert.equal(projectFileCapacity([]).remainingBytes, 60000);
+});
+
+test('manual file revisions preserve prior versions and enforce existing limits', () => {
+  const original = [file('README.md', 'old'), file('src/index.js', 'original')];
+  const revised = editProjectFile(original, 'src/index.js', 'edited');
+  assert.deepEqual(revised, [file('README.md', 'old'), file('src/index.js', 'edited')]);
+  assert.equal(original[1].content, 'original');
+  for (const [path, content] of [['src/INDEX.js','new'], ['src/index.js','original'], ['../bad','new'], ['src/index.js','😀'.repeat(6001)]]) {
+    assert.throws(() => editProjectFile(original, path, content));
+  }
 });

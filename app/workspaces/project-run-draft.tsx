@@ -19,9 +19,10 @@ type Props = {
   onChooseDirection?: (step: number, direction: IdeaDirection) => void;
   onApprove?: (step: number) => void;
   approvedStep?: number;
+  onRevision?: (run: ProjectRun) => void;
 };
 
-export default function ProjectRunDraft({ run, latest, isDefaultSource, status, parent, actionClass, onChooseStep, onChooseDirection, onApprove, approvedStep }: Props) {
+export default function ProjectRunDraft({ run, latest, isDefaultSource, status, parent, actionClass, onChooseStep, onChooseDirection, onApprove, approvedStep, onRevision }: Props) {
   const pickerId = useId();
   const [pinnedStep, setPinnedStep] = useState<number | null>(null);
   const stepNumber = pinnedStep ?? run.steps.length;
@@ -32,6 +33,14 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
   const previousFiles = previous ? (previous.files ?? []) : run.parent_run_id ? undefined : [];
   const archive = `/api/workspaces/runs/${run.id}/archive?step=${stepNumber}`;
   const finished = latest && run.collaborative && run.state === 'review';
+  const canRevise = !!onRevision && latest && stepNumber === run.steps.length && ['review', 'limit', 'ended'].includes(run.state);
+  async function saveRevision(path: string, content: string) {
+    const response = await fetch('/api/workspaces/runs/' + run.id + '/revision', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step: stepNumber, path, content }) });
+    const result = await response.json() as { run?: ProjectRun; error?: string };
+    if (!response.ok || !result.run) throw new Error(result.error ?? 'Could not save the revision.');
+    setPinnedStep(null);
+    onRevision?.(result.run);
+  }
   const title = finished ? 'Project result' : latest ? 'Latest draft' : 'Earlier draft';
   const download = (
     <a href={archive} className={finished ? styles.primary : actionClass}>
@@ -62,6 +71,7 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
         </div>
       )}
       <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/25 p-3 text-sm">{draft.artifact}</pre>
+      {draft.manualRevision && <p className="mt-3 rounded-lg border border-amber-300/20 p-2 text-xs text-amber-200">Manual revision · Not AI reviewed</p>}
       {draft.agentReview ? (
         <section aria-label="AI reviewer" className="mt-3 rounded-lg border border-white/10 p-3 text-sm text-slate-300">
           <h4 className="font-medium text-slate-100">Reviewer</h4>
@@ -112,7 +122,7 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
         </section>
       )}
       {Boolean(draft.files?.length || previousFiles?.length) &&
-        <ProjectFileReview key={stepNumber} current={draft.files ?? []} previous={previousFiles} />}
+        <ProjectFileReview key={stepNumber} current={draft.files ?? []} previous={previousFiles} onSave={canRevise ? saveRevision : undefined} />}
       <div className="mt-3 flex flex-wrap gap-2">
         {!finished && download}
         {stepNumber === approvedStep ? (

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Copy, Download, FileText } from 'lucide-react';
+import { Copy, Download, FileText, Pencil } from 'lucide-react';
 import { projectFileCapacity, type ProjectFile } from '@/lib/workspaces/project-files';
 
 type ReviewFile = {
@@ -25,12 +25,22 @@ function reviewFiles(current: ProjectFile[], previous?: ProjectFile[]): ReviewFi
   return files;
 }
 
-export default function ProjectFileReview({ current, previous }: { current: ProjectFile[]; previous?: ProjectFile[] }) {
+export default function ProjectFileReview({ current, previous, onSave }: { current: ProjectFile[]; previous?: ProjectFile[]; onSave?: (path: string, content: string) => Promise<void> }) {
   const title = useId();
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [showPrevious, setShowPrevious] = useState(false);
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
+  const [editing, setEditing] = useState<{ path: string; content: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  async function saveRevision() {
+    if (!editing || !onSave || saving) return;
+    setSaving(true);
+    setNotice('');
+    try { await onSave(editing.path, editing.content); setEditing(null); }
+    catch (error) { setNotice(error instanceof Error ? error.message : 'Could not save the revision.'); }
+    finally { setSaving(false); }
+  }
 
   const files = reviewFiles(current, previous);
   const capacity = projectFileCapacity(current);
@@ -75,10 +85,10 @@ export default function ProjectFileReview({ current, previous }: { current: Proj
       </div>
       {files.length > 0 && (
         <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
-          <input type="search" aria-label="Filter project files" placeholder="Find a file…" value={query}
+          <input type="search" disabled={!!editing} aria-label="Filter project files" placeholder="Find a file…" value={query}
             onChange={(event) => { setQuery(event.target.value); setShowPrevious(false); setNotice(''); }}
             className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-sm text-slate-100" />
-          {query && <button type="button" onClick={() => { setQuery(''); setShowPrevious(false); setNotice(''); }}
+          {query && <button type="button" disabled={!!editing} onClick={() => { setQuery(''); setShowPrevious(false); setNotice(''); }}
             className="rounded-md border border-white/15 px-3 py-2 text-xs">Clear search</button>}
         </div>
       )}
@@ -88,7 +98,7 @@ export default function ProjectFileReview({ current, previous }: { current: Proj
           <ul aria-label="Project files" className="max-h-44 min-w-0 space-y-1 overflow-auto sm:max-h-80">
             {filtered.map(({ path, change }) => (
               <li key={path}>
-                <button type="button" aria-pressed={file.path === path} onClick={() => {
+                <button type="button" disabled={!!editing} aria-pressed={file.path === path} onClick={() => {
                   setSelectedPath(path);
                   setShowPrevious(false);
                   setNotice('');
@@ -109,20 +119,30 @@ export default function ProjectFileReview({ current, previous }: { current: Proj
                 <h5 className="break-all font-mono text-xs font-medium text-slate-200">{file.path}</h5>
                 {previousVisible && <p className="mt-1 text-xs text-slate-300">Previous version</p>}
               </div>
-              {file.change === 'Updated' && (
+              {file.change === 'Updated' && !editing && (
                 <button type="button" onClick={() => { setShowPrevious((current) => !current); setNotice(''); }}
                   className="rounded-md border border-white/15 px-2 py-1 text-xs font-medium text-teal-200 hover:bg-white/5">
                   {previousVisible ? 'Show saved version' : 'Show previous version'}
                 </button>
               )}
             </div>
-            <div className="flex flex-wrap gap-2 border-b border-white/10 px-3 py-2">
+            {!editing && <div className="flex flex-wrap gap-2 border-b border-white/10 px-3 py-2">
               <button type="button" onClick={() => void copyFile()} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Copy size={14} aria-hidden="true" /> Copy file</button>
               <button type="button" onClick={downloadFile} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Download size={14} aria-hidden="true" /> Download file</button>
-            </div>
+              {onSave && !previousVisible && file.content !== undefined && <button type="button" onClick={() => { setEditing({ path: file.path, content: file.content! }); setNotice(''); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Pencil size={14} aria-hidden="true" /> Edit file</button>}
+            </div>}
             {notice && <p role="status" className="px-3 pt-2 text-xs text-slate-300">{notice}</p>}
-            <pre tabIndex={0} aria-label={previousVisible ? 'Previous file contents' : 'Saved file contents'}
-              className="max-h-72 overflow-auto whitespace-pre-wrap p-3 font-mono text-xs leading-relaxed text-slate-200 [overflow-wrap:anywhere]">{visibleContent}</pre>
+            {editing ? <div className="space-y-2 p-3">
+              <p className="text-xs text-slate-300">Saving creates a new version. Your previous file and review stay unchanged.</p>
+              <textarea aria-label="Edit file contents" value={editing.content} disabled={saving} rows={12} maxLength={24_000}
+                onChange={event => setEditing({ ...editing, content: event.target.value })} className="w-full resize-y rounded-md border border-white/15 bg-slate-950 p-2 font-mono text-sm text-slate-100" />
+              <p className="text-xs text-slate-300">{new TextEncoder().encode(editing.content).byteLength.toLocaleString('en-US')} bytes</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={saving || editing.content === file.content || new TextEncoder().encode(editing.content).byteLength > capacity.maxFileBytes} onClick={() => void saveRevision()} className="min-h-10 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">{saving ? 'Saving…' : 'Save new version'}</button>
+                <button type="button" disabled={saving} onClick={() => { setEditing(null); setNotice(''); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs">Cancel edit</button>
+              </div>
+            </div> : <pre tabIndex={0} aria-label={previousVisible ? 'Previous file contents' : 'Saved file contents'}
+              className="max-h-72 overflow-auto whitespace-pre-wrap p-3 font-mono text-xs leading-relaxed text-slate-200 [overflow-wrap:anywhere]">{visibleContent}</pre>}
           </div>
         </div>
       ) : <p className="text-sm text-slate-300">{query ? "No files match your search." : "No project files in this step."}</p>}
