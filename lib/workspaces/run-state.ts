@@ -28,6 +28,7 @@ export type RunStep = {
   fileSources?: string[];
   directions?: IdeaDirection[];
   agentReview?: AgentReview;
+  manualRevision?: true;
 };
 
 export const TEAM_PLANNING_PHASES = ['interpret', 'suggest', 'propose', 'agree'] as const;

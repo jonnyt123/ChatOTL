@@ -13,7 +13,7 @@ export default function TwoAiProgress({ run, activity, backgroundMessage }: {
   const agreed = run.planning?.at(-1)?.phase === 'agree' && run.planning.at(-1)?.status === 'ready';
   const ready = run.state === 'review';
   const stage = ready || latest?.agentReview?.status === 'pending' ? 2 : latest || agreed ? 1 : 0;
-  const progress = workspaceRunActive(run.state) && !run.retry_at && activity ? activity : workspaceRunLabel(run);
+  const progress = latest?.manualRevision ? 'Manual revision saved — not AI reviewed' : workspaceRunActive(run.state) && !run.retry_at && activity ? activity : workspaceRunLabel(run);
 
   return (
     <div className={styles.progress}>

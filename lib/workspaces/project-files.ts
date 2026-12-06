@@ -101,3 +101,13 @@ export function mergeProjectFiles(previous: unknown, changed?: unknown, removed?
   }
   return snapshot;
 }
+
+export const MAX_SAVED_PROJECT_VERSIONS = 24;
+
+/** Edit only an existing exact path; old snapshots remain untouched. */
+export function editProjectFile(previous: ProjectFile[], path: string, content: string): ProjectFile[] {
+  const existing = previous.find(file => file.path === path);
+  if (!existing) throw new Error('The selected file is not in this saved version.');
+  if (existing.content === content) throw new Error('No changes to save.');
+  return mergeProjectFiles(previous, [{ path, content }]);
+}
