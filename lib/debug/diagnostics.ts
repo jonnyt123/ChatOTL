@@ -19,6 +19,7 @@ export type DebugEntry = {
 
 export function classifyApiPath(path: string): string | null {
   if (/^\/api\/workspaces\/runs\/[^/]+\/archive$/.test(path)) return '/api/workspaces/runs/:id/archive';
+  if (/^\/api\/workspaces\/runs\/[^/]+\/revision$/.test(path)) return '/api/workspaces/runs/:id/revision';
   if (/^\/api\/(files|images)\/[^/]+$/.test(path)) return '/api/:resource/:id';
   const allowed = [
     '/api/chat', '/api/plugins', '/api/workspaces', '/api/workspaces/runs',

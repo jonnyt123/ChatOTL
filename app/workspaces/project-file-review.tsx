@@ -1,7 +1,8 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Copy, Download, FileText, Pencil } from 'lucide-react';
+import { Copy, Download, FileText, Pencil, Eye } from 'lucide-react';
+import { buildSafeHtmlPreview } from '@/lib/workspaces/html-preview';
 import { projectFileCapacity, type ProjectFile } from '@/lib/workspaces/project-files';
 
 type ReviewFile = {
@@ -33,6 +34,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState<{ path: string; content: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [htmlPreview, setHtmlPreview] = useState<{ path: string; source: string; previous: boolean; html: string } | null>(null);
   async function saveRevision() {
     if (!editing || !onSave || saving) return;
     setSaving(true);
@@ -49,6 +51,13 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
     filtered.find(({ change }) => change === 'Added' || change === 'Updated') ?? filtered[0];
   const previousVisible = file?.change === 'Removed' || (showPrevious && file?.change === 'Updated');
   const visibleContent = previousVisible ? file?.previous : file?.content;
+  const canPreview = !!file && /\.html?$/i.test(file.path) && typeof visibleContent === 'string';
+  const previewOpen = !!htmlPreview && htmlPreview.path === file?.path && htmlPreview.source === visibleContent && htmlPreview.previous === previousVisible;
+  function togglePreview() {
+    if (previewOpen) { setHtmlPreview(null); return; }
+    if (!file || typeof visibleContent !== 'string') return;
+    setHtmlPreview({ path: file.path, source: visibleContent, previous: previousVisible, html: buildSafeHtmlPreview(file.path, visibleContent, previousVisible ? previous ?? [] : current, document) });
+  }
   async function copyFile() {
     if (visibleContent === undefined) return;
     try {
@@ -86,9 +95,9 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
       {files.length > 0 && (
         <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
           <input type="search" disabled={!!editing} aria-label="Filter project files" placeholder="Find a file…" value={query}
-            onChange={(event) => { setQuery(event.target.value); setShowPrevious(false); setNotice(''); }}
+            onChange={(event) => { setQuery(event.target.value); setShowPrevious(false); setNotice(''); setHtmlPreview(null); }}
             className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-sm text-slate-100" />
-          {query && <button type="button" disabled={!!editing} onClick={() => { setQuery(''); setShowPrevious(false); setNotice(''); }}
+          {query && <button type="button" disabled={!!editing} onClick={() => { setQuery(''); setShowPrevious(false); setNotice(''); setHtmlPreview(null); }}
             className="rounded-md border border-white/15 px-3 py-2 text-xs">Clear search</button>}
         </div>
       )}
@@ -100,6 +109,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
               <li key={path}>
                 <button type="button" disabled={!!editing} aria-pressed={file.path === path} onClick={() => {
                   setSelectedPath(path);
+                  setHtmlPreview(null);
                   setShowPrevious(false);
                   setNotice('');
                 }} className="flex w-full items-start gap-2 rounded-md border border-transparent px-2 py-1.5 text-left text-sm text-slate-200 hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-300 aria-pressed:border-teal-400/30 aria-pressed:bg-teal-400/10">
@@ -120,7 +130,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
                 {previousVisible && <p className="mt-1 text-xs text-slate-300">Previous version</p>}
               </div>
               {file.change === 'Updated' && !editing && (
-                <button type="button" onClick={() => { setShowPrevious((current) => !current); setNotice(''); }}
+                <button type="button" onClick={() => { setShowPrevious((current) => !current); setNotice(''); setHtmlPreview(null); }}
                   className="rounded-md border border-white/15 px-2 py-1 text-xs font-medium text-teal-200 hover:bg-white/5">
                   {previousVisible ? 'Show saved version' : 'Show previous version'}
                 </button>
@@ -129,7 +139,8 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
             {!editing && <div className="flex flex-wrap gap-2 border-b border-white/10 px-3 py-2">
               <button type="button" onClick={() => void copyFile()} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Copy size={14} aria-hidden="true" /> Copy file</button>
               <button type="button" onClick={downloadFile} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Download size={14} aria-hidden="true" /> Download file</button>
-              {onSave && !previousVisible && file.content !== undefined && <button type="button" onClick={() => { setEditing({ path: file.path, content: file.content! }); setNotice(''); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Pencil size={14} aria-hidden="true" /> Edit file</button>}
+              {canPreview && <button type="button" onClick={togglePreview} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Eye size={14} aria-hidden="true" /> {previewOpen ? 'View source' : 'Preview HTML'}</button>}
+              {onSave && !previousVisible && file.content !== undefined && <button type="button" onClick={() => { setEditing({ path: file.path, content: file.content! }); setNotice(''); setHtmlPreview(null); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Pencil size={14} aria-hidden="true" /> Edit file</button>}
             </div>}
             {notice && <p role="status" className="px-3 pt-2 text-xs text-slate-300">{notice}</p>}
             {editing ? <div className="space-y-2 p-3">
@@ -141,6 +152,10 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
                 <button type="button" disabled={saving || editing.content === file.content || new TextEncoder().encode(editing.content).byteLength > capacity.maxFileBytes} onClick={() => void saveRevision()} className="min-h-10 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">{saving ? 'Saving…' : 'Save new version'}</button>
                 <button type="button" disabled={saving} onClick={() => { setEditing(null); setNotice(''); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs">Cancel edit</button>
               </div>
+            </div> : previewOpen && htmlPreview ? <div className="space-y-2 p-2">
+              <p className="text-xs text-slate-300">Isolated HTML/CSS preview. Native controls work; scripts, external resources, links and submissions are disabled.</p>
+              <iframe title="Isolated project preview" sandbox="" referrerPolicy="no-referrer" srcDoc={htmlPreview.html}
+                className="h-80 w-full rounded-md border border-white/10 bg-white sm:h-96" />
             </div> : <pre tabIndex={0} aria-label={previousVisible ? 'Previous file contents' : 'Saved file contents'}
               className="max-h-72 overflow-auto whitespace-pre-wrap p-3 font-mono text-xs leading-relaxed text-slate-200 [overflow-wrap:anywhere]">{visibleContent}</pre>}
           </div>
