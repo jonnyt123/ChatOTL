@@ -411,7 +411,9 @@ try {
   assert.equal(truncatedDraft.attempts, 5);
   assert.deepEqual(truncatedDraft.steps, []);
   assert.deepEqual(truncatedDraft.planning.map(note => note.phase), planPhases);
-  assert.ok(truncatedDraft.retry_at);
+  const builderRetryDelay = Date.parse(truncatedDraft.retry_at) - Date.now();
+  assert.ok(builderRetryDelay >= 55_000 && builderRetryDelay <= 65_000,
+    'The first failure should wait about one minute after four saved planning turns.');
   assert.equal((await tick()).processed, false);
   await dataFrom(admin.from('project_workspace_runs').update({ retry_at: new Date(0).toISOString() }).eq('id', team.id));
 
@@ -427,8 +429,8 @@ try {
   assert.equal((await tick()).processed, true);
   const awaitingRetry = await readTeamRun();
   const reviewerRetryDelay = Date.parse(awaitingRetry.retry_at) - Date.now();
-  assert.ok(reviewerRetryDelay >= 55_000 && reviewerRetryDelay <= 65_000,
-    'The first provider failure after five saved turns should wait about one minute.');
+  assert.ok(reviewerRetryDelay >= 115_000 && reviewerRetryDelay <= 125_000,
+    'The second failure should wait about two minutes after five saved turns.');
   assert.deepEqual(awaitingRetry.planning, savedDraft.planning);
   assert.deepEqual(awaitingRetry.steps, savedDraft.steps);
   assert.equal((await tick()).processed, false);
