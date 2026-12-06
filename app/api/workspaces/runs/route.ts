@@ -3,7 +3,7 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { isProjectId } from '@/lib/workspaces/project';
-import { canRequestRunStep, canRunWorkspaceJobs, canScheduleWorkspaceWorkflow, nextTeamPlanningPhase, RUN_COLUMNS, workspaceRunActive, type ProjectRun, type TeamPlanningPhase, type TwoAiProjectProgress } from '@/lib/workspaces/run-state';
+import { canRequestRunStep, canRetryFailedWorkspaceRun, canRunWorkspaceJobs, canScheduleWorkspaceWorkflow, nextTeamPlanningPhase, RUN_COLUMNS, workspaceRunActive, type ProjectRun, type TeamPlanningPhase, type TwoAiProjectProgress } from '@/lib/workspaces/run-state';
 import { runWorkspaceStep } from '@/lib/workspaces/run-worker';
 import { startWorkspaceWorkflow } from '@/lib/workspaces/start-background-workflow';
 
@@ -138,7 +138,7 @@ export async function POST(request: Request) {
         ? 'Attach a readable file to the project chat before using project files.'
         : 'Enable Web Search for this workspace first.' }, 400);
     }
-    if (error?.code === 'P0001') return respond({ error: 'Daily workspace run limit reached.' }, 429);
+    if (error?.code === 'P0001') return respond({ code: 'WORKSPACE_DAILY_LIMIT', error: 'Workspace run limit reached for the rolling 24-hour period. Retry an eligible failed run without starting a new one.' }, 429);
     if (error) throw error;
     const run = data as ProjectRun;
     if (run.collaborative) run.workflow_run_id = await startWorkspaceWorkflow(run.id, scope.user.id).catch(() => null);
@@ -153,8 +153,38 @@ export async function PATCH(request: Request) {
     const scope = await access();
     if (scope.error) return scope.error;
     const payload = await request.json().catch(() => null) as { id?: unknown; action?: unknown } | null;
-    if (!isProjectId(payload?.id) || (payload.action !== 'pause' && payload.action !== 'resume' && payload.action !== 'end' && payload.action !== 'advance' && payload.action !== 'background')) {
+    if (!isProjectId(payload?.id) || (payload.action !== 'pause' && payload.action !== 'resume' && payload.action !== 'end' && payload.action !== 'advance' && payload.action !== 'background' && payload.action !== 'retry')) {
       return respond({ error: 'Invalid workspace run action.' }, 400);
+    }
+    if (payload.action === 'retry') {
+      if (!canRunWorkspaceJobs(process.env)) return respond({ error: 'The workspace runner is unavailable.' }, 503);
+      const { data: owned, error: readError } = await scope.supabase.from('project_workspace_runs').select(RUN_COLUMNS)
+        .eq('id', payload.id).eq('user_id', scope.user.id).maybeSingle();
+      if (readError) throw readError;
+      if (!owned) return respond({ error: 'Run not found.' }, 404);
+      const before = owned as ProjectRun;
+      if (!canRetryFailedWorkspaceRun(before)) return respond({ error: 'This run cannot be retried with its remaining attempts.' }, 409);
+      const { data: entitlement, error: entitlementError } = await scope.supabase.from('subscriptions').select('plan,status')
+        .eq('user_id', scope.user.id).maybeSingle();
+      if (entitlementError) throw entitlementError;
+      if (!entitlement || !['active', 'trialing'].includes(entitlement.status) ||
+          (entitlement.plan !== before.plan && !(before.plan === 'pro' && entitlement.plan === 'unlimited'))) {
+        return respond({ error: 'An eligible paid plan is required to retry this run.' }, 403);
+      }
+      // Reopen the same row. CAS prevents duplicate recovery, and the existing
+      // unique open-run index prevents concurrent runs for one workspace.
+      const { data, error } = await createAdminClient().from('project_workspace_runs').update({
+        state: 'queued', last_error: null, retry_at: null, lease_id: null, lease_until: null,
+        workflow_run_id: null, workflow_dispatch_at: null, updated_at: new Date().toISOString(),
+      }).eq('id', before.id).eq('user_id', scope.user.id).eq('state', 'failed')
+        .eq('attempts', before.attempts).eq('max_steps', before.max_steps).eq('last_error', before.last_error!)
+        .select(RUN_COLUMNS).maybeSingle();
+      if (error?.code === '23505') return respond({ error: 'This workspace already has an open run.' }, 409);
+      if (error) throw error;
+      if (!data) return respond({ error: 'This run changed. Refresh and try again.' }, 409);
+      const run = data as ProjectRun;
+      if (run.collaborative) run.workflow_run_id = await startWorkspaceWorkflow(run.id, scope.user.id).catch(() => null);
+      return respond({ run });
     }
     if (payload.action === 'background') {
       if (!canScheduleWorkspaceWorkflow(process.env)) return respond({ error: 'Background runs are unavailable.' }, 503);

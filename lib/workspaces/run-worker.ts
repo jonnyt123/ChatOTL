@@ -2,7 +2,7 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { searchWeb, webSearchContext } from '@/lib/chat/web-sources';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { runDeepSeekProjectReview, runDeepSeekProjectStep, runDeepSeekTeamPlanning, type ProjectBrief } from '@/lib/workspaces/deepseek-runner';
-import { nextRunState, nextTeamPlanningPhase, runFailureUpdate, TEAM_PLANNING_PHASES, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
+import { nextRunState, nextTeamPlanningPhase, runFailureUpdate, workspaceFailureDiagnostic, TEAM_PLANNING_PHASES, type ProjectRun, type RunStep } from '@/lib/workspaces/run-state';
 
 type ClaimedRun = ProjectRun & { brief: ProjectBrief; use_web_search: boolean; lease_id: string; checkpoint: RunStep | null; source_document_ids?: string[] };
 
@@ -46,7 +46,9 @@ export async function runWorkspaceStep(
       update = await developDraft(admin, key, run, collaborative, signal);
     }
   } catch (error) {
-    update = runFailureUpdate(run, error);
+    const failure = runFailureUpdate(run, error);
+    update = failure;
+    if (failure.state === 'failed') console.warn('Workspace turn failed', JSON.stringify({ ...workspaceFailureDiagnostic(failure.last_error), attempts: run.attempts, maxSteps: run.max_steps }));
   }
 
   const { data: written, error: writeError } = await admin.from('project_workspace_runs')

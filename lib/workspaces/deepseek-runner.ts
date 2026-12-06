@@ -1,7 +1,7 @@
 import { IDEA_DIRECTIONS_SPEC, readIdeaDirections } from '@/lib/chat/idea-directions';
 import { PLAIN_REPLY_GUIDANCE } from '@/lib/chat/system-prompt';
 import { checkRequiredProjectFiles, mergeProjectFiles } from '@/lib/workspaces/project-files';
-import { readAgentReview, readRunStep, readTeamPlanningNote, readWorkspaceCompletionContent, requestedRetryDelay, RetryableWorkspaceError, WORKSPACE_MODELS, type CompletedAgentReview, type ProjectRun, type RunStep, type TeamPlanningNote, type TeamPlanningPhase } from '@/lib/workspaces/run-state';
+import { readAgentReview, readRunStep, readTeamPlanningNote, readWorkspaceCompletionContent, requestedRetryDelay, RetryableWorkspaceError, WorkspaceProviderError, WORKSPACE_MODELS, type CompletedAgentReview, type ProjectRun, type RunStep, type TeamPlanningNote, type TeamPlanningPhase } from '@/lib/workspaces/run-state';
 
 export type ProjectBrief = { title: string; goal: string; criteria: string; requiredFiles?: string[]; collaborative?: boolean };
 type Input = Pick<ProjectRun, 'plan' | 'steps'> & {
@@ -248,7 +248,7 @@ async function workspaceCompletion({ plan, messages }: {
     if (response.status === 408 || response.status === 429 || response.status >= 500) {
       throw new RetryableWorkspaceError(requestedRetryDelay(retryAfter));
     }
-    throw new Error('DeepSeek model request failed with HTTP ' + response.status + '.');
+    throw new WorkspaceProviderError('http', response.status);
   }
   let data: unknown;
   try {

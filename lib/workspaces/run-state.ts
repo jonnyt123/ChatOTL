@@ -182,6 +182,38 @@ export function nextRunState(run: Pick<ProjectRun, 'attempts' | 'max_steps'>, st
   return run.attempts >= run.max_steps ? 'limit' : 'queued';
 }
 
+export const LEGACY_WORKSPACE_FAILURE = 'The provider could not complete this step. Saved progress is still available.';
+
+export class WorkspaceProviderError extends Error {
+  readonly kind: 'http' | 'declined' | 'finish';
+  readonly status?: number;
+  constructor(kind: WorkspaceProviderError['kind'], status?: number) {
+    super(kind === 'http' ? 'DeepSeek rejected the workspace request.' : kind === 'declined' ? 'The provider declined this workspace turn.' : 'DeepSeek did not finish the workspace turn.');
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+// Legacy failures had no classification. An explicit owner retry may reuse
+// only their existing budget; known policy refusals/blocked plans are never reopened.
+export function canRetryFailedWorkspaceRun(run: Pick<ProjectRun, 'state' | 'attempts' | 'max_steps' | 'last_error' | 'planning' | 'steps'> | undefined) {
+  return !!run && run.state === 'failed' && run.attempts < run.max_steps &&
+    run.last_error === LEGACY_WORKSPACE_FAILURE &&
+    !run.planning?.some(note => note.status === 'blocked') &&
+    run.steps.at(-1)?.agentReview?.status !== 'blocked';
+}
+
+export function workspaceFailureDiagnostic(message: string | null | undefined): {
+  code: 'WORKSPACE_FAILED' | 'WORKSPACE_PROVIDER_HTTP' | 'WORKSPACE_PROVIDER_DECLINED' | 'WORKSPACE_PROVIDER_FINISH';
+  status?: number;
+} {
+  const match = message?.match(/^DeepSeek rejected the workspace request \(HTTP ([45][0-9]{2})\)\./);
+  if (match) return { code: 'WORKSPACE_PROVIDER_HTTP', status: Number(match[1]) };
+  if (message === 'The provider declined this workspace turn.') return { code: 'WORKSPACE_PROVIDER_DECLINED' };
+  if (message === 'DeepSeek did not finish the workspace turn.') return { code: 'WORKSPACE_PROVIDER_FINISH' };
+  return { code: 'WORKSPACE_FAILED' };
+}
+
 export class RetryableWorkspaceError extends Error {
   readonly retryAfterMs: number;
 
@@ -201,7 +233,7 @@ export function readWorkspaceCompletionContent(data: unknown): string {
   }
   const choice = choices[0] as { finish_reason?: unknown; message?: { content?: unknown; refusal?: unknown } };
   if (choice.finish_reason === 'content_filter' || choice.message?.refusal) {
-    throw new Error('The provider declined this workspace turn.');
+    throw new WorkspaceProviderError('declined');
   }
   if (choice.finish_reason === 'length' || choice.finish_reason === 'insufficient_system_resource' ||
       choice.finish_reason === 'aborted' ||
@@ -209,7 +241,7 @@ export function readWorkspaceCompletionContent(data: unknown): string {
     throw new RetryableWorkspaceError();
   }
   if (choice.finish_reason !== 'stop' || typeof choice.message?.content !== 'string') {
-    throw new Error('DeepSeek did not finish the workspace turn.');
+    throw new WorkspaceProviderError('finish');
   }
   return choice.message.content;
 }
@@ -237,5 +269,10 @@ export function runFailureUpdate(
       retry_at: new Date(now + Math.max(backoff, providerDelay)).toISOString(),
     };
   }
-  return { state: 'failed', last_error: 'The provider could not complete this step. Saved progress is still available.', retry_at: null };
+  const message = error instanceof WorkspaceProviderError
+    ? error.kind === 'http' && typeof error.status === 'number' && Number.isInteger(error.status) && error.status >= 400 && error.status <= 599
+      ? 'DeepSeek rejected the workspace request (HTTP ' + error.status + '). Saved progress is still available.'
+      : error.message
+    : LEGACY_WORKSPACE_FAILURE;
+  return { state: 'failed', last_error: message, retry_at: null };
 }
