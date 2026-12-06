@@ -1,9 +1,10 @@
 import Link from 'next/link';
+import Image from 'next/image';
 
 export function Brand({ markOnly = false }: { markOnly?: boolean }) {
   return (
     <span className="site-brand" aria-hidden={markOnly || undefined}>
-      <span className="site-mark" aria-hidden="true"><i /><i /><i /></span>
+      <Image src="/chatotl-icon.webp" className="site-mark" width={36} height={36} alt="" aria-hidden="true" unoptimized />
       {!markOnly && <span>ChatOTL</span>}
     </span>
   );

@@ -10,6 +10,10 @@ export const metadata: Metadata = {
   title: 'ChatOTL — Private AI for everyday life',
   description: 'A private AI workspace for conversations, files, and ideas.',
   metadataBase: new URL(siteUrl),
+  icons: {
+    icon: [{ url: '/chatotl-icon.webp', type: 'image/webp', sizes: '256x256' }, { url: '/chatotl-touch.png', type: 'image/png', sizes: '180x180' }],
+    apple: [{ url: '/chatotl-touch.png', sizes: '180x180', type: 'image/png' }],
+  },
   openGraph: {
     title: 'ChatOTL — Private AI chat',
     description: 'Make sense of files and pick up ideas where you left off.',
