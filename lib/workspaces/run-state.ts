@@ -253,7 +253,7 @@ export function requestedRetryDelay(value: string | null, now = Date.now()) {
 }
 
 export function runFailureUpdate(
-  run: Pick<ProjectRun, 'attempts' | 'max_steps'>,
+  run: Pick<ProjectRun, 'attempts' | 'max_steps'> & Partial<Pick<ProjectRun, 'planning' | 'steps'>>,
   error: unknown,
   now = Date.now(),
 ): Pick<ProjectRun, 'state' | 'last_error' | 'retry_at'> {
@@ -261,7 +261,11 @@ export function runFailureUpdate(
     if (run.attempts >= run.max_steps) {
       return { state: 'limit', last_error: 'The provider did not recover within the attempt budget. Saved progress is still available.', retry_at: null };
     }
-    const backoff = 60_000 * 2 ** Math.max(0, run.attempts - 1);
+    const drafts = run.steps ?? [];
+    const completedReviews = drafts.filter(({ agentReview }) => agentReview && agentReview.status !== 'pending').length;
+    const savedTurns = (run.planning?.length ?? 0) + drafts.length + completedReviews;
+    const failedAttempts = Math.max(1, run.attempts - savedTurns);
+    const backoff = Math.min(15 * 60_000, 60_000 * 2 ** (failedAttempts - 1));
     const providerDelay = error instanceof RetryableWorkspaceError ? error.retryAfterMs : 0;
     return {
       state: 'queued',

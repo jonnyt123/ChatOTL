@@ -426,7 +426,10 @@ try {
 
   assert.equal((await tick()).processed, true);
   const awaitingRetry = await readTeamRun();
-  assert.ok(awaitingRetry.retry_at);
+  const reviewerRetryDelay = Date.parse(awaitingRetry.retry_at) - Date.now();
+  assert.ok(reviewerRetryDelay >= 55_000 && reviewerRetryDelay <= 65_000,
+    'The first provider failure after five saved turns should wait about one minute.');
+  assert.deepEqual(awaitingRetry.planning, savedDraft.planning);
   assert.deepEqual(awaitingRetry.steps, savedDraft.steps);
   assert.equal((await tick()).processed, false);
   await dataFrom(admin.from('project_workspace_runs').update({ retry_at: new Date(0).toISOString() }).eq('id', team.id));

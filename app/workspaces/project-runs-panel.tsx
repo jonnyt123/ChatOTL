@@ -51,6 +51,7 @@ export default function ProjectRunsPanel({
     : null;
   const showStart = runnable && canEdit && !open;
   const retryAvailable = runnable && canEdit && canRetryFailedWorkspaceRun(run);
+  const retryAt = run?.state === 'queued' && run.retry_at ? new Date(run.retry_at) : null;
   const lastDiagnostic = useRef('');
   useEffect(() => {
     if (!run) return;
@@ -227,6 +228,12 @@ export default function ProjectRunsPanel({
           {teamTurn && <>{teamTurn} · </>}
           {workspaceRunLabel(run)}
           {!run.collaborative && <> · {run.attempts} of {run.max_steps} attempts</>}
+        </p>
+      )}
+      {retryAt && (
+        <p className="text-sm text-slate-300">
+          Next attempt available at{' '}
+          <time dateTime={retryAt.toISOString()}>{retryAt.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time>.
         </p>
       )}
       {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}

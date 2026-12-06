@@ -12,6 +12,26 @@ test('temporary workspace failures schedule bounded backoff and honor provider w
   assert.equal(runFailureUpdate(run, new RetryableWorkspaceError(180_000), now).retry_at, '2026-12-04T00:03:00.000Z');
 });
 
+test('saved planning, drafting and review turns do not increase the retry delay', () => {
+  const run = {
+    attempts: 8,
+    max_steps: 14,
+    planning: ['interpret', 'suggest', 'propose', 'agree'].map((phase) => ({ phase })),
+    steps: [
+      { agentReview: { status: 'changes_requested' } },
+      { agentReview: { status: 'pending' } },
+    ],
+  };
+  assert.equal(runFailureUpdate(run, new RetryableWorkspaceError(), now).retry_at, '2026-12-04T00:01:00.000Z');
+  assert.equal(runFailureUpdate({ ...run, attempts: 9 }, new RetryableWorkspaceError(), now).retry_at, '2026-12-04T00:02:00.000Z');
+});
+
+test('automatic backoff stays within fifteen minutes and honors longer provider delays', () => {
+  const run = { attempts: 13, max_steps: 14 };
+  assert.equal(runFailureUpdate(run, new RetryableWorkspaceError(), now).retry_at, '2026-12-04T00:15:00.000Z');
+  assert.equal(runFailureUpdate(run, new RetryableWorkspaceError(1_800_000), now).retry_at, '2026-12-04T00:30:00.000Z');
+});
+
 test('retry-after supports delay seconds and HTTP dates', () => {
   assert.equal(requestedRetryDelay('90', now), 90_000);
   assert.equal(requestedRetryDelay('Fri, 04 Dec 2026 00:01:30 GMT', now), 90_000);

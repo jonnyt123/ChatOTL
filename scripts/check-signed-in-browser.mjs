@@ -1135,6 +1135,8 @@ try {
     assert.ok(Date.parse(workspaceRuns[0].retry_at) - Date.now() > 150_000, 'Honor the provider retry delay.');
     await page.goto(appOrigin + '/workspaces');
     await page.getByText('Waiting to retry · 2 of 3 attempts', { exact: true }).waitFor();
+    const nextAttempt = page.getByText('Next attempt available at', { exact: false }).locator('time');
+    assert.equal(await nextAttempt.getAttribute('datetime'), workspaceRuns[0].retry_at);
     assert.equal(await nextStep.isDisabled(), true);
     workspaceRuns[0].retry_at = new Date(Date.now() - 1_000).toISOString();
     assert.equal(await tick(), true);
