@@ -61,6 +61,12 @@ const gateway = createServer(async (request, response) => {
         assert.equal(task.agreedPlan.phase, 'agree');
         assert.deepEqual(task.agreedPlan.checks, agreedChecks);
         const reviewing = Boolean(task.draft);
+        const snapshotFiles = reviewing ? task.draft.files : task.previous?.files ?? [];
+        const snapshotBytes = snapshotFiles.reduce((sum, file) => sum + Buffer.byteLength(file.content, 'utf8'), 0);
+        assert.deepEqual(task.archiveCapacity, { filesUsed: snapshotFiles.length, bytesUsed: snapshotBytes,
+          maxFiles: 24, maxFileBytes: 24000, maxTotalBytes: 60000,
+          remainingFiles: 24 - snapshotFiles.length, remainingBytes: 60000 - snapshotBytes });
+        assert.match(completion.messages[0].content, /24000 bytes per file/);
         teamRequests.push(reviewing ? 'reviewer' : 'builder');
         if (!reviewing && teamRequests.filter((role) => role === 'builder').length === 1) {
           // Simulate a real provider completing transport but returning truncated JSON.

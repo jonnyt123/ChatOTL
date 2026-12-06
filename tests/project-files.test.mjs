@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mergeProjectFiles } from '../lib/workspaces/project-files.ts';
+import { mergeProjectFiles, projectFileCapacity } from '../lib/workspaces/project-files.ts';
 
 const file = (path, content = '') => ({ path, content });
 
@@ -38,4 +38,15 @@ test('portable removals reject duplicates and case-ambiguous changes without alt
   ]) assert.throws(() => mergeProjectFiles(previous, changed, removed), /Conflicting project file changes/);
   assert.deepEqual(previous, [file('README.md', 'original')]);
   assert.deepEqual(mergeProjectFiles(previous, [], ['README.md']), []);
+});
+
+test('capacity counts UTF-8 bytes and the current snapshot rather than removed files', () => {
+  const previous = [file('README.md', '😀é'), file('remove.txt', 'old')];
+  const current = mergeProjectFiles(previous, [file('README.md', '😀')], ['remove.txt']);
+  assert.deepEqual(projectFileCapacity(current), {
+    filesUsed: 1, bytesUsed: 4, maxFiles: 24, maxFileBytes: 24000,
+    maxTotalBytes: 60000, remainingFiles: 23, remainingBytes: 59996,
+  });
+  assert.equal(projectFileCapacity(previous).bytesUsed, 9);
+  assert.equal(projectFileCapacity([]).remainingBytes, 60000);
 });

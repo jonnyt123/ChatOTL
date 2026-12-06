@@ -1154,6 +1154,8 @@ try {
     await page.getByText('Fixture project ready for review', { exact: true }).waitFor();
     await checklistStatus.getByText('Present', { exact: true }).waitFor();
     await page.getByText('Attached sources · fixture.txt', { exact: true }).waitFor();
+    await page.getByText('3 of 24 saved files · 21 file slots remaining', { exact: true }).waitFor();
+    await page.getByRole('progressbar', { name: 'Saved project bytes used', exact: true }).waitFor();
     const projectFiles = page.getByRole('list', { name: 'Project files', exact: true });
     const preview = page.getByRole('region', { name: 'File preview', exact: true });
     await projectFiles.getByRole('button', { name: 'README.md', exact: true }).click();
