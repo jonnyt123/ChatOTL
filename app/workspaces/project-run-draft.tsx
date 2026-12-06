@@ -6,6 +6,7 @@ import type { IdeaDirection } from '@/lib/chat/idea-directions';
 import type { ProjectRun, RunStep } from '@/lib/workspaces/run-state';
 import IdeaDirectionButtons from '../idea-direction-buttons';
 import ProjectFileReview from './project-file-review';
+import styles from './workspace-studio.module.css';
 
 type Props = {
   run: ProjectRun;
@@ -30,11 +31,19 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
   const previous = stepNumber === 1 ? parent : run.steps[stepNumber - 2];
   const previousFiles = previous ? (previous.files ?? []) : run.parent_run_id ? undefined : [];
   const archive = `/api/workspaces/runs/${run.id}/archive?step=${stepNumber}`;
-  const title = latest && run.planning?.length && run.state === 'review' ? 'Project result' : latest ? 'Latest draft' : 'Earlier draft';
+  const finished = latest && run.collaborative && run.state === 'review';
+  const title = finished ? 'Project result' : latest ? 'Latest draft' : 'Earlier draft';
+  const download = (
+    <a href={archive} className={finished ? styles.primary : actionClass}>
+      <Download size={15} aria-hidden="true" />
+      {(finished && stepNumber === run.steps.length) || run.steps.length === 1 ? 'Download ZIP' : `Download step ${stepNumber} ZIP`}
+    </a>
+  );
 
   return (
     <details open={latest} className="rounded-xl border border-white/10 p-3">
-      <summary className="cursor-pointer text-sm font-medium">{title} · {status}</summary>
+      <summary className="cursor-pointer text-sm font-medium">{finished ? title : title + ' · ' + status}</summary>
+      {finished && <div className={styles.resultDownload}>{download}</div>}
       {run.parent_step && <p className="mt-3 text-sm text-slate-300">Continued from step {run.parent_step} of a saved draft</p>}
       {run.feedback && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-slate-300">Feedback for this run · {run.feedback}</p>}
       <ol className="mt-3 space-y-2 text-sm text-slate-300">
@@ -70,9 +79,14 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
           )}
         </section>
       ) : draft.nextStep && <p className="mt-3 text-sm text-slate-300">{draft.nextStep}</p>}
-      {onChooseDirection && draft.directions && (
-        <IdeaDirectionButtons directions={draft.directions} onChoose={(direction) => onChooseDirection(stepNumber, direction)} />
-      )}
+      {onChooseDirection && draft.directions && (finished ? (
+        <details className={styles.disclosure}>
+          <summary>Ideas for a next version</summary>
+          <div className={styles.disclosureBody}>
+            <IdeaDirectionButtons directions={draft.directions} onChoose={(direction) => onChooseDirection(stepNumber, direction)} />
+          </div>
+        </details>
+      ) : <IdeaDirectionButtons directions={draft.directions} onChoose={(direction) => onChooseDirection(stepNumber, direction)} />)}
       {Boolean(draft.fileSources?.length) && (
         <p className="mt-3 break-words text-sm text-slate-300">Attached sources · {draft.fileSources?.join(', ')}</p>
       )}
@@ -100,10 +114,7 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
       {Boolean(draft.files?.length || previousFiles?.length) &&
         <ProjectFileReview key={stepNumber} current={draft.files ?? []} previous={previousFiles} />}
       <div className="mt-3 flex flex-wrap gap-2">
-        <a href={archive} className={actionClass}>
-          <Download size={15} aria-hidden="true" />
-          {run.steps.length === 1 ? 'Download ZIP' : `Download step ${stepNumber} ZIP`}
-        </a>
+        {!finished && download}
         {stepNumber === approvedStep ? (
           <p className="inline-flex items-center gap-2 px-2 py-2 text-sm text-teal-200"><Check size={15} aria-hidden="true" /> Approved step</p>
         ) : onApprove && (

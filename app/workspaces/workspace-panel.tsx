@@ -2,8 +2,10 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight, Download, Folder, Globe, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronDown, Download, Folder, Globe, Plus, Settings2 } from 'lucide-react';
 import ProjectRunsPanel from './project-runs-panel';
+import TwoAiLauncher from './two-ai-launcher';
+import styles from './workspace-studio.module.css';
 import type { ProjectWorkspace } from '@/lib/workspaces/project';
 
 const EMPTY: Draft = {
@@ -26,7 +28,7 @@ function toDraft(workspace: ProjectWorkspace): Draft {
     requiredFiles: workspace.required_files.join('\n'),
   };
 }
-type WorkspaceList = { workspaces: ProjectWorkspace[]; canCreate: boolean; webSearchAvailable: boolean };
+type WorkspaceList = { workspaces: ProjectWorkspace[]; canCreate: boolean; twoAiAvailable: boolean; webSearchAvailable: boolean };
 
 export default function WorkspacePanel() {
   const [data, setData] = useState<WorkspaceList | null>(null);
@@ -36,7 +38,9 @@ export default function WorkspacePanel() {
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const [progressFirst, setProgressFirst] = useState(false);
+  const [manualSetup, setManualSetup] = useState(false);
   const project = data?.workspaces.find(({ id }) => id === selected);
+  const showProjectSettings = Boolean(project && (project.chat_launch_id || progressFirst));
   const approved = project?.approved_run_id && project.approved_step
     ? { runId: project.approved_run_id, step: project.approved_step } : null;
   const fieldClass = 'w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white disabled:opacity-65';
@@ -72,18 +76,27 @@ export default function WorkspacePanel() {
     return () => controller.abort();
   }, []);
 
-  function open(next?: ProjectWorkspace) {
+  function open(next?: ProjectWorkspace, focusProgress = false) {
     const url = new URL(window.location.href);
-    if (url.searchParams.has('project')) {
+    if (focusProgress || url.searchParams.has('project')) {
       if (next) url.searchParams.set('project', next.id);
       else url.searchParams.delete('project');
       window.history.replaceState(window.history.state, '', url);
     }
     setProgressFirst(Boolean(next && url.searchParams.has('project')));
+    setManualSetup(false);
     setSelected(next?.id ?? null);
     setDraft(next ? toDraft(next) : EMPTY);
     setError('');
     setStatus('');
+  }
+
+  function onTeamStarted(workspace: ProjectWorkspace) {
+    setData((current) => current && {
+      ...current,
+      workspaces: [workspace, ...current.workspaces.filter(({ id }) => id !== workspace.id)],
+    });
+    open(workspace, true);
   }
 
   async function saveWorkspace(payload: Record<string, unknown>, approval = false) {
@@ -201,65 +214,84 @@ export default function WorkspacePanel() {
           {saving ? 'Saving…' : 'Save workspace'}
         </button>
       )}
-      <p role="status" className="text-sm text-teal-100">{status}</p>
+      {!showProjectSettings && <p role="status" className="text-sm text-teal-100">{status}</p>}
     </form>
   );
 
   return (
-    <main className="chat-workspace min-h-dvh bg-[#090d14] p-4 text-slate-100 sm:p-8">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <Link href="/chat" className="inline-flex items-center gap-2 text-sm text-teal-200"><ArrowLeft size={16} aria-hidden="true" /> Back to chat</Link>
-        <h1 className="text-3xl font-semibold">Workspaces</h1>
-        {error && <p role="alert" className="rounded-lg border border-red-300/25 bg-red-400/10 p-3 text-sm text-red-100">{error}</p>}
-        {!data && !error && <p role="status">Loading workspaces…</p>}
+    <main className={styles.studio}>
+      <header className={styles.topBar}>
+        <div className={styles.topBarContent}>
+          <Link href="/chat" className={styles.backLink}><ArrowLeft size={16} aria-hidden="true" /> Back to chat</Link>
+          <h1>Workspaces</h1>
+        </div>
+      </header>
+
+      <div className={styles.content}>
+        {error && <p role="alert" className={styles.error}>{error}</p>}
+        {!data && !error && <p role="status" className={styles.loading}>Loading workspaces…</p>}
         {data && (
-          <div className="grid gap-5 md:grid-cols-[15rem_minmax(0,1fr)]">
-            <nav aria-label="Your workspaces" className="space-y-2 rounded-2xl border border-white/10 bg-white/[.04] p-3">
-              {data.canCreate && (
-                <button type="button" disabled={saving} onClick={() => open()}
-                  className="flex w-full items-center gap-2 rounded-lg bg-teal-200 px-3 py-2 text-sm font-medium text-slate-950">
-                  <Plus size={16} aria-hidden="true" /> New workspace
-                </button>
+          <div className={styles.shell}>
+            <nav aria-label="Your workspaces" className={styles.rail}>
+              <div className={styles.railHeader}>
+                <h2>Projects</h2>
+                {data.canCreate && (
+                  <button type="button" disabled={saving} onClick={() => open()} className={styles.newProject}>
+                    <Plus size={16} aria-hidden="true" /> New project
+                  </button>
+                )}
+              </div>
+              {data.workspaces.length > 0 && (
+                <ul className={styles.projectList}>
+                  {data.workspaces.map((item) => (
+                    <li key={item.id}>
+                      <button type="button" disabled={saving} onClick={() => open(item)} title={item.title}
+                        aria-current={selected === item.id ? 'true' : undefined} className={styles.projectLink}>
+                        <Folder size={16} aria-hidden="true" />
+                        <span>{item.title}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
-              {data.workspaces.map((item) => (
-                <button type="button" key={item.id} disabled={saving} onClick={() => open(item)}
-                  aria-current={selected === item.id ? 'true' : undefined}
-                  className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm ${selected === item.id ? 'bg-white/10' : 'hover:bg-white/5'}`}>
-                  <Folder className="shrink-0" size={16} aria-hidden="true" />
-                  <span className="min-w-0 truncate">{item.title}</span>
-                </button>
-              ))}
             </nav>
 
             {(!data.canCreate && !project) ? (
-              <p className="rounded-2xl border border-white/10 p-5">Workspaces are available with Pro and Unlimited. <Link href="/pricing" className="text-teal-200 underline">View plans</Link></p>
+              <section className={styles.sheet}>
+                <h2 className="text-xl font-semibold">Workspaces</h2>
+                <p className="mt-3 text-sm text-slate-300">Available with Pro and Unlimited. <Link href="/pricing" className="text-teal-200 underline">View plans</Link></p>
+              </section>
+            ) : !project && data.twoAiAvailable && !manualSetup ? (
+              <TwoAiLauncher onStarted={onTeamStarted} onManualSetup={() => setManualSetup(true)} />
             ) : (
-              <section className="min-w-0 rounded-2xl border border-white/10 bg-white/[.04] p-5">
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="min-w-0 break-words text-xl font-semibold">{project?.title ?? 'New workspace'}</h2>
-                  {project && (
-                    <Link href={`/chat?workspaceChat=${encodeURIComponent(project.conversation_id)}`} className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-sm text-teal-200">
-                      Open project chat <ArrowUpRight size={16} aria-hidden="true" />
+              <section className={styles.sheet}>
+                <div className={styles.projectHeader}>
+                  <h2>{project?.title ?? 'Set up a workspace'}</h2>
+                  {project ? (
+                    <Link href={`/chat?workspaceChat=${encodeURIComponent(project.conversation_id)}`} className={styles.secondary}>
+                      Open project chat <ArrowUpRight size={15} aria-hidden="true" />
                     </Link>
+                  ) : data.twoAiAvailable && (
+                    <button type="button" className={styles.textButton} onClick={() => setManualSetup(false)}>Build with two AIs</button>
                   )}
                 </div>
-                {progressFirst && runPanel}
-                {progressFirst && project ? (
-                  <details key={project.id} className="mt-5 rounded-xl border border-white/10 p-3">
-                    <summary className="cursor-pointer text-sm font-medium">Project settings</summary>
-                    <div className="mt-4">{settingsForm}</div>
-                  </details>
-                ) : settingsForm}
+                {showProjectSettings && runPanel}
                 {approved && (
-                  <section aria-label="Last approved draft" className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-300/20 bg-teal-400/5 p-3">
-                    <h3 className="text-sm font-medium">Last approved draft · Step {approved.step}</h3>
-                    <a href={`/api/workspaces/runs/${approved.runId}/archive?step=${approved.step}`}
-                      className="inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm text-teal-200 hover:bg-teal-300/10">
+                  <section aria-label="Last approved draft" className={styles.approved}>
+                    <h3>Approved draft · Step {approved.step}</h3>
+                    <a href={`/api/workspaces/runs/${approved.runId}/archive?step=${approved.step}`} className={styles.secondary}>
                       <Download size={15} aria-hidden="true" /> Download approved ZIP
                     </a>
                   </section>
                 )}
-                {!progressFirst && runPanel}
+                {showProjectSettings ? (
+                  <details key={project?.id} className={styles.disclosure}>
+                    <summary><Settings2 size={16} aria-hidden="true" /> Project settings <ChevronDown size={15} aria-hidden="true" /></summary>
+                    <div className={styles.disclosureBody}>{settingsForm}</div>
+                    {status && <p role="status" className="px-4 pb-3 text-sm text-teal-100">{status}</p>}
+                  </details>
+                ) : settingsForm}
+                {!showProjectSettings && runPanel}
               </section>
             )}
           </div>

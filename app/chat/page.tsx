@@ -45,6 +45,7 @@ import { isReferencePlugin, readReferenceLookup, referencePluginFromMetadata, RE
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
 import { isProjectId, type ProjectWorkspace } from '@/lib/workspaces/project';
+import { launchTwoAiWorkspace, WorkspaceLaunchError } from '@/lib/workspaces/launch-client';
 
 type Conversation = {
   id: string;
@@ -720,19 +721,10 @@ export default function ChatPage() {
         const previous = teamLaunchRef.current;
         const launchId = previous?.goal === content ? previous.id : crypto.randomUUID();
         teamLaunchRef.current = { goal: content, id: launchId };
-        const response = await fetch('/api/workspaces', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'build_with_team', launchId, goal: content }),
-        });
-        const result = await response.json();
-        if (!response.ok || !isProjectId(result?.workspace?.id)) {
-          setUpgradeRequired(isUpgradeRequired(response.status, result));
-          throw new Error(result?.error ?? 'Could not start the two-AI run.');
-        }
+        const workspace = await launchTwoAiWorkspace(content, launchId);
         teamLaunchRef.current = null;
         setComposerMode('chat');
-        router.push('/workspaces?project=' + encodeURIComponent(result.workspace.id));
+        router.push('/workspaces?project=' + encodeURIComponent(workspace.id));
         return;
       }
 
@@ -822,6 +814,7 @@ export default function ChatPage() {
 
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
+      if (caught instanceof WorkspaceLaunchError) setUpgradeRequired(caught.upgradeRequired);
       if (!messageSaved) setInput((current) => current || originalInput);
       setError(chatErrorText(caught));
     } finally {
