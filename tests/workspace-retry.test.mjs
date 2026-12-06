@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readWorkspaceCompletionContent, requestedRetryDelay, RetryableWorkspaceError, runFailureUpdate, WorkspaceProviderError, LEGACY_WORKSPACE_FAILURE, canRetryFailedWorkspaceRun, workspaceFailureDiagnostic, WorkspaceSearchError, isWorkspaceSearchFailure } from '../lib/workspaces/run-state.ts';
+import { readWorkspaceCompletionContent, requestedRetryDelay, RetryableWorkspaceError, runFailureUpdate, WorkspaceProviderError, LEGACY_WORKSPACE_FAILURE, canRetryFailedWorkspaceRun, workspaceFailureDiagnostic, WorkspaceSearchError, isWorkspaceSearchFailure, workspaceRetryGuidance } from '../lib/workspaces/run-state.ts';
 
 const now = Date.parse('2026-12-04T00:00:00Z');
 
@@ -84,4 +84,22 @@ test('search failure is distinguishable and eligible for explicit recovery witho
     assert.equal(canRetryFailedWorkspaceRun({...run,...failure}),true);
   }
   assert.equal(isWorkspaceSearchFailure('private upstream data'),false);
+});
+
+test('safe transient reasons survive queued and exhausted attempts and guide only valid output recovery', () => {
+  const run = {attempts:5,max_steps:14,planning:[{},{},{},{}],steps:[]};
+  for (const [reason, code] of [['truncated','WORKSPACE_PROVIDER_TRUNCATED'],['empty','WORKSPACE_PROVIDER_EMPTY'],['invalid','WORKSPACE_PROVIDER_INVALID_RESPONSE'],['files','WORKSPACE_PROVIDER_INVALID_FILES'],['interrupted','WORKSPACE_PROVIDER_INTERRUPTED'],['timeout','WORKSPACE_PROVIDER_TIMEOUT'],['network','WORKSPACE_PROVIDER_NETWORK']]) {
+    const failure = runFailureUpdate(run,new RetryableWorkspaceError(0,reason),now);
+    assert.equal(failure.state,'queued');
+    assert.equal(workspaceFailureDiagnostic(failure.last_error).code,code);
+    assert.equal(runFailureUpdate({...run,attempts:14},new RetryableWorkspaceError(0,reason),now).last_error,failure.last_error);
+    assert.equal(workspaceRetryGuidance(failure.last_error).length,['truncated','empty','invalid','files'].includes(reason)?1:0);
+  }
+  const limit = runFailureUpdate(run,new RetryableWorkspaceError(180000,'http',429),now);
+  assert.deepEqual(workspaceFailureDiagnostic(limit.last_error),{code:'WORKSPACE_PROVIDER_RATE_LIMIT',status:429});
+  assert.equal(limit.retry_at,'2026-12-04T00:03:00.000Z');
+  const transient = runFailureUpdate(run,new RetryableWorkspaceError(0,'http',503),now);
+  assert.deepEqual(workspaceFailureDiagnostic(transient.last_error),{code:'WORKSPACE_PROVIDER_TRANSIENT_HTTP',status:503});
+  assert.deepEqual(workspaceRetryGuidance('untrusted provider response'),[]);
+  assert.equal(workspaceFailureDiagnostic(runFailureUpdate(run,new DOMException('secret details','TimeoutError'),now).last_error).code,'WORKSPACE_PROVIDER_TIMEOUT');
 });

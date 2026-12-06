@@ -75,6 +75,7 @@ const gateway = createServer(async (request, response) => {
           }));
           return;
         }
+        if (!reviewing && teamRequests.filter((role) => role === 'builder').length === 2) assert.match(completion.messages[0].content, /previous response exceeded its output budget/);
         if (reviewing && teamRequests.filter((role) => role === 'reviewer').length === 1) {
           response.writeHead(429, { 'Retry-After': '1' }).end();
           return;
@@ -419,6 +420,7 @@ try {
   const truncatedDraft = await readTeamRun();
   assert.equal(truncatedDraft.state, 'queued');
   assert.equal(truncatedDraft.attempts, 5);
+  assert.match(truncatedDraft.last_error, /reached the response limit/);
   assert.deepEqual(truncatedDraft.steps, []);
   assert.deepEqual(truncatedDraft.planning.map(note => note.phase), planPhases);
   const builderRetryDelay = Date.parse(truncatedDraft.retry_at) - Date.now();
@@ -438,6 +440,7 @@ try {
 
   assert.equal((await tick()).processed, true);
   const awaitingRetry = await readTeamRun();
+  assert.match(awaitingRetry.last_error, /HTTP 429/);
   const reviewerRetryDelay = Date.parse(awaitingRetry.retry_at) - Date.now();
   assert.ok(reviewerRetryDelay >= 115_000 && reviewerRetryDelay <= 125_000,
     'The second failure should wait about two minutes after five saved turns.');
@@ -458,6 +461,7 @@ try {
   const completedTeamRun = await readTeamRun();
   assert.equal(completedTeamRun.state, 'review');
   assert.equal(completedTeamRun.attempts, 10);
+  assert.equal(completedTeamRun.last_error, null);
   assert.equal(completedTeamRun.steps[1].agentReview.status, 'ready');
   assert.equal(completedTeamRun.steps[1].readyForReview, true);
   assert.equal(completedTeamRun.steps[1].files.length, 2);
