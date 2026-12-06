@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mergeProjectFiles, projectFileCapacity, editProjectFile } from '../lib/workspaces/project-files.ts';
+import { mergeProjectFiles, projectFileCapacity, editProjectFile, applyProjectFileOperation, readProjectRevisionOperation } from '../lib/workspaces/project-files.ts';
 
 const file = (path, content = '') => ({ path, content });
 
@@ -59,4 +59,18 @@ test('manual file revisions preserve prior versions and enforce existing limits'
   for (const [path, content] of [['src/INDEX.js','new'], ['src/index.js','original'], ['../bad','new'], ['src/index.js','😀'.repeat(6001)]]) {
     assert.throws(() => editProjectFile(original, path, content));
   }
+});
+
+test('file lifecycle creates, renames, deletes and rejects overwrites atomically', () => {
+  const base = [file('README.md','old'), file('src/a.js','code')];
+  const created = applyProjectFileOperation(base, {action:'create',path:'new.txt',content:''});
+  const renamed = applyProjectFileOperation(created,{action:'rename',path:'src/a.js',newPath:'src/A.js'});
+  assert.equal(renamed.find(f=>f.path==='src/A.js').content,'code');
+  const deleted = applyProjectFileOperation(renamed,{action:'delete',path:'new.txt'});
+  assert.equal(deleted.length,2);
+  assert.equal(base[1].path,'src/a.js');
+  for(const op of [{action:'create',path:'readme.md',content:''},{action:'rename',path:'src/a.js',newPath:'README.md'},{action:'delete',path:'unknown'},{action:'create',path:'src',content:''},{action:'rename',path:'src/a.js',newPath:'../x'}]) assert.throws(()=>applyProjectFileOperation(base,op));
+  assert.deepEqual(readProjectRevisionOperation({path:'README.md',content:'x'}),{action:'edit',path:'README.md',content:'x'});
+  assert.deepEqual(readProjectRevisionOperation({action:'restore',restoreStep:1}),{action:'restore',restoreStep:1});
+  assert.throws(()=>readProjectRevisionOperation({action:'restore',restoreStep:0}));
 });

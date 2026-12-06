@@ -111,3 +111,42 @@ export function editProjectFile(previous: ProjectFile[], path: string, content: 
   if (existing.content === content) throw new Error('No changes to save.');
   return mergeProjectFiles(previous, [{ path, content }]);
 }
+
+export type ProjectFileOperation =
+  | { action: 'edit' | 'create'; path: string; content: string }
+  | { action: 'delete'; path: string }
+  | { action: 'rename'; path: string; newPath: string };
+export type ProjectRevisionOperation = ProjectFileOperation | { action: 'restore'; restoreStep: number };
+
+export function readProjectRevisionOperation(value: unknown): ProjectRevisionOperation {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid revision.');
+  const input = value as Record<string, unknown>;
+  const action = input.action === undefined ? 'edit' : input.action;
+  if (action === 'restore') {
+    if (typeof input.restoreStep !== 'number' || !Number.isSafeInteger(input.restoreStep) || input.restoreStep < 1) throw new Error('Invalid restore version.');
+    return { action, restoreStep: input.restoreStep };
+  }
+  const path = projectPath(input.path);
+  if (action === 'edit' || action === 'create') {
+    if (typeof input.content !== 'string') throw new Error('Invalid file content.');
+    return { action, path, content: input.content };
+  }
+  if (action === 'delete') return { action, path };
+  if (action === 'rename') return { action, path, newPath: projectPath(input.newPath) };
+  throw new Error('Invalid revision action.');
+}
+
+export function applyProjectFileOperation(previous: ProjectFile[], operation: ProjectFileOperation): ProjectFile[] {
+  const snapshot = mergeProjectFiles(previous);
+  if (operation.action === 'edit') return editProjectFile(snapshot, operation.path, operation.content);
+  if (operation.action === 'create') {
+    if (snapshot.some(file => file.path.toLowerCase() === operation.path.toLowerCase())) throw new Error('File already exists.');
+    return mergeProjectFiles(snapshot, [{ path: operation.path, content: operation.content }]);
+  }
+  const existing = snapshot.find(file => file.path === operation.path);
+  if (!existing) throw new Error('File not found.');
+  if (operation.action === 'delete') return mergeProjectFiles(snapshot, [], [existing.path]);
+  if (operation.action !== 'rename' || operation.newPath === existing.path) throw new Error('Invalid rename.');
+  if (snapshot.some(file => file.path !== existing.path && file.path.toLowerCase() === operation.newPath.toLowerCase())) throw new Error('Destination already exists.');
+  return mergeProjectFiles(snapshot.filter(file => file.path !== existing.path), [{ path: operation.newPath, content: existing.content }]);
+}

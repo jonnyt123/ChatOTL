@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { Check, Download, ExternalLink, GitBranch } from 'lucide-react';
 import type { IdeaDirection } from '@/lib/chat/idea-directions';
+import type { ProjectRevisionOperation } from '@/lib/workspaces/project-files';
 import type { ProjectRun, RunStep } from '@/lib/workspaces/run-state';
 import IdeaDirectionButtons from '../idea-direction-buttons';
 import ProjectFileReview from './project-file-review';
@@ -25,6 +26,9 @@ type Props = {
 export default function ProjectRunDraft({ run, latest, isDefaultSource, status, parent, actionClass, onChooseStep, onChooseDirection, onApprove, approvedStep, onRevision }: Props) {
   const pickerId = useId();
   const [pinnedStep, setPinnedStep] = useState<number | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [confirmRestore, setConfirmRestore] = useState(false);
+  const [revisionError, setRevisionError] = useState('');
   const stepNumber = pinnedStep ?? run.steps.length;
   const draft = run.steps[stepNumber - 1];
   if (!draft) return null;
@@ -33,13 +37,20 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
   const previousFiles = previous ? (previous.files ?? []) : run.parent_run_id ? undefined : [];
   const archive = `/api/workspaces/runs/${run.id}/archive?step=${stepNumber}`;
   const finished = latest && run.collaborative && run.state === 'review';
-  const canRevise = !!onRevision && latest && stepNumber === run.steps.length && ['review', 'limit', 'ended'].includes(run.state);
-  async function saveRevision(path: string, content: string) {
-    const response = await fetch('/api/workspaces/runs/' + run.id + '/revision', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step: stepNumber, path, content }) });
+  const canReviseRun = !!onRevision && latest && ['review', 'limit', 'ended'].includes(run.state);
+  const canRevise = canReviseRun && stepNumber === run.steps.length;
+  async function saveRevision(operation: ProjectRevisionOperation) {
+    const response = await fetch('/api/workspaces/runs/' + run.id + '/revision', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step: run.steps.length, ...operation }) });
     const result = await response.json() as { run?: ProjectRun; error?: string };
     if (!response.ok || !result.run) throw new Error(result.error ?? 'Could not save the revision.');
     setPinnedStep(null);
     onRevision?.(result.run);
+  }
+  async function restoreVersion() {
+    setRestoring(true); setRevisionError('');
+    try { await saveRevision({ action: 'restore', restoreStep: stepNumber }); setConfirmRestore(false); }
+    catch (error) { setRevisionError(error instanceof Error ? error.message : 'Could not restore version.'); }
+    finally { setRestoring(false); }
   }
   const title = finished ? 'Project result' : latest ? 'Latest draft' : 'Earlier draft';
   const download = (
@@ -64,6 +75,7 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
           <select id={pickerId} value={pinnedStep ?? 'latest'} onChange={(event) => {
             const value = event.target.value;
             setPinnedStep(value === 'latest' ? null : Number(value));
+            setConfirmRestore(false); setRevisionError('');
           }} className="rounded-md border border-white/15 bg-slate-950 px-2 py-1 text-slate-200">
             <option value="latest">Step {run.steps.length} (latest)</option>
             {run.steps.slice(0, -1).map((_, index) => <option key={index} value={index + 1}>Step {index + 1}</option>)}
@@ -121,7 +133,15 @@ export default function ProjectRunDraft({ run, latest, isDefaultSource, status, 
           </ul>
         </section>
       )}
-      {Boolean(draft.files?.length || previousFiles?.length) &&
+      {canReviseRun && stepNumber < run.steps.length && <div className="mt-3 space-y-2">
+        {confirmRestore ? <div className="flex flex-wrap items-center gap-2">
+          <p className="basis-full text-xs text-slate-300">Restore these files as a new version? All intervening versions remain available.</p>
+          <button type="button" className={actionClass} disabled={restoring} onClick={() => void restoreVersion()}>Confirm restore</button>
+          <button type="button" className={actionClass} disabled={restoring} onClick={() => setConfirmRestore(false)}>Cancel restore</button>
+        </div> : <button type="button" className={actionClass} onClick={() => setConfirmRestore(true)}>Restore step {stepNumber}</button>}
+        {revisionError && <p role="alert" className="text-sm text-red-200">{revisionError}</p>}
+      </div>}
+      {(canRevise || Boolean(draft.files?.length || previousFiles?.length)) &&
         <ProjectFileReview key={stepNumber} current={draft.files ?? []} previous={previousFiles} onSave={canRevise ? saveRevision : undefined} />}
       <div className="mt-3 flex flex-wrap gap-2">
         {!finished && download}
