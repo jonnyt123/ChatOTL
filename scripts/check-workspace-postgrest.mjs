@@ -651,6 +651,24 @@ try {
   const historicalZip = await request('/api/workspaces/runs/' + durableRun.id + '/archive?step=' + edit.step, { actor: workflowOwner });
   assert.equal(strFromU8(unzipSync(new Uint8Array(await historicalZip.arrayBuffer()))['project/README.md']), recovered.steps.at(-1).files.find(file => file.path === 'README.md').content);
   console.log('Manual revision passed: immutable original, exact archive, same budget, and concurrent/cross-account edits denied.');
+  let version = edited;
+  async function operation(body) {
+    const response = await revise(workflowOwner, { step: version.steps.length, ...body });
+    assert.equal(response.status, 201);
+    const previous = version;
+    version = (await response.json()).run;
+    assert.deepEqual(version.steps.slice(0,-1),previous.steps);
+    assert.equal(version.attempts, recovered.attempts);
+  }
+  await operation({action:'create',path:'demo/index.html',content:'<h1>Demo</h1>'});
+  assert.equal((await revise(workflowOwner,{step:version.steps.length,action:'create',path:'README.MD',content:''})).status,400);
+  await operation({action:'rename',path:'demo/index.html',newPath:'demo/home.html'});
+  assert.ok(version.steps.at(-1).files.some(f=>f.path==='demo/home.html'));
+  await operation({action:'delete',path:'demo/home.html'});
+  assert.ok(!version.steps.at(-1).files.some(f=>f.path==='demo/home.html'));
+  await operation({action:'restore',restoreStep:edit.step});
+  assert.deepEqual(version.steps.at(-1).files,recovered.steps.at(-1).files);
+  console.log('File lifecycle passed: create, rename, delete, restore, collision rejection and immutable history.');
 } finally {
   if (app?.exitCode === null && app.signalCode === null) {
     const stopped = once(app, 'exit');
