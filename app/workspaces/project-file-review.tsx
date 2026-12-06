@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { Copy, Download, FileText } from 'lucide-react';
-import type { ProjectFile } from '@/lib/workspaces/project-files';
+import { projectFileCapacity, type ProjectFile } from '@/lib/workspaces/project-files';
 
 type ReviewFile = {
   path: string;
@@ -33,6 +33,7 @@ export default function ProjectFileReview({ current, previous }: { current: Proj
   const [notice, setNotice] = useState('');
 
   const files = reviewFiles(current, previous);
+  const capacity = projectFileCapacity(current);
   const filtered = files.filter(({ path }) => path.toLowerCase().includes(query.trim().toLowerCase()));
   const file = filtered.find(({ path }) => path === selectedPath) ??
     filtered.find(({ change }) => change === 'Added' || change === 'Updated') ?? filtered[0];
@@ -66,6 +67,12 @@ export default function ProjectFileReview({ current, previous }: { current: Proj
   return (
     <section aria-labelledby={title} className="mt-4 min-w-0 rounded-xl border border-white/10 bg-black/20 p-3">
       <h4 id={title} className="mb-3 text-sm font-semibold">Project files <span className="font-normal text-slate-400">({files.length})</span></h4>
+      <div aria-label="Saved project capacity" className="mb-3 space-y-1 text-xs text-slate-300">
+        <p>{capacity.filesUsed} of {capacity.maxFiles} saved files · {capacity.remainingFiles} file slots remaining</p>
+        <p>{capacity.bytesUsed.toLocaleString('en-US')} of {capacity.maxTotalBytes.toLocaleString('en-US')} bytes · {capacity.remainingBytes.toLocaleString('en-US')} bytes remaining</p>
+        <progress aria-label="Saved project bytes used" value={Math.min(capacity.bytesUsed, capacity.maxTotalBytes)} max={capacity.maxTotalBytes} className="h-1.5 w-full accent-teal-300" />
+        <p className="text-slate-400">Maximum {capacity.maxFileBytes.toLocaleString('en-US')} bytes per file. Removed files do not count toward the saved snapshot.</p>
+      </div>
       {files.length > 0 && (
         <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
           <input type="search" aria-label="Filter project files" placeholder="Find a file…" value={query}

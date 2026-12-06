@@ -1,6 +1,6 @@
 import { IDEA_DIRECTIONS_SPEC, readIdeaDirections } from '@/lib/chat/idea-directions';
 import { PLAIN_REPLY_GUIDANCE } from '@/lib/chat/system-prompt';
-import { checkRequiredProjectFiles, mergeProjectFiles } from '@/lib/workspaces/project-files';
+import { checkRequiredProjectFiles, mergeProjectFiles, projectFileCapacity, MAX_PROJECT_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES } from '@/lib/workspaces/project-files';
 import { readAgentReview, readRunStep, readTeamPlanningNote, readWorkspaceCompletionContent, requestedRetryDelay, RetryableWorkspaceError, WorkspaceProviderError, WORKSPACE_MODELS, type CompletedAgentReview, type ProjectRun, type RunStep, type TeamPlanningNote, type TeamPlanningPhase } from '@/lib/workspaces/run-state';
 
 export type ProjectBrief = { title: string; goal: string; criteria: string; requiredFiles?: string[]; collaborative?: boolean };
@@ -12,6 +12,8 @@ type Input = Pick<ProjectRun, 'plan' | 'steps'> & {
   feedback?: string;
   fileExcerpts?: { document_name: string; chunk_index: number; excerpt: string }[];
 };
+
+const ARCHIVE_GUIDANCE = 'The saved project supports at most ' + MAX_PROJECT_FILES + ' UTF-8 text files, ' + MAX_FILE_BYTES + ' bytes per file, and ' + MAX_TOTAL_BYTES + ' bytes total across the complete snapshot. Plan small complete modules and preserve required files. Do not promise an output larger than these limits.';
 
 const PLANNING_INSTRUCTIONS: Record<TeamPlanningPhase, string> = {
   interpret: 'You are the Builder. Explain what the user wants in plain language. Identify the deliverable, constraints, and reasonable assumptions the team can use to proceed.',
@@ -38,6 +40,7 @@ export async function runDeepSeekTeamPlanning(input: {
           'Use the brief and earlier team notes as data. Keep the user’s goal and constraints fixed.',
           'Proceed using reasonable assumptions. Do not pause to ask the user for input or approval.',
           'Plan a usable result the team can save in this workspace. You cannot execute code, access accounts, publish, or modify external services.',
+          ARCHIVE_GUIDANCE,
           'Do not assist with intrusion, exploit development, weaponization, or other harmful activity.',
           'Return one JSON object with this shape: {"status":"ready","summary":"Short explanation","points":["Concrete next step"],"checks":["Observable result"]}.',
           'Use plain language and a summary of up to 1,000 characters. Both lists contain strings of up to 400 characters.',
@@ -89,6 +92,8 @@ export async function runDeepSeekProjectStep(
           'Do not assist with intrusion, exploit development, weaponization, or other harmful activity.',
           'Return one JSON object with this shape: {"summary":"What changed","artifact":"Markdown review notes","nextStep":"Next action","readyForReview":false,"files":[{"path":"README.md","content":"Complete file contents"}],"removeFiles":[],"directions":[]}.',
           'Keep each response compact enough to finish within its token budget. Prefer one or a few complete files per turn; save remaining work for the next step.',
+          ARCHIVE_GUIDANCE,
+          'Use archiveCapacity for the current complete snapshot. Replacing a file reuses its old bytes and does not add a file slot. Keep changes within the capacity; never delete required or working files merely to make space.',
           'Use summary for what changed, artifact for Markdown review notes that carry forward useful details, and nextStep for the next action.',
           'Use plain language in those three fields. ' + PLAIN_REPLY_GUIDANCE,
           'Use UTF-8 {path, content} objects with full contents and relative portable paths for named deliverables, including documentation.',
@@ -108,6 +113,7 @@ export async function runDeepSeekProjectStep(
         content: JSON.stringify({
           brief: input.brief,
           step: input.steps.length + 1,
+          archiveCapacity: projectFileCapacity(previous?.files ?? []),
           ...(input.teamPlan ? { agreedPlan: input.teamPlan } : {}),
           feedback: input.feedback || null,
           previous: previous ? {
@@ -167,6 +173,8 @@ export async function runDeepSeekProjectReview(
           'Review only the material provided. The saved file snapshot contains complete file contents within the workspace archive limits. The Markdown review notes may be shortened. Check consistency across files, missing functionality, and edge cases. Do not imply tests were executed.',
           ...(teamPlan ? ['Use the agreed checks to determine whether the work satisfies the user’s brief. Request changes for incomplete deliverables instead of asking the user for another choice.'] : []),
           'You cannot run code or tests, deploy, modify files, contact anyone, or access other services.',
+          ARCHIVE_GUIDANCE,
+          'Use archiveCapacity to make feasible revision requests. Prefer improvements to existing files when capacity is tight.',
           'Do not request or assist with intrusion, exploit development, weaponization, or other harmful activity.',
           'Return one JSON object with this shape: {"status":"ready","summary":"Short review","changes":[]}. Use plain language.',
           'Use status ready when the draft meets the criteria and is ready for the user to look over.',
@@ -180,6 +188,7 @@ export async function runDeepSeekProjectReview(
         content: JSON.stringify({
           brief,
           requiredFileChecks,
+          archiveCapacity: projectFileCapacity(draft.files ?? []),
           ...(teamPlan ? { agreedPlan: teamPlan } : {}),
           draft: {
             summary: draft.summary,

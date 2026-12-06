@@ -6,6 +6,20 @@ export const MAX_FILE_BYTES = 24_000;
 export const MAX_TOTAL_BYTES = 60_000;
 const encoder = new TextEncoder();
 
+/** Capacity is measured in UTF-8 bytes, not JS characters or ZIP size. */
+export function projectFileCapacity(files: readonly ProjectFile[]) {
+  const bytesUsed = files.reduce((total, file) => total + encoder.encode(file.content).byteLength, 0);
+  return {
+    filesUsed: files.length,
+    bytesUsed,
+    maxFiles: MAX_PROJECT_FILES,
+    maxFileBytes: MAX_FILE_BYTES,
+    maxTotalBytes: MAX_TOTAL_BYTES,
+    remainingFiles: Math.max(0, MAX_PROJECT_FILES - files.length),
+    remainingBytes: Math.max(0, MAX_TOTAL_BYTES - bytesUsed),
+  };
+}
+
 function projectPath(value: unknown): string {
   if (typeof value !== 'string' || value.length > 160) throw new Error('Invalid project file path.');
   const components = value.split('/');
@@ -76,7 +90,7 @@ export function mergeProjectFiles(previous: unknown, changed?: unknown, removed?
   const snapshot = [...files.values()].sort((first, second) => first.path.localeCompare(second.path, 'en'));
   const paths = new Set(snapshot.map(({ path }) => path.toLowerCase()));
   if (paths.size !== snapshot.length || snapshot.length > MAX_PROJECT_FILES ||
-      snapshot.reduce((size, file) => size + encoder.encode(file.content).byteLength, 0) > MAX_TOTAL_BYTES) {
+      projectFileCapacity(snapshot).bytesUsed > MAX_TOTAL_BYTES) {
     throw new Error('Project files exceed the workspace archive limits.');
   }
   for (const path of paths) {
