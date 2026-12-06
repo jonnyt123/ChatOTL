@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getDefaultProvider, type ChatMessage } from '@/lib/ai/providers';
 import { createClient } from '@/lib/supabase/server';
-import { searchWeb, webSearchContext, type WebResult } from '@/lib/chat/web-sources';
+import { getWebSearchConfig, searchWeb, webSearchContext, WebSearchQuotaError, type WebResult } from '@/lib/chat/web-sources';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { lookupReference } from '@/lib/chat/reference-lookup';
 import { isReferencePlugin, readReferenceLookup, REFERENCE_PLUGINS, type ReferenceLookup } from '@/lib/chat/reference-plugins';
@@ -232,9 +232,8 @@ export async function POST(request: Request) {
       }
     }
 
-    const webSearchKey = webSearch === true && getPluginAvailability().webSearch
-      ? process.env.BRAVE_SEARCH_API_KEY?.trim() : undefined;
-    if (webSearch === true && !webSearchKey) {
+    const searchConfig = webSearch === true ? getWebSearchConfig(process.env) : null;
+    if (webSearch === true && !searchConfig) {
       return NextResponse.json({ error: 'Web Search is currently unavailable.' }, { status: 503 });
     }
 
@@ -326,11 +325,14 @@ export async function POST(request: Request) {
 
     if (request.signal.aborted) return new Response(null, { status: 499 });
     let results: WebResult[] = [];
-    if (webSearchKey) {
+    if (searchConfig) {
       try {
-        results = await searchWeb(latestUserContent(messages), webSearchKey, request.signal);
+        results = await searchWeb(latestUserContent(messages), searchConfig, request.signal);
       } catch (error) {
         if (request.signal.aborted) return new Response(null, { status: 499 });
+        if (error instanceof WebSearchQuotaError) {
+          return NextResponse.json({ error: 'Web Search has reached its usage limit. Turn it off to send a regular chat.' }, { status: 429 });
+        }
         console.error('[ChatOTL] Web search request failed:', error instanceof Error ? error.name : 'unknown');
         return NextResponse.json({ error: 'Web Search is temporarily unavailable. Turn it off to send a regular chat.' }, { status: 502 });
       }

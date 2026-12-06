@@ -1195,7 +1195,7 @@ export default function ChatPage() {
                       composerRef.current?.focus();
                     }}>
                       <Globe size={18} aria-hidden="true" />
-                      <span><strong>Web Search</strong><small>Send your current message to Brave Search for sources.</small></span>
+                      <span><strong>Web Search</strong><small>Send your current message to an external search provider for sources.</small></span>
                       {composerMode === 'web' && <Check size={16} aria-hidden="true" />}
                     </button>
                   )}
@@ -1282,7 +1282,7 @@ export default function ChatPage() {
                 : composerMode === 'team'
                   ? 'Send your brief to the Builder and Reviewer. Two-AI runs require Pro or Unlimited.'
                   : composerMode === 'web'
-                  ? 'Web Search is on. Your current message is sent to Brave Search.'
+                  ? 'Web Search is on. Your current message is sent to an external search provider.'
                   : reference
                     ? 'Lookup data comes from ' + reference.provider + '. Your chat question goes to DeepSeek.'
                     : attachedDocumentIds.length
