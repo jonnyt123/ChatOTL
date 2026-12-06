@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipForward, Square } from 'lucide-react';
 import { createDirectionPrompt } from '@/lib/chat/idea-directions';
-import { CLOSED_WORKSPACE_RUN_STATES, nextTeamPlanningPhase, TEAM_PLANNING_LABELS, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
+import { CLOSED_WORKSPACE_RUN_STATES, canRetryFailedWorkspaceRun, workspaceFailureDiagnostic, nextTeamPlanningPhase, TEAM_PLANNING_LABELS, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
 import ProjectRunDraft from './project-run-draft';
 import { emitDebugEvent, DEBUG_ENABLE_EVENT } from '@/lib/debug/events';
 
@@ -50,13 +50,15 @@ export default function ProjectRunsPanel({
         nextTeamPlanningPhase(run.planning?.at(-1)?.phase, run.steps.length > 0))
     : null;
   const showStart = runnable && canEdit && !open;
+  const retryAvailable = runnable && canEdit && canRetryFailedWorkspaceRun(run);
   const lastDiagnostic = useRef('');
   useEffect(() => {
     if (!run) return;
-    const code = run.state === 'failed' ? 'WORKSPACE_FAILED' : run.state === 'limit' ? 'WORKSPACE_LIMIT' : run.retry_at ? 'WORKSPACE_RETRY' : null;
+    const diagnostic = run.state === 'failed' ? workspaceFailureDiagnostic(run.last_error) : null;
+    const code = diagnostic?.code ?? (run.state === 'limit' ? 'WORKSPACE_LIMIT' : run.retry_at ? 'WORKSPACE_RETRY' : null);
     if (!code) { lastDiagnostic.current = ''; return; }
     const key = run.id + ':' + code + ':' + run.attempts;
-    const report = () => emitDebugEvent(code, { attempts: run.attempts, maxSteps: run.max_steps });
+    const report = () => emitDebugEvent(code, { attempts: run.attempts, maxSteps: run.max_steps, status: diagnostic?.status });
     if (lastDiagnostic.current !== key) { lastDiagnostic.current = key; report(); }
     window.addEventListener(DEBUG_ENABLE_EVENT, report);
     return () => window.removeEventListener(DEBUG_ENABLE_EVENT, report);
@@ -92,7 +94,7 @@ export default function ProjectRunsPanel({
     return () => { controller.abort(); clearTimeout(timer); };
   }, [workspaceId, isWorking, refreshCount]);
 
-  async function update(action?: 'pause' | 'resume' | 'end' | 'background', direction?: {
+  async function update(action?: 'pause' | 'resume' | 'end' | 'background' | 'retry', direction?: {
     runId: string; step: number; prompt: string;
   }) {
     if (busy) return;
@@ -114,8 +116,9 @@ export default function ProjectRunsPanel({
         }),
       });
       const result = await response.json() as {
-        run?: ProjectRun; error?: string; background?: 'running' | 'restarted' | 'started';
+        run?: ProjectRun; error?: string; code?: string; background?: 'running' | 'restarted' | 'started';
       };
+      if (result.code === 'WORKSPACE_DAILY_LIMIT') emitDebugEvent('WORKSPACE_DAILY_LIMIT', { status: 429 });
       if (!response.ok || !result.run) throw new Error(result.error ?? 'Could not update the run.');
       const next = result.run;
       if (result.background === 'running') setBackgroundMessage('Checked. Background work is active.');
@@ -227,6 +230,12 @@ export default function ProjectRunsPanel({
         </p>
       )}
       {run?.last_error && <p className="text-sm text-red-200">{run.last_error}</p>}
+      {retryAvailable && run && (
+        <div className="space-y-2 rounded-xl border border-teal-300/20 p-3">
+          <p className="text-sm text-slate-300">Keep your saved planning and use the {run.max_steps - run.attempts} remaining attempts. This does not create a new run or use another daily run slot.</p>
+          <button type="button" className={actionClass} disabled={busy || stepping} onClick={() => void update('retry')}><Play size={15} aria-hidden="true" /> Retry failed run</button>
+        </div>
+      )}
       {isWorking && run?.workflow_run_id && (
         <p className="text-sm text-teal-200" role="status">
           {backgroundMessage || 'Working in the background. You can leave and come back later.'}

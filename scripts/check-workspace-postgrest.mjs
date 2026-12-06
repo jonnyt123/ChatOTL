@@ -482,6 +482,26 @@ try {
   assert.deepEqual((await overview(owner)).projects, []);
   console.log('Two-AI project overview passed: active and finished runs, pending reviews, and owner-only summaries.');
 
+  // Simulate the reported historical failure after planning, at the quota cap.
+  const oldFailure = 'The provider could not complete this step. Saved progress is still available.';
+  await dataFrom(admin.from('project_workspace_runs').update({state:'failed', attempts:5, steps:[], last_error:oldFailure}).eq('id',team.id));
+  const retry = (actor, status) => json(request('/api/workspaces/runs', {actor, method:'PATCH', body:{id:team.id,action:'retry'}}), status);
+  const cap = await json(request('/api/workspaces/runs', {actor:other,method:'POST',body:teamQueue}),429);
+  assert.equal(cap.code,'WORKSPACE_DAILY_LIMIT');
+  await retry(owner,404);
+  const {run: reopened} = await retry(other,200);
+  assert.equal(reopened.id,team.id);
+  assert.equal(reopened.attempts,5);
+  assert.equal(reopened.max_steps,10);
+  assert.deepEqual(reopened.planning,completedTeamRun.planning);
+  assert.deepEqual(reopened.steps,[]);
+  assert.equal(reopened.state,'queued');
+  await retry(other,409);
+  const afterRetry = await json(request('/api/workspaces/runs?workspace='+teamProject.id,{actor:other}));
+  assert.equal(afterRetry.runs.length,1);
+  await dataFrom(admin.from('project_workspace_runs').update({state:'review', attempts:completedTeamRun.attempts, steps:completedTeamRun.steps, last_error:null}).eq('id',team.id));
+  console.log('Failed-run recovery passed: same run and remaining budget at daily quota, saved plan retained, cross-account and duplicate retry denied.');
+
   const stopped = once(app, 'exit');
   app.kill();
   await stopped;

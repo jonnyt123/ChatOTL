@@ -58,7 +58,8 @@ export default function DeveloperConsole() {
         const attempts = safeCount(detail.attempts);
         const maxSteps = safeCount(detail.maxSteps);
         const requestRef = safeRequestRef(detail.requestRef);
-        add({ code: detail.code, ...(attempts !== undefined ? { attempts } : {}), ...(maxSteps !== undefined ? { maxSteps } : {}), ...(requestRef ? { requestRef } : {}) });
+        const status = typeof detail.status === 'number' && Number.isInteger(detail.status) && detail.status >= 400 && detail.status <= 599 ? detail.status : undefined;
+        add({ code: detail.code, ...(attempts !== undefined ? { attempts } : {}), ...(maxSteps !== undefined ? { maxSteps } : {}), ...(requestRef ? { requestRef } : {}), ...(status !== undefined ? { status } : {}) });
       };
       window.addEventListener('error', browserError);
       window.addEventListener('unhandledrejection', rejection);

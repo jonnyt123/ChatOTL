@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readWorkspaceCompletionContent, requestedRetryDelay, RetryableWorkspaceError, runFailureUpdate } from '../lib/workspaces/run-state.ts';
+import { readWorkspaceCompletionContent, requestedRetryDelay, RetryableWorkspaceError, runFailureUpdate, WorkspaceProviderError, LEGACY_WORKSPACE_FAILURE, canRetryFailedWorkspaceRun, workspaceFailureDiagnostic } from '../lib/workspaces/run-state.ts';
 
 const now = Date.parse('2026-12-04T00:00:00Z');
 
@@ -39,4 +39,16 @@ test('truncated, blank and interrupted provider responses retry without saving p
   for (const payload of [completion('content_filter', ''), completion('stop', '', 'Declined'), completion('tool_calls', '')]) {
     assert.throws(() => readWorkspaceCompletionContent(payload), error => error instanceof Error && !(error instanceof RetryableWorkspaceError));
   }
+});
+
+test('failed run recovery preserves the budget and excludes explicit refusals and blocked plans', () => {
+  const run = { state: 'failed', attempts: 5, max_steps: 14, last_error: LEGACY_WORKSPACE_FAILURE, planning: [], steps: [] };
+  assert.equal(canRetryFailedWorkspaceRun(run), true);
+  for (const patch of [{ attempts: 14 }, { state: 'ended' }, { last_error: 'The provider declined this workspace turn.' }, { planning: [{status:'blocked'}] }, { steps:[{agentReview:{status:'blocked'}}] }]) {
+    assert.equal(canRetryFailedWorkspaceRun({...run, ...patch}), false);
+  }
+  const failure = runFailureUpdate(run, new WorkspaceProviderError('http', 402), now);
+  assert.deepEqual(workspaceFailureDiagnostic(failure.last_error), {code:'WORKSPACE_PROVIDER_HTTP',status:402});
+  assert.equal(canRetryFailedWorkspaceRun({...run,...failure}), false);
+  assert.equal(workspaceFailureDiagnostic(runFailureUpdate(run,new WorkspaceProviderError('declined'),now).last_error).code,'WORKSPACE_PROVIDER_DECLINED');
 });
