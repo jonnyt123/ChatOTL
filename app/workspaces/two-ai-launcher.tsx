@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Loader2, LockKeyhole, Users } from 'lucide-react';
 import { launchTwoAiWorkspace } from '@/lib/workspaces/launch-client';
+import { chatErrorText } from '@/lib/chat/error-policy';
 import type { ProjectWorkspace } from '@/lib/workspaces/project';
 import styles from './workspace-studio.module.css';
 
@@ -29,7 +30,7 @@ export default function TwoAiLauncher({ onStarted, onManualSetup }: {
       const workspace = await launchTwoAiWorkspace(goal, launchId);
       onStarted(workspace);
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not start this project.');
+      setError(chatErrorText(error));
     } finally {
       pending.current = false;
       setBusy(false);

@@ -51,7 +51,25 @@
 .shell { display: grid; grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .rail { min-width: 0; padding: .85rem; border: 1px solid var(--studio-line); border-radius: 1rem; background: var(--studio-surface); }
 .railHeader { display: grid; align-items: center; gap: .65rem; }
-.railHeader h2 { padding-inline: .3rem; font-size: .875rem; font-weight: 600; color: var(--studio-muted); }
+.railTitle { padding-inline: .3rem; font-size: .875rem; font-weight: 600; color: var(--studio-muted); }
+.projectPicker { display: none; min-width: 0; position: relative; }
+.projectPicker select {
+  width: 100%;
+  min-height: 2.625rem;
+  appearance: none;
+  padding: .55rem 1.65rem .55rem .6rem;
+  border: 1px solid var(--studio-line);
+  border-radius: .65rem;
+  background: var(--studio-raised);
+  color: var(--studio-text);
+  font: inherit;
+  font-size: .875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.projectPicker select:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 3px; }
+.projectPicker > svg { position: absolute; right: .55rem; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--studio-muted); }
 .newProject { justify-content: flex-start; border: 1px solid #35534e; background: #172623; color: var(--studio-accent); }
 .newProject:hover:not(:disabled) { background: #213631; }
 .projectList { display: grid; gap: .2rem; max-height: 64vh; overflow-y: auto; margin: .65rem 0 0; padding: .2rem; }
@@ -151,14 +169,15 @@
   .content { padding: 1rem 1rem 2rem; }
   .topBarContent { padding-inline: 1rem; }
   .shell { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
-  .railHeader { grid-template-columns: 1fr auto; }
-  .projectList { display: flex; max-height: none; overflow: auto; }
-  .projectList li { flex: 0 0 auto; max-width: 12rem; }
+  .railHeader { grid-template-columns: minmax(0, 1fr) auto; }
+  .railTitle, .projectList { display: none; }
+  .projectPicker { display: block; }
   .launch { min-height: 0; padding-block: 1.5rem; }
 }
 
 @media (max-width: 360px) {
   .content, .topBarContent { padding-inline: .75rem; }
   .promptFooter { padding: .6rem; }
-  .phaseList li { padding-inline: .3rem; }
+  .phaseList li { padding-inline: .3rem; gap: .25rem; font-size: .75rem; }
+  .phaseList li svg { flex: none; width: .75rem; }
 }

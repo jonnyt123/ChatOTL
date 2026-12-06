@@ -234,7 +234,18 @@ export default function WorkspacePanel() {
           <div className={styles.shell}>
             <nav aria-label="Your workspaces" className={styles.rail}>
               <div className={styles.railHeader}>
-                <h2>Projects</h2>
+                <h2 className={styles.railTitle}>Projects</h2>
+                <label className={styles.projectPicker}>
+                  <span className="sr-only">Choose a project</span>
+                  <select value={selected ?? ''} disabled={saving || !data.workspaces.length} onChange={(event) => {
+                    const next = data.workspaces.find(({ id }) => id === event.target.value);
+                    if (next) open(next);
+                  }}>
+                    <option value="" disabled>Projects</option>
+                    {data.workspaces.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+                  </select>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </label>
                 {data.canCreate && (
                   <button type="button" disabled={saving} onClick={() => open()} className={styles.newProject}>
                     <Plus size={16} aria-hidden="true" /> New project
