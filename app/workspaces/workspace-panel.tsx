@@ -37,10 +37,9 @@ export default function WorkspacePanel() {
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
-  const [progressFirst, setProgressFirst] = useState(false);
   const [manualSetup, setManualSetup] = useState(false);
   const project = data?.workspaces.find(({ id }) => id === selected);
-  const showProjectSettings = Boolean(project && (project.chat_launch_id || progressFirst));
+  const showProjectSettings = Boolean(project);
   const approved = project?.approved_run_id && project.approved_step
     ? { runId: project.approved_run_id, step: project.approved_step } : null;
   const fieldClass = 'w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white disabled:opacity-65';
@@ -62,7 +61,6 @@ export default function WorkspacePanel() {
         setData(result);
         const selectedProject = requested ? result.workspaces.find(({ id }) => id === requested) : result.workspaces[0];
         if (selectedProject) {
-          setProgressFirst(Boolean(requested));
           setSelected(selectedProject.id);
           setDraft(toDraft(selectedProject));
         } else if (requested) {
@@ -76,14 +74,11 @@ export default function WorkspacePanel() {
     return () => controller.abort();
   }, []);
 
-  function open(next?: ProjectWorkspace, focusProgress = false) {
+  function open(next?: ProjectWorkspace) {
     const url = new URL(window.location.href);
-    if (focusProgress || url.searchParams.has('project')) {
-      if (next) url.searchParams.set('project', next.id);
-      else url.searchParams.delete('project');
-      window.history.replaceState(window.history.state, '', url);
-    }
-    setProgressFirst(Boolean(next && url.searchParams.has('project')));
+    if (next) url.searchParams.set('project', next.id);
+    else url.searchParams.delete('project');
+    window.history.replaceState(window.history.state, '', url);
     setManualSetup(false);
     setSelected(next?.id ?? null);
     setDraft(next ? toDraft(next) : EMPTY);
@@ -96,7 +91,7 @@ export default function WorkspacePanel() {
       ...current,
       workspaces: [workspace, ...current.workspaces.filter(({ id }) => id !== workspace.id)],
     });
-    open(workspace, true);
+    open(workspace);
   }
 
   async function saveWorkspace(payload: Record<string, unknown>, approval = false) {
@@ -296,13 +291,14 @@ export default function WorkspacePanel() {
                   </section>
                 )}
                 {showProjectSettings ? (
-                  <details key={project?.id} className={styles.disclosure}>
-                    <summary><Settings2 size={16} aria-hidden="true" /> Project settings <ChevronDown size={15} aria-hidden="true" /></summary>
-                    <div className={styles.disclosureBody}>{settingsForm}</div>
-                    {status && <p role="status" className="px-4 pb-3 text-sm text-teal-100">{status}</p>}
-                  </details>
+                  <>
+                    <details key={project?.id} className={styles.disclosure}>
+                      <summary><Settings2 size={16} aria-hidden="true" /> Project settings <ChevronDown size={15} aria-hidden="true" /></summary>
+                      <div className={styles.disclosureBody}>{settingsForm}</div>
+                    </details>
+                    {status && <p role="status" className="mt-3 text-sm text-teal-100">{status}</p>}
+                  </>
                 ) : settingsForm}
-                {!showProjectSettings && runPanel}
               </section>
             )}
           </div>

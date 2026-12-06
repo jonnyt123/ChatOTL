@@ -1066,6 +1066,8 @@ try {
     assert.equal(workspaces.length, 1);
     await page.reload();
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
+    const projectSettings = page.getByText('Project settings', { exact: true });
+    await projectSettings.click();
     assert.equal(await webPreference.isChecked(), true);
     assert.equal(await searchDefault.isChecked(), true);
     assert.equal(await filesDefault.isChecked(), true);
@@ -1210,6 +1212,7 @@ try {
     const originalRun = workspaceRuns[0];
     await snapshot.selectOption({ label: 'Step 2 (latest)' });
     const unsavedGoal = page.getByLabel('Goal', { exact: true });
+    if (!await unsavedGoal.isVisible()) await projectSettings.click();
     await unsavedGoal.fill('Unsaved review notes');
     await page.getByRole('button', { name: 'Approve step 2', exact: true }).click();
     await page.getByText('Draft approved.', { exact: true }).waitFor();

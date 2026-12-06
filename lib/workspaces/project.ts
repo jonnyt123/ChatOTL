@@ -4,7 +4,6 @@ export type ProjectWorkspace = {
   title: string;
   goal: string;
   completion_criteria: string;
-  chat_launch_id?: string | null;
   required_files: string[];
   approved_run_id: string | null;
   approved_step: number | null;
@@ -14,7 +13,7 @@ export type ProjectWorkspace = {
   run_files_default: boolean;
 };
 
-export const PROJECT_COLUMNS = 'id,conversation_id,title,goal,completion_criteria,required_files,status,web_search_enabled,run_web_search_default,run_files_default,approved_run_id,approved_step,chat_launch_id';
+export const PROJECT_COLUMNS = 'id,conversation_id,title,goal,completion_criteria,required_files,status,web_search_enabled,run_web_search_default,run_files_default,approved_run_id,approved_step';
 
 export function isProjectId(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
