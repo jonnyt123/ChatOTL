@@ -7,6 +7,7 @@ import { Loader2 } from 'lucide-react';
 import { Brand } from '../site-chrome';
 import { createClient } from '@/lib/supabase/client';
 import { safeAuthNext } from '@/lib/auth/safe-next';
+import { startAuthSessionCheck } from '@/lib/auth/session-startup';
 
 function getRequestedNext() {
   if (typeof window === 'undefined') return '/chat';
@@ -41,26 +42,18 @@ export default function AuthPage() {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
     });
-    function recover() {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timeout);
-      setInitializing(false);
-    }
-    const timeout = window.setTimeout(recover, 5000);
-    void supabase.auth.getUser().then(({ data }) => {
-      if (settled) return;
-      if (data.user && !callbackError) {
-        settled = true;
-        window.clearTimeout(timeout);
-        router.replace(safeAuthNext(params.get('next')));
-      } else {
-        recover();
-      }
-    }).catch(recover);
+    const stop = startAuthSessionCheck(
+      async () => {
+        if (callbackError) return false;
+        const { data } = await supabase.auth.getUser();
+        return Boolean(data.user);
+      },
+      () => router.replace(safeAuthNext(params.get('next'))),
+      () => setInitializing(false),
+    );
     return () => {
       settled = true;
-      window.clearTimeout(timeout);
+      stop();
     };
   }, [router, supabase]);
 
