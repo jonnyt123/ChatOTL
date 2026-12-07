@@ -824,6 +824,20 @@ try {
     billing = createBillingFixture(user);
     const context = await browser.newContext({ viewport, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
+    if (viewport.width < 768) {
+      // Exercise the legacy WebKit code path using the existing Chromium fixture.
+      await page.addInitScript(() => {
+        const supports = CSS.supports.bind(CSS);
+        CSS.supports = (...args) => args[0] === 'field-sizing' ? false : supports(...args);
+        const install = () => {
+          const style = document.createElement('style');
+          style.textContent = '.chat-composer textarea { field-sizing: fixed !important; }';
+          document.head.append(style);
+        };
+        if (document.head) install();
+        else document.addEventListener('DOMContentLoaded', install, { once: true });
+      });
+    }
     const overviewRequests = [];
     page.on('request', request => {
       if (request.url().includes('/api/workspaces/runs?overview=true')) overviewRequests.push(request.url());
@@ -938,6 +952,9 @@ try {
       assert.ok(sendBox.width >= 44 && sendBox.height >= 44, 'Send meets the minimum touch target.');
       await composer.fill('');
       await page.setViewportSize(viewport);
+      await page.waitForFunction(() => document.querySelector('.chat-composer textarea').getBoundingClientRect().height <= 46);
+      assert.ok(await composer.evaluate(element => element.style.height !== ''), 'Legacy composer uses measured height.');
+      console.log('Legacy composer fallback: multiline expansion, short viewport, and draft reset passed.');
     }
     const sendText = async (text) => {
       await composer.fill(text);
