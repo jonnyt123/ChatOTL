@@ -24,6 +24,7 @@ export default function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
   const [initializing, setInitializing] = useState(true);
+  const [confirmationPending, setConfirmationPending] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,12 +72,16 @@ export default function AuthPage() {
         });
         if (signUpError) throw signUpError;
         if (!data.session) {
+          setConfirmationPending(true);
           setStatus('Check your email to confirm your ChatOTL account.');
           return;
         }
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-        if (signInError) throw signInError;
+        if (signInError) {
+          if (signInError.code === 'email_not_confirmed') setConfirmationPending(true);
+          throw signInError;
+        }
       }
 
       router.replace(next);
@@ -193,7 +198,7 @@ export default function AuthPage() {
 
             {status && <p role="status" className="site-form-status">{status}</p>}
             {error && <p role="alert" className="site-form-error">{error}</p>}
-            {(Boolean(authErrorCode) || (mode === 'signup' && Boolean(status))) && (
+            {(Boolean(authErrorCode) || confirmationPending) && (
               <button
                 type="button"
                 disabled={busy}
@@ -218,6 +223,7 @@ export default function AuthPage() {
             type="button"
             onClick={() => {
               setMode(mode === 'signin' ? 'signup' : 'signin');
+              setConfirmationPending(false);
               setStatus(null);
               setError(null);
             }}
