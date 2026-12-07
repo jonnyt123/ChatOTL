@@ -146,6 +146,9 @@ export default function ChatPage() {
   const pluginDialogRef = useRef<HTMLDialogElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const workspaceRef = useRef<HTMLElement | null>(null);
+  const sidebarRef = useRef<HTMLElement | null>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuCloseRef = useRef<HTMLButtonElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const referenceInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -190,8 +193,8 @@ export default function ChatPage() {
   }, [conversations, search]);
 
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
-  const previousIdea = previousIdeaSource(messages);
-  const attachedDocuments = documents.filter((document) => attachedDocumentIds.includes(document.id));
+  const previousIdea = useMemo(() => previousIdeaSource(messages), [messages]);
+  const attachedDocuments = useMemo(() => documents.filter((document) => attachedDocumentIds.includes(document.id)), [documents, attachedDocumentIds]);
   const replyToRetry = failedReply && failedReply.conversationId === selectedConversationId &&
     failedReply.history.at(-1)?.id === messages.at(-1)?.id ? failedReply : null;
 
@@ -212,6 +215,38 @@ export default function ChatPage() {
     }).catch(() => undefined);
     return () => controller.abort();
   }, []);
+
+  const mobileDrawerActive = mobileMenuOpen && !desktopSidebarOpen;
+  useEffect(() => {
+    if (!mobileDrawerActive) return;
+    const sidebar = sidebarRef.current;
+    const trigger = menuTriggerRef.current;
+    menuCloseRef.current?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileMenuOpen(false);
+      } else if (event.key === 'Tab' && sidebar) {
+        const focusable = Array.from(sidebar.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), [tabindex="0"]'))
+          .filter(element => element.getClientRects().length > 0 && element.tabIndex >= 0);
+        const first = focusable[0];
+        const last = focusable.at(-1);
+        if (!first || !last) return;
+        if (event.shiftKey && (document.activeElement === first || !sidebar.contains(document.activeElement))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !sidebar.contains(document.activeElement))) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (trigger?.getClientRects().length) trigger.focus({ preventScroll: true });
+    };
+  }, [mobileDrawerActive]);
 
   // Mobile browsers may resize only the visual viewport when the keyboard opens.
   useEffect(() => {
@@ -871,10 +906,13 @@ export default function ChatPage() {
   return (
     <main ref={workspaceRef} className="chat-workspace grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)] bg-[#090d14] text-white md:grid-cols-[18rem_minmax(0,1fr)]">
       {mobileMenuOpen && (
-        <button type="button" aria-label="Close conversation menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-black/70 md:hidden" />
+        <button type="button" tabIndex={-1} aria-label="Close conversation menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-black/70 md:hidden" />
       )}
-      <aside className={`${mobileMenuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-white/10 bg-[#101723] p-4 shadow-2xl md:static md:z-auto md:flex md:w-auto md:bg-[#101723] md:shadow-none`}>
-        <Link href="/" aria-label="ChatOTL home" className="mb-6 inline-flex w-fit"><Brand /></Link>
+      <aside ref={sidebarRef} id="chat-conversation-sidebar" role={mobileDrawerActive ? "dialog" : undefined} aria-modal={mobileDrawerActive ? true : undefined} aria-label="Conversations" className={`${mobileMenuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-white/10 bg-[#101723] p-4 shadow-2xl md:static md:z-auto md:flex md:w-auto md:bg-[#101723] md:shadow-none`}>
+        <div className="mb-4 flex shrink-0 items-center justify-between gap-2">
+          <Link href="/" aria-label="ChatOTL home" className="inline-flex w-fit"><Brand /></Link>
+          <button ref={menuCloseRef} type="button" aria-label="Dismiss conversations" onClick={() => setMobileMenuOpen(false)} className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 md:hidden"><X size={19} aria-hidden="true" /></button>
+        </div>
 
         <div className="mb-4 grid grid-cols-[1fr_auto] gap-2">
           <button
@@ -983,9 +1021,9 @@ export default function ChatPage() {
         </div>
       </aside>
 
-      <section className="flex min-h-0 min-w-0 flex-col">
+      <section inert={mobileDrawerActive} className="flex min-h-0 min-w-0 flex-col">
         <header className="flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 sm:px-5">
-          <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open conversations" aria-expanded={mobileMenuOpen} className="mr-3 rounded-xl border border-white/10 p-2 text-slate-200 md:hidden"><Menu size={19} /></button>
+          <button ref={menuTriggerRef} type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open conversations" aria-expanded={mobileDrawerActive} aria-controls="chat-conversation-sidebar" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-200 md:hidden"><Menu size={19} /></button>
           <div className="min-w-0">
             <h1 className="truncate font-semibold">{activeWorkspace?.title ?? activeConversation?.title ?? 'New conversation'}</h1>
           </div>
