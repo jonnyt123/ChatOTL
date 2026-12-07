@@ -895,7 +895,23 @@ try {
       await page.getByRole('button', { name: 'Open conversations' }).click();
       await overviewRequest;
       assert.equal(overviewRequests.length, 1, 'Opening the sidebar loads its project overview on demand.');
-      await page.getByRole('button', { name: 'Close conversation menu' }).click({ position: { x: viewport.width - 8, y: 30 } });
+      const drawer = page.getByRole('dialog', { name: 'Conversations', exact: true });
+      const dismiss = drawer.getByRole('button', { name: 'Dismiss conversations' });
+      await dismiss.waitFor();
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Dismiss conversations');
+      assert.equal(await drawer.getAttribute('aria-modal'), 'true');
+      await drawer.getByRole('link', { name: 'Settings', exact: true }).focus();
+      await page.keyboard.press('Tab');
+      assert.ok(await drawer.evaluate(element => element.contains(document.activeElement)), 'Tab wraps within the mobile conversation drawer.');
+      await page.keyboard.press('Escape');
+      await drawer.waitFor({ state: 'hidden' });
+      const menuTrigger = page.getByRole('button', { name: 'Open conversations' });
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Open conversations');
+      assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'false');
+      await menuTrigger.click();
+      await dismiss.click();
+      await drawer.waitFor({ state: 'hidden' });
+      assert.equal(await menuTrigger.getAttribute('aria-expanded'), 'false');
       console.log('Mobile sidebar: zero initial overview requests; one on opening.');
     }
     await plugins.click();
