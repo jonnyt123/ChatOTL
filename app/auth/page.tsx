@@ -31,12 +31,16 @@ export default function AuthPage() {
     const params = new URLSearchParams(window.location.search);
     const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const callbackError = fragment.get('error_description') || fragment.get('error') || params.get('error');
-    if (params.get('mode') === 'signup' && !callbackError) setMode('signup');
-    if (callbackError) setError(callbackError);
-    setAuthErrorCode(fragment.get('error_code') || params.get('error_code'));
-    if (fragment.has('error') || fragment.has('error_description')) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
+    // Read browser callback state after hydration, independently of the network.
+    queueMicrotask(() => {
+      if (settled) return;
+      if (params.get('mode') === 'signup' && !callbackError) setMode('signup');
+      if (callbackError) setError(callbackError);
+      setAuthErrorCode(fragment.get('error_code') || params.get('error_code'));
+      if (fragment.has('error') || fragment.has('error_description')) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    });
     function recover() {
       if (settled) return;
       settled = true;
