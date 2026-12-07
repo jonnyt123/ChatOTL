@@ -894,6 +894,20 @@ try {
     await picker.getByRole('button', { name: /regular chat/i, pressed: true }).click();
     const composer = page.getByRole('textbox', { name: 'Chat message' });
     const send = page.getByRole('button', { name: 'Send message' });
+    if (viewport.width < 768) {
+      const singleLine = await composer.boundingBox();
+      assert.ok(singleLine && singleLine.height >= 44, 'Composer must provide a comfortable touch target.');
+      await composer.fill('First line\nSecond line\nThird line');
+      const expanded = await composer.boundingBox();
+      assert.ok(expanded && expanded.height > singleLine.height, 'Multiline composer expands to fit the draft.');
+      await page.setViewportSize({ width: viewport.width, height: 390 });
+      await page.waitForFunction(() => document.querySelector('.chat-workspace').getBoundingClientRect().height <= innerHeight + 1);
+      const sendBox = await send.boundingBox();
+      assert.ok(sendBox && sendBox.y >= 0 && sendBox.y + sendBox.height <= 391, 'Send remains visible in a short viewport.');
+      assert.ok(sendBox.width >= 44 && sendBox.height >= 44, 'Send meets the minimum touch target.');
+      await composer.fill('');
+      await page.setViewportSize(viewport);
+    }
     const sendText = async (text) => {
       await composer.fill(text);
       await send.click();
