@@ -22,7 +22,7 @@ export default function Home() {
       <main id="main-content" className="site-wrap site-home-main">
         <section className="site-home-hero" aria-labelledby="home-heading">
           <h1 id="home-heading">Your AI. <em>Your space.</em></h1>
-          <p>Private AI chat for your questions, files and ideas. Start free with your own account.</p>
+          <p>Ask questions, work with files and build on your conversations in one private AI workspace. Start free.</p>
           <Link href="/auth?mode=signup&next=%2Fchat" prefetch={false} className="site-button site-primary">Start chatting free <ArrowRight size={18} aria-hidden="true" /></Link>
         </section>
         <HomeDemo />
