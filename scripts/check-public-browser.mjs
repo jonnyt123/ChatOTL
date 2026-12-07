@@ -52,7 +52,7 @@ async function checkBrand(page) {
 async function checkHome(page, name) {
   await openPage(page, '/');
   await checkBrand(page);
-  await page.getByRole('heading', { level: 1, name: 'A space for your ideas.' }).waitFor();
+  await page.getByRole('heading', { level: 1, name: 'Your AI. Your space.' }).waitFor();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await page.keyboard.press('Tab');
   assert.ok(await skip.evaluate((element) => element === document.activeElement), 'Skip link should receive first focus.');
@@ -72,9 +72,21 @@ async function checkHome(page, name) {
     assert.equal(await topics.locator('[aria-pressed="true"]').count(), 1);
     await checkWidth(page, `${name} home (${label})`);
   }
-  await page.getByRole('heading', { name: 'From first question to finished idea.' }).waitFor();
-  assert.equal(await page.getByRole('heading', { name: 'Search the web', exact: true }).count(), 0);
-  assert.equal(await page.getByRole('heading', { name: 'Create something visual', exact: true }).count(), 0);
+  const primary = page.getByRole('link', { name: 'Start chatting free', exact: true });
+  assert.equal(await primary.count(), 1, 'Homepage should have one chat CTA.');
+  assert.equal(await primary.getAttribute('href'), '/chat');
+  const main = page.getByRole('main');
+  assert.equal(await main.locator('h1').count(), 1);
+  assert.equal(await main.locator('.site-feature, .site-cta').count(), 0);
+  const capabilities = page.getByRole('region', { name: 'What you can do with ChatOTL' });
+  assert.doesNotMatch(await capabilities.innerText(), /Search the web|Create images/);
+  await page.getByRole('link', { name: 'Pricing', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Sign in', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Privacy', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Terms', exact: true }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const box = await primary.boundingBox();
+  assert.ok(box && box.y >= 0 && box.y + box.height <= page.viewportSize().height, 'Primary CTA must be above the fold.');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `home-${name}.png`), fullPage: true });
 }

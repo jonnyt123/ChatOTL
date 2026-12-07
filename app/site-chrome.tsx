@@ -15,7 +15,7 @@ export function PublicHeader({ home = false }: { home?: boolean }) {
     <header className="site-wrap site-header">
       <Link href="/" aria-label="ChatOTL home"><Brand /></Link>
       <nav aria-label="Main navigation" className="site-nav">
-        <Link href="/#features" className="site-nav-features">Features</Link>
+        {!home && <Link href="/#features" className="site-nav-features">Features</Link>}
         <Link href="/pricing" aria-current={home ? undefined : 'page'}>Pricing</Link>
         <Link href="/auth" className="site-button site-nav-signin">Sign in</Link>
       </nav>
@@ -23,10 +23,10 @@ export function PublicHeader({ home = false }: { home?: boolean }) {
   );
 }
 
-export function PublicFooter() {
+export function PublicFooter({ compact = false }: { compact?: boolean }) {
   return (
     <footer className="site-wrap site-footer">
-      <div><Link href="/" aria-label="ChatOTL home"><Brand /></Link><p>Operated by Jonathan Thompson</p></div>
+      <div>{!compact && <Link href="/" aria-label="ChatOTL home"><Brand /></Link>}<p>Operated by Jonathan Thompson</p></div>
       <nav aria-label="Legal">
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
