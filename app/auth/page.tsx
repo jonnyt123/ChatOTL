@@ -27,30 +27,37 @@ export default function AuthPage() {
   const [confirmationPending, setConfirmationPending] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
+    let settled = false;
     const params = new URLSearchParams(window.location.search);
-    supabase.auth.getUser().then(({ data }) => {
-      if (cancelled) return;
-      // Supabase GoTrue may return verification failures as URL fragments.
-      // Fragments never reach the Next.js server callback; handle them here.
-      const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-      const providerError = fragment.get('error_description') || fragment.get('error');
-      const queryError = params.get('error');
-      if (params.get('mode') === 'signup' && !providerError && !queryError) setMode('signup');
-      if (providerError || queryError) setError(providerError || queryError);
-      setAuthErrorCode(fragment.get('error_code') || params.get('error_code'));
-      if (fragment.has('error') || fragment.has('error_description')) {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const callbackError = fragment.get('error_description') || fragment.get('error') || params.get('error');
+    if (params.get('mode') === 'signup' && !callbackError) setMode('signup');
+    if (callbackError) setError(callbackError);
+    setAuthErrorCode(fragment.get('error_code') || params.get('error_code'));
+    if (fragment.has('error') || fragment.has('error_description')) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    function recover() {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      setInitializing(false);
+    }
+    const timeout = window.setTimeout(recover, 5000);
+    void supabase.auth.getUser().then(({ data }) => {
+      if (settled) return;
+      if (data.user && !callbackError) {
+        settled = true;
+        window.clearTimeout(timeout);
+        router.replace(safeAuthNext(params.get('next')));
+      } else {
+        recover();
       }
-      if (data.user) router.replace(safeAuthNext(params.get('next')));
-      else setInitializing(false);
-    }).catch(() => {
-      if (!cancelled) {
-        if (params.get('mode') === 'signup' && !params.has('error')) setMode('signup');
-        setInitializing(false);
-      }
-    });
-    return () => { cancelled = true; };
+    }).catch(recover);
+    return () => {
+      settled = true;
+      window.clearTimeout(timeout);
+    };
   }, [router, supabase]);
 
   async function submit(event: FormEvent) {
@@ -168,6 +175,9 @@ export default function AuthPage() {
               <input
                 type="email"
                 autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                inputMode="email"
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
