@@ -38,8 +38,20 @@ async function checkWidth(page, label) {
   assert.ok(widths.page <= widths.viewport, `${label} overflows its viewport: ${JSON.stringify(widths)}`);
 }
 
+async function checkBrand(page) {
+  const mark = page.getByRole('link', { name: 'ChatOTL home' }).first().locator('img.site-mark');
+  await mark.waitFor({ state: 'visible' });
+  await mark.evaluate(image => image.decode());
+  assert.equal(await mark.getAttribute('src'), '/chatotl-icon.webp');
+  assert.equal(await mark.evaluate(image => image.naturalWidth), 256);
+  assert.equal(await mark.getAttribute('alt'), '');
+  assert.ok(await page.locator('link[rel="icon"][href="/chatotl-icon.webp"]').count());
+  assert.ok(await page.locator('link[rel="apple-touch-icon"][href="/chatotl-touch.png"]').count());
+}
+
 async function checkHome(page, name) {
   await openPage(page, '/');
+  await checkBrand(page);
   await page.getByRole('heading', { level: 1, name: 'A space for your ideas.' }).waitFor();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await page.keyboard.press('Tab');
@@ -84,6 +96,7 @@ async function checkPricing(page, name) {
 
 async function checkAccount(page, name) {
   await openPage(page, '/auth');
+  await checkBrand(page);
   await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   await page.getByLabel('Email', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
