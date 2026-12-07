@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Brand } from '../site-chrome';
 import { createClient } from '@/lib/supabase/client';
 import { safeAuthNext } from '@/lib/auth/safe-next';
@@ -20,6 +20,7 @@ export default function AuthPage() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -148,7 +149,7 @@ export default function AuthPage() {
           <p className="mt-2 text-sm site-account-muted">
             {mode === 'signin'
               ? 'Continue to your private AI workspace.'
-              : 'Create your ChatOTL account and keep your conversations synced.'}
+              : 'Start free with your own workspace. Keep your conversations synced across devices.'}
           </p>
 
           <button
@@ -182,18 +183,33 @@ export default function AuthPage() {
               />
             </label>
 
-            <label className="block text-sm text-slate-300">
-              Password
-              <input
-                type="password"
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                minLength={8}
-                required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="mt-2"
-              />
-            </label>
+            <div>
+              <label htmlFor="account-password" className="block text-sm text-slate-300">Password</label>
+              <div className="relative mt-2">
+                <input
+                  id="account-password"
+                  type={passwordVisible ? 'text' : 'password'}
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  minLength={8}
+                  required
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  aria-describedby={mode === 'signup' ? 'account-password-hint' : undefined}
+                  className="site-password-input"
+                />
+                <button
+                  type="button"
+                  aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+                  onClick={() => setPasswordVisible(current => !current)}
+                  className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-slate-300 hover:bg-white/10"
+                >
+                  {passwordVisible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+                </button>
+              </div>
+              {mode === 'signup' && <p id="account-password-hint" className="mt-1 text-xs site-account-muted">Use at least 8 characters.</p>}
+            </div>
 
             {mode === 'signin' && (
               <div className="text-right">
@@ -231,6 +247,7 @@ export default function AuthPage() {
             onClick={() => {
               setMode(mode === 'signin' ? 'signup' : 'signin');
               setConfirmationPending(false);
+              setPasswordVisible(false);
               setStatus(null);
               setError(null);
             }}
