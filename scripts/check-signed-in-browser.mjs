@@ -824,6 +824,10 @@ try {
     billing = createBillingFixture(user);
     const context = await browser.newContext({ viewport, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
+    const overviewRequests = [];
+    page.on('request', request => {
+      if (request.url().includes('/api/workspaces/runs?overview=true')) overviewRequests.push(request.url());
+    });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(appOrigin + '/chat');
@@ -879,10 +883,21 @@ try {
     await plugins.focus();
     await page.keyboard.press('Enter');
     await picker.getByRole('button', { name: /web search/i }).waitFor();
+    if (viewport.width < 768) {
+      assert.equal(overviewRequests.length, 0, 'A closed mobile sidebar must not fetch project overviews.');
+    }
     await page.screenshot({ path: join(screenshotDir, `plugin-picker-${viewport.width}.png`) });
     await page.keyboard.press('Escape');
     await picker.waitFor({ state: 'hidden' });
     assert.ok(await plugins.evaluate((button) => button === document.activeElement), 'Escape restores focus.');
+    if (viewport.width < 768) {
+      const overviewRequest = page.waitForRequest(request => request.url().includes('/api/workspaces/runs?overview=true'));
+      await page.getByRole('button', { name: 'Open conversations' }).click();
+      await overviewRequest;
+      assert.equal(overviewRequests.length, 1, 'Opening the sidebar loads its project overview on demand.');
+      await page.getByRole('button', { name: 'Close conversation menu' }).click({ position: { x: viewport.width - 8, y: 30 } });
+      console.log('Mobile sidebar: zero initial overview requests; one on opening.');
+    }
     await plugins.click();
     await picker.getByRole('button', { name: /image generation/i }).click();
     await page.getByRole('textbox', { name: 'Image prompt' }).waitFor();
@@ -894,6 +909,20 @@ try {
     await picker.getByRole('button', { name: /regular chat/i, pressed: true }).click();
     const composer = page.getByRole('textbox', { name: 'Chat message' });
     const send = page.getByRole('button', { name: 'Send message' });
+    if (viewport.width < 768) {
+      const singleLine = await composer.boundingBox();
+      assert.ok(singleLine && singleLine.height >= 44, 'Composer must provide a comfortable touch target.');
+      await composer.fill('First line\nSecond line\nThird line');
+      const expanded = await composer.boundingBox();
+      assert.ok(expanded && expanded.height > singleLine.height, 'Multiline composer expands to fit the draft.');
+      await page.setViewportSize({ width: viewport.width, height: 390 });
+      await page.waitForFunction(() => document.querySelector('.chat-workspace').getBoundingClientRect().height <= innerHeight + 1);
+      const sendBox = await send.boundingBox();
+      assert.ok(sendBox && sendBox.y >= 0 && sendBox.y + sendBox.height <= 391, 'Send remains visible in a short viewport.');
+      assert.ok(sendBox.width >= 44 && sendBox.height >= 44, 'Send meets the minimum touch target.');
+      await composer.fill('');
+      await page.setViewportSize(viewport);
+    }
     const sendText = async (text) => {
       await composer.fill(text);
       await send.click();

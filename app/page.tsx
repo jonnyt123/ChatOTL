@@ -9,7 +9,14 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'ChatOTL — Private AI for everyday life',
-  description: 'Chat, work with files and explore ideas in your own AI workspace.',
+  description: 'Ask questions, work with files and build on conversations in your own private AI workspace. Start free.',
+  openGraph: {
+    title: 'ChatOTL — Your AI. Your space.',
+    description: 'Ask questions, work with files and build on conversations in your own private AI workspace. Start free.',
+    url: '/',
+    siteName: 'ChatOTL',
+    type: 'website',
+  },
   alternates: { canonical: '/' },
 };
 

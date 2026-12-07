@@ -240,3 +240,30 @@
 .site-account input { font-size: 1rem; }
 
 .site-demo-loading { color: var(--muted); text-align: center; padding: 1rem; font-size: .9rem; }
+
+/* Keep the conversation scrollable while the mobile keyboard consumes screen space. */
+.chat-workspace {
+  height: var(--chat-visible-height, 100dvh);
+  overflow: hidden;
+}
+.chat-workspace .chat-scrollbar { overscroll-behavior-y: contain; }
+.chat-composer-form { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+.chat-composer textarea {
+  font-size: 1rem;
+  field-sizing: content;
+  min-height: 2.75rem;
+  max-height: min(10rem, calc(var(--chat-visible-height, 100dvh) * .3));
+  overflow-y: auto;
+}
+@media (width < 48rem) {
+  .chat-composer-form {
+    padding: .5rem max(.75rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+  }
+  .chat-workspace > aside { height: var(--chat-visible-height, 100dvh); }
+  .chat-workspace input:not([type=file]) { font-size: 1rem; }
+}
+@media (max-height: 28rem) {
+  .chat-workspace > section > header { min-height: 3rem; }
+  .chat-composer textarea { max-height: 4.5rem; }
+  .chat-workspace .chat-scrollbar { padding-block: .75rem; }
+}
