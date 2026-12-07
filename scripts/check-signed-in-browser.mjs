@@ -1537,7 +1537,23 @@ try {
     assert.ok(messages.some(({ conversation_id, role, content, metadata }) =>
       conversation_id === planner.id && role === 'assistant' && content.includes('137.5 CAD') && metadata),
       'The fixture must have persisted the cited currency reply before reload.');
+    // Hold the startup workspace lookup until the user's explicit chat selection completes.
+    // This reproduces the race without depending on runner timing.
+    let releaseStartupWorkspace;
+    let startupWorkspaceRequested;
+    const startupWorkspaceGate = new Promise(resolve => { releaseStartupWorkspace = resolve; });
+    const startupWorkspaceSeen = new Promise(resolve => { startupWorkspaceRequested = resolve; });
+    const startupConversation = new URL(page.url()).searchParams.get('workspaceChat');
+    assert.ok(startupConversation, 'The fixture must exercise a workspace deep link.');
+    const startupRoute = `**/api/workspaces?conversation=${startupConversation}`;
+    const holdStartup = async route => {
+      startupWorkspaceRequested();
+      await startupWorkspaceGate;
+      await route.continue();
+    };
+    await page.route(startupRoute, holdStartup);
     await page.reload();
+    await startupWorkspaceSeen;
     if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations' }).click();
     const historyLoaded = page.waitForResponse(response => {
       const url = new URL(response.url());
@@ -1546,7 +1562,31 @@ try {
     });
     await page.getByRole('button', { name: 'Idea: Plot planner', exact: true }).click();
     await historyLoaded;
-    await page.getByRole('heading', { name: 'Idea: Plot planner', exact: true }).waitFor();
+    try {
+      await page.getByRole('heading', { name: 'Idea: Plot planner', exact: true }).waitFor();
+      const startupResponse = page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.pathname === '/api/workspaces' && url.searchParams.get('conversation') === startupConversation;
+      });
+      releaseStartupWorkspace();
+      await startupResponse;
+      await page.unroute(startupRoute, holdStartup);
+      // Let the completed lookup and its promise continuation settle before asserting.
+      await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'Idea: Plot planner');
+      await page.getByRole('heading', { name: 'Idea: Plot planner', exact: true }).waitFor();
+    } catch (error) {
+      // Keep the original assertion and capture useful, fixture-only diagnostics if it recurs.
+      console.error('Conversation reload fixture diagnostics:', JSON.stringify({
+        heading: await page.locator('h1').allTextContents(),
+        alerts: await page.getByRole('alert').allTextContents(),
+        url: page.url(),
+        selectedTitle: planner.title,
+      }));
+      throw error;
+    } finally {
+      releaseStartupWorkspace();
+      await page.unroute(startupRoute, holdStartup);
+    }
     await currencyCitation.waitFor();
     await githubCitation.waitFor();
     await wikiCitation.waitFor();

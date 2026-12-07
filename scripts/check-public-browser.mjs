@@ -53,9 +53,17 @@ async function checkHome(page, name) {
   await openPage(page, '/');
   await checkBrand(page);
   await page.getByRole('heading', { level: 1, name: 'Your AI. Your space.' }).waitFor();
+  await page.getByText('Private AI chat for your questions, files and ideas. Start free with your own account.', { exact: true }).waitFor();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await page.keyboard.press('Tab');
   assert.ok(await skip.evaluate((element) => element === document.activeElement), 'Skip link should receive first focus.');
+  const demo = page.locator('details.site-home-demo');
+  const toggle = demo.locator('summary');
+  assert.equal(await demo.evaluate(element => element.open), false, 'Example is optional by default.');
+  assert.equal(await demo.getByRole('group', { name: 'Example topics' }).isVisible(), false);
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await demo.evaluate(element => element.open), true);
   const topics = page.getByRole('group', { name: 'Example topics' });
   const example = page.getByRole('region', { name: 'Explore example conversations' });
   for (const [label, question] of [
@@ -72,6 +80,11 @@ async function checkHome(page, name) {
     assert.equal(await topics.locator('[aria-pressed="true"]').count(), 1);
     await checkWidth(page, `${name} home (${label})`);
   }
+  await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `home-example-${name}.png`), fullPage: true });
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await demo.evaluate(element => element.open), false);
+  await checkWidth(page, `${name} collapsed home`);
   const primary = page.getByRole('link', { name: 'Start chatting free', exact: true });
   assert.equal(await primary.count(), 1, 'Homepage should have one chat CTA.');
   assert.equal(await primary.getAttribute('href'), '/chat');
@@ -87,6 +100,8 @@ async function checkHome(page, name) {
   await page.evaluate(() => window.scrollTo(0, 0));
   const box = await primary.boundingBox();
   assert.ok(box && box.y >= 0 && box.y + box.height <= page.viewportSize().height, 'Primary CTA must be above the fold.');
+  assert.ok(box.height >= 44, 'Primary CTA must have a comfortable touch target.');
+  if (page.viewportSize().width <= 544) assert.ok(box.width >= page.viewportSize().width - 48, 'CTA should use available mobile width.');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `home-${name}.png`), fullPage: true });
 }
