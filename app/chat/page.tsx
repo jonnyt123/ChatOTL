@@ -1,11 +1,11 @@
 'use client';
 
-import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import NextImage from 'next/image';
 import Link from 'next/link';
 import { Brand } from '../site-chrome';
 import IdeaDirectionButtons from '../idea-direction-buttons';
-import TwoAiProjects from './two-ai-projects';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
@@ -46,6 +46,18 @@ import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
 import { isProjectId, type ProjectWorkspace } from '@/lib/workspaces/project';
 import { launchTwoAiWorkspace, WorkspaceLaunchError } from '@/lib/workspaces/launch-client';
+
+const TwoAiProjects = dynamic(() => import('./two-ai-projects'), { ssr: false });
+const desktopSidebarQuery = '(min-width: 48rem)';
+function subscribeToDesktopSidebar(notify: () => void) {
+  const media = window.matchMedia(desktopSidebarQuery);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+}
+function desktopSidebarVisible() {
+  return window.matchMedia(desktopSidebarQuery).matches;
+}
+function serverSidebarVisible() { return false; }
 
 type Conversation = {
   id: string;
@@ -146,6 +158,7 @@ export default function ChatPage() {
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const desktopSidebarOpen = useSyncExternalStore(subscribeToDesktopSidebar, desktopSidebarVisible, serverSidebarVisible);
   const [composerMode, setComposerMode] = useState<ComposerMode>('chat');
   const [referenceInput, setReferenceInput] = useState('');
   const reference = isReferencePlugin(composerMode) ? REFERENCE_PLUGINS[composerMode] : null;
@@ -906,7 +919,7 @@ export default function ChatPage() {
         </label>
 
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto text-sm">
-          {userId && plugins.workspaces && <TwoAiProjects key={userId} />}
+          {userId && plugins.workspaces && (desktopSidebarOpen || mobileMenuOpen) && <TwoAiProjects key={userId} />}
           <p className="px-2 pb-1 text-xs uppercase tracking-wider text-slate-400">Conversations</p>
           {historyLoading && conversations.length === 0 ? (
             <p className="px-2 py-3 text-xs text-slate-400">Loading history…</p>
