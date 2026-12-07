@@ -133,6 +133,7 @@ export default function ChatPage() {
   const replyController = useRef<AbortController | null>(null);
   const pluginDialogRef = useRef<HTMLDialogElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const workspaceRef = useRef<HTMLElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const referenceInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -197,6 +198,34 @@ export default function ChatPage() {
       }
     }).catch(() => undefined);
     return () => controller.abort();
+  }, []);
+
+  // Mobile browsers may resize only the visual viewport when the keyboard opens.
+  useEffect(() => {
+    const workspace = workspaceRef.current;
+    const viewport = window.visualViewport;
+    if (!workspace || !viewport) return;
+
+    let frame = 0;
+    const syncViewport = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (viewport.scale === 1 && viewport.height < window.innerHeight - 80) {
+          workspace.style.setProperty('--chat-visible-height', Math.floor(viewport.height) + 'px');
+        } else {
+          workspace.style.removeProperty('--chat-visible-height');
+        }
+      });
+    };
+    syncViewport();
+    viewport.addEventListener('resize', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+      workspace.style.removeProperty('--chat-visible-height');
+    };
   }, []);
 
   useEffect(() => {
@@ -827,7 +856,7 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="chat-workspace grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)] bg-[#090d14] text-white md:grid-cols-[18rem_minmax(0,1fr)]">
+    <main ref={workspaceRef} className="chat-workspace grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)] bg-[#090d14] text-white md:grid-cols-[18rem_minmax(0,1fr)]">
       {mobileMenuOpen && (
         <button type="button" aria-label="Close conversation menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-black/70 md:hidden" />
       )}
@@ -1078,7 +1107,7 @@ export default function ChatPage() {
         )}
 
         <p role="status" className={chatActionStatus.startsWith('Clipboard access failed') ? 'px-4 py-2 text-center text-sm text-slate-300' : 'sr-only'}>{chatActionStatus}</p>
-        <form onSubmit={submit} className="border-t border-white/10 p-4">
+        <form onSubmit={submit} className="chat-composer-form shrink-0 border-t border-white/10 p-4">
           <div className="mx-auto max-w-3xl">
             {attachedDocuments.length > 0 && composerMode !== 'image' && composerMode !== 'team' && (
               <div className="mb-2 flex flex-wrap gap-2">
@@ -1260,11 +1289,11 @@ export default function ChatPage() {
                 }}
                 rows={1}
                 placeholder={composerMode === 'image' ? 'Describe the image you want to create…' : composerMode === 'team' ? 'Describe what you want the AIs to build…' : composerMode === 'web' ? 'Search the web…' : 'Ask ChatOTL anything…'}
-                className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-white outline-none placeholder:text-slate-400"
+                className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base text-white outline-none placeholder:text-slate-400"
               />
               {canStopReply ? (
                 <button key="stop-reply" type="button" aria-label="Stop reply" title="Stop reply" onClick={stopReply}
-                  className="grid h-10 w-10 flex-none place-items-center rounded-2xl bg-teal-200 text-slate-950">
+                  className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-teal-200 text-slate-950">
                   <Square size={16} fill="currentColor" aria-hidden="true" />
                 </button>
               ) : (
@@ -1273,7 +1302,7 @@ export default function ChatPage() {
                 type="submit"
                 aria-label={composerMode === 'image' ? 'Generate image' : composerMode === 'team' ? 'Start two-AI run' : 'Send message'}
                 disabled={isLoading || historyLoading || !input.trim() || (Boolean(reference) && !referenceInput.trim()) || !userId}
-                className={`grid h-10 w-10 place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
+                className={`grid h-11 w-11 flex-none place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
               >
                 {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
               </button>
