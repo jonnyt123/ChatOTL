@@ -248,6 +248,26 @@ export default function ChatPage() {
     };
   }, [mobileDrawerActive]);
 
+  // Older WebKit engines do not implement field-sizing: content.
+  useEffect(() => {
+    const textarea = composerRef.current;
+    if (!textarea || window.CSS?.supports('field-sizing', 'content')) return;
+    const measure = () => {
+      textarea.style.height = 'auto';
+      const borderHeight = textarea.offsetHeight - textarea.clientHeight;
+      textarea.style.height = Math.ceil(textarea.scrollHeight + borderHeight) + 'px';
+    };
+    measure();
+    const viewport = window.visualViewport;
+    window.addEventListener('resize', measure);
+    viewport?.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+      viewport?.removeEventListener('resize', measure);
+      textarea.style.removeProperty('height');
+    };
+  }, [input, composerMode]);
+
   // Mobile browsers may resize only the visual viewport when the keyboard opens.
   useEffect(() => {
     const workspace = workspaceRef.current;
@@ -267,10 +287,12 @@ export default function ChatPage() {
     };
     syncViewport();
     viewport.addEventListener('resize', syncViewport);
+    viewport.addEventListener('scroll', syncViewport);
     window.addEventListener('resize', syncViewport);
     return () => {
       cancelAnimationFrame(frame);
       viewport.removeEventListener('resize', syncViewport);
+      viewport.removeEventListener('scroll', syncViewport);
       window.removeEventListener('resize', syncViewport);
       workspace.style.removeProperty('--chat-visible-height');
     };

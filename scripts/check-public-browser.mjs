@@ -117,11 +117,22 @@ async function checkHome(page, name) {
   await page.waitForURL(origin + '/auth?mode=signup&next=%2Fchat');
   await page.getByRole('heading', { name: 'Create your workspace', exact: true }).waitFor();
   assert.equal(await page.getByLabel('Password', { exact: true }).getAttribute('autocomplete'), 'new-password');
+  const password = page.getByLabel('Password', { exact: true });
+  await page.getByText('Use at least 8 characters.', { exact: true }).waitFor();
+  await password.fill('fixture-only-password');
+  await page.getByRole('button', { name: 'Show password', exact: true }).click();
+  assert.equal(await password.getAttribute('type'), 'text');
+  assert.equal(await password.inputValue(), 'fixture-only-password');
+  await page.getByRole('button', { name: 'Hide password', exact: true }).click();
+  assert.equal(await password.getAttribute('type'), 'password');
+  await page.getByRole('button', { name: 'Show password', exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Resend confirmation email' }).count(), 0);
   await checkWidth(page, `${name} direct signup`);
   await page.getByRole('button', { name: /already have an account/i }).click();
   await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   assert.equal(await page.getByLabel('Password', { exact: true }).getAttribute('autocomplete'), 'current-password');
+  assert.equal(await password.getAttribute('type'), 'password', 'Switching modes masks the password again.');
+  await password.fill('');
 }
 
 async function checkPricing(page, name) {
