@@ -824,6 +824,10 @@ try {
     billing = createBillingFixture(user);
     const context = await browser.newContext({ viewport, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
+    const overviewRequests = [];
+    page.on('request', request => {
+      if (request.url().includes('/api/workspaces/runs?overview=true')) overviewRequests.push(request.url());
+    });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(appOrigin + '/chat');
@@ -879,10 +883,21 @@ try {
     await plugins.focus();
     await page.keyboard.press('Enter');
     await picker.getByRole('button', { name: /web search/i }).waitFor();
+    if (viewport.width < 768) {
+      assert.equal(overviewRequests.length, 0, 'A closed mobile sidebar must not fetch project overviews.');
+    }
     await page.screenshot({ path: join(screenshotDir, `plugin-picker-${viewport.width}.png`) });
     await page.keyboard.press('Escape');
     await picker.waitFor({ state: 'hidden' });
     assert.ok(await plugins.evaluate((button) => button === document.activeElement), 'Escape restores focus.');
+    if (viewport.width < 768) {
+      const overviewRequest = page.waitForRequest(request => request.url().includes('/api/workspaces/runs?overview=true'));
+      await page.getByRole('button', { name: 'Open conversations' }).click();
+      await overviewRequest;
+      assert.equal(overviewRequests.length, 1, 'Opening the sidebar loads its project overview on demand.');
+      await page.getByRole('button', { name: 'Close conversation menu' }).click({ position: { x: viewport.width - 8, y: 30 } });
+      console.log('Mobile sidebar: zero initial overview requests; one on opening.');
+    }
     await plugins.click();
     await picker.getByRole('button', { name: /image generation/i }).click();
     await page.getByRole('textbox', { name: 'Image prompt' }).waitFor();
