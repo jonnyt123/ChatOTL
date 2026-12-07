@@ -60,12 +60,14 @@ async function checkHome(page, name) {
   const demo = page.locator('details.site-home-demo');
   const toggle = demo.locator('summary');
   assert.equal(await demo.evaluate(element => element.open), false, 'Example is optional by default.');
+  assert.equal(await demo.locator('.site-preview').count(), 0, 'Defer the example component until opened.');
   assert.equal(await demo.getByRole('group', { name: 'Example topics' }).isVisible(), false);
   await toggle.focus();
   await page.keyboard.press('Enter');
   assert.equal(await demo.evaluate(element => element.open), true);
   const topics = page.getByRole('group', { name: 'Example topics' });
   const example = page.getByRole('region', { name: 'Explore example conversations' });
+  await topics.waitFor();
   for (const [label, question] of [
     ['Learn', 'Explain compound interest like I’m new to it.'],
     ['Work', 'Turn these meeting notes into a follow-up.'],
@@ -85,6 +87,11 @@ async function checkHome(page, name) {
   await page.keyboard.press('Enter');
   assert.equal(await demo.evaluate(element => element.open), false);
   await checkWidth(page, `${name} collapsed home`);
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await topics.getByRole('button', { name: 'Everyday', exact: true, pressed: true }).waitFor();
+  await toggle.focus();
+  await page.keyboard.press('Enter');
   const primary = page.getByRole('link', { name: 'Start chatting free', exact: true });
   assert.equal(await primary.count(), 1, 'Homepage should have one chat CTA.');
   assert.equal(await primary.getAttribute('href'), '/auth?mode=signup&next=%2Fchat');
@@ -130,6 +137,48 @@ async function checkPricing(page, name) {
   await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `pricing-${name}.png`), fullPage: true });
 }
 
+async function checkConfirmationRetry(page) {
+  // Browser-only fixtures: never send real email or create a production account.
+  let attempts = 0;
+  const routePattern = 'http://127.0.0.1:3101/auth/v1/**';
+  const authFixture = async route => {
+    const request = route.request();
+    const headers = {
+      'access-control-allow-origin': origin,
+      'access-control-allow-methods': 'POST, OPTIONS',
+      'access-control-allow-headers': request.headers()['access-control-request-headers'] || '*',
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/signup')) return route.fulfill({ status: 200, headers, json: {
+      id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated',
+      email: 'confirmation-fixture@example.invalid', role: 'authenticated',
+      app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z',
+    } });
+    if (path.endsWith('/resend')) {
+      attempts++;
+      return route.fulfill({ status: attempts === 1 ? 429 : 200, headers,
+        json: attempts === 1 ? { code: 'over_email_send_rate_limit', msg: 'Fixture resend rate limit' } : {} });
+    }
+    return route.fallback();
+  };
+  await page.route(routePattern, authFixture);
+  try {
+    await page.getByLabel('Email', { exact: true }).fill('confirmation-fixture@example.invalid');
+    await page.getByLabel('Password', { exact: true }).fill('fixture-password-123');
+    await page.getByRole('button', { name: 'Create account', exact: true }).click();
+    await page.getByText('Check your email to confirm your ChatOTL account.', { exact: true }).waitFor();
+    const resend = page.getByRole('button', { name: 'Resend confirmation email', exact: true });
+    await resend.click();
+    await page.getByRole('alert').waitFor();
+    await resend.click();
+    await page.getByText(/a new link has been sent/).waitFor();
+    assert.equal(attempts, 2, 'Resend must remain available after a recoverable error.');
+  } finally {
+    await page.unroute(routePattern, authFixture);
+  }
+}
+
 async function checkAccount(page, name) {
   await openPage(page, '/auth');
   await checkBrand(page);
@@ -141,6 +190,7 @@ async function checkAccount(page, name) {
   await page.getByRole('button', { name: /create one/i }).click();
   await page.getByRole('heading', { name: 'Create your workspace' }).waitFor();
   await checkWidth(page, `${name} sign-up`);
+  await checkConfirmationRetry(page);
   await page.getByRole('button', { name: /already have an account/i }).click();
   await page.getByRole('link', { name: 'Forgot password?' }).click();
   await page.waitForURL(origin + '/auth/forgot-password');
