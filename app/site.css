@@ -221,3 +221,15 @@
 .site-home-demo[open] .site-preview { margin-top: .75rem; }
 .site-home-main { justify-content: center; }
 .site-home-main:has(.site-home-demo[open]) { justify-content: flex-start; }
+
+/* Keep the primary action comfortable to tap on narrow and short screens. */
+.site-home .site-nav > a { min-height: 2.75rem; display: inline-flex; align-items: center; }
+.site-home .site-footer nav a { min-height: 2.75rem; display: inline-flex; align-items: center; }
+@media (max-width: 34rem) {
+  .site-home-hero { width: 100%; }
+  .site-home-hero .site-button { width: min(100%, 19rem); }
+  .site-home .site-footer nav { column-gap: 1rem; row-gap: 0; }
+}
+@media (max-height: 36rem) {
+  .site-home-main { justify-content: flex-start; padding-top: 1.5rem; }
+}

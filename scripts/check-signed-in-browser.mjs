@@ -1546,7 +1546,18 @@ try {
     });
     await page.getByRole('button', { name: 'Idea: Plot planner', exact: true }).click();
     await historyLoaded;
-    await page.getByRole('heading', { name: 'Idea: Plot planner', exact: true }).waitFor();
+    try {
+      await page.getByRole('heading', { name: 'Idea: Plot planner', exact: true }).waitFor();
+    } catch (error) {
+      // Keep the original assertion and capture useful, fixture-only diagnostics if it recurs.
+      console.error('Conversation reload fixture diagnostics:', JSON.stringify({
+        heading: await page.locator('h1').allTextContents(),
+        alerts: await page.getByRole('alert').allTextContents(),
+        url: page.url(),
+        selectedTitle: planner.title,
+      }));
+      throw error;
+    }
     await currencyCitation.waitFor();
     await githubCitation.waitFor();
     await wikiCitation.waitFor();

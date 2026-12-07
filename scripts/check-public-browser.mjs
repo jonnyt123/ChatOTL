@@ -53,6 +53,7 @@ async function checkHome(page, name) {
   await openPage(page, '/');
   await checkBrand(page);
   await page.getByRole('heading', { level: 1, name: 'Your AI. Your space.' }).waitFor();
+  await page.getByText('Private AI chat for your questions, files and ideas. Start free with your own account.', { exact: true }).waitFor();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await page.keyboard.press('Tab');
   assert.ok(await skip.evaluate((element) => element === document.activeElement), 'Skip link should receive first focus.');
@@ -99,6 +100,8 @@ async function checkHome(page, name) {
   await page.evaluate(() => window.scrollTo(0, 0));
   const box = await primary.boundingBox();
   assert.ok(box && box.y >= 0 && box.y + box.height <= page.viewportSize().height, 'Primary CTA must be above the fold.');
+  assert.ok(box.height >= 44, 'Primary CTA must have a comfortable touch target.');
+  if (page.viewportSize().width <= 544) assert.ok(box.width >= page.viewportSize().width - 48, 'CTA should use available mobile width.');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `home-${name}.png`), fullPage: true });
 }
