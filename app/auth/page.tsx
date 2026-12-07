@@ -23,22 +23,33 @@ export default function AuthPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
+  const [initializing, setInitializing] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams(window.location.search);
     supabase.auth.getUser().then(({ data }) => {
-      const params = new URLSearchParams(window.location.search);
+      if (cancelled) return;
       // Supabase GoTrue may return verification failures as URL fragments.
       // Fragments never reach the Next.js server callback; handle them here.
       const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       const providerError = fragment.get('error_description') || fragment.get('error');
       const queryError = params.get('error');
+      if (params.get('mode') === 'signup' && !providerError && !queryError) setMode('signup');
       if (providerError || queryError) setError(providerError || queryError);
       setAuthErrorCode(fragment.get('error_code') || params.get('error_code'));
       if (fragment.has('error') || fragment.has('error_description')) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
       if (data.user) router.replace(safeAuthNext(params.get('next')));
+      else setInitializing(false);
+    }).catch(() => {
+      if (!cancelled) {
+        if (params.get('mode') === 'signup' && !params.has('error')) setMode('signup');
+        setInitializing(false);
+      }
     });
+    return () => { cancelled = true; };
   }, [router, supabase]);
 
   async function submit(event: FormEvent) {
@@ -117,7 +128,11 @@ export default function AuthPage() {
       <div className="w-full max-w-[27.5rem]">
         <Link href="/" className="mb-5 inline-flex" aria-label="ChatOTL home"><Brand /></Link>
 
-        <section className="site-account-card">
+        <section className="site-account-card" aria-busy={initializing}>
+          {initializing ? (
+            <p role="status" className="site-account-loading"><Loader2 size={20} className="animate-spin" aria-hidden="true" /> Opening your workspace…</p>
+          ) : <>
+
           <h1 className="text-2xl font-semibold tracking-tight">
             {mode === 'signin' ? 'Sign in' : 'Create your workspace'}
           </h1>
@@ -178,7 +193,7 @@ export default function AuthPage() {
 
             {status && <p role="status" className="site-form-status">{status}</p>}
             {error && <p role="alert" className="site-form-error">{error}</p>}
-            {(mode === 'signup' || Boolean(authErrorCode)) && (
+            {(Boolean(authErrorCode) || (mode === 'signup' && Boolean(status))) && (
               <button
                 type="button"
                 disabled={busy}
@@ -206,7 +221,8 @@ export default function AuthPage() {
               setStatus(null);
               setError(null);
             }}
-            className="mt-5 w-full text-center text-xs site-account-muted"
+            className="site-account-mode-switch mt-4 w-full text-center text-sm site-account-link"
+            disabled={busy}
           >
             {mode === 'signin' ? 'No account yet? Create one' : 'Already have an account? Sign in'}
           </button>
@@ -214,6 +230,7 @@ export default function AuthPage() {
             By using ChatOTL, you agree to the <Link href="/terms" className="site-account-link">Terms of Service</Link>.
             {' '}Read our <Link href="/privacy" className="site-account-link">Privacy Policy</Link>.
           </p>
+          </>}
         </section>
       </div>
     </main>

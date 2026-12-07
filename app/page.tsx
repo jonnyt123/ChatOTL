@@ -23,7 +23,7 @@ export default function Home() {
         <section className="site-home-hero" aria-labelledby="home-heading">
           <h1 id="home-heading">Your AI. <em>Your space.</em></h1>
           <p>Private AI chat for your questions, files and ideas. Start free with your own account.</p>
-          <Link href="/chat" prefetch={false} className="site-button site-primary">Start chatting free <ArrowRight size={18} aria-hidden="true" /></Link>
+          <Link href="/auth?mode=signup&next=%2Fchat" prefetch={false} className="site-button site-primary">Start chatting free <ArrowRight size={18} aria-hidden="true" /></Link>
         </section>
         <details className="site-home-demo" id="examples">
           <summary>See an example <ChevronDown size={16} aria-hidden="true" /></summary>
