@@ -87,7 +87,7 @@ async function checkHome(page, name) {
   await checkWidth(page, `${name} collapsed home`);
   const primary = page.getByRole('link', { name: 'Start chatting free', exact: true });
   assert.equal(await primary.count(), 1, 'Homepage should have one chat CTA.');
-  assert.equal(await primary.getAttribute('href'), '/chat');
+  assert.equal(await primary.getAttribute('href'), '/auth?mode=signup&next=%2Fchat');
   const main = page.getByRole('main');
   assert.equal(await main.locator('h1').count(), 1);
   assert.equal(await main.locator('.site-feature, .site-cta').count(), 0);
@@ -104,6 +104,15 @@ async function checkHome(page, name) {
   if (page.viewportSize().width <= 544) assert.ok(box.width >= page.viewportSize().width - 48, 'CTA should use available mobile width.');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `home-${name}.png`), fullPage: true });
+  await primary.click();
+  await page.waitForURL(origin + '/auth?mode=signup&next=%2Fchat');
+  await page.getByRole('heading', { name: 'Create your workspace', exact: true }).waitFor();
+  assert.equal(await page.getByLabel('Password', { exact: true }).getAttribute('autocomplete'), 'new-password');
+  assert.equal(await page.getByRole('button', { name: 'Resend confirmation email' }).count(), 0);
+  await checkWidth(page, `${name} direct signup`);
+  await page.getByRole('button', { name: /already have an account/i }).click();
+  await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+  assert.equal(await page.getByLabel('Password', { exact: true }).getAttribute('autocomplete'), 'current-password');
 }
 
 async function checkPricing(page, name) {
@@ -147,6 +156,7 @@ try {
   for (const [name, viewport] of Object.entries({
     desktop: { width: 1440, height: 900 },
     mobile: { width: 320, height: 720 },
+    landscape: { width: 844, height: 390 },
   })) {
     const page = await browser.newPage({ viewport });
     const errors = [];
