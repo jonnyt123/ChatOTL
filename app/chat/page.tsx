@@ -214,6 +214,7 @@ export default function ChatPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const initialHistoryRequest = historyRequestRef.current;
 
     async function initialize() {
       const { data, error: userError } = await supabase.auth.getUser();
@@ -243,10 +244,12 @@ export default function ChatPage() {
         if (!cancelled) setDocuments((filesData.documents ?? []) as DocumentItem[]);
       }
 
+      // A user-selected chat or New chat takes precedence over the startup deep link.
+      if (cancelled || historyRequestRef.current !== initialHistoryRequest) return;
       const requested = new URLSearchParams(window.location.search).get('workspaceChat');
       if (isProjectId(requested)) {
         const settings = await projectChat(requested);
-        if (cancelled) return;
+        if (cancelled || historyRequestRef.current !== initialHistoryRequest) return;
         if (settings?.workspace) {
           await openInitialProjectChat(requested, settings);
           return;
