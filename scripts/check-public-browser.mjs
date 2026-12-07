@@ -53,7 +53,7 @@ async function checkHome(page, name) {
   await openPage(page, '/');
   await checkBrand(page);
   await page.getByRole('heading', { level: 1, name: 'Your AI. Your space.' }).waitFor();
-  await page.getByText('Private AI chat for your questions, files and ideas. Start free with your own account.', { exact: true }).waitFor();
+  await page.getByText('Ask questions, work with files and build on your conversations in one private AI workspace. Start free.', { exact: true }).waitFor();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await page.keyboard.press('Tab');
   assert.ok(await skip.evaluate((element) => element === document.activeElement), 'Skip link should receive first focus.');
@@ -179,6 +179,15 @@ async function checkConfirmationRetry(page) {
   }
 }
 
+async function checkCallbackRecovery(page) {
+  await openPage(page, '/auth?mode=signup&error_code=otp_expired#error=access_denied&error_description=Fixture%20expired');
+  await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor({ timeout: 8000 });
+  await page.getByRole('alert').getByText('Fixture expired', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Resend confirmation email' }).waitFor();
+  assert.equal(new URL(page.url()).hash, '');
+  assert.equal(await page.getByLabel('Email', { exact: true }).getAttribute('inputmode'), 'email');
+}
+
 async function checkAccount(page, name) {
   await openPage(page, '/auth');
   await checkBrand(page);
@@ -214,6 +223,7 @@ try {
     await checkHome(page, name);
     await checkPricing(page, name);
     await checkAccount(page, name);
+    await checkCallbackRecovery(page);
     assert.deepEqual(errors, [], `Browser errors on ${name}`);
     console.log(`Passed: ${name} homepage examples, pricing, sign-in and recovery, and horizontal overflow checks.`);
     await page.close();
