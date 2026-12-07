@@ -181,3 +181,33 @@
 .plugin-options button[aria-pressed=true] { border-color: #65afa9; }
 .plugin-options strong, .plugin-options small { display: block; }
 .plugin-options small { color: #a6b2c4; line-height: 1.4; font-size: .8rem; }
+
+/* Public homepage: one primary action, one example, no promotional card wall. */
+.site-home { display: flex; flex-direction: column; }
+.site-home .site-header { min-height: 4.5rem; }
+.site-home-main { max-width: 46rem; flex: 1; display: flex; flex-direction: column; align-items: center; padding-block: clamp(2.5rem, 6vw, 4.5rem) 2rem; gap: 1.5rem; }
+.site-home-hero { text-align: center; max-width: 40rem; }
+.site-home-hero h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 720; letter-spacing: -.06em; line-height: 1.08; text-wrap: balance; }
+.site-home-hero h1 em { color: var(--accent); font-style: normal; }
+.site-home-hero p { color: var(--muted); font-size: clamp(.98rem, 2vw, 1.13rem); line-height: 1.55; max-width: 29rem; margin: .85rem auto 1.4rem; }
+.site-home-hero .site-button { min-height: 3rem; padding-inline: 1.4rem; }
+.site-home .site-preview { width: 100%; max-width: 40rem; padding: 0; background: transparent; border-radius: 1rem; }
+.site-home .site-preview-inner { gap: .8rem; background: #101723; border: 1px solid var(--rule); box-shadow: none; border-radius: 1rem; padding: clamp(.85rem, 3vw, 1.3rem); }
+.site-home .site-preview-top { font-size: .8rem; color: var(--muted); }
+.site-home .site-example-picker { gap: .25rem; padding: .2rem; background: #090d14; border-radius: .7rem; }
+.site-home .site-example-picker button { border: 1px solid transparent; min-height: 2.75rem; }
+.site-home .site-example-picker button[aria-pressed=true] { background: #263747; color: #e7f6f4; border-color: #405669; }
+.site-home .site-preview-message { min-height: 9rem; gap: .85rem; }
+.site-home .site-preview-answer .site-brand { align-self: start; }
+.site-home .site-preview-answer .site-mark { width: 1.65rem; height: 1.65rem; }
+.site-home .site-preview-answer ul { border: 0; padding-left: 0; }
+.site-home-features { color: var(--muted); font-size: .82rem; line-height: 1.7; text-align: center; scroll-margin-top: 1rem; }
+.site-home .site-footer { align-items: center; padding-block: 1rem; }
+.site-home .site-footer p { margin: 0; }
+@media (max-width: 34rem) {
+  .site-home-main { padding-top: 2.25rem; gap: 1.25rem; }
+  .site-home-hero h1 { font-size: clamp(2.35rem, 10vw, 3.1rem); }
+  .site-home .site-preview-message { min-height: 0; }
+  .site-home .site-footer { align-items: flex-start; gap: .65rem; }
+  .site-home .site-footer nav { gap: .5rem 1.2rem; }
+}
