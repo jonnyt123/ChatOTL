@@ -15,11 +15,10 @@ export default function ExamplePreview() {
   const example = examples[active];
 
   return (
-    <section className="site-preview" id="examples" aria-label="Explore example conversations">
+    <section className="site-preview" aria-label="Explore example conversations">
       <div className="site-preview-inner">
         <div className="site-preview-top">
-          <span>See how it works</span>
-          <span className="site-preview-label">Example</span>
+          <span>Example conversation</span>
         </div>
         <div className="site-example-picker" role="group" aria-label="Example topics">
           {examples.map(({ label }, index) => (

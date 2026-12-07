@@ -211,3 +211,13 @@
   .site-home .site-footer { align-items: flex-start; gap: .65rem; }
   .site-home .site-footer nav { gap: .5rem 1.2rem; }
 }
+
+/* Keep the marketing demo available without making it the default focal point. */
+.site-home-demo { width: 100%; max-width: 40rem; }
+.site-home-demo summary { display: flex; justify-content: center; align-items: center; gap: .45rem; min-height: 2.75rem; width: fit-content; margin-inline: auto; padding: .3rem .7rem; border-radius: .5rem; color: var(--muted); font-size: .9rem; cursor: pointer; list-style: none; }
+.site-home-demo summary::-webkit-details-marker { display: none; }
+.site-home-demo summary:hover { color: var(--ink); }
+.site-home-demo[open] summary svg { transform: rotate(180deg); }
+.site-home-demo[open] .site-preview { margin-top: .75rem; }
+.site-home-main { justify-content: center; }
+.site-home-main:has(.site-home-demo[open]) { justify-content: flex-start; }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import { PublicHeader, PublicFooter } from './site-chrome';
 import ExamplePreview from './example-preview';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
@@ -25,7 +25,10 @@ export default function Home() {
           <p>Ask anything, work with files and keep your ideas together in a private workspace.</p>
           <Link href="/chat" className="site-button site-primary">Start chatting free <ArrowRight size={18} aria-hidden="true" /></Link>
         </section>
-        <ExamplePreview />
+        <details className="site-home-demo" id="examples">
+          <summary>See an example <ChevronDown size={16} aria-hidden="true" /></summary>
+          <ExamplePreview />
+        </details>
         <section id="features" className="site-home-features" aria-label="What you can do with ChatOTL">
           <p>Ask questions · Upload files · Connect conversations{plugins.webSearch && ' · Search the web'}{plugins.imageGeneration && ' · Create images on paid plans'}</p>
         </section>
