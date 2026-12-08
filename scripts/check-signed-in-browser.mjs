@@ -850,6 +850,34 @@ try {
     await page.getByLabel('Password', { exact: true }).fill('fixture-only-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.waitForURL(appOrigin + '/chat');
+    // An unavailable file list must not block the ordinary chat composer.
+    let releaseFiles;
+    const filesGate = new Promise(resolve => { releaseFiles = resolve; });
+    let startedFiles;
+    const filesStarted = new Promise(resolve => { startedFiles = resolve; });
+    const stallFiles = async route => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      startedFiles();
+      await filesGate;
+      await route.fulfill({ status: 503, json: { error: 'Fixture file list unavailable' } }).catch(() => {});
+    };
+    await page.route('**/api/files', stallFiles);
+    try {
+      const start = performance.now();
+      await page.goto(appOrigin + '/chat');
+      await filesStarted;
+      await page.getByRole('button', { name: 'Plugins', exact: true }).and(page.locator('button:enabled')).waitFor();
+      await page.getByRole('textbox', { name: 'Chat message' }).fill('Draft while files load');
+      await page.getByRole('button', { name: 'Send message' }).and(page.locator('button:enabled')).waitFor();
+      console.log(`Chat ready with file request stalled: ${Math.round(performance.now() - start)} ms at ${viewport.width}px.`);
+      releaseFiles();
+      await page.getByText('Saved files could not be loaded. Reload to retry, or keep chatting.', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('textbox', { name: 'Chat message' }).inputValue(), 'Draft while files load');
+      await page.getByRole('button', { name: 'Send message' }).and(page.locator('button:enabled')).waitFor();
+    } finally {
+      releaseFiles();
+      await page.unroute('**/api/files', stallFiles);
+    }
     await page.goto(appOrigin + '/chat?debug=1');
     const debugPanel = page.getByRole('complementary', { name: 'Developer debugging console' });
     await debugPanel.waitFor();
