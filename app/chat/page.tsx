@@ -317,6 +317,7 @@ export default function ChatPage() {
     let cancelled = false;
     const initialHistoryRequest = historyRequestRef.current;
     const filesController = new AbortController();
+    let filesTimeout: number | undefined;
 
     async function initialize() {
       const { data, error: userError } = await supabase.auth.getUser();
@@ -328,6 +329,7 @@ export default function ChatPage() {
 
       setUserId(data.user.id);
       // Files are optional for ordinary chat; don't hold the composer behind their request.
+      filesTimeout = window.setTimeout(() => filesController.abort(), 10000);
       void fetch('/api/files', { cache: 'no-store', signal: filesController.signal })
         .then(async response => {
           if (!response.ok) throw new Error('File list unavailable.');
@@ -335,7 +337,10 @@ export default function ChatPage() {
           if (!cancelled) setDocuments((data.documents ?? []) as DocumentItem[]);
         })
         .catch(() => { if (!cancelled) setFilesLoadError(true); })
-        .finally(() => { if (!cancelled) setFilesLoading(false); });
+        .finally(() => {
+          window.clearTimeout(filesTimeout);
+          if (!cancelled) setFilesLoading(false);
+        });
 
       const conversationResult = await supabase
         .from('conversations')
@@ -371,6 +376,7 @@ export default function ChatPage() {
     });
     return () => {
       cancelled = true;
+      window.clearTimeout(filesTimeout);
       filesController.abort();
     };
   }, [router, supabase]);
