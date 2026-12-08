@@ -855,8 +855,11 @@ try {
     const filesGate = new Promise(resolve => { releaseFiles = resolve; });
     let startedFiles;
     const filesStarted = new Promise(resolve => { startedFiles = resolve; });
+    let fileAttempts = 0;
     const stallFiles = async route => {
       if (route.request().method() !== 'GET') return route.fallback();
+      fileAttempts++;
+      if (fileAttempts > 1) return route.fulfill({ status: 200, json: { documents: [] } });
       startedFiles();
       await filesGate;
       await route.fulfill({ status: 503, json: { error: 'Fixture file list unavailable' } }).catch(() => {});
@@ -871,7 +874,14 @@ try {
       await page.getByRole('button', { name: 'Send message' }).and(page.locator('button:enabled')).waitFor();
       console.log(`Chat ready with file request stalled: ${Math.round(performance.now() - start)} ms at ${viewport.width}px.`);
       releaseFiles();
-      await page.getByText('Saved files could not be loaded. Reload to retry, or keep chatting.', { exact: true }).waitFor();
+      const failure = page.getByText('Saved files could not be loaded. You can keep chatting.', { exact: true });
+      await failure.waitFor();
+      const retry = page.getByRole('button', { name: 'Retry files', exact: true });
+      await retry.click();
+      await retry.waitFor({ state: 'hidden' });
+      assert.equal(fileAttempts, 2, 'Retry requests only the file listing again.');
+      assert.equal(await failure.count(), 0);
+      console.log('File list retry recovered without navigation or draft reset.');
       assert.equal(await page.getByRole('textbox', { name: 'Chat message' }).inputValue(), 'Draft while files load');
       await page.getByRole('button', { name: 'Send message' }).and(page.locator('button:enabled')).waitFor();
     } finally {
