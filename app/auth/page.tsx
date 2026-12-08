@@ -8,6 +8,7 @@ import { Brand } from '../site-chrome';
 import { createClient } from '@/lib/supabase/client';
 import { safeAuthNext } from '@/lib/auth/safe-next';
 import { startAuthSessionCheck } from '@/lib/auth/session-startup';
+import { isCookieFreeAccountEntry } from '@/lib/auth/anonymous-entry';
 
 function getRequestedNext() {
   if (typeof window === 'undefined') return '/chat';
@@ -45,7 +46,7 @@ export default function AuthPage() {
     });
     const stop = startAuthSessionCheck(
       async () => {
-        if (callbackError) return false;
+        if (callbackError || isCookieFreeAccountEntry(document.cookie, window.location.search, window.location.hash)) return false;
         const { data } = await supabase.auth.getUser();
         return Boolean(data.user);
       },

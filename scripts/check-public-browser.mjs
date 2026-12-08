@@ -233,6 +233,18 @@ try {
     const page = await browser.newPage({ viewport });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    const authRequests = [];
+    const recordAuth = request => {
+      if (request.url().includes('/auth/v1/')) authRequests.push(request.url());
+    };
+    page.on('request', recordAuth);
+    const start = performance.now();
+    await openPage(page, '/auth?mode=signup&utm_source=kickstarter&next=%2Fchat');
+    await page.getByRole('heading', { name: 'Create your workspace', exact: true }).waitFor();
+    await page.getByLabel('Email', { exact: true }).waitFor();
+    assert.equal(authRequests.length, 0, 'Cookie-free signup must not request remote auth validation.');
+    console.log(`Anonymous signup (${name}): ${Math.round(performance.now() - start)} ms, ${authRequests.length} auth requests.`);
+    page.off('request', recordAuth);
     await checkHome(page, name);
     await checkPricing(page, name);
     await checkAccount(page, name);

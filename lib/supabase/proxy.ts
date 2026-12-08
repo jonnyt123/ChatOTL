@@ -29,6 +29,11 @@ function isProtectedPage(pathname: string) {
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request })
+  // A cookie-free public request cannot have a session to refresh. Keep all
+  // protected routes and cookie-bearing requests on the verified claims path.
+  if (!isProtectedPage(request.nextUrl.pathname) && request.cookies.getAll().length === 0) {
+    return response
+  }
   const { url, key } = supabaseConfig()
 
   const supabase = createServerClient(url, key, {
