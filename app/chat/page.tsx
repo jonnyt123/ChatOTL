@@ -157,6 +157,8 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [focusedReplyId, setFocusedReplyId] = useState<string | null>(null);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [filesLoading, setFilesLoading] = useState(true);
+  const [filesLoadError, setFilesLoadError] = useState(false);
   const [attachedDocumentIds, setAttachedDocumentIds] = useState<string[]>([]);
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
@@ -314,6 +316,8 @@ export default function ChatPage() {
   useEffect(() => {
     let cancelled = false;
     const initialHistoryRequest = historyRequestRef.current;
+    const filesController = new AbortController();
+    let filesTimeout: number | undefined;
 
     async function initialize() {
       const { data, error: userError } = await supabase.auth.getUser();
@@ -324,24 +328,30 @@ export default function ChatPage() {
       }
 
       setUserId(data.user.id);
-      const [conversationResult, filesResponse] = await Promise.all([
-        supabase
-          .from('conversations')
-          .select('id,title,model,updated_at')
-          .eq('archived', false)
-          .order('updated_at', { ascending: false })
-          .limit(100),
-        fetch('/api/files', { cache: 'no-store' }),
-      ]);
+      // Files are optional for ordinary chat; don't hold the composer behind their request.
+      filesTimeout = window.setTimeout(() => filesController.abort(), 10000);
+      void fetch('/api/files', { cache: 'no-store', signal: filesController.signal })
+        .then(async response => {
+          if (!response.ok) throw new Error('File list unavailable.');
+          const data = await response.json();
+          if (!cancelled) setDocuments((data.documents ?? []) as DocumentItem[]);
+        })
+        .catch(() => { if (!cancelled) setFilesLoadError(true); })
+        .finally(() => {
+          window.clearTimeout(filesTimeout);
+          if (!cancelled) setFilesLoading(false);
+        });
+
+      const conversationResult = await supabase
+        .from('conversations')
+        .select('id,title,model,updated_at')
+        .eq('archived', false)
+        .order('updated_at', { ascending: false })
+        .limit(100);
 
       if (cancelled) return;
       if (conversationResult.error) setError(conversationResult.error.message);
       else setConversations((conversationResult.data ?? []) as Conversation[]);
-
-      if (filesResponse.ok) {
-        const filesData = await filesResponse.json();
-        if (!cancelled) setDocuments((filesData.documents ?? []) as DocumentItem[]);
-      }
 
       // A user-selected chat or New chat takes precedence over the startup deep link.
       if (cancelled || historyRequestRef.current !== initialHistoryRequest) return;
@@ -358,9 +368,16 @@ export default function ChatPage() {
       setHistoryLoading(false);
     }
 
-    void initialize();
+    void initialize().catch(() => {
+      if (cancelled || historyRequestRef.current !== initialHistoryRequest) return;
+      setError('Could not load your workspace. Please reload to try again.');
+      setHistoryLoading(false);
+      setFilesLoading(false);
+    });
     return () => {
       cancelled = true;
+      window.clearTimeout(filesTimeout);
+      filesController.abort();
     };
   }, [router, supabase]);
 
@@ -494,7 +511,7 @@ export default function ChatPage() {
   async function uploadFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file || uploadingFile) return;
+    if (!file || uploadingFile || filesLoading) return;
 
     setUploadingFile(true);
     setError(null);
@@ -1182,6 +1199,7 @@ export default function ChatPage() {
         <p role="status" className={chatActionStatus.startsWith('Clipboard access failed') ? 'px-4 py-2 text-center text-sm text-slate-300' : 'sr-only'}>{chatActionStatus}</p>
         <form onSubmit={submit} className="chat-composer-form shrink-0 border-t border-white/10 p-4">
           <div className="mx-auto max-w-3xl">
+            {filesLoadError && <p role="status" className="mb-2 text-xs text-slate-400">Saved files could not be loaded. Reload to retry, or keep chatting.</p>}
             {attachedDocuments.length > 0 && composerMode !== 'image' && composerMode !== 'team' && (
               <div className="mb-2 flex flex-wrap gap-2">
                 {attachedDocuments.map((document) => (
@@ -1284,7 +1302,7 @@ export default function ChatPage() {
                     <span><strong>Regular chat</strong><small>Ask a question or work through an idea.</small></span>
                     {composerMode === 'chat' && <Check size={16} aria-hidden="true" />}
                   </button>
-                  <button type="button" disabled={uploadingFile}
+                  <button type="button" disabled={uploadingFile || filesLoading}
                     onClick={() => {
                       setComposerMode('chat');
                       pluginDialogRef.current?.close();
