@@ -159,6 +159,7 @@ export default function ChatPage() {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [filesLoading, setFilesLoading] = useState(true);
   const [filesLoadError, setFilesLoadError] = useState(false);
+  const [filesAttempt, setFilesAttempt] = useState(0);
   const [attachedDocumentIds, setAttachedDocumentIds] = useState<string[]>([]);
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
@@ -316,8 +317,6 @@ export default function ChatPage() {
   useEffect(() => {
     let cancelled = false;
     const initialHistoryRequest = historyRequestRef.current;
-    const filesController = new AbortController();
-    let filesTimeout: number | undefined;
 
     async function initialize() {
       const { data, error: userError } = await supabase.auth.getUser();
@@ -328,20 +327,6 @@ export default function ChatPage() {
       }
 
       setUserId(data.user.id);
-      // Files are optional for ordinary chat; don't hold the composer behind their request.
-      filesTimeout = window.setTimeout(() => filesController.abort(), 10000);
-      void fetch('/api/files', { cache: 'no-store', signal: filesController.signal })
-        .then(async response => {
-          if (!response.ok) throw new Error('File list unavailable.');
-          const data = await response.json();
-          if (!cancelled) setDocuments((data.documents ?? []) as DocumentItem[]);
-        })
-        .catch(() => { if (!cancelled) setFilesLoadError(true); })
-        .finally(() => {
-          window.clearTimeout(filesTimeout);
-          if (!cancelled) setFilesLoading(false);
-        });
-
       const conversationResult = await supabase
         .from('conversations')
         .select('id,title,model,updated_at')
@@ -372,14 +357,45 @@ export default function ChatPage() {
       if (cancelled || historyRequestRef.current !== initialHistoryRequest) return;
       setError('Could not load your workspace. Please reload to try again.');
       setHistoryLoading(false);
-      setFilesLoading(false);
     });
     return () => {
       cancelled = true;
-      window.clearTimeout(filesTimeout);
-      filesController.abort();
     };
   }, [router, supabase]);
+
+  // Retry only the optional file list; never remount the workspace or reset a draft.
+  useEffect(() => {
+    if (!userId) return;
+    const controller = new AbortController();
+    let cancelled = false;
+    const timer = window.setTimeout(() => controller.abort(), 10000);
+    void fetch('/api/files', { cache: 'no-store', signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error('File list unavailable.');
+        const data = await response.json();
+        if (!Array.isArray(data.documents)) throw new Error('Invalid file list.');
+        if (!cancelled) {
+          setDocuments(data.documents as DocumentItem[]);
+          setFilesLoadError(false);
+        }
+      })
+      .catch(() => { if (!cancelled) setFilesLoadError(true); })
+      .finally(() => {
+        window.clearTimeout(timer);
+        if (!cancelled) setFilesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [userId, filesAttempt]);
+
+  function retryFiles() {
+    if (filesLoading || uploadingFile || deletingDocumentId || !userId) return;
+    setFilesLoading(true);
+    setFilesAttempt(current => current + 1);
+  }
 
   async function refreshConversations() {
     const { data, error: conversationError } = await supabase
@@ -569,7 +585,7 @@ export default function ChatPage() {
   }
 
   async function deleteDocument(document: DocumentItem) {
-    if (deletingDocumentId || uploadingFile || isLoading) return;
+    if (deletingDocumentId || uploadingFile || isLoading || filesLoading) return;
     if (!window.confirm(`Permanently delete "${document.name}" from ChatOTL? It will also be detached from every conversation and this cannot be undone.`)) return;
 
     setDeletingDocumentId(document.id);
@@ -1199,7 +1215,12 @@ export default function ChatPage() {
         <p role="status" className={chatActionStatus.startsWith('Clipboard access failed') ? 'px-4 py-2 text-center text-sm text-slate-300' : 'sr-only'}>{chatActionStatus}</p>
         <form onSubmit={submit} className="chat-composer-form shrink-0 border-t border-white/10 p-4">
           <div className="mx-auto max-w-3xl">
-            {filesLoadError && <p role="status" className="mb-2 text-xs text-slate-400">Saved files could not be loaded. Reload to retry, or keep chatting.</p>}
+            {filesLoadError && (
+              <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-white/10 px-2 text-xs text-slate-400">
+                <p role="status">{filesLoading ? 'Retrying saved files…' : 'Saved files could not be loaded. You can keep chatting.'}</p>
+                <button type="button" onClick={retryFiles} disabled={filesLoading || uploadingFile || Boolean(deletingDocumentId)} className="min-h-11 shrink-0 px-2 font-semibold text-teal-200 disabled:opacity-50">Retry files</button>
+              </div>
+            )}
             {attachedDocuments.length > 0 && composerMode !== 'image' && composerMode !== 'team' && (
               <div className="mb-2 flex flex-wrap gap-2">
                 {attachedDocuments.map((document) => (
@@ -1242,7 +1263,7 @@ export default function ChatPage() {
                       <button
                         type="button"
                         onClick={() => void deleteDocument(document)}
-                        disabled={Boolean(deletingDocumentId) || uploadingFile || isLoading}
+                        disabled={Boolean(deletingDocumentId) || uploadingFile || isLoading || filesLoading}
                         aria-label={`Permanently delete ${document.name}`}
                         title={`Permanently delete ${document.name}`}
                         className="grid h-7 w-7 flex-none place-items-center rounded-r-xl text-slate-400 hover:bg-red-400/10 hover:text-red-200 disabled:opacity-40"
