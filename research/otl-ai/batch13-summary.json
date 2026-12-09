@@ -1,0 +1,88 @@
+{
+  "experiment": "Structured learned scalar arithmetic, not continued language model",
+  "split_sizes": [
+    390,
+    50,
+    60
+  ],
+  "seed": 137,
+  "steps_per_run": 1000,
+  "total_runs": 4,
+  "selection": "Validation exact rounded accuracy, then lower validation mean squared error; first two exploratory runs used earliest accuracy tie.",
+  "linear": {
+    "parameters": 12,
+    "selected_step": 400,
+    "fp32_test": [
+      48,
+      60
+    ],
+    "int8_test": [
+      48,
+      60
+    ],
+    "fp32_composition": [
+      200,
+      300
+    ],
+    "int8_composition": [
+      200,
+      300
+    ]
+  },
+  "bilinear": {
+    "parameters": 15,
+    "selected_step": 1000,
+    "fp32_test": [
+      60,
+      60
+    ],
+    "int8_test": [
+      60,
+      60
+    ],
+    "fp32_composition": [
+      300,
+      300
+    ],
+    "int8_composition": [
+      300,
+      300
+    ]
+  },
+  "exploratory": {
+    "linear": {
+      "selected_step": 100,
+      "test": [
+        48,
+        60
+      ],
+      "composition": [
+        200,
+        300
+      ]
+    },
+    "bilinear": {
+      "selected_step": 300,
+      "test": [
+        58,
+        60
+      ],
+      "composition": [
+        275,
+        300
+      ]
+    }
+  },
+  "limitations": [
+    "Operand product supplied explicitly as feature",
+    "Deterministic multi-digit composition",
+    "Reused Batch 12 held-out pair split",
+    "Same generated composition suite inspected during exploratory run",
+    "INT8 dequantized, not native execution",
+    "Not an independent language model or production-qualified arithmetic engine"
+  ],
+  "tests_passed": 3,
+  "exact_resume": true,
+  "archive_sha256": "63edbea2cda5a10b0d1fcd5bbb07b30b7109822ba34695480384d654c876f5c2",
+  "production_ready": false
+}
