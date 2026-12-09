@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compactDiffLines, changedDiffPages } from '../lib/workspaces/line-diff-view.ts';
+import { compactDiffLines, changedDiffPages, findDiffMatches } from '../lib/workspaces/line-diff-view.ts';
 
 const equal = n => ({ kind: 'equal', text: `line ${n}`, before: n, after: n });
 const changed = (kind, text) => ({ kind, text });
@@ -39,4 +39,15 @@ test('jump pages retain every changed row and ignore omitted context', () => {
   assert.deepEqual(changedDiffPages(compactDiffLines(rows), 200), [{ page: 0, count: 3 }]);
   assert.deepEqual(changedDiffPages([equal(1), { kind: 'omitted', count: 100 }], 200), []);
   assert.throws(() => changedDiffPages(rows, 0), RangeError);
+});
+
+test('comparison search returns ordered literal matches across pages without modifying rows', () => {
+  const rows = [...Array.from({ length: 200 }, (_, i) => equal(i + 1)),
+    changed('removed', 'Alpha [token]'), changed('added', 'alpha [token]'),
+    { kind: 'omitted', count: 500 }, changed('added', 'different')];
+  assert.deepEqual(findDiffMatches(rows, ' ALPHA [TOKEN] '), [200, 201]);
+  assert.deepEqual(findDiffMatches(rows, '['), [200, 201]);
+  assert.deepEqual(findDiffMatches(rows, ' '), []);
+  assert.deepEqual(findDiffMatches(rows, 'nonexistent'), []);
+  assert.equal(rows[200].text, 'Alpha [token]');
 });

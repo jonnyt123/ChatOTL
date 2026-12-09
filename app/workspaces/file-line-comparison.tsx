@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { compareFileLines } from '@/lib/workspaces/line-diff';
-import { compactDiffLines, changedDiffPages } from '@/lib/workspaces/line-diff-view';
+import { compactDiffLines, changedDiffPages, findDiffMatches } from '@/lib/workspaces/line-diff-view';
 
 const PAGE_SIZE = 200;
 
@@ -11,12 +11,33 @@ export default function FileLineComparison({ previous, current }: { previous: st
   const [requestedPage, setPage] = useState(0);
   const [compact, setCompact] = useState(false);
   const [wrap, setWrap] = useState(false);
+  const [query, setQuery] = useState('');
+  const [selectedRow, setSelectedRow] = useState<number | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const rows = useMemo(() => compact ? compactDiffLines(result.lines) : result.lines, [compact, result.lines]);
   function navigate(next: number) {
+    setSelectedRow(null);
     setPage(next);
     if (viewport.current) { viewport.current.scrollTop = 0; viewport.current.scrollLeft = 0; }
   }
+  const matches = useMemo(() => findDiffMatches(rows, query), [rows, query]);
+  const matchIndex = selectedRow === null ? -1 : matches.indexOf(selectedRow);
+  function moveMatch(direction: number) {
+    if (!matches.length) return;
+    const next = matchIndex < 0 ? (direction > 0 ? 0 : matches.length - 1) : (matchIndex + direction + matches.length) % matches.length;
+    const row = matches[next];
+    navigate(Math.floor(row / PAGE_SIZE));
+    setSelectedRow(row);
+  }
+  useEffect(() => {
+    if (selectedRow === null) return;
+    const container = viewport.current;
+    const row = container?.querySelector<HTMLElement>('[data-diff-row="' + selectedRow + '"]');
+    if (container && row) {
+      const top = row.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+      container.scrollTop = Math.max(0, top - 12);
+    }
+  }, [selectedRow]);
   const changes = useMemo(() => changedDiffPages(rows, PAGE_SIZE), [rows]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const page = Math.min(requestedPage, pages - 1);
@@ -36,6 +57,20 @@ export default function FileLineComparison({ previous, current }: { previous: st
         <input type="checkbox" checked={wrap} onChange={event => { setWrap(event.target.checked); if (viewport.current) viewport.current.scrollLeft = 0; }} className="h-4 w-4 accent-teal-300" />
         Wrap long lines
       </label>
+      <div className="space-y-1">
+        <label className="block text-xs text-slate-200">
+          Find in comparison
+          <input type="search" value={query} maxLength={200} onChange={event => { setQuery(event.target.value); setSelectedRow(null); }}
+            onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); moveMatch(event.shiftKey ? -1 : 1); } }}
+            className="mt-1 block min-h-11 w-full min-w-0 rounded-md border border-white/15 bg-slate-950 px-2 text-base" />
+        </label>
+        {query.trim() && <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" disabled={!matches.length} onClick={() => moveMatch(-1)} className="min-h-11 rounded border border-white/15 px-3 disabled:opacity-50">Previous match</button>
+          <button type="button" disabled={!matches.length} onClick={() => moveMatch(1)} className="min-h-11 rounded border border-white/15 px-3 disabled:opacity-50">Next match</button>
+          <span role="status">{matches.length === 0 ? 'No matching lines' : matchIndex < 0 ? matches.length + ' matching lines' : 'Match ' + (matchIndex + 1) + ' of ' + matches.length}</span>
+          {compact && <span className="text-slate-400">Hidden unchanged lines are excluded.</span>}
+        </div>}
+      </div>
       {pages > 1 && changes.length > 0 && <label className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-slate-200">
         Jump to changed page
         <select aria-label="Jump to changed page" value={changes.some(change => change.page === page) ? String(page) : ''}
@@ -49,7 +84,7 @@ export default function FileLineComparison({ previous, current }: { previous: st
         {rows.slice(offset, offset + PAGE_SIZE).map((line, index) => line.kind === 'omitted' ? (
           <p key={offset + index} className="border-y border-white/10 px-2 py-2 text-center text-slate-400">{line.count} unchanged {line.count === 1 ? 'line' : 'lines'} hidden</p>
         ) : (
-          <div key={offset + index} className={'flex gap-2 px-2 py-1 ' + (wrap ? 'min-w-0 ' : 'min-w-max ') + (line.kind === 'added' ? 'bg-emerald-400/10 text-emerald-200' : line.kind === 'removed' ? 'bg-red-400/10 text-red-200' : 'text-slate-300')}>
+          <div key={offset + index} data-diff-row={offset + index} className={'flex gap-2 px-2 py-1 ' + (selectedRow === offset + index ? 'outline outline-2 -outline-offset-2 outline-teal-300 ' : '') + (wrap ? 'min-w-0 ' : 'min-w-max ') + (line.kind === 'added' ? 'bg-emerald-400/10 text-emerald-200' : line.kind === 'removed' ? 'bg-red-400/10 text-red-200' : 'text-slate-300')}>
             <span aria-label="Previous line" className="w-10 shrink-0 text-right text-slate-400">{line.before ?? ''}</span>
             <span aria-label="Saved line" className="w-10 shrink-0 text-right text-slate-400">{line.after ?? ''}</span>
             <span className="w-3 shrink-0">{line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' '}</span>

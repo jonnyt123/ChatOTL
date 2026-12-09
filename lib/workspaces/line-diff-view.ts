@@ -33,3 +33,14 @@ export function changedDiffPages(lines: readonly { kind: 'equal' | 'removed' | '
   });
   return [...counts].map(([page, count]) => ({ page, count }));
 }
+
+/** Search the displayed rows only; folded unchanged lines remain omitted. */
+export function findDiffMatches(lines: readonly ({ kind: 'omitted' } | { kind: 'equal' | 'removed' | 'added'; text: string })[], query: string): number[] {
+  const needle = query.trim().toLocaleLowerCase();
+  if (!needle) return [];
+  const matches: number[] = [];
+  lines.forEach((line, index) => {
+    if (line.kind !== 'omitted' && line.text.toLocaleLowerCase().includes(needle)) matches.push(index);
+  });
+  return matches;
+}
