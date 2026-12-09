@@ -5,6 +5,7 @@ import { ChevronDown, Pause, Play, SkipForward, SlidersHorizontal, Square } from
 import { createDirectionPrompt } from '@/lib/chat/idea-directions';
 import { CLOSED_WORKSPACE_RUN_STATES, canRetryFailedWorkspaceRun, isWorkspaceSearchFailure, workspaceFailureDiagnostic, nextTeamPlanningPhase, TEAM_PLANNING_LABELS, WORKSPACE_RUN_LABELS, workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type ProjectRun } from '@/lib/workspaces/run-state';
 import ProjectRunDraft from './project-run-draft';
+import { readRunList } from '@/lib/workspaces/run-list-refresh';
 import TwoAiProgress from './two-ai-progress';
 import styles from './workspace-studio.module.css';
 import { emitDebugEvent, DEBUG_ENABLE_EVENT } from '@/lib/debug/events';
@@ -26,6 +27,8 @@ export default function ProjectRunsPanel({
   const [canAdvance, setCanAdvance] = useState(false);
   const [stepping, setStepping] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
+  const [runListError, setRunListError] = useState(false);
+  const [retryingRunList, setRetryingRunList] = useState(false);
   const [hasProjectFiles, setHasProjectFiles] = useState(false);
   const [collaborationOverride, setCollaborationOverride] = useState<boolean | null>(null);
   const [webSearchOverride, setWebSearchOverride] = useState<boolean | null>(null);
@@ -74,14 +77,10 @@ export default function ProjectRunsPanel({
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function refresh() {
       try {
-        const response = await fetch('/api/workspaces/runs?workspace=' + encodeURIComponent(workspaceId), {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error('Could not refresh workspace runs.');
-        const result = await response.json() as {
-          runs: ProjectRun[]; runnable: boolean; backgroundAvailable: boolean; canAdvance: boolean; hasProjectFiles: boolean;
-        };
+        const result = await readRunList<ProjectRun>(workspaceId, controller.signal);
         if (controller.signal.aborted) return;
+        setRunListError(false);
+        setRetryingRunList(false);
         setRuns(result.runs);
         setRunnable(result.runnable);
         setBackgroundAvailable(result.backgroundAvailable);
@@ -91,8 +90,11 @@ export default function ProjectRunsPanel({
           timer = setTimeout(() => void refresh(), 4000);
         }
       } catch {
-        // User-triggered requests report errors. Polling resumes while the run is active.
-        if (isWorking && !controller.signal.aborted) timer = setTimeout(() => void refresh(), 4000);
+        if (controller.signal.aborted) return;
+        setRunListError(true);
+        setRetryingRunList(false);
+        setCanAdvance(false);
+        if (isWorking) timer = setTimeout(() => void refresh(), 4000);
       }
     }
     void refresh();
@@ -263,11 +265,17 @@ export default function ProjectRunsPanel({
     </div>
   );
 
-  if (!runnable && !run) return null;
+  if (!runnable && !run && !runListError) return null;
   return (
     <section aria-labelledby="project-runs" className="mt-6 space-y-4 border-t border-white/10 pt-5">
       {run?.collaborative ? <TwoAiProgress run={run} activity={teamTurn} backgroundMessage={backgroundMessage} /> : (
         <h3 id="project-runs" className="font-semibold">Project runs</h3>
+      )}
+      {runListError && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300/20 p-3 text-sm text-amber-200">
+          <p role="status">{retryingRunList ? 'Refreshing project runs…' : run ? 'Could not refresh project runs. Showing the last loaded progress.' : 'Could not load project runs.'}</p>
+          <button type="button" className={actionClass + ' min-h-11'} disabled={retryingRunList || busy || stepping} onClick={() => { setRetryingRunList(true); setRefreshCount(count => count + 1); }}>Retry project runs</button>
+        </div>
       )}
       {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
       {run && !run.collaborative && (
