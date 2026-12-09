@@ -2,45 +2,42 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { createOverviewPoll } from '@/lib/workspaces/overview-poll';
 import { workspaceRunActive, workspaceRunLabel, workspaceRunTurn, type TwoAiProjectProgress } from '@/lib/workspaces/run-state';
 
 export default function TwoAiProjects() {
   const [projects, setProjects] = useState<TwoAiProjectProgress[]>([]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let refreshing = false;
-    let hasActiveRun = false;
-
-    async function refresh() {
-      if (refreshing || document.hidden || controller.signal.aborted) return;
-      clearTimeout(timer);
-      refreshing = true;
-      try {
-        const response = await fetch('/api/workspaces/runs?overview=true', { signal: controller.signal });
-        if (!response.ok) return;
+    const poll = createOverviewPoll({
+      visible: () => !document.hidden,
+      async refresh(signal) {
+        const response = await fetch('/api/workspaces/runs?overview=true', { signal });
+        if (signal.aborted) return 'stop';
+        if (response.status === 401 || response.status === 403) {
+          setProjects([]);
+          return 'stop';
+        }
+        if (!response.ok) throw new Error('Overview unavailable');
         const result = await response.json() as { projects: TwoAiProjectProgress[] };
-        if (controller.signal.aborted) return;
+        if (signal.aborted) return 'stop';
+        if (!Array.isArray(result.projects)) throw new Error('Invalid overview');
+        // Determine activity before publishing so malformed responses cannot replace saved progress.
+        const active = result.projects.some(({ state }) => workspaceRunActive(state));
         setProjects(result.projects);
-        hasActiveRun = result.projects.some(({ state }) => workspaceRunActive(state));
-      } catch {
-        // Preserve the last known progress through a brief connection failure.
-      } finally {
-        refreshing = false;
-        if (hasActiveRun && !controller.signal.aborted) timer = setTimeout(() => void refresh(), 15_000);
-      }
-    }
-
-    const onFocus = () => void refresh();
+        return active ? 'active' : 'idle';
+      },
+    });
+    const onFocus = () => poll.wake();
     onFocus();
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);
+    window.addEventListener('online', onFocus);
     return () => {
-      controller.abort();
-      clearTimeout(timer);
+      poll.dispose();
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
+      window.removeEventListener('online', onFocus);
     };
   }, []);
 
