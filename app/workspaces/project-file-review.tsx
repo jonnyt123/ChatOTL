@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import FileLineComparison from './file-line-comparison';
 import { Copy, Download, FileText, Pencil, Eye } from 'lucide-react';
 import { buildSafeHtmlPreview } from '@/lib/workspaces/html-preview';
 import { projectFileCapacity, type ProjectFile, type ProjectFileOperation } from '@/lib/workspaces/project-files';
@@ -11,6 +12,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
   const title = useId();
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [showPrevious, setShowPrevious] = useState(false);
+  const [comparisonPath, setComparisonPath] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [changeFilter, setChangeFilter] = useState<ReviewFilter>('all');
   const [notice, setNotice] = useState('');
@@ -47,6 +49,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
     filtered.find(({ change }) => change === 'Added' || change === 'Updated') ?? filtered[0];
   const previousVisible = file?.change === 'Removed' || (showPrevious && file?.change === 'Updated');
   const visibleContent = previousVisible ? file?.previous : file?.content;
+  const comparing = file?.change === 'Updated' && comparisonPath === file.path && !previousVisible && !editing && !fileAction;
   const canPreview = !!file && /\.html?$/i.test(file.path) && typeof visibleContent === 'string';
   const previewOpen = !!htmlPreview && htmlPreview.path === file?.path && htmlPreview.source === visibleContent && htmlPreview.previous === previousVisible;
   function togglePreview() {
@@ -103,9 +106,9 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
       {files.length > 0 && (
         <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
           <input type="search" disabled={!!editing || !!fileAction} aria-label="Filter project files" placeholder="Find a file…" value={query}
-            onChange={(event) => { setQuery(event.target.value); setShowPrevious(false); setNotice(''); setHtmlPreview(null); }}
+            onChange={(event) => { setQuery(event.target.value); setComparisonPath(null); setShowPrevious(false); setNotice(''); setHtmlPreview(null); }}
             className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-sm text-slate-100" />
-          {query && <button type="button" disabled={!!editing || !!fileAction} onClick={() => { setQuery(''); setShowPrevious(false); setNotice(''); setHtmlPreview(null); }}
+          {query && <button type="button" disabled={!!editing || !!fileAction} onClick={() => { setQuery(''); setComparisonPath(null); setShowPrevious(false); setNotice(''); setHtmlPreview(null); }}
             className="rounded-md border border-white/15 px-3 py-2 text-xs">Clear search</button>}
         </div>
       )}
@@ -115,7 +118,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
           <label className="flex min-w-0 items-center gap-2">
             Changes
             <select aria-label="Filter by file change" value={changeFilter} disabled={!!editing || !!fileAction}
-              onChange={event => { setChangeFilter(event.target.value as ReviewFilter); setShowPrevious(false); setHtmlPreview(null); setNotice(''); }}
+              onChange={event => { setChangeFilter(event.target.value as ReviewFilter); setComparisonPath(null); setShowPrevious(false); setHtmlPreview(null); setNotice(''); }}
               className="min-h-10 min-w-0 rounded-md border border-white/15 bg-slate-950 px-2 text-sm text-slate-200">
               <option value="all">All ({files.length})</option>
               <option value="changed">Changed ({counts.Added + counts.Updated + counts.Removed})</option>
@@ -135,6 +138,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
               <li key={path}>
                 <button type="button" disabled={!!editing || !!fileAction} aria-pressed={file.path === path} onClick={() => {
                   setSelectedPath(path);
+                  setComparisonPath(null);
                   setHtmlPreview(null);
                   setShowPrevious(false);
                   setNotice('');
@@ -156,7 +160,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
                 {previousVisible && <p className="mt-1 text-xs text-slate-300">Previous version</p>}
               </div>
               {file.change === 'Updated' && !editing && !fileAction && (
-                <button type="button" onClick={() => { setShowPrevious((current) => !current); setNotice(''); setHtmlPreview(null); }}
+                <button type="button" onClick={() => { setShowPrevious((current) => !current); setComparisonPath(null); setNotice(''); setHtmlPreview(null); }}
                   className="rounded-md border border-white/15 px-2 py-1 text-xs font-medium text-teal-200 hover:bg-white/5">
                   {previousVisible ? 'Show saved version' : 'Show previous version'}
                 </button>
@@ -165,8 +169,11 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
             {!editing && !fileAction && <div className="flex flex-wrap gap-2 border-b border-white/10 px-3 py-2">
               <button type="button" onClick={() => void copyFile()} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Copy size={14} aria-hidden="true" /> Copy file</button>
               <button type="button" onClick={downloadFile} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Download size={14} aria-hidden="true" /> Download file</button>
-              {canPreview && <button type="button" onClick={togglePreview} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Eye size={14} aria-hidden="true" /> {previewOpen ? 'View source' : 'Preview HTML'}</button>}
-              {onSave && !previousVisible && file.content !== undefined && <button type="button" onClick={() => { setEditing({ path: file.path, content: file.content! }); setNotice(''); setHtmlPreview(null); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Pencil size={14} aria-hidden="true" /> Edit file</button>}
+              {file.change === 'Updated' && !previousVisible && <button type="button" aria-pressed={comparing}
+                onClick={() => { setComparisonPath(comparing ? null : file.path); setHtmlPreview(null); setNotice(''); }}
+                className="min-h-10 rounded-md border border-white/15 px-3 text-xs text-teal-200">{comparing ? 'Close comparison' : 'Compare changes'}</button>}
+              {canPreview && !comparing && <button type="button" onClick={togglePreview} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Eye size={14} aria-hidden="true" /> {previewOpen ? 'View source' : 'Preview HTML'}</button>}
+              {onSave && !previousVisible && file.content !== undefined && <button type="button" onClick={() => { setEditing({ path: file.path, content: file.content! }); setComparisonPath(null); setNotice(''); setHtmlPreview(null); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Pencil size={14} aria-hidden="true" /> Edit file</button>}
               {onSave && !previousVisible && file.content !== undefined && <>
                 <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'rename', path: file.path, newPath: file.path }); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs text-teal-200">Rename file</button>
                 <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'delete', path: file.path, newPath: '' }); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs text-red-200">Delete file</button>
@@ -182,7 +189,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
                 <button type="button" disabled={saving || editing.content === file.content || new TextEncoder().encode(editing.content).byteLength > capacity.maxFileBytes} onClick={() => void saveRevision()} className="min-h-10 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">{saving ? 'Saving…' : 'Save new version'}</button>
                 <button type="button" disabled={saving} onClick={() => { setEditing(null); setNotice(''); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs">Cancel edit</button>
               </div>
-            </div> : previewOpen && htmlPreview ? <div className="space-y-2 p-2">
+            </div> : comparing ? <FileLineComparison key={file.path} previous={file.previous ?? ''} current={file.content ?? ''} /> : previewOpen && htmlPreview ? <div className="space-y-2 p-2">
               <p className="text-xs text-slate-300">Isolated HTML/CSS preview. Native controls work; scripts, external resources, links and submissions are disabled.</p>
               <iframe title="Isolated project preview" sandbox="" referrerPolicy="no-referrer" srcDoc={htmlPreview.html}
                 className="h-80 w-full rounded-md border border-white/10 bg-white sm:h-96" />

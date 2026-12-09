@@ -1,0 +1,38 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { compareFileLines } from '@/lib/workspaces/line-diff';
+
+const PAGE_SIZE = 200;
+
+export default function FileLineComparison({ previous, current }: { previous: string; current: string }) {
+  const result = useMemo(() => compareFileLines(previous, current), [previous, current]);
+  const [requestedPage, setPage] = useState(0);
+  const pages = Math.max(1, Math.ceil(result.lines.length / PAGE_SIZE));
+  const page = Math.min(requestedPage, pages - 1);
+  const offset = page * PAGE_SIZE;
+  const added = result.lines.filter(line => line.kind === 'added').length;
+  const removed = result.lines.filter(line => line.kind === 'removed').length;
+  return (
+    <div role="region" aria-label="File change comparison" className="min-w-0 space-y-2 p-2">
+      <p className="text-xs text-slate-300">+{added} added · −{removed} removed lines</p>
+      {result.coarse && <p className="text-xs text-amber-200">Large comparison: changed blocks are shown without detailed line alignment.</p>}
+      <p className="text-xs text-slate-400">Minus indicates a removed line; plus indicates an added line. Numbers show previous and saved line positions.</p>
+      <div tabIndex={0} aria-label="Compared file lines" className="max-h-80 overflow-auto rounded border border-white/10 font-mono text-xs focus-visible:outline-teal-200">
+        {result.lines.slice(offset, offset + PAGE_SIZE).map((line, index) => (
+          <div key={offset + index} className={'flex min-w-max gap-2 px-2 py-1 ' + (line.kind === 'added' ? 'bg-emerald-400/10 text-emerald-200' : line.kind === 'removed' ? 'bg-red-400/10 text-red-200' : 'text-slate-300')}>
+            <span aria-label="Previous line" className="w-10 shrink-0 text-right text-slate-400">{line.before ?? ''}</span>
+            <span aria-label="Saved line" className="w-10 shrink-0 text-right text-slate-400">{line.after ?? ''}</span>
+            <span className="w-3 shrink-0">{line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' '}</span>
+            <span className="whitespace-pre">{line.text || ' '}</span>
+          </div>
+        ))}
+      </div>
+      {pages > 1 && <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)} className="min-h-11 rounded border border-white/15 px-3 disabled:opacity-50">Previous lines</button>
+        <span role="status">Page {page + 1} of {pages}</span>
+        <button type="button" disabled={page === pages - 1} onClick={() => setPage(page + 1)} className="min-h-11 rounded border border-white/15 px-3 disabled:opacity-50">Next lines</button>
+      </div>}
+    </div>
+  );
+}

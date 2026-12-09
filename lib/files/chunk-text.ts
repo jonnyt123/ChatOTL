@@ -8,7 +8,11 @@ function safeCut(text: string, index: number) {
 }
 
 export function chunkText(input: string) {
-  const normalized = input.replace(/\r\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
+  // PostgreSQL text cannot contain NUL. Replace it with a separator rather
+  // than joining words; sanitize lone surrogates without altering valid pairs.
+  const normalized = input.replace(/\x00/g, ' ')
+    .replace(/[\uD800-\uDFFF]/gu, '\uFFFD')
+    .replace(/\r\n?/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
   const text = normalized.slice(0, safeCut(normalized, MAX_EXTRACTED_CHARACTERS));
   const chunks: string[] = [];
   const chunkSize = 1_800;
