@@ -965,6 +965,57 @@ try {
       assert.deepEqual(errors, [], 'Signed-in WebKit runtime errors');
       await page.screenshot({ path: join(screenshotDir, 'signed-in-webkit-' + viewport.width + '.png') });
       console.log('Signed-in WebKit file recovery and draft preservation passed at ' + viewport.width + 'px.');
+      // Seed synthetic, read-only snapshots into the existing local signed-in fixture.
+      // No provider, production data, or live billing services are involved.
+      subscription = { plan: 'pro', status: 'active' };
+      const stamp = new Date().toISOString();
+      const conversationId = randomUUID(), workspaceId = randomUUID();
+      conversations.push({ id: conversationId, title: 'WebKit comparison fixture', model: 'deepseek-chat', updated_at: stamp });
+      workspaces.push({ id: workspaceId, user_id: user.id, conversation_id: conversationId,
+        title: 'WebKit comparison fixture', goal: 'Review a saved file', completion_criteria: 'Find edits',
+        updated_at: stamp, approved_run_id: null, approved_step: null, required_files: [], status: 'in_progress',
+        web_search_enabled: false, run_web_search_default: false, run_files_default: false });
+      const before = Array.from({ length: 460 }, (_, i) => 'fixture line ' + (i + 1));
+      const after = [...before];
+      after[249] = 'fixture match alpha ' + 'long-token-'.repeat(180);
+      after[429] = 'fixture match beta';
+      const step = (content, label) => ({ summary: label, artifact: label, nextStep: '', readyForReview: true, sources: [],
+        files: [{ path: 'src/index.js', content }], requiredFileChecks: [] });
+      workspaceRuns.push({ id: randomUUID(), user_id: user.id, workspace_id: workspaceId, plan: 'pro', state: 'review',
+        attempts: 2, max_steps: 3, steps: [step(before.join('\n'), 'Previous draft'), step(after.join('\n'), 'Saved draft')],
+        last_error: null, created_at: stamp, parent_run_id: null, parent_step: null, feedback: '', retry_at: null,
+        lease_until: null, source_document_ids: [], collaborative: false });
+      await page.goto(appOrigin + '/workspaces');
+      await page.getByRole('heading', { name: 'WebKit comparison fixture', exact: true }).waitFor();
+      const list = page.getByRole('list', { name: 'Project files', exact: true });
+      await list.getByRole('button', { name: 'src/index.js Updated', exact: true }).tap();
+      const preview = page.getByRole('region', { name: 'File preview', exact: true });
+      await preview.getByRole('button', { name: 'Compare changes', exact: true }).tap();
+      const comparison = preview.getByRole('region', { name: 'File change comparison', exact: true });
+      await comparison.getByText('+2 added · −2 removed lines', { exact: true }).waitFor();
+      const find = comparison.getByRole('searchbox', { name: 'Find in comparison' });
+      await find.fill('fixture');
+      await comparison.getByRole('checkbox', { name: 'Changed lines only', exact: true }).check();
+      await comparison.getByText('4 matching lines', { exact: true }).waitFor();
+      await find.fill('fixture match');
+      await comparison.getByText('2 matching lines', { exact: true }).waitFor();
+      await comparison.getByRole('button', { name: 'Next match', exact: true }).tap();
+      await comparison.getByText('Match 1 of 2', { exact: true }).waitFor();
+      await comparison.getByText('Page 2 of 3', { exact: true }).waitFor();
+      const lineViewport = comparison.locator('[aria-label="Compared file lines"]');
+      assert.ok(await lineViewport.evaluate(el => el.scrollWidth > el.clientWidth));
+      await comparison.getByRole('checkbox', { name: 'Wrap long lines', exact: true }).check();
+      assert.ok(await lineViewport.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      await comparison.getByRole('button', { name: 'Next match', exact: true }).tap();
+      await comparison.getByText('Match 2 of 2', { exact: true }).waitFor();
+      await comparison.getByText('Page 3 of 3', { exact: true }).waitFor();
+      await comparison.getByText('fixture match beta', { exact: true }).waitFor();
+      await comparison.getByRole('checkbox', { name: 'Hide unchanged sections', exact: true }).check();
+      await comparison.getByText('2 matching lines', { exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
+      assert.deepEqual(errors, []);
+      await page.screenshot({ path: join(screenshotDir, 'signed-in-webkit-comparison-' + viewport.width + '.png') });
+      console.log('Signed-in WebKit comparison search, wrapping and compact navigation passed at ' + viewport.width + 'px.');
       await context.close();
       continue;
     }

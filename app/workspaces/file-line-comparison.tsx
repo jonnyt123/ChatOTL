@@ -12,6 +12,7 @@ export default function FileLineComparison({ previous, current }: { previous: st
   const [compact, setCompact] = useState(false);
   const [wrap, setWrap] = useState(false);
   const [query, setQuery] = useState('');
+  const [changedOnly, setChangedOnly] = useState(false);
   const [selectedRow, setSelectedRow] = useState<number | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const rows = useMemo(() => compact ? compactDiffLines(result.lines) : result.lines, [compact, result.lines]);
@@ -20,7 +21,7 @@ export default function FileLineComparison({ previous, current }: { previous: st
     setPage(next);
     if (viewport.current) { viewport.current.scrollTop = 0; viewport.current.scrollLeft = 0; }
   }
-  const matches = useMemo(() => findDiffMatches(rows, query), [rows, query]);
+  const matches = useMemo(() => findDiffMatches(rows, query, changedOnly), [rows, query, changedOnly]);
   const matchIndex = selectedRow === null ? -1 : matches.indexOf(selectedRow);
   function moveMatch(direction: number) {
     if (!matches.length) return;
@@ -65,6 +66,10 @@ export default function FileLineComparison({ previous, current }: { previous: st
             className="mt-1 block min-h-11 w-full min-w-0 rounded-md border border-white/15 bg-slate-950 px-2 text-base" />
         </label>
         {query.trim() && <div className="flex flex-wrap items-center gap-2 text-xs">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-slate-200">
+            <input type="checkbox" checked={changedOnly} onChange={event => { setChangedOnly(event.target.checked); setSelectedRow(null); }} className="h-4 w-4 accent-teal-300" />
+            Changed lines only
+          </label>
           <button type="button" disabled={!matches.length} onClick={() => moveMatch(-1)} className="min-h-11 rounded border border-white/15 px-3 disabled:opacity-50">Previous match</button>
           <button type="button" disabled={!matches.length} onClick={() => moveMatch(1)} className="min-h-11 rounded border border-white/15 px-3 disabled:opacity-50">Next match</button>
           <span role="status">{matches.length === 0 ? 'No matching lines' : matchIndex < 0 ? matches.length + ' matching lines' : 'Match ' + (matchIndex + 1) + ' of ' + matches.length}</span>
