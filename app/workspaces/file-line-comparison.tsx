@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compareFileLines } from '@/lib/workspaces/line-diff';
-import { compactDiffLines, changedDiffPages, findDiffMatches } from '@/lib/workspaces/line-diff-view';
+import { compactDiffLines, changedDiffPages, findDiffMatches, diffChangeGroups, nextDiffChange } from '@/lib/workspaces/line-diff-view';
 
 const PAGE_SIZE = 200;
 
@@ -39,6 +39,16 @@ export default function FileLineComparison({ previous, current }: { previous: st
       container.scrollTop = Math.max(0, top - 12);
     }
   }, [selectedRow]);
+  const groups = useMemo(() => diffChangeGroups(rows), [rows]);
+  const groupIndex = selectedRow === null ? -1 : groups.findIndex(group => selectedRow >= group.start && selectedRow <= group.end);
+  function moveChange(direction: -1 | 1) {
+    // With no active selection, start from the current page rather than the whole file.
+    const anchor = selectedRow ?? (direction === 1 ? offset - 1 : offset + PAGE_SIZE);
+    const row = nextDiffChange(groups, anchor, direction);
+    if (row === null) return;
+    navigate(Math.floor(row / PAGE_SIZE));
+    setSelectedRow(row);
+  }
   const changes = useMemo(() => changedDiffPages(rows, PAGE_SIZE), [rows]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const page = Math.min(requestedPage, pages - 1);
@@ -76,6 +86,11 @@ export default function FileLineComparison({ previous, current }: { previous: st
           {compact && <span className="text-slate-400">Hidden unchanged lines are excluded.</span>}
         </div>}
       </div>
+      {groups.length > 0 && <div role="group" aria-label="Navigate changes" className="flex flex-wrap items-center gap-2 text-xs text-slate-200">
+        <button type="button" onClick={() => moveChange(-1)} className="min-h-11 rounded border border-white/15 px-3">Previous change</button>
+        <button type="button" onClick={() => moveChange(1)} className="min-h-11 rounded border border-white/15 px-3">Next change</button>
+        <span role="status">{groupIndex < 0 ? groups.length + (groups.length === 1 ? ' change group' : ' change groups') : 'Change ' + (groupIndex + 1) + ' of ' + groups.length}</span>
+      </div>}
       {pages > 1 && changes.length > 0 && <label className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-slate-200">
         Jump to changed page
         <select aria-label="Jump to changed page" value={changes.some(change => change.page === page) ? String(page) : ''}
