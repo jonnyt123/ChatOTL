@@ -6,6 +6,7 @@ on:
     paths:
       - 'research/otl-ai/hybrid-batch14/**'
       - 'research/otl-ai/hybrid-batch15/**'
+      - 'research/otl-ai/hybrid-batch16/**'
       - '.github/workflows/research-checkpoint-repro.yml'
   workflow_dispatch:
 
@@ -49,4 +50,23 @@ jobs:
         with:
           name: chatotl-batch15-verified-checkpoints
           path: research/otl-ai/hybrid-batch15/
+          retention-days: 7
+
+      - name: Reproduce original Batch 16 checkpoint checksums
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/hybrid-batch16
+          sha256sum -c SOURCE_SHA256SUMS
+          cp ../hybrid-batch15/router-fp32.safetensors previous-fp32.safetensors
+          cp ../hybrid-batch15/router-int8.safetensors previous-int8.safetensors
+          cp ../hybrid-batch15/training-state.safetensors previous-training-state.safetensors
+          python hybrid_v16.py --train
+          sha256sum -c RECOVERED_SHA256SUMS
+          python -m unittest -v test_v16
+          python challenge_v16.py > benchmark.json
+      - name: Publish verified Batch 16 checkpoints
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch16-verified-checkpoints
+          path: research/otl-ai/hybrid-batch16/
           retention-days: 7
