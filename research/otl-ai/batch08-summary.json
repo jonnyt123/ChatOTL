@@ -1,0 +1,111 @@
+{
+  "parameters": 1690368,
+  "source_steps": 100,
+  "final_steps_per_arm": 250,
+  "training_examples": 6749,
+  "new_examples": 1040,
+  "validation_examples": 60,
+  "final_test_examples": 60,
+  "order": [
+    "heldout",
+    "legacy_ood",
+    "fresh_ood",
+    "previous_templates",
+    "new_families",
+    "new_final"
+  ],
+  "denominators": [
+    279,
+    36,
+    36,
+    48,
+    112,
+    60
+  ],
+  "baseline": {
+    "large_v7": [
+      44,
+      0,
+      0,
+      0,
+      1,
+      8
+    ],
+    "balanced_v7": [
+      242,
+      32,
+      3,
+      4,
+      4,
+      0
+    ],
+    "uniform_v7": [
+      236,
+      26,
+      6,
+      7,
+      4,
+      0
+    ]
+  },
+  "half": {
+    "replay": 16,
+    "selected_step": 250,
+    "validation": [
+      0,
+      5,
+      4,
+      6
+    ],
+    "fp32": [
+      135,
+      3,
+      0,
+      11,
+      0,
+      3
+    ],
+    "int8": [
+      135,
+      3,
+      0,
+      11,
+      0,
+      3
+    ],
+    "weights_sha256": "978179ae182c53204282e3564698830b82290ebe68ef5bbe4afec50d5e9a3847",
+    "optimizer_sha256": "8605993c69951e9d62a3932c243d9bf59241d3ad28a477465b62b66fd200f8ea"
+  },
+  "heavy": {
+    "replay": 24,
+    "selected_step": 200,
+    "validation": [
+      0,
+      3,
+      5,
+      5
+    ],
+    "fp32": [
+      129,
+      1,
+      0,
+      2,
+      2,
+      7
+    ],
+    "int8": [
+      128,
+      1,
+      0,
+      2,
+      2,
+      7
+    ],
+    "weights_sha256": "668e5446feb34ee8c1ff15ea391d548722bd9827a41b90e80fb3c66756caeb97",
+    "optimizer_sha256": "7d569577fadaa1a47a249780f60ac670f9b7d04f4855dccdb1dcd9c5223e17bd"
+  },
+  "tests_passed": 11,
+  "resumed_both_from": 210,
+  "archive_sha256": "e4891291cf586213c98b72d4b47fb2d5dc10ed66243c2cbf8bc785492753cd32",
+  "production_ready": false
+}
