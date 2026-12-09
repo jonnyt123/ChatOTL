@@ -1,0 +1,3 @@
+# Batch 22 structured field alignment (research only)
+
+Exact archived build22.py generates the source file whose original SHA-256 is independently checked. Continue the Batch 21 step-600 optimizer through step 900; local checkpoint 114880 parameters. Prior structured/paraphrase cases 420/420; prior nine-family challenge 126/180 FP32, 121/180 INT8; independently phrased challenge 120/180 both; unseen explicitly named schema keys 120/120 both. Input uses structured records plus explicit entity and field equality features. All five local tests and same-machine interrupted recovery passed. Runner starts from independently reproduced Batch 21 state; original checksum gates remain strict. Not a general-purpose LLM or production-qualified model.

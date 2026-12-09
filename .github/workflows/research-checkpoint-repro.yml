@@ -11,6 +11,7 @@ on:
       - 'research/otl-ai/batch18/**'
       - 'research/otl-ai/batch20-aux/**'
       - 'research/otl-ai/batch21-aux/**'
+      - 'research/otl-ai/batch22-aux/**'
       - '.github/workflows/research-checkpoint-repro.yml'
   workflow_dispatch:
 
@@ -155,6 +156,28 @@ jobs:
         with:
           name: chatotl-batch21-aux-exact
           path: research/otl-ai/batch21-aux/
+          retention-days: 7
+      - name: Reproduce exact Batch 22 router and semantic consensus head
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch22-aux
+          sha256sum -c SOURCE_SHA256SUMS
+          cp ../batch21-aux/router-fp32.safetensors batch21-fp32.safetensors
+          cp ../batch21-aux/router-int8.safetensors batch21-int8.safetensors
+          cp ../batch21-aux/router-state.safetensors batch21-state.safetensors
+          cp ../batch21-aux/gate-*.safetensors ../batch21-aux/rank-*.safetensors ../batch21-aux/semantic-*.safetensors .
+          PYTHONHASHSEED=0 python router22.py
+          sha256sum -c ROUTER_SHA256SUMS
+          mv benchmark.json router-benchmark.json
+          PYTHONHASHSEED=0 python rank22.py
+          sha256sum -c GATE_SHA256SUMS
+          mv benchmark.json rank-benchmark.json
+          python -c 'import json; x=json.load(open("rank-benchmark.json")); assert all(v[k]["accepted_wrong"]==0 for v in x.values() for k in ("prior","previous_unseen","batch20_fresh","batch21_fresh","fresh22"))'
+      - name: Publish byte-matching Batch 22 auxiliary checkpoints
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch22-aux-exact
+          path: research/otl-ai/batch22-aux/
           retention-days: 7
       - name: Diagnose rank training cross-process determinism
         run: |

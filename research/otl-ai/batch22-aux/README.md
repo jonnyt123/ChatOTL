@@ -1,0 +1,3 @@
+# Batch 22 auxiliary models (research only)
+
+Continued router (480->720), fresh score 40/48 vs 39/48, Batch17 38/48 vs 37/48, Batch18 42/48 vs 43/48, unsupported intent preserved/improved. Preserve stronger prior checkpoint. Learned semantic consensus head raises historical accepted positives 4/24->9/24; all 48 held-out unrelated/ambiguous queries rejected in both formats, no incorrect accepted results. Fresh 12/12, latency higher. Separate calibration, small synthetic benchmark, not production-qualified. Router resume and consensus repeat fitting byte-identical locally. Original hashes are strict. INT8 dequantizes.

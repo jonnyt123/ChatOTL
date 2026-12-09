@@ -7,6 +7,7 @@ on:
       - 'research/otl-ai/batch19/**'
       - 'research/otl-ai/batch20/**'
       - 'research/otl-ai/batch21/**'
+      - 'research/otl-ai/batch22/**'
       - '.github/workflows/generator-repro.yml'
   workflow_dispatch:
 
@@ -78,6 +79,20 @@ jobs:
           sha256sum fact21-*.safetensors > runner-SHA256SUMS
           sha256sum -c LOCAL_SHA256SUMS > original-hash-check.txt 2>&1 || true
           cat original-hash-check.txt
+      - name: Continue Batch 22 from runner-generated Batch 21 checkpoint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch22
+          cp ../batch21/base-state.safetensors ../batch21/fact21-state.safetensors ../batch21/prior-paraphrases.json .
+          python build22.py
+          sha256sum -c SOURCE_SHA256SUMS
+          python factcopy22.py --train --benchmark --recovery
+          python -m unittest -v test_factcopy22
+          python -c 'import json; x=json.load(open("benchmark.json")); assert all(x[f][k]["exact"]==x[f][k]["total"] for f in ("fp32","int8") for k in ("heldout60","shifted120","unseen120","prior_paraphrase120","unseen_schema120"))'
+          sha256sum fact22-*.safetensors > runner-SHA256SUMS
+          sha256sum -c LOCAL_SHA256SUMS > original-hash-check.txt 2>&1 || true
+          cat original-hash-check.txt
       - name: Publish machine-specific reproduction diagnostics (not original weights)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         uses: actions/upload-artifact@v4
@@ -95,6 +110,8 @@ jobs:
             research/otl-ai/batch21/fact21-*.safetensors
             research/otl-ai/batch21/benchmark.json
             research/otl-ai/batch21/prior-paraphrases.json
+            research/otl-ai/batch22/fact22-*.safetensors
+            research/otl-ai/batch22/benchmark.json
             research/otl-ai/batch*/runner-SHA256SUMS
             research/otl-ai/batch*/original-hash-check.txt
           retention-days: 7
@@ -107,4 +124,5 @@ jobs:
           (cd research/otl-ai/batch19 && sha256sum -c RECOVERED_SHA256SUMS) || failures=1
           (cd research/otl-ai/batch20 && sha256sum -c RECOVERED_SHA256SUMS) || failures=1
           (cd research/otl-ai/batch21 && sha256sum -c LOCAL_SHA256SUMS) || failures=1
+          (cd research/otl-ai/batch22 && sha256sum -c LOCAL_SHA256SUMS) || failures=1
           exit "$failures"
