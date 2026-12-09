@@ -1,0 +1,3 @@
+# Batch 17 learned router (research only)
+
+Exact original router and test source. 8196 parameters, 1465 training examples, 450 full-batch steps. New feature shape requires a fresh initialization; prior Batch 16 weights are preserved. Learned-only previous strict test improves 28/45 to 34/45; new synthetic challenge 32/48 to 36/48, but retrieval intent regresses from 10/12 to 8/12. No exact normalized training overlap in the 48-case fresh challenge or 32-case calibration set; semantic families can overlap. Do not deploy. INT8 storage is dequantized. Not a generative LLM or arithmetic evaluator. CPU CI verifies original checkpoint checksums, resumed training and fixed evaluation results.

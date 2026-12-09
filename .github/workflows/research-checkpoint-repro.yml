@@ -7,6 +7,7 @@ on:
       - 'research/otl-ai/hybrid-batch14/**'
       - 'research/otl-ai/hybrid-batch15/**'
       - 'research/otl-ai/hybrid-batch16/**'
+      - 'research/otl-ai/router-batch17/**'
       - '.github/workflows/research-checkpoint-repro.yml'
   workflow_dispatch:
 
@@ -17,7 +18,7 @@ jobs:
   reproduce-batch15:
     if: github.ref == 'refs/heads/research/otl-models'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
@@ -69,4 +70,22 @@ jobs:
         with:
           name: chatotl-batch16-verified-checkpoints
           path: research/otl-ai/hybrid-batch16/
+          retention-days: 7
+
+      - name: Reproduce and evaluate Batch 17 learned router
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/router-batch17
+          cp ../hybrid-batch16/router-fp32.safetensors batch16-fp32.safetensors
+          cp ../hybrid-batch16/router-int8.safetensors batch16-int8.safetensors
+          cp ../hybrid-batch16/training-state.safetensors batch16-training-state.safetensors
+          python router17.py --train
+          sha256sum -c RECOVERED_SHA256SUMS
+          python -m unittest -v test_router17
+          python evaluate17.py
+      - name: Publish verified Batch 17 research checkpoints
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch17-verified-checkpoints
+          path: research/otl-ai/router-batch17/
           retention-days: 7
