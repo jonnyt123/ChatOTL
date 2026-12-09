@@ -1,0 +1,101 @@
+{
+  "resumed": {
+    "steps": 1600,
+    "resumed_from": 1000,
+    "parameters": 120768,
+    "train": 2010,
+    "heldout": 230,
+    "loss": 0.7542555399449268,
+    "int8_loss": 0.7544497202930032,
+    "benchmark": {
+      "addition": [
+        64,
+        93
+      ],
+      "comparison": [
+        78,
+        78
+      ],
+      "parity": [
+        1,
+        3
+      ],
+      "reverse": [
+        26,
+        26
+      ],
+      "copy": [
+        30,
+        30
+      ]
+    },
+    "files": {
+      "nano-v2.safetensors": "46b88232cadcd8aacd51537e3335fc4b4aeda9487531f8cec8d10d7b70c6cd20",
+      "nano-v2-int8.safetensors": "3aaeb71e2282a7f08299c586ff5854e82a59ff7b1c3fbbf63b2fa4ede43817da"
+    }
+  },
+  "larger": {
+    "parameters": 451968,
+    "steps": 400,
+    "train": 2353,
+    "heldout": 279,
+    "external": 36,
+    "vocabulary": 303,
+    "heldout_scores": {
+      "addition": [
+        14,
+        93
+      ],
+      "comparison": [
+        73,
+        78
+      ],
+      "parity": [
+        3,
+        3
+      ],
+      "reverse": [
+        26,
+        26
+      ],
+      "copy": [
+        30,
+        30
+      ],
+      "multiply": [
+        5,
+        13
+      ],
+      "subtraction": [
+        14,
+        19
+      ],
+      "language": [
+        3,
+        10
+      ],
+      "uppercase": [
+        3,
+        7
+      ]
+    },
+    "external_scores": {
+      "addition-ood": [
+        0,
+        20
+      ],
+      "language-ood": [
+        0,
+        16
+      ]
+    },
+    "files": {
+      "optimizer.pt": "b1832c69693334db150f8d733862090add958fe56fa9f53986417196e71de3d6",
+      "tokenizer.json": "e5811e3a3f03c6c8994da9013570b0bc5e2240860b8b7ddd210996fe696611ad",
+      "model.safetensors": "f18c8b4e65133054f1b0524996dc9dc9e8342b904f3f22b4044f8585cca10c48",
+      "model-int8.safetensors": "d5a0f1d7ad45cd347fd0135c11032d4490b7e7cc9d6c0995d19f18e890f975ec"
+    }
+  },
+  "production_ready": false,
+  "tests": "5 local unittest cases passed; external synthetic OOD suite failed; no Flash training executed"
+}
