@@ -103,7 +103,7 @@ begin
 end $$;
 
 reset role;
-do $ begin
+do $$ begin
  if has_function_privilege('anon','public.rank_document_chunks_v1(uuid[],text)','EXECUTE') then raise exception 'anon can execute retrieval'; end if;
  if has_function_privilege('service_role','public.rank_document_chunks_v1(uuid[],text)','EXECUTE') then raise exception 'service role can execute retrieval'; end if;
 end $$;
