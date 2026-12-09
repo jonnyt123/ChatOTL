@@ -47,6 +47,7 @@ let chatIdeaButtonsColumn = true;
 let searchQueries = [];
 const oauthCodes = new Map();
 let documents = [];
+let registrationRace = null;
 let chunks = [];
 let linkedDocs = [];
 let fusionSources = [];
@@ -294,6 +295,14 @@ const fixture = createServer(async (request, response) => {
       assert.ok(systemMessages.some(({ content }) => content.includes('follow the current request first')));
       if (question === 'What does my file say?' && !body.messages.some(({ content }) => content.includes(fixtureFileText))) {
         json({ error: 'Missing uploaded file context' }, 400); return;
+      }
+      if (question === 'What does my file say?') {
+        const grounding = systemMessages.find(({ content }) => content.startsWith('ATTACHED FILE CONTEXT'))?.content;
+        assert.ok(grounding, 'Ranked file context must reach the provider.');
+        assert.equal((grounding.match(/\[file:fixture\.txt chunk:\d+\]/g) ?? []).length, 10);
+        assert.ok(grounding.indexOf('[file:fixture.txt chunk:18]') < grounding.indexOf('[file:fixture.txt chunk:1]'));
+        assert.ok(grounding.includes('file say ranked evidence marker'));
+        assert.ok(!grounding.includes('outside candidate window marker'));
       }
       if (question === 'Find today’s fixture news' && !body.messages.some(({ content }) => content.includes('A source excerpt'))) {
         json({ error: 'Missing search context' }, 400); return;
@@ -686,26 +695,63 @@ const fixture = createServer(async (request, response) => {
     if (pathname === '/rest/v1/documents') {
       if (request.method === 'POST') {
         const row = { ...await readBody(request), created_at: new Date().toISOString() };
+        if (documents.some(doc => doc.id === row.id || doc.storage_path === row.storage_path)) {
+          json({ code: '23505', message: 'Duplicate document' }, 409); return;
+        }
         documents.push(row);
-        json(row, 201);
+        if (url.searchParams.has('select')) json(row, 201);
+        else response.writeHead(201).end();
+      } else if (request.method === 'PATCH') {
+        const rows = documents.filter(row => matches('id', row.id) && matches('user_id', row.user_id) && matches('status', row.status));
+        const data = await readBody(request);
+        rows.forEach(row => Object.assign(row, data));
+        if (url.searchParams.has('select')) select(rows);
+        else response.writeHead(204).end();
       } else if (request.method === 'DELETE') {
         documents = documents.filter(({ id }) => id !== filter('id'));
         chunks = chunks.filter(({ document_id }) => document_id !== filter('id'));
         linkedDocs = linkedDocs.filter(({ document_id }) => document_id !== filter('id'));
         response.writeHead(204).end();
-      } else select(documents.filter(({ id }) => matches('id', id)));
+      } else {
+        const rows = documents.filter(row => matches('id', row.id) && matches('user_id', row.user_id) && matches('status', row.status));
+        const race = registrationRace;
+        if (race && filter('id') === race.id && race.reads < 2) {
+          race.reads++;
+          if (race.reads === 2) race.release();
+          // Both registration requests observe the same empty snapshot.
+          await Promise.race([race.gate, delay(5000)]);
+        }
+        select(rows);
+      }
       return;
     }
     if (pathname === '/rest/v1/document_chunks') {
       if (request.method === 'POST') {
-        chunks.push(...await readBody(request)); response.writeHead(201).end();
-      } else select(chunks.filter(({ document_id }) => matches('document_id', document_id)));
+        const rows = await readBody(request);
+        const ignore = request.headers.prefer?.includes('resolution=ignore-duplicates');
+        if (!ignore && rows.some(row => chunks.some(saved => saved.document_id === row.document_id && saved.chunk_index === row.chunk_index))) {
+          json({ code: '23505', message: 'Duplicate chunk' }, 409); return;
+        }
+        for (const row of rows) if (!chunks.some(saved => saved.document_id === row.document_id && saved.chunk_index === row.chunk_index)) chunks.push(row);
+        response.writeHead(201).end();
+      } else {
+        let rows = chunks.filter(row => matches('document_id', row.document_id) && matches('user_id', row.user_id));
+        if (url.searchParams.get('order') === 'chunk_index.asc,document_id.asc') {
+          rows = [...rows].sort((a,b) => a.chunk_index - b.chunk_index || a.document_id.localeCompare(b.document_id));
+        }
+        const limit = url.searchParams.get('limit');
+        if (limit) rows = rows.slice(0, Number(limit));
+        select(rows);
+      }
       return;
     }
     if (pathname === '/rest/v1/conversation_documents') {
       if (request.method === 'POST') {
         const data = await readBody(request);
-        linkedDocs.push(...(Array.isArray(data) ? data : [data])); response.writeHead(201).end();
+        for (const row of Array.isArray(data) ? data : [data]) {
+          if (!linkedDocs.some(saved => saved.document_id === row.document_id && saved.conversation_id === row.conversation_id)) linkedDocs.push(row);
+        }
+        response.writeHead(201).end();
       } else select(linkedDocs.filter(({ conversation_id }) => matches('conversation_id', conversation_id)));
       return;
     }
@@ -813,6 +859,7 @@ try {
     chatIdeaButtonsColumn = true;
     searchQueries = [];
     documents = [];
+    registrationRace = null;
     chunks = [];
     linkedDocs = [];
     fusionSources = [];
@@ -1115,12 +1162,70 @@ try {
     const uploadPicker = page.waitForEvent('filechooser');
     await picker.getByRole('button', { name: /attach a file/i }).click();
     const upload = await uploadPicker;
-    await upload.setFiles({ name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from(fixtureFileText) });
-    await page.getByRole('button', { name: /fixture\.txt/ }).first().waitFor();
-    assert.equal(storage.size, 1);
-    assert.ok(chunks.some(({ content }) => content === fixtureFileText));
-    await sendText('What does my file say?');
-    await page.getByText('The file provides a tide pool schedule. [file:fixture.txt chunk:1]', { exact: true }).waitFor();
+    let registrationStatuses = [];
+    let initialRegistrationMissing = true;
+    const loseRegistrationResponse = async route => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const payload = route.request().postDataJSON();
+      if (initialRegistrationMissing) {
+        initialRegistrationMissing = false;
+        return route.fulfill({ status: 503, json: { error: 'Fixture registration not started.' } });
+      }
+      let release;
+      const gate = new Promise(resolve => { release = resolve; });
+      registrationRace = { id: payload.id, reads: 0, gate, release };
+      try {
+        const responses = await Promise.all([route.fetch(), route.fetch()]);
+        registrationStatuses = responses.map(response => response.status()).sort((a, b) => a - b);
+        assert.equal(registrationRace.reads, 2, 'Both requests must reach the initial document lookup.');
+        assert.deepEqual(registrationStatuses, [201, 409], 'Only the unique claim may publish.');
+        // The successful registration committed, but its browser response was lost.
+        await route.fulfill({ status: 503, json: { error: 'Fixture registration response lost.' } });
+      } finally {
+        release();
+        registrationRace = null;
+      }
+    };
+    await page.route('**/api/files', loseRegistrationResponse);
+    try {
+      await upload.setFiles({ name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from(fixtureFileText) });
+      await page.getByText('Fixture registration not started.', { exact: true }).waitFor();
+      assert.equal(documents.length, 0);
+      assert.equal(storage.size, 1);
+      await page.getByRole('button', { name: 'Retry registration', exact: true }).click();
+      await page.getByText('Fixture registration response lost.', { exact: true }).waitFor();
+      const recoveredFile = page.locator('[aria-label="Your uploaded files"]').getByRole('button', { name: 'fixture.txt', exact: true });
+      await recoveredFile.waitFor();
+      assert.deepEqual(registrationStatuses, [201, 409]);
+      assert.equal(storage.size, 1, 'An ambiguous browser response must never delete the committed upload.');
+      assert.equal(documents.length, 1);
+      assert.equal(documents[0].status, 'ready');
+      assert.equal(chunks.filter(({ document_id }) => document_id === documents[0].id).length, 1);
+      assert.ok(chunks.some(({ content }) => content === fixtureFileText));
+      assert.equal(linkedDocs.filter(({ document_id }) => document_id === documents[0].id).length, 1);
+      await recoveredFile.click();
+      console.log(`Concurrent attachment claim and lost-response recovery passed at ${viewport.width}px.`);
+    } finally {
+      await page.unroute('**/api/files', loseRegistrationResponse);
+    }
+    // Temporary synthetic candidates test the complete browser/API/provider path.
+    // The fixture does not implement PostgreSQL stemming; the database test does.
+    const originalChunk = chunks.find(({ document_id }) => document_id === documents[0].id);
+    const originalText = originalChunk.content;
+    originalChunk.content += ' file';
+    const extras = Array.from({ length: 50 }, (_, i) => ({
+      document_id: documents[0].id, user_id: documents[0].user_id, chunk_index: i + 1,
+      content: i === 16 ? 'file say ranked evidence marker' : i === 49 ? 'file say outside candidate window marker' : 'file ordinary archive',
+    }));
+    chunks.push(...extras);
+    try {
+      await sendText('What does my file say?');
+      await page.getByText('The file provides a tide pool schedule. [file:fixture.txt chunk:1]', { exact: true }).waitFor();
+    } finally {
+      originalChunk.content = originalText;
+      chunks = chunks.filter(row => !extras.includes(row));
+    }
+    console.log(`Ranked file context and ten-excerpt cap passed at ${viewport.width}px.`);
     const fusionTitle = conversations[0].title;
     await plugins.click();
     await picker.getByRole('button', { name: 'Image generation', exact: false }).click();
@@ -1271,6 +1376,42 @@ try {
     assert.equal(await preview.locator('pre').textContent(), 'export const status = "draft";');
     await preview.getByRole('button', { name: 'Show saved version', exact: true }).click();
     assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
+    // Exercise the actual comparison controls at both configured viewport widths.
+    const compare = preview.getByRole('button', { name: 'Compare changes', exact: true });
+    await compare.click();
+    const comparison = preview.getByRole('region', { name: 'File change comparison', exact: true });
+    await comparison.getByText('+1 added · −1 removed lines', { exact: true }).waitFor();
+    assert.equal(await comparison.getByText('export const status = "draft";', { exact: true }).count(), 1);
+    assert.equal(await comparison.getByText('export const status = "review";', { exact: true }).count(), 1);
+    assert.deepEqual(await comparison.locator('[aria-label="Previous line"]').allTextContents(), ['1', '']);
+    assert.deepEqual(await comparison.locator('[aria-label="Saved line"]').allTextContents(), ['', '1']);
+    assert.equal(await preview.getByRole('button', { name: 'Close comparison', exact: true }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Comparison should fit the viewport.');
+    const compactToggle = comparison.getByRole('checkbox', { name: 'Hide unchanged sections' });
+    assert.equal(await compactToggle.isChecked(), false, 'Full comparison is the default.');
+    await compactToggle.check();
+    assert.equal(await comparison.getByText('export const status = "draft";', { exact: true }).count(), 1);
+    assert.equal(await comparison.getByText('export const status = "review";', { exact: true }).count(), 1);
+    assert.deepEqual(await comparison.locator('[aria-label="Previous line"]').allTextContents(), ['1', '']);
+    assert.deepEqual(await comparison.locator('[aria-label="Saved line"]').allTextContents(), ['', '1']);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Compact comparison should fit the viewport.');
+    await compactToggle.uncheck();
+    console.log(`Compact comparison toggle and changed-line retention passed at ${viewport.width}px.`);
+    await page.screenshot({ path: join(screenshotDir, `file-comparison-${viewport.width}.png`) });
+    await preview.getByRole('button', { name: 'Close comparison', exact: true }).click();
+    await comparison.waitFor({ state: 'hidden' });
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
+    await compare.click();
+    await comparison.waitFor();
+    const changeFilter = page.getByRole('combobox', { name: 'Filter by file change', exact: true });
+    await changeFilter.selectOption('Removed');
+    await comparison.waitFor({ state: 'hidden' });
+    assert.equal(await projectFiles.getByRole('button').count(), 1);
+    assert.equal(await preview.locator('pre').textContent(), '<strong>Remove this rough note.</strong>');
+    await changeFilter.selectOption('all');
+    await projectFiles.getByRole('button', { name: 'src/index.js Updated', exact: true }).click();
+    assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
+    console.log(`File comparison, change-filter isolation and viewport fit passed at ${viewport.width}px.`);
     await preview.getByRole('button', { name: 'Copy file', exact: true }).click();
     await preview.getByText('File copied.', { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'export const status = "review";');

@@ -9,6 +9,7 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { strFromU8, unzipSync } from 'fflate';
 import { readChatPreferences } from '../lib/chat/preferences.ts';
+import { rankFileChunks, RETRIEVAL_CANDIDATES } from '../lib/files/retrieval-ranking.ts';
 
 const appOrigin = 'http://127.0.0.1:3100';
 const gatewayOrigin = 'http://127.0.0.1:3101';
@@ -26,6 +27,7 @@ function fixtureKey(role) {
 const anonKey = fixtureKey('anon');
 const serviceKey = fixtureKey('service_role');
 const providerRequests = [];
+const privateFixtureFiles = new Map();
 const teamRequests = [];
 const planPhases = ['interpret', 'suggest', 'propose', 'agree'];
 const agreedChecks = ['The welcome guide and launch checklist are saved.'];
@@ -129,6 +131,21 @@ const gateway = createServer(async (request, response) => {
       return;
     }
 
+    // Only the binary Storage download is simulated. Auth and all database
+    // requests below use disposable GoTrue and real PostgREST/PostgreSQL.
+    const object = incoming.pathname.match(/^\/storage\/v1\/object\/(?:authenticated\/)?chatotl-files\/(.+)$/);
+    if (object && request.method === 'GET') {
+      const path = decodeURIComponent(object[1]);
+      const identity = await fetch('http://127.0.0.1:3103/user', {
+        headers: { authorization: request.headers.authorization ?? '' },
+      });
+      const actor = identity.ok ? await identity.json() : null;
+      const file = privateFixtureFiles.get(path);
+      if (!actor?.id || !path.startsWith(actor.id + '/') || !file) {
+        response.writeHead(404).end(); return;
+      }
+      response.writeHead(200, { 'content-type': 'text/plain' }).end(file); return;
+    }
     const [, service, version] = incoming.pathname.split('/');
     if (version !== 'v1' || (service !== 'auth' && service !== 'rest')) {
       response.writeHead(404).end();
@@ -306,6 +323,64 @@ try {
   assert.equal(workspace.run_web_search_default, false);
   assert.equal(workspace.run_files_default, true);
   assert.deepEqual((await json(request('/api/workspaces', { actor: other }))).workspaces, []);
+
+  // Recover two incomplete registrations concurrently through the real Next
+  // API, owner-authenticated PostgREST and unique PostgreSQL index constraints.
+  for (const status of ['processing', 'failed']) {
+    const id = randomUUID();
+    const name = 'recovery-fixture.txt';
+    const storagePath = owner.id + '/' + id + '/' + name;
+    const content = 'Recover this disposable document exactly.';
+    const sizeBytes = Buffer.byteLength(content);
+    const payload = { id, name, mimeType: 'text/plain', sizeBytes, storagePath, conversationId: workspace.conversation_id };
+    privateFixtureFiles.set(storagePath, Buffer.from(content));
+    await dataFrom(admin.from('documents').insert({ id, user_id: owner.id, name, status, mime_type: 'text/plain', storage_path: storagePath, size_bytes: sizeBytes }));
+    if (status === 'failed') await dataFrom(admin.from('document_chunks').insert({ document_id: id, user_id: owner.id, chunk_index: 0, content }));
+    await json(request('/api/files', { actor: other, method: 'POST', body: payload }), 400);
+    const recovered = await Promise.all([1, 2].map(() => json(request('/api/files', { actor: owner, method: 'POST', body: payload }))));
+    assert.ok(recovered.every(value => value.document.id === id && value.document.status === 'ready'));
+    assert.deepEqual(await dataFrom(owner.supabase.from('document_chunks').select('chunk_index,content').eq('document_id', id)), [{ chunk_index: 0, content }]);
+    assert.equal((await dataFrom(owner.supabase.from('conversation_documents').select('document_id').eq('document_id', id))).length, 1);
+    assert.deepEqual(await dataFrom(other.supabase.from('documents').select('id').eq('id', id)), []);
+    assert.equal(privateFixtureFiles.get(storagePath).toString(), content);
+    // Remove only the disposable fixture row, never real production data.
+    await dataFrom(admin.from('documents').delete().eq('id', id));
+    privateFixtureFiles.delete(storagePath);
+  }
+  const mismatchId = randomUUID();
+  const mismatchPath = owner.id + '/' + mismatchId + '/mismatch.txt';
+  privateFixtureFiles.set(mismatchPath, Buffer.from('correct'));
+  await dataFrom(admin.from('documents').insert({ id: mismatchId, user_id: owner.id, name: 'mismatch.txt', status: 'processing', mime_type: 'text/plain', storage_path: mismatchPath, size_bytes: 7 }));
+  await dataFrom(admin.from('document_chunks').insert({ document_id: mismatchId, user_id: owner.id, chunk_index: 0, content: 'wrong' }));
+  await json(request('/api/files', { actor: owner, method: 'POST', body: {
+    id: mismatchId, name: 'mismatch.txt', mimeType: 'text/plain', sizeBytes: 7, storagePath: mismatchPath, conversationId: workspace.conversation_id,
+  } }), 409);
+  assert.deepEqual(await dataFrom(owner.supabase.from('documents').select('status').eq('id', mismatchId)), [{ status: 'processing' }]);
+  assert.deepEqual(await dataFrom(owner.supabase.from('document_chunks').select('content').eq('document_id', mismatchId)), [{ content: 'wrong' }]);
+  await dataFrom(admin.from('documents').delete().eq('id', mismatchId));
+  privateFixtureFiles.delete(mismatchPath);
+  console.log('Concurrent registration recovery passed with actual PostgreSQL uniqueness, exact-index validation and owner isolation.');
+
+  // Actual PostgreSQL English FTS, PostgREST ordering/limits and owner RLS.
+  const retrievalId = randomUUID(), foreignId = randomUUID();
+  await dataFrom(admin.from('documents').insert([
+    { id: retrievalId, user_id: owner.id, name: 'ranking.txt', status: 'ready' },
+    { id: foreignId, user_id: other.id, name: 'foreign-ranking.txt', status: 'ready' },
+  ]));
+  await dataFrom(admin.from('document_chunks').insert([
+    ...Array.from({ length: 60 }, (_, i) => ({ document_id: retrievalId, user_id: owner.id, chunk_index: i,
+      content: i === 17 ? 'delivery invoice exact reference alpha' : 'delivery invoice references archive' })),
+    { document_id: foreignId, user_id: other.id, chunk_index: 0, content: 'delivery invoice reference foreign secret' },
+  ]));
+  const candidates = await dataFrom(owner.supabase.from('document_chunks').select('document_id,chunk_index,content')
+    .in('document_id', [retrievalId, foreignId]).textSearch('search_vector', 'delivery invoice reference', { type: 'websearch', config: 'english' })
+    .order('chunk_index', { ascending: true }).order('document_id', { ascending: true }).limit(RETRIEVAL_CANDIDATES));
+  assert.equal(candidates.length, 48);
+  assert.ok(candidates.every(row => row.document_id === retrievalId));
+  assert.equal(candidates[47].chunk_index, 47);
+  assert.equal(rankFileChunks(candidates, 'delivery invoice reference', [retrievalId])[0].chunk_index, 17);
+  await dataFrom(admin.from('documents').delete().in('id', [retrievalId, foreignId]));
+  console.log('Retrieval candidate coverage, real English full-text search and database owner isolation passed.');
 
   const readRuns = (actor) => json(request('/api/workspaces/runs?workspace=' + workspace.id, { actor }));
   assert.equal((await readRuns(owner)).hasProjectFiles, false);

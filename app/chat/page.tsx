@@ -45,7 +45,8 @@ import { emitDebugEvent } from '@/lib/debug/events';
 import { safeRequestRef } from '@/lib/debug/diagnostics';
 import { isReferencePlugin, readReferenceLookup, referencePluginFromMetadata, REFERENCE_PLUGINS, type ReferencePluginId } from '@/lib/chat/reference-plugins';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
-import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
+import { makeUploadPath, parseUploadRegistration, validateUploadFile, type UploadRegistration } from '@/lib/files/upload-contract';
+import { canDiscardUpload, isReadyDocument } from '@/lib/files/registration-lifecycle';
 import { isProjectId, type ProjectWorkspace } from '@/lib/workspaces/project';
 import { launchTwoAiWorkspace, WorkspaceLaunchError } from '@/lib/workspaces/launch-client';
 
@@ -179,6 +180,8 @@ export default function ChatPage() {
   const [fusionIds, setFusionIds] = useState<string[]>([]);
   const [fusionBusy, setFusionBusy] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const registrationBusy = useRef(false);
+  const [pendingRegistration, setPendingRegistration] = useState<UploadRegistration | null>(null);
   const [deletingDocumentId, setDeletingDocumentId] = useState<string | null>(null);
   const [pendingMode, setPendingMode] = useState<ComposerMode | null>(null);
   const isLoading = pendingMode !== null;
@@ -197,9 +200,11 @@ export default function ChatPage() {
     return conversations.filter((conversation) => conversation.title.toLowerCase().includes(query));
   }, [conversations, search]);
 
+  const recoverableUpload = pendingRegistration && userId && parseUploadRegistration(pendingRegistration, userId).value &&
+    !documents.some(document => document.id === pendingRegistration.id && isReadyDocument(document)) ? pendingRegistration : null;
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
   const previousIdea = useMemo(() => previousIdeaSource(messages), [messages]);
-  const attachedDocuments = useMemo(() => documents.filter((document) => attachedDocumentIds.includes(document.id)), [documents, attachedDocumentIds]);
+  const attachedDocuments = useMemo(() => documents.filter((document) => isReadyDocument(document) && attachedDocumentIds.includes(document.id)), [documents, attachedDocumentIds]);
   const replyToRetry = failedReply && failedReply.conversationId === selectedConversationId &&
     failedReply.history.at(-1)?.id === messages.at(-1)?.id ? failedReply : null;
 
@@ -329,6 +334,10 @@ export default function ChatPage() {
       }
 
       setUserId(data.user.id);
+      try {
+        const saved = sessionStorage.getItem('chatotl-registration:' + data.user.id);
+        setPendingRegistration(parseUploadRegistration(saved ? JSON.parse(saved) : null, data.user.id).value);
+      } catch { setPendingRegistration(null); }
       const conversationResult = await supabase
         .from('conversations')
         .select('id,title,model,updated_at')
@@ -514,14 +523,54 @@ export default function ChatPage() {
     );
   }
 
+  function rememberRegistration(owner: string, value: UploadRegistration | null) {
+    setPendingRegistration(value);
+    try {
+      if (value) sessionStorage.setItem('chatotl-registration:' + owner, JSON.stringify(value));
+      else sessionStorage.removeItem('chatotl-registration:' + owner);
+    } catch { /* The in-memory retry remains available if browser storage is unavailable. */ }
+  }
+
+  async function recoverRegistration(value: UploadRegistration) {
+    if (!userId || registrationBusy.current || uploadingFile || filesLoading || deletingDocumentId) return;
+    const parsed = parseUploadRegistration(value, userId);
+    if (!parsed.value) { setError(parsed.error); return; }
+    registrationBusy.current = true;
+    setUploadingFile(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/files', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(parsed.value),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || data?.document?.id !== value.id || !isReadyDocument(data.document)) {
+        throw new Error(data?.error ?? 'Could not recover the stored file.');
+      }
+      const document = data.document as DocumentItem;
+      setDocuments(current => [document, ...current.filter(item => item.id !== document.id)]);
+      if (pendingRegistration?.id === value.id) rememberRegistration(userId, null);
+      setChatActionStatus('File recovered. You can attach it to your chat.');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not recover the stored file.');
+      setFilesLoading(true);
+      setFilesAttempt(current => current + 1);
+    } finally {
+      registrationBusy.current = false;
+      setUploadingFile(false);
+    }
+  }
+
   async function uploadFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file || uploadingFile || filesLoading) return;
+    if (!file || registrationBusy.current || uploadingFile || filesLoading) return;
+    if (recoverableUpload) { setError('Retry the previous file registration or dismiss its retry details first.'); return; }
 
+    registrationBusy.current = true;
     setUploadingFile(true);
     setError(null);
     let storagePath: string | null = null;
+    let registrationStarted = false;
 
     try {
       if (!userId) throw new Error('Sign in before uploading a file.');
@@ -542,34 +591,40 @@ export default function ChatPage() {
 
       // The application API only receives small, validated metadata and
       // processes the authenticated user's already-stored file.
+      const registration = {
+        id, name: file.name, sizeBytes: file.size, mimeType: file.type || 'application/octet-stream',
+        storagePath, conversationId: selectedConversationId,
+      };
+      rememberRegistration(userId, registration);
+      registrationStarted = true;
       const response = await fetch('/api/files', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id,
-          name: file.name,
-          sizeBytes: file.size,
-          mimeType: file.type || 'application/octet-stream',
-          storagePath,
-          conversationId: selectedConversationId,
-        }),
+        body: JSON.stringify(registration),
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.document) {
+      if (!response.ok || !data?.document || !isReadyDocument(data.document)) {
         throw new Error(data?.error ?? 'Could not process the uploaded file.');
       }
 
       const document = data.document as DocumentItem;
       storagePath = null;
+      rememberRegistration(userId, null);
       setDocuments((current) => [document, ...current.filter((item) => item.id !== document.id)]);
       setAttachedDocumentIds((current) => [...current.filter((documentId) => documentId !== document.id), document.id].slice(-8));
     } catch (caught) {
-      if (storagePath) {
-        // The path is a fresh UUID inside this user's private Storage folder.
-        await supabase.storage.from('chatotl-files').remove([storagePath]);
+      if (storagePath && canDiscardUpload(registrationStarted)) {
+        await supabase.storage.from('chatotl-files').remove([storagePath]).catch(() => undefined);
+      }
+      if (registrationStarted) {
+        // The server may have committed despite a failed response. Reconcile
+        // the list without deleting the object or changing the conversation.
+        setFilesLoading(true);
+        setFilesAttempt(current => current + 1);
       }
       setError(caught instanceof Error ? caught.message : 'File upload failed.');
     } finally {
+      registrationBusy.current = false;
       setUploadingFile(false);
     }
   }
@@ -588,6 +643,7 @@ export default function ChatPage() {
       if (!response.ok || !data?.ok) {
         throw new Error(data?.error ?? 'Could not delete this file.');
       }
+      if (userId && pendingRegistration?.id === document.id) rememberRegistration(userId, null);
       setDocuments((current) => current.filter((item) => item.id !== document.id));
       setAttachedDocumentIds((current) => current.filter((id) => id !== document.id));
     } catch (caught) {
@@ -1211,6 +1267,16 @@ export default function ChatPage() {
                 <button type="button" onClick={retryFiles} disabled={filesLoading || uploadingFile || Boolean(deletingDocumentId)} className="min-h-11 shrink-0 px-2 font-semibold text-teal-200 disabled:opacity-50">Retry files</button>
               </div>
             )}
+            {recoverableUpload && (
+              <div className="mb-2 flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-amber-300/20 p-2 text-xs text-amber-200">
+                <p role="status" className="min-w-0 flex-1 break-all">Registration unconfirmed: {recoverableUpload.name}</p>
+                <button type="button" onClick={() => void recoverRegistration(recoverableUpload)}
+                  disabled={uploadingFile || filesLoading || Boolean(deletingDocumentId)} className="min-h-11 rounded border border-amber-300/30 px-2 font-semibold disabled:opacity-50">Retry registration</button>
+                <button type="button" disabled={uploadingFile} onClick={() => {
+                  if (userId && window.confirm('Dismiss retry details? The stored upload will not be deleted.')) rememberRegistration(userId, null);
+                }} className="min-h-11 px-2 text-slate-300 disabled:opacity-50">Dismiss</button>
+              </div>
+            )}
             {attachedDocuments.length > 0 && composerMode !== 'image' && composerMode !== 'team' && (
               <div className="mb-2 flex flex-wrap gap-2">
                 {attachedDocuments.map((document) => (
@@ -1229,7 +1295,7 @@ export default function ChatPage() {
             {documents.length > 0 && composerMode !== 'image' && composerMode !== 'team' && (
               <div className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label="Your uploaded files">
                 {documents.map((document) => {
-                  const selected = attachedDocumentIds.includes(document.id);
+                  const selected = isReadyDocument(document) && attachedDocumentIds.includes(document.id);
                   const deleting = deletingDocumentId === document.id;
                   return (
                     <div
@@ -1243,13 +1309,21 @@ export default function ChatPage() {
                       <button
                         type="button"
                         onClick={() => toggleDocument(document.id)}
-                        disabled={deleting}
+                        disabled={deleting || !isReadyDocument(document)}
                         className="flex min-w-0 items-center gap-1.5 px-2.5 py-1.5 disabled:opacity-40"
-                        title={`Attach or detach ${document.name}`}
+                        title={isReadyDocument(document) ? `Attach or detach ${document.name}` : `${document.name}: ${document.status}`}
                       >
                         <FileText size={12} className="flex-none" />
                         <span className="max-w-[130px] truncate">{document.name}</span>
+                        {!isReadyDocument(document) && <span className="shrink-0 text-amber-200">{document.status === 'processing' ? 'Processing' : 'Not ready'}</span>}
                       </button>
+                      {!isReadyDocument(document) && userId && <button type="button"
+                        aria-label={`Recover ${document.name}`} title="Recover saved file"
+                        disabled={uploadingFile || filesLoading || Boolean(deletingDocumentId)}
+                        onClick={() => void recoverRegistration({
+                          id: document.id, name: document.name, sizeBytes: document.size_bytes,
+                          mimeType: document.mime_type, storagePath: makeUploadPath(userId, document.id, document.name), conversationId: null,
+                        })} className="min-h-11 shrink-0 px-2 text-teal-200 disabled:opacity-40">Recover</button>}
                       <button
                         type="button"
                         onClick={() => void deleteDocument(document)}

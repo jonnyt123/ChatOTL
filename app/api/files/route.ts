@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { chunkText } from '@/lib/files/chunk-text';
+import { persistRegistration } from '@/lib/files/registration-lifecycle';
+import { reconcileRegistration } from '@/lib/files/registration-recovery';
 import { extensionOf, makeUploadPath, parseUploadRegistration, validateUploadFile } from '@/lib/files/upload-contract';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const MAX_EXTRACTED_CHARACTERS = 750_000;
 
 type DocumentRow = {
   id: string;
@@ -28,32 +29,6 @@ async function extractFileText(file: File) {
   }
 
   return file.text();
-}
-
-function chunkText(input: string) {
-  const normalized = input.replace(/\r\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
-  const text = normalized.slice(0, MAX_EXTRACTED_CHARACTERS);
-  const chunks: string[] = [];
-  const chunkSize = 1_800;
-  const overlap = 250;
-
-  for (let start = 0; start < text.length && chunks.length < 300; start += chunkSize - overlap) {
-    let end = Math.min(start + chunkSize, text.length);
-    if (end < text.length) {
-      const boundary = Math.max(
-        text.lastIndexOf('\n', end),
-        text.lastIndexOf('. ', end),
-        text.lastIndexOf(' ', end),
-      );
-      if (boundary > start + 700) end = boundary + 1;
-    }
-
-    const chunk = text.slice(start, end).trim();
-    if (chunk) chunks.push(chunk);
-    if (end >= text.length) break;
-  }
-
-  return chunks;
 }
 
 export async function GET() {
@@ -90,6 +65,7 @@ export async function POST(request: Request) {
   let id: string;
   let storagePath: string;
   let conversationId: string | null;
+  let recovering = false;
 
   if (direct) {
     const payload: unknown = await request.json().catch(() => null);
@@ -104,11 +80,30 @@ export async function POST(request: Request) {
     // Retry-safe: do not delete a previously processed upload on a repeat POST.
     const { data: existing, error: existingError } = await supabase
       .from('documents')
-      .select('id,name,mime_type,size_bytes,status,created_at')
+      .select('id,name,mime_type,size_bytes,status,created_at,storage_path')
       .eq('id', id)
+      .eq('user_id', user.id)
       .maybeSingle();
     if (existingError) return NextResponse.json({ error: 'Could not check the upload.' }, { status: 500 });
-    if (existing) return NextResponse.json({ document: existing });
+    if (existing) {
+      if (existing.storage_path !== storagePath || existing.name !== name || existing.size_bytes !== sizeBytes) {
+        return NextResponse.json({ error: 'Upload registration does not match the existing document.' }, { status: 409 });
+      }
+      if (existing.mime_type.toLowerCase() !== mimeType.toLowerCase()) {
+        return NextResponse.json({ error: 'Upload content type does not match the existing document.' }, { status: 409 });
+      }
+      if (existing.status === 'ready') {
+        const document: DocumentRow = {
+          id: existing.id, name: existing.name, mime_type: existing.mime_type,
+          size_bytes: existing.size_bytes, status: existing.status, created_at: existing.created_at,
+        };
+        return NextResponse.json({ document });
+      }
+      if (existing.status !== 'processing' && existing.status !== 'failed') {
+        return NextResponse.json({ error: 'File cannot be recovered in its current state.' }, { status: 409 });
+      }
+      recovering = true;
+    }
 
     const { data: stored, error: downloadError } = await supabase.storage
       .from('chatotl-files')
@@ -170,53 +165,83 @@ export async function POST(request: Request) {
     }
   }
 
-  const { data: document, error: documentError } = await supabase
-    .from('documents')
-    .insert({
-      id,
-      user_id: user.id,
-      name: candidate.name,
-      mime_type: mimeType,
-      storage_path: storagePath,
-      size_bytes: candidate.size,
-      status: 'ready',
-    })
-    .select('id,name,mime_type,size_bytes,status,created_at')
-    .single();
-
-  if (documentError || !document) {
-    await supabase.storage.from('chatotl-files').remove([storagePath]);
-    return NextResponse.json({ error: documentError?.message ?? 'Could not save file metadata.' }, { status: 500 });
-  }
-
-  const rows = chunks.map((content, chunkIndex) => ({
-    document_id: id,
-    user_id: user.id,
-    chunk_index: chunkIndex,
-    content,
-  }));
-
-  const { error: chunksError } = await supabase.from('document_chunks').insert(rows);
-  if (chunksError) {
-    await supabase.from('documents').delete().eq('id', id);
-    await supabase.storage.from('chatotl-files').remove([storagePath]);
-    return NextResponse.json({ error: chunksError.message }, { status: 500 });
-  }
-
-  if (conversationId) {
-    const { error: linkError } = await supabase.from('conversation_documents').upsert({
-      conversation_id: conversationId,
-      document_id: id,
-      user_id: user.id,
+  if (recovering) {
+    const result = await reconcileRegistration<DocumentRow>(chunks, {
+      async insertMissing() {
+        const { error } = await supabase.from('document_chunks').upsert(chunks.map((content, chunkIndex) => ({
+          document_id: id, user_id: user.id, chunk_index: chunkIndex, content,
+        })), { onConflict: 'document_id,chunk_index', ignoreDuplicates: true });
+        return error ? { ok: false, status: 500, error: 'Could not recover missing file index entries.' } : { ok: true };
+      },
+      async readChunks() {
+        const { data, error } = await supabase.from('document_chunks').select('chunk_index,content')
+          .eq('document_id', id).eq('user_id', user.id).limit(chunks.length + 1);
+        return error ? null : data;
+      },
+      async attach() {
+        if (!conversationId) return { ok: true };
+        const { error } = await supabase.from('conversation_documents').upsert({
+          conversation_id: conversationId, document_id: id, user_id: user.id,
+        }, { onConflict: 'conversation_id,document_id', ignoreDuplicates: true });
+        return error ? { ok: false, status: 400, error: 'Could not attach the recovered document.' } : { ok: true };
+      },
+      async publish() {
+        const { data: updated, error } = await supabase.from('documents').update({ status: 'ready' })
+          .eq('id', id).eq('user_id', user.id).eq('storage_path', storagePath)
+          .in('status', ['processing', 'failed']).select('id,name,mime_type,size_bytes,status,created_at').maybeSingle();
+        if (error) return { ok: false, status: 500, error: 'Could not confirm file recovery.' };
+        if (updated) return { ok: true, document: updated };
+        // A concurrent successful publication is also a successful recovery.
+        const { data: ready, error: lookupError } = await supabase.from('documents')
+          .select('id,name,mime_type,size_bytes,status,created_at').eq('id', id).eq('user_id', user.id)
+          .eq('storage_path', storagePath).eq('status', 'ready').maybeSingle();
+        if (lookupError || !ready) return { ok: false, status: 409, error: 'File changed during recovery. Refresh saved files.' };
+        return { ok: true, document: ready };
+      },
     });
-    if (linkError) {
-      await supabase.from('documents').delete().eq('id', id).eq('user_id', user.id);
-      await supabase.storage.from('chatotl-files').remove([storagePath]);
-      return NextResponse.json({ error: 'Could not attach the uploaded document to the conversation.' }, { status: 400 });
-    }
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+    return NextResponse.json({ document: result.document });
   }
 
-  return NextResponse.json({ document }, { status: 201 });
+  const result = await persistRegistration<DocumentRow>({
+    async claim() {
+      const { error } = await supabase.from('documents').insert({
+        id, user_id: user.id, name: candidate.name, mime_type: mimeType,
+        storage_path: storagePath, size_bytes: candidate.size, status: 'processing',
+      });
+      if (error?.code === '23505') return { ok: false, status: 409, error: 'File registration already exists. Refresh saved files before retrying.' };
+      if (error) return { ok: false, status: 500, error: 'Could not confirm file metadata.' };
+      return { ok: true };
+    },
+    async index() {
+      const { error } = await supabase.from('document_chunks').insert(chunks.map((content, chunkIndex) => ({
+        document_id: id, user_id: user.id, chunk_index: chunkIndex, content,
+      })));
+      return error ? { ok: false, status: 500, error: 'Could not index the uploaded file.' } : { ok: true };
+    },
+    async attach() {
+      if (!conversationId) return { ok: true };
+      const { error } = await supabase.from('conversation_documents').upsert({
+        conversation_id: conversationId, document_id: id, user_id: user.id,
+      });
+      return error ? { ok: false, status: 400, error: 'Could not attach the uploaded document to the conversation.' } : { ok: true };
+    },
+    async publish() {
+      const { data: document, error } = await supabase.from('documents')
+        .update({ status: 'ready' }).eq('id', id).eq('user_id', user.id).eq('status', 'processing')
+        .select('id,name,mime_type,size_bytes,status,created_at').single();
+      if (error || !document) return { ok: false, status: 500, error: 'Could not confirm file registration. Refresh saved files before retrying.' };
+      return { ok: true, document };
+    },
+    async markFailed() {
+      await supabase.from('documents').update({ status: 'failed' }).eq('id', id).eq('user_id', user.id).eq('status', 'processing');
+    },
+  });
+
+  // No registration failure can establish that a shared Storage object is safe
+  // to delete. Keep it until an explicit user deletion or verified reconciliation.
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  return NextResponse.json({ document: result.document }, { status: 201 });
 }
 
 export async function DELETE(request: Request) {
