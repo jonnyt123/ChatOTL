@@ -4,6 +4,29 @@ create index if not exists fixture_chunks_fts_idx on public.document_chunks usin
 create index if not exists fixture_chunks_owner_idx on public.document_chunks(user_id);
 create index if not exists fixture_chunks_document_idx on public.document_chunks(document_id);
 begin;
+-- Experimental disposable-only per-document top-K: any row outside its
+-- document's top ten cannot belong to the global top ten under the same ordering.
+create function public.fixture_rank_lateral(p_document_ids uuid[],p_question text)
+returns table(document_id uuid,chunk_index integer,content text)
+language sql stable security invoker set search_path=''
+as $
+  with q as materialized (select pg_catalog.websearch_to_tsquery('english'::pg_catalog.regconfig,pg_catalog.left(p_question,700)) as terms)
+  select d.id,r.chunk_index,r.content
+  from public.documents d cross join q
+  cross join lateral (
+    select c.chunk_index,c.content,pg_catalog.ts_rank_cd(c.search_vector,q.terms) as score
+    from public.document_chunks c
+    where c.document_id=d.id and c.user_id=d.user_id and c.search_vector @@ q.terms
+    order by score desc,c.chunk_index limit 10
+  ) r
+  where d.user_id=(select auth.uid()) and d.status='ready'
+    and d.id=any(p_document_ids) and pg_catalog.cardinality(p_document_ids) between 1 and 8
+    and pg_catalog.numnode(q.terms)>0 and pg_catalog.querytree(q.terms)<>'T'
+  order by r.score desc,pg_catalog.array_position(p_document_ids,d.id),r.chunk_index limit 10;
+$;
+revoke all on function public.fixture_rank_lateral(uuid[],text) from public,anon,service_role;
+grant execute on function public.fixture_rank_lateral(uuid[],text) to authenticated;
+
 insert into public.documents(id,user_id,name,status)
 select id,'11111111-1111-4111-8111-111111111111',name,'ready'
 from (values ('00000000-0000-4000-8000-000000000128'::uuid,'manual-small'),
@@ -56,8 +79,31 @@ begin
   end loop;
 end $$;
 explain (analyze,buffers) select * from public.rank_document_chunks_v1(array['00000000-0000-4000-8000-000000004096'::uuid],'battery calibration procedure');
+do $
+declare ids uuid[]; question text; ref text[]; alternative text[]; t0 timestamptz; reference_ms double precision; alternative_ms double precision; trial integer;
+begin
+  foreach ids slice 1 in array array[
+    array['00000000-0000-4000-8000-000000004096'::uuid,'00000000-0000-4000-8000-000000004096'::uuid,'00000000-0000-4000-8000-000000004096'::uuid],
+    array['00000000-0000-4000-8000-000000004096'::uuid,'00000000-0000-4000-8000-000000001024'::uuid,'00000000-0000-4000-8000-000000000128'::uuid],
+    array['00000000-0000-4000-8000-000000000128'::uuid,'00000000-0000-4000-8000-000000004096'::uuid,'00000000-0000-4000-8000-000000001024'::uuid]
+  ] loop
+    foreach question in array array['battery calibration procedure','workspace export reference','"battery calibration"','the and','-battery','nonexistent marker'] loop
+      for trial in 1..3 loop
+        t0:=clock_timestamp();
+        select array_agg(r.document_id::text||':'||r.chunk_index::text order by r.ordinality) into ref from public.rank_document_chunks_v1(ids,question) with ordinality r;
+        reference_ms:=extract(epoch from clock_timestamp()-t0)*1000;
+        t0:=clock_timestamp();
+        select array_agg(r.document_id::text||':'||r.chunk_index::text order by r.ordinality) into alternative from public.fixture_rank_lateral(ids,question) with ordinality r;
+        alternative_ms:=extract(epoch from clock_timestamp()-t0)*1000;
+        if alternative is distinct from ref then raise exception 'per-document ranking changed result: % %',ids,question; end if;
+        raise notice 'lateral_comparison first=% query=% trial=% reference_ms=% candidate_ms=% hits=%',ids[1],question,trial,reference_ms,alternative_ms,coalesce(cardinality(ref),0);
+      end loop;
+    end loop;
+  end loop;
+end $;
+
 reset role;
-do $$ begin
+do $ begin
  if has_function_privilege('anon','public.rank_document_chunks_v1(uuid[],text)','EXECUTE') then raise exception 'anon can execute retrieval'; end if;
  if has_function_privilege('service_role','public.rank_document_chunks_v1(uuid[],text)','EXECUTE') then raise exception 'service role can execute retrieval'; end if;
 end $$;

@@ -11,7 +11,7 @@ import { readChatPreferences } from '@/lib/chat/preferences';
 import { chatSystemPrompt, projectChatContext } from '@/lib/chat/system-prompt';
 import { completeIdeaDirections, ideaDirectionsPrompt, selectedIdeaTitles, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
 import { isProjectId } from '@/lib/workspaces/project';
-import { rankFileChunks, RETRIEVAL_CANDIDATES } from '@/lib/files/retrieval-ranking';
+import {rankFileChunks, RETRIEVAL_CANDIDATES, boundFileExcerpts } from '@/lib/files/retrieval-ranking';
 
 type IncomingMessage = {
   role?: unknown;
@@ -125,10 +125,7 @@ async function buildFileContext(
     if (error && error.code !== 'PGRST202') throw error;
     if (!error) {
       databaseRanked = true;
-      const allowed = new Set(validIds);
-      chunks = ((data ?? []) as ChunkRow[])
-        .filter(row => allowed.has(row.document_id))
-        .slice(0, 10);
+      chunks = boundFileExcerpts((data ?? []) as ChunkRow[], validIds);
     }
   }
 
@@ -164,7 +161,7 @@ async function buildFileContext(
 
   if (!chunks.length) return '';
 
-  const excerpts = (databaseRanked ? chunks : rankFileChunks(chunks, question, validIds))
+  const excerpts = boundFileExcerpts(databaseRanked ? chunks : rankFileChunks(chunks, question, validIds), validIds)
     .map((chunk) => {
       const name = names.get(chunk.document_id) ?? 'attached file';
       return `[file:${name} chunk:${chunk.chunk_index + 1}]\n${chunk.content}`;
