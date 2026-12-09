@@ -1,0 +1,52 @@
+name: Offline research checkpoint reproducibility
+
+on:
+  push:
+    branches: [research/otl-models]
+    paths:
+      - 'research/otl-ai/hybrid-batch14/**'
+      - 'research/otl-ai/hybrid-batch15/**'
+      - '.github/workflows/research-checkpoint-repro.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce-batch15:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Reproduce and compare original downloaded checksums
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/hybrid-batch14
+          python -m pip install -r requirements.txt
+          python hybrid.py --train
+          python -m unittest -v test_hybrid
+          printf '%s\n' '111addb82da08c95bb107825d92d6085fd43f9f07b27fe65943d3c3e358d557d  router-fp32.safetensors' '77f1e0b1f553748628e1fdb05d67caa99fc7dba8595c341560ca2870e2192828  router-int8.safetensors' | sha256sum -c -
+          cp router-fp32.safetensors ../hybrid-batch15/baseline-fp32.safetensors
+          cp router-int8.safetensors ../hybrid-batch15/baseline-int8.safetensors
+          cd ../hybrid-batch15
+          python hybrid_v15.py --train
+          sha256sum -c RECOVERED_SHA256SUMS
+          python -m unittest -v test_v15
+          python stress_v15.py > stress.json
+          python hybrid_v15.py --benchmark > benchmark.json
+      - name: Publish only byte-matching research checkpoints
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch15-verified-checkpoints
+          path: research/otl-ai/hybrid-batch15/
+          retention-days: 7
