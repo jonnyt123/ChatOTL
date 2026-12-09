@@ -46,6 +46,7 @@ import { safeRequestRef } from '@/lib/debug/diagnostics';
 import { isReferencePlugin, readReferenceLookup, referencePluginFromMetadata, REFERENCE_PLUGINS, type ReferencePluginId } from '@/lib/chat/reference-plugins';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
 import { makeUploadPath, validateUploadFile } from '@/lib/files/upload-contract';
+import { canDiscardUpload, isReadyDocument } from '@/lib/files/registration-lifecycle';
 import { isProjectId, type ProjectWorkspace } from '@/lib/workspaces/project';
 import { launchTwoAiWorkspace, WorkspaceLaunchError } from '@/lib/workspaces/launch-client';
 
@@ -199,7 +200,7 @@ export default function ChatPage() {
 
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
   const previousIdea = useMemo(() => previousIdeaSource(messages), [messages]);
-  const attachedDocuments = useMemo(() => documents.filter((document) => attachedDocumentIds.includes(document.id)), [documents, attachedDocumentIds]);
+  const attachedDocuments = useMemo(() => documents.filter((document) => isReadyDocument(document) && attachedDocumentIds.includes(document.id)), [documents, attachedDocumentIds]);
   const replyToRetry = failedReply && failedReply.conversationId === selectedConversationId &&
     failedReply.history.at(-1)?.id === messages.at(-1)?.id ? failedReply : null;
 
@@ -522,6 +523,7 @@ export default function ChatPage() {
     setUploadingFile(true);
     setError(null);
     let storagePath: string | null = null;
+    let registrationStarted = false;
 
     try {
       if (!userId) throw new Error('Sign in before uploading a file.');
@@ -542,6 +544,7 @@ export default function ChatPage() {
 
       // The application API only receives small, validated metadata and
       // processes the authenticated user's already-stored file.
+      registrationStarted = true;
       const response = await fetch('/api/files', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -555,7 +558,7 @@ export default function ChatPage() {
         }),
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.document) {
+      if (!response.ok || !data?.document || !isReadyDocument(data.document)) {
         throw new Error(data?.error ?? 'Could not process the uploaded file.');
       }
 
@@ -564,9 +567,14 @@ export default function ChatPage() {
       setDocuments((current) => [document, ...current.filter((item) => item.id !== document.id)]);
       setAttachedDocumentIds((current) => [...current.filter((documentId) => documentId !== document.id), document.id].slice(-8));
     } catch (caught) {
-      if (storagePath) {
-        // The path is a fresh UUID inside this user's private Storage folder.
-        await supabase.storage.from('chatotl-files').remove([storagePath]);
+      if (storagePath && canDiscardUpload(registrationStarted)) {
+        await supabase.storage.from('chatotl-files').remove([storagePath]).catch(() => undefined);
+      }
+      if (registrationStarted) {
+        // The server may have committed despite a failed response. Reconcile
+        // the list without deleting the object or changing the conversation.
+        setFilesLoading(true);
+        setFilesAttempt(current => current + 1);
       }
       setError(caught instanceof Error ? caught.message : 'File upload failed.');
     } finally {
@@ -1229,7 +1237,7 @@ export default function ChatPage() {
             {documents.length > 0 && composerMode !== 'image' && composerMode !== 'team' && (
               <div className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label="Your uploaded files">
                 {documents.map((document) => {
-                  const selected = attachedDocumentIds.includes(document.id);
+                  const selected = isReadyDocument(document) && attachedDocumentIds.includes(document.id);
                   const deleting = deletingDocumentId === document.id;
                   return (
                     <div
@@ -1243,12 +1251,13 @@ export default function ChatPage() {
                       <button
                         type="button"
                         onClick={() => toggleDocument(document.id)}
-                        disabled={deleting}
+                        disabled={deleting || !isReadyDocument(document)}
                         className="flex min-w-0 items-center gap-1.5 px-2.5 py-1.5 disabled:opacity-40"
-                        title={`Attach or detach ${document.name}`}
+                        title={isReadyDocument(document) ? `Attach or detach ${document.name}` : `${document.name}: ${document.status}`}
                       >
                         <FileText size={12} className="flex-none" />
                         <span className="max-w-[130px] truncate">{document.name}</span>
+                        {!isReadyDocument(document) && <span className="shrink-0 text-amber-200">{document.status === 'processing' ? 'Processing' : 'Not ready'}</span>}
                       </button>
                       <button
                         type="button"

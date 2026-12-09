@@ -686,8 +686,18 @@ const fixture = createServer(async (request, response) => {
     if (pathname === '/rest/v1/documents') {
       if (request.method === 'POST') {
         const row = { ...await readBody(request), created_at: new Date().toISOString() };
+        if (documents.some(doc => doc.id === row.id || doc.storage_path === row.storage_path)) {
+          json({ code: '23505', message: 'Duplicate document' }, 409); return;
+        }
         documents.push(row);
-        json(row, 201);
+        if (url.searchParams.has('select')) json(row, 201);
+        else response.writeHead(201).end();
+      } else if (request.method === 'PATCH') {
+        const rows = documents.filter(row => matches('id', row.id) && matches('user_id', row.user_id) && matches('status', row.status));
+        const data = await readBody(request);
+        rows.forEach(row => Object.assign(row, data));
+        if (url.searchParams.has('select')) select(rows);
+        else response.writeHead(204).end();
       } else if (request.method === 'DELETE') {
         documents = documents.filter(({ id }) => id !== filter('id'));
         chunks = chunks.filter(({ document_id }) => document_id !== filter('id'));
@@ -1282,6 +1292,16 @@ try {
     assert.deepEqual(await comparison.locator('[aria-label="Saved line"]').allTextContents(), ['', '1']);
     assert.equal(await preview.getByRole('button', { name: 'Close comparison', exact: true }).getAttribute('aria-pressed'), 'true');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Comparison should fit the viewport.');
+    const compactToggle = comparison.getByRole('checkbox', { name: 'Hide unchanged sections' });
+    assert.equal(await compactToggle.isChecked(), false, 'Full comparison is the default.');
+    await compactToggle.check();
+    assert.equal(await comparison.getByText('export const status = "draft";', { exact: true }).count(), 1);
+    assert.equal(await comparison.getByText('export const status = "review";', { exact: true }).count(), 1);
+    assert.deepEqual(await comparison.locator('[aria-label="Previous line"]').allTextContents(), ['1', '']);
+    assert.deepEqual(await comparison.locator('[aria-label="Saved line"]').allTextContents(), ['', '1']);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Compact comparison should fit the viewport.');
+    await compactToggle.uncheck();
+    console.log(`Compact comparison toggle and changed-line retention passed at ${viewport.width}px.`);
     await page.screenshot({ path: join(screenshotDir, `file-comparison-${viewport.width}.png`) });
     await preview.getByRole('button', { name: 'Close comparison', exact: true }).click();
     await comparison.waitFor({ state: 'hidden' });
