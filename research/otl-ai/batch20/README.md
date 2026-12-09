@@ -1,0 +1,3 @@
+# Batch 20 structured fact pointer-generator (research only)
+
+Exact locally trained source. 112512 parameters; 300 steps, 32 examples per step, previous synthetic corpus augmented with shuffled fields and two to four records. Learned question-conditioned attention and dynamic name/value copying; structured parser and entity-token equality feature explicitly assist alignment. FP32 and INT8: 60/60 excluded combinations, 120/120 shifted layouts, 120/120 novel tokens and 5/6 records, but unfamiliar question wording only 40/120. Not a general LLM. Recovery 300->320 versus 300->307->320 matched all three files locally. Strict original checkpoint verification remains distinct from machine-specific training and recovery. Do not deploy.

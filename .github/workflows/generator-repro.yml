@@ -5,6 +5,7 @@ on:
     branches: [research/otl-models]
     paths:
       - 'research/otl-ai/batch19/**'
+      - 'research/otl-ai/batch20/**'
       - '.github/workflows/generator-repro.yml'
   workflow_dispatch:
 
@@ -39,19 +40,34 @@ jobs:
         run: |
           cd research/otl-ai/batch18
           python generator18.py --train --steps 100 --benchmark
-          sha256sum -c LOCAL_GENERATOR_SHA256SUMS
+          sha256sum generator-*.safetensors > runner-SHA256SUMS
+          sha256sum -c LOCAL_GENERATOR_SHA256SUMS > original-hash-check.txt 2>&1 || true
+          cat original-hash-check.txt
       - name: Reproduce copy-aware Batch 19 and interrupted recovery
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           cd research/otl-ai/batch19
           python copy19.py --train --steps 300 --benchmark
-          sha256sum -c RECOVERED_SHA256SUMS
+          sha256sum copy-*.safetensors > runner-SHA256SUMS
+          sha256sum -c RECOVERED_SHA256SUMS > original-hash-check.txt 2>&1 || true
+          cat original-hash-check.txt
           python recovery19.py
           python -c 'import json; x=json.load(open("copy-benchmark.json")); assert x["fp32"]["heldout60"]["exact"]==22 and x["int8"]["heldout60"]["exact"]==22'
-      - name: Publish only fully qualified generator checkpoints
+      - name: Train and qualify Batch 20 structured pointer-generator
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          cd research/otl-ai/batch20
+          python factcopy20.py --train --benchmark --recovery
+          python -m unittest -v test_factcopy20
+          sha256sum fact-*.safetensors > runner-SHA256SUMS
+          sha256sum -c RECOVERED_SHA256SUMS > original-hash-check.txt 2>&1 || true
+          cat original-hash-check.txt
+          python -c 'import json; x=json.load(open("fact-benchmark.json")); assert all(x[f][k]["exact"]==x[f][k]["total"] for f in ("fp32","int8") for k in ("heldout60","shifted120","unseen120"))'
+      - name: Publish machine-specific reproduction diagnostics (not original weights)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: chatotl-batch19-generator-verified
+          name: chatotl-generator-runner-diagnostics
           path: |
             research/otl-ai/batch18/generator-fp32.safetensors
             research/otl-ai/batch18/generator-int8.safetensors
@@ -59,4 +75,17 @@ jobs:
             research/otl-ai/batch18/generator-benchmark.json
             research/otl-ai/batch19/copy-*.safetensors
             research/otl-ai/batch19/copy-benchmark.json
+            research/otl-ai/batch20/fact-*.safetensors
+            research/otl-ai/batch20/fact-benchmark.json
+            research/otl-ai/batch*/runner-SHA256SUMS
+            research/otl-ai/batch*/original-hash-check.txt
           retention-days: 7
+
+      - name: Strict original-checkpoint gate
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          failures=0
+          (cd research/otl-ai/batch18 && sha256sum -c LOCAL_GENERATOR_SHA256SUMS) || failures=1
+          (cd research/otl-ai/batch19 && sha256sum -c RECOVERED_SHA256SUMS) || failures=1
+          (cd research/otl-ai/batch20 && sha256sum -c RECOVERED_SHA256SUMS) || failures=1
+          exit "$failures"
