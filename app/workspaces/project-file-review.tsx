@@ -1,12 +1,12 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import FileLineComparison from './file-line-comparison';
 import { Copy, Download, FileText, Pencil, Eye } from 'lucide-react';
 import { buildSafeHtmlPreview } from '@/lib/workspaces/html-preview';
 import { projectFileCapacity, type ProjectFile, type ProjectFileOperation } from '@/lib/workspaces/project-files';
 
-import { reviewFiles, reviewCounts, filterReviewFiles, reviewEmptyMessage, type ReviewFilter } from '@/lib/workspaces/file-review';
+import { reviewFiles, reviewCounts, filterReviewFiles, reviewEmptyMessage, contentSearchSummary, type ReviewFilter, type ReviewSearchScope } from '@/lib/workspaces/file-review';
 
 export default function ProjectFileReview({ current, previous, onSave }: { current: ProjectFile[]; previous?: ProjectFile[]; onSave?: (operation: ProjectFileOperation) => Promise<void> }) {
   const title = useId();
@@ -14,6 +14,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
   const [showPrevious, setShowPrevious] = useState(false);
   const [comparisonPath, setComparisonPath] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [searchScope, setSearchScope] = useState<ReviewSearchScope>('path');
   const [changeFilter, setChangeFilter] = useState<ReviewFilter>('all');
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState<{ path: string; content: string } | null>(null);
@@ -40,14 +41,16 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
     finally { setSaving(false); }
   }
 
-  const files = reviewFiles(current, previous);
+  const files = useMemo(() => reviewFiles(current, previous), [current, previous]);
   const capacity = projectFileCapacity(current);
   const hasBaseline = previous !== undefined;
   const counts = reviewCounts(files);
-  const filtered = filterReviewFiles(files, query, changeFilter, hasBaseline);
+  const scope = searchScope === 'previous' && !hasBaseline ? 'path' : searchScope;
+  const filtered = useMemo(() => filterReviewFiles(files, query, changeFilter, hasBaseline, scope), [files, query, changeFilter, hasBaseline, scope]);
+  const summaries = useMemo(() => new Map(filtered.map(file => [file.path, contentSearchSummary(file, query, scope, hasBaseline)])), [filtered, query, scope, hasBaseline]);
   const file = filtered.find(({ path }) => path === selectedPath) ??
     filtered.find(({ change }) => change === 'Added' || change === 'Updated') ?? filtered[0];
-  const previousVisible = file?.change === 'Removed' || (showPrevious && file?.change === 'Updated');
+  const previousVisible = file?.change === 'Removed' || ((showPrevious || (scope === 'previous' && !!query.trim())) && file?.change === 'Updated');
   const visibleContent = previousVisible ? file?.previous : file?.content;
   const comparing = file?.change === 'Updated' && comparisonPath === file.path && !previousVisible && !editing && !fileAction;
   const canPreview = !!file && /\.html?$/i.test(file.path) && typeof visibleContent === 'string';
@@ -105,14 +108,25 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
       </div>}
       {files.length > 0 && (
         <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
-          <input type="search" disabled={!!editing || !!fileAction} aria-label="Filter project files" placeholder="Find a file…" value={query}
+          <input type="search" disabled={!!editing || !!fileAction} aria-label="Filter project files" placeholder={scope === 'path' ? 'Find a file…' : 'Find text in files…'} value={query} maxLength={200}
             onChange={(event) => { setQuery(event.target.value); setComparisonPath(null); setShowPrevious(false); setNotice(''); setHtmlPreview(null); }}
-            className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-sm text-slate-100" />
+            className="min-w-0 flex-1 min-h-11 rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-base text-slate-100" />
+          <label className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-slate-300">Search in
+            <select aria-label="Project file search scope" value={scope} disabled={!!editing || !!fileAction}
+              onChange={event => { setSearchScope(event.target.value as ReviewSearchScope); setComparisonPath(null); setShowPrevious(false); setHtmlPreview(null); setNotice(''); }}
+              className="min-h-11 min-w-0 max-w-full rounded-md border border-white/15 bg-slate-950 px-2 text-base text-slate-200">
+              <option value="path">File names</option>
+              <option value="saved">Saved contents</option>
+              {hasBaseline && <option value="previous">Previous contents</option>}
+            </select>
+          </label>
           {query && <button type="button" disabled={!!editing || !!fileAction} onClick={() => { setQuery(''); setComparisonPath(null); setShowPrevious(false); setNotice(''); setHtmlPreview(null); }}
             className="rounded-md border border-white/15 px-3 py-2 text-xs">Clear search</button>}
         </div>
       )}
 
+      {!hasBaseline && query.trim() && <p role="status" className="mb-2 text-xs text-slate-300">Showing {filtered.length} of {files.length} files</p>}
+      {scope !== 'path' && query.trim() && <p className="mb-2 text-xs text-slate-400">Matches are counted by line in the selected snapshot. Clear search to return to ordinary file review.</p>}
       {hasBaseline && files.length > 0 && (
         <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2 text-xs text-slate-300">
           <label className="flex min-w-0 items-center gap-2">
@@ -147,6 +161,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
                   <span className="min-w-0 flex-1">
                     <span className="block break-all font-mono text-xs">{path}</span>
                     {change && <span className="block text-xs text-slate-300">{change}</span>}
+                    {summaries.get(path) && <span aria-hidden="true" className="block text-xs text-teal-200">{summaries.get(path)!.count} matching {summaries.get(path)!.count === 1 ? 'line' : 'lines'} · first at {summaries.get(path)!.firstLine}</span>}
                   </span>
                 </button>
               </li>
@@ -159,7 +174,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
                 <h5 className="break-all font-mono text-xs font-medium text-slate-200">{file.path}</h5>
                 {previousVisible && <p className="mt-1 text-xs text-slate-300">Previous version</p>}
               </div>
-              {file.change === 'Updated' && !editing && !fileAction && (
+              {file.change === 'Updated' && !editing && !fileAction && !(scope === 'previous' && query.trim()) && (
                 <button type="button" onClick={() => { setShowPrevious((current) => !current); setComparisonPath(null); setNotice(''); setHtmlPreview(null); }}
                   className="rounded-md border border-white/15 px-2 py-1 text-xs font-medium text-teal-200 hover:bg-white/5">
                   {previousVisible ? 'Show saved version' : 'Show previous version'}
