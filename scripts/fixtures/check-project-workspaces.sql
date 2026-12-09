@@ -394,11 +394,11 @@ $$;
 reset role;
 
 
--- Exercise the staged migration before it is eligible for production.
+-- Exercise the committed migration on the disposable schema.
 \if :{?ranked_migration}
 \i :ranked_migration
 \else
-\ir ../../supabase/pending/rank_document_chunks_v1.sql
+\ir ../../supabase/migrations/20261209104417_rank_document_chunks_v1.sql
 \endif
 
 \ir benchmark-ranked-retrieval.sql
