@@ -62,7 +62,7 @@ export function parseUploadRegistration(
   if (typeof storagePath !== 'string' || storagePath !== makeUploadPath(authenticatedUserId, id, name)) {
     return { value: null, error: 'File path does not belong to the signed-in user.' };
   }
-  if (mimeType !== undefined && (typeof mimeType !== 'string' || mimeType.length > 160 || /[\r\n]/.test(mimeType))) {
+  if (mimeType !== undefined && (typeof mimeType !== 'string' || mimeType.length > 160 || /[\x00-\x1f\x7f]/.test(mimeType))) {
     return { value: null, error: 'Invalid file content type.' };
   }
   if (conversationId != null && (typeof conversationId !== 'string' || !UUID_V4.test(conversationId))) {
