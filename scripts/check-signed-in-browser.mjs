@@ -47,6 +47,7 @@ let chatIdeaButtonsColumn = true;
 let searchQueries = [];
 const oauthCodes = new Map();
 let documents = [];
+let registrationRace = null;
 let chunks = [];
 let linkedDocs = [];
 let fusionSources = [];
@@ -703,7 +704,17 @@ const fixture = createServer(async (request, response) => {
         chunks = chunks.filter(({ document_id }) => document_id !== filter('id'));
         linkedDocs = linkedDocs.filter(({ document_id }) => document_id !== filter('id'));
         response.writeHead(204).end();
-      } else select(documents.filter(({ id }) => matches('id', id)));
+      } else {
+        const rows = documents.filter(row => matches('id', row.id) && matches('user_id', row.user_id) && matches('status', row.status));
+        const race = registrationRace;
+        if (race && filter('id') === race.id && race.reads < 2) {
+          race.reads++;
+          if (race.reads === 2) race.release();
+          // Both registration requests observe the same empty snapshot.
+          await Promise.race([race.gate, delay(5000)]);
+        }
+        select(rows);
+      }
       return;
     }
     if (pathname === '/rest/v1/document_chunks') {
@@ -823,6 +834,7 @@ try {
     chatIdeaButtonsColumn = true;
     searchQueries = [];
     documents = [];
+    registrationRace = null;
     chunks = [];
     linkedDocs = [];
     fusionSources = [];
@@ -1125,10 +1137,43 @@ try {
     const uploadPicker = page.waitForEvent('filechooser');
     await picker.getByRole('button', { name: /attach a file/i }).click();
     const upload = await uploadPicker;
-    await upload.setFiles({ name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from(fixtureFileText) });
-    await page.getByRole('button', { name: /fixture\.txt/ }).first().waitFor();
-    assert.equal(storage.size, 1);
-    assert.ok(chunks.some(({ content }) => content === fixtureFileText));
+    let registrationStatuses = [];
+    const loseRegistrationResponse = async route => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const payload = route.request().postDataJSON();
+      let release;
+      const gate = new Promise(resolve => { release = resolve; });
+      registrationRace = { id: payload.id, reads: 0, gate, release };
+      try {
+        const responses = await Promise.all([route.fetch(), route.fetch()]);
+        registrationStatuses = responses.map(response => response.status()).sort((a, b) => a - b);
+        assert.equal(registrationRace.reads, 2, 'Both requests must reach the initial document lookup.');
+        assert.deepEqual(registrationStatuses, [201, 409], 'Only the unique claim may publish.');
+        // The successful registration committed, but its browser response was lost.
+        await route.fulfill({ status: 503, json: { error: 'Fixture registration response lost.' } });
+      } finally {
+        release();
+        registrationRace = null;
+      }
+    };
+    await page.route('**/api/files', loseRegistrationResponse);
+    try {
+      await upload.setFiles({ name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from(fixtureFileText) });
+      await page.getByText('Fixture registration response lost.', { exact: true }).waitFor();
+      const recoveredFile = page.locator('[aria-label="Your uploaded files"]').getByRole('button', { name: 'fixture.txt', exact: true });
+      await recoveredFile.waitFor();
+      assert.deepEqual(registrationStatuses, [201, 409]);
+      assert.equal(storage.size, 1, 'An ambiguous browser response must never delete the committed upload.');
+      assert.equal(documents.length, 1);
+      assert.equal(documents[0].status, 'ready');
+      assert.equal(chunks.filter(({ document_id }) => document_id === documents[0].id).length, 1);
+      assert.ok(chunks.some(({ content }) => content === fixtureFileText));
+      assert.equal(linkedDocs.filter(({ document_id }) => document_id === documents[0].id).length, 1);
+      await recoveredFile.click();
+      console.log(`Concurrent attachment claim and lost-response recovery passed at ${viewport.width}px.`);
+    } finally {
+      await page.unroute('**/api/files', loseRegistrationResponse);
+    }
     await sendText('What does my file say?');
     await page.getByText('The file provides a tide pool schedule. [file:fixture.txt chunk:1]', { exact: true }).waitFor();
     const fusionTitle = conversations[0].title;
