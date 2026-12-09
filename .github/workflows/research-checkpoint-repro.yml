@@ -9,6 +9,7 @@ on:
       - 'research/otl-ai/hybrid-batch16/**'
       - 'research/otl-ai/router-batch17/**'
       - 'research/otl-ai/batch18/**'
+      - 'research/otl-ai/batch20-aux/**'
       - '.github/workflows/research-checkpoint-repro.yml'
   workflow_dispatch:
 
@@ -109,3 +110,34 @@ jobs:
           name: chatotl-batch18-router-semantic
           path: research/otl-ai/batch18/
           retention-days: 7
+
+      - name: Reproduce Batch 20 router and verify exact archived rank and stack weights
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch20-aux
+          sha256sum -c ORIGINAL_SHA256SUMS
+          cp ../router-batch17/router-fp32.safetensors batch17-fp32.safetensors
+          cp ../router-batch17/router-int8.safetensors batch17-int8.safetensors
+          cp ../batch18/router-fp32.safetensors batch18-fp32.safetensors
+          cp ../batch18/router-int8.safetensors batch18-int8.safetensors
+          cp ../batch18/semantic-fp32.safetensors ../batch18/semantic-int8.safetensors .
+          cp original/stack-*.safetensors .
+          python router20.py
+          sha256sum -c ROUTER_SHA256SUMS
+          mv benchmark.json router-benchmark.json
+          cp original/rank-*.safetensors .
+          python -c 'import json, rank20 as r; json.dump({f:r.run(f) for f in ("fp32","int8")},open("rank-original-benchmark.json","w"),indent=2)'
+      - name: Publish original Batch 20 auxiliary checkpoints
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch20-aux-original
+          path: research/otl-ai/batch20-aux/
+          retention-days: 7
+      - name: Diagnose rank training cross-process determinism
+        run: |
+          cd research/otl-ai/batch20-aux
+          PYTHONHASHSEED=0 python rank20.py
+          sha256sum rank-*.safetensors > runner-SHA256SUMS
+          sha256sum -c ORIGINAL_SHA256SUMS
+          cmp rank-fp32.safetensors original/rank-fp32.safetensors
+          cmp rank-int8.safetensors original/rank-int8.safetensors

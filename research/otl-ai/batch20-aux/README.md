@@ -1,0 +1,2 @@
+# Batch 20 auxiliary recovery (research only)
+Exact archived router/rank source blobs and exact original small rank/stack weight bytes. Router regenerated from preserved Batch 18 weights and verified against original SHA-256. Original rank weights stored separately from any reproduction. New rank trial uses pinned Python hash seed because unordered set accumulation can change floating-point rounding. Failed abstention in original experiment: not production-qualified. Remote benchmark and exact reproduction remain separate gates.
