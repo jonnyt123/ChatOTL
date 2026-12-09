@@ -11,6 +11,7 @@ import { readChatPreferences } from '@/lib/chat/preferences';
 import { chatSystemPrompt, projectChatContext } from '@/lib/chat/system-prompt';
 import { completeIdeaDirections, ideaDirectionsPrompt, selectedIdeaTitles, splitIdeaDirections, type IdeaDirection } from '@/lib/chat/idea-directions';
 import { isProjectId } from '@/lib/workspaces/project';
+import { rankFileChunks, RETRIEVAL_CANDIDATES } from '@/lib/files/retrieval-ranking';
 
 type IncomingMessage = {
   role?: unknown;
@@ -88,13 +89,15 @@ async function buildFileContext(
     .from('documents')
     .select('id,name')
     .in('id', requestedDocumentIds)
+    .eq('user_id', userId)
     .eq('status', 'ready');
 
   if (documentError) throw documentError;
   const documents = (documentRows ?? []) as DocumentRow[];
   if (!documents.length) return '';
 
-  const validIds = documents.map((document) => document.id);
+  const availableIds = new Set(documents.map(document => document.id));
+  const validIds = requestedDocumentIds.filter(id => availableIds.has(id));
   const names = new Map(documents.map((document) => [document.id, document.name]));
 
   const { error: linkError } = await supabase.from('conversation_documents').upsert(
@@ -116,8 +119,11 @@ async function buildFileContext(
       .from('document_chunks')
       .select('document_id,chunk_index,content')
       .in('document_id', validIds)
+      .eq('user_id', userId)
       .textSearch('search_vector', question, { type: 'websearch', config: 'english' })
-      .limit(10);
+      .order('chunk_index', { ascending: true })
+      .order('document_id', { ascending: true })
+      .limit(RETRIEVAL_CANDIDATES);
 
     if (searchError) throw searchError;
     chunks = (searchRows ?? []) as ChunkRow[];
@@ -128,8 +134,10 @@ async function buildFileContext(
       .from('document_chunks')
       .select('document_id,chunk_index,content')
       .in('document_id', validIds)
+      .eq('user_id', userId)
       .order('chunk_index', { ascending: true })
-      .limit(10);
+      .order('document_id', { ascending: true })
+      .limit(RETRIEVAL_CANDIDATES);
 
     if (fallbackError) throw fallbackError;
     chunks = (fallbackRows ?? []) as ChunkRow[];
@@ -137,7 +145,7 @@ async function buildFileContext(
 
   if (!chunks.length) return '';
 
-  const excerpts = chunks
+  const excerpts = rankFileChunks(chunks, question, validIds)
     .map((chunk) => {
       const name = names.get(chunk.document_id) ?? 'attached file';
       return `[file:${name} chunk:${chunk.chunk_index + 1}]\n${chunk.content}`;
