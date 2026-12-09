@@ -153,3 +153,12 @@ jobs:
           npm install --prefix "$CHATOTL_BROWSER_DIR" --ignore-scripts --no-audit --no-fund playwright@1.57.0
           "$CHATOTL_BROWSER_DIR/node_modules/.bin/playwright" install --with-deps webkit
           node scripts/check-mobile-webkit.mjs
+          CHATOTL_WEBKIT_RECOVERY=1 node scripts/check-signed-in-browser.mjs
+      - name: Upload WebKit recovery screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-webkit-recovery-screenshots
+          path: browser-screenshots/signed-in-webkit-*.png
+          if-no-files-found: warn
+          retention-days: 7

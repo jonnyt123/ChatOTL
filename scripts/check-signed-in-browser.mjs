@@ -14,7 +14,8 @@ const appOrigin = 'http://127.0.0.1:3100';
 const fixtureOrigin = 'http://127.0.0.1:3101';
 assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL, fixtureOrigin, 'Use the local smoke-test backend.');
 const require = createRequire(join(process.env.CHATOTL_BROWSER_DIR, 'package.json'));
-const { chromium } = require('playwright-core');
+const { chromium, webkit, devices } = require('playwright-core');
+const webkitRecovery = process.env.CHATOTL_WEBKIT_RECOVERY === '1';
 const screenshotDir = process.env.CHATOTL_SCREENSHOTS ?? 'browser-screenshots';
 
 const user = {
@@ -820,7 +821,7 @@ try {
     await delay(250);
   }
   await mkdir(screenshotDir, { recursive: true });
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
+  browser = webkitRecovery ? await webkit.launch() : await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
   // Next normalizes the local route-handler origin to localhost.
   const oauthOrigin = 'http://localhost:3100';
   const oauthContext = await browser.newContext();
@@ -859,7 +860,7 @@ try {
     await oauthContext.close();
   }
 
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 720 }]) {
+  for (const viewport of (webkitRecovery ? [{ width: 390, height: 844 }, { width: 844, height: 390 }] : [{ width: 1440, height: 900 }, { width: 320, height: 720 }])) {
     conversations = [];
     workspaces = [];
     workspaceRuns = [];
@@ -887,9 +888,9 @@ try {
     imageRequests = [];
     subscription = null;
     billing = createBillingFixture(user);
-    const context = await browser.newContext({ viewport, permissions: ['clipboard-read', 'clipboard-write'] });
+    const context = await browser.newContext(webkitRecovery ? { ...devices['iPhone 13'], viewport, screen: viewport } : { viewport, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
-    if (viewport.width < 768) {
+    if (!webkitRecovery && viewport.width < 768) {
       // Exercise the legacy WebKit code path using the existing Chromium fixture.
       await page.addInitScript(() => {
         const supports = CSS.supports.bind(CSS);
@@ -956,6 +957,16 @@ try {
     } finally {
       releaseFiles();
       await page.unroute('**/api/files', stallFiles);
+    }
+    if (webkitRecovery) {
+      await page.getByRole('textbox', { name: 'Chat message' }).fill('Draft preserved after retry');
+      assert.equal(await page.getByRole('textbox', { name: 'Chat message' }).inputValue(), 'Draft preserved after retry');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'Signed-in WebKit layout overflows');
+      assert.deepEqual(errors, [], 'Signed-in WebKit runtime errors');
+      await page.screenshot({ path: join(screenshotDir, 'signed-in-webkit-' + viewport.width + '.png') });
+      console.log('Signed-in WebKit file recovery and draft preservation passed at ' + viewport.width + 'px.');
+      await context.close();
+      continue;
     }
     await page.goto(appOrigin + '/chat?debug=1');
     const debugPanel = page.getByRole('complementary', { name: 'Developer debugging console' });

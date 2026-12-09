@@ -107,4 +107,78 @@ do $$ begin
  if has_function_privilege('anon','public.rank_document_chunks_v1(uuid[],text)','EXECUTE') then raise exception 'anon can execute retrieval'; end if;
  if has_function_privilege('service_role','public.rank_document_chunks_v1(uuid[],text)','EXECUTE') then raise exception 'service role can execute retrieval'; end if;
 end $$;
+
+-- Additional independent fixture: eight production-sized documents, a foreign
+-- owner, a failed registration and inconsistent chunk ownership.
+reset role;
+insert into public.documents(id,user_id,name,status)
+select ('10000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,
+ case when i=9 then '22222222-2222-4222-8222-222222222222'::uuid else '11111111-1111-4111-8111-111111111111'::uuid end,
+ 'benchmark-'||i,case when i=10 then 'failed' else 'ready' end
+from generate_series(1,10) i;
+insert into public.document_chunks(document_id,user_id,chunk_index,content)
+select d.id,case when i=8 and j=299 then '22222222-2222-4222-8222-222222222222'::uuid else d.user_id end,j,
+ case when i=9 or i=10 or (i=8 and j=299) then repeat('foreign restricted invoice ',20)
+ when j=299 then repeat('exact invoice reconciliation ',8)
+ when j%11=0 then 'invoice reconciliation for archive '||repeat('finance ',110)
+ when j%7=0 then 'camera focus aperture lens documentation '||repeat('optical ',40)
+ when j%3=0 then 'workspace recovery and draft retention '||repeat('project ',25)
+ else 'ordinary entry '||i||' '||j||' '||repeat('background ',12) end
+from generate_series(1,10) i
+join public.documents d on d.id=('10000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid
+cross join generate_series(0,299) j;
+analyze public.documents;
+analyze public.document_chunks;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $qualify$
+declare ids uuid[]; owned uuid[]; mixed uuid[]; foreign_id uuid:='10000000-0000-4000-8000-000000000009';
+ failed_id uuid:='10000000-0000-4000-8000-000000000010';
+ item record; q text; a jsonb; b jsonb; t0 timestamptz; ra double precision; rb double precision; trial integer;
+begin
+ select array_agg(('10000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid order by i) into owned from generate_series(1,8) i;
+ mixed:=owned[1:6]||array[foreign_id,failed_id];
+ for item in select * from (values ('one',owned[1:1]),('eight',owned),('mixed',mixed),
+ ('reordered',array[owned[8],owned[1],owned[3],owned[2],owned[5],owned[6],owned[7],owned[4]]),
+ ('duplicates',array[owned[1],owned[1],owned[2]])) as cases(label,doc_ids) loop
+  ids:=item.doc_ids;
+  foreach q in array array['invoice reconciliation','workspace recovery','"camera focus"','invoice OR aperture','invoice -archive','exact invoice reconciliation','foreign restricted','no_such_marker_123','the and','-invoice',repeat('invoice ',100)||'aperture'] loop
+   for trial in 1..4 loop
+    -- Compare complete returned rows, including content, in their original order.
+    if trial%2=1 then
+     t0:=clock_timestamp();
+     select jsonb_agg(to_jsonb(r)-'ordinality' order by r.ordinality) into a from public.rank_document_chunks_v1(ids,q) with ordinality r;
+     ra:=extract(epoch from clock_timestamp()-t0)*1000;
+     t0:=clock_timestamp();
+     select jsonb_agg(to_jsonb(r)-'ordinality' order by r.ordinality) into b from public.fixture_rank_lateral(ids,q) with ordinality r;
+     rb:=extract(epoch from clock_timestamp()-t0)*1000;
+    else
+     t0:=clock_timestamp();
+     select jsonb_agg(to_jsonb(r)-'ordinality' order by r.ordinality) into b from public.fixture_rank_lateral(ids,q) with ordinality r;
+     rb:=extract(epoch from clock_timestamp()-t0)*1000;
+     t0:=clock_timestamp();
+     select jsonb_agg(to_jsonb(r)-'ordinality' order by r.ordinality) into a from public.rank_document_chunks_v1(ids,q) with ordinality r;
+     ra:=extract(epoch from clock_timestamp()-t0)*1000;
+    end if;
+    if a is distinct from b then raise exception 'qualification mismatch: % %',item.label,q; end if;
+    if coalesce(jsonb_array_length(b),0)>10 then raise exception 'excerpt limit exceeded'; end if;
+    if exists(select from jsonb_array_elements(coalesce(b,'[]'::jsonb)) j where (j->>'document_id')::uuid in (foreign_id,failed_id) or j->>'content' like '%foreign restricted%') then raise exception 'owner/status isolation failed'; end if;
+    raise notice 'alternating_rank workload=% query=% trial=% reference_ms=% candidate_ms=% hits=%',item.label,array_position(array['invoice reconciliation','workspace recovery','"camera focus"','invoice OR aperture','invoice -archive','exact invoice reconciliation','foreign restricted','no_such_marker_123','the and','-invoice',repeat('invoice ',100)||'aperture'],q),trial,ra,rb,coalesce(jsonb_array_length(b),0);
+   end loop;
+  end loop;
+ end loop;
+ if exists(select from public.fixture_rank_lateral(owned||array[foreign_id],'invoice')) or exists(select from public.fixture_rank_lateral(array[]::uuid[],'invoice')) or exists(select from public.fixture_rank_lateral(array[foreign_id],'invoice')) then raise exception 'candidate input or ownership guard failed'; end if;
+ perform set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+ if exists(select from public.fixture_rank_lateral(owned,'invoice')) then raise exception 'other user can read owner files'; end if;
+ if (select count(*) from public.fixture_rank_lateral(array[foreign_id],'foreign restricted'))<>10 then raise exception 'foreign owner cannot access own files'; end if;
+end;
+$qualify$;
+reset role;
+do $qualify$
+begin
+ if has_function_privilege('anon','public.fixture_rank_lateral(uuid[],text)','execute') or has_function_privilege('service_role','public.fixture_rank_lateral(uuid[],text)','execute') then raise exception 'candidate unauthorized grant'; end if;
+end;
+$qualify$;
+
 rollback;
+do $qualify$ begin if to_regprocedure('public.fixture_rank_lateral(uuid[],text)') is not null then raise exception 'candidate rollback failed'; end if; end $qualify$;
