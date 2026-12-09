@@ -1282,6 +1282,16 @@ try {
     assert.deepEqual(await comparison.locator('[aria-label="Saved line"]').allTextContents(), ['', '1']);
     assert.equal(await preview.getByRole('button', { name: 'Close comparison', exact: true }).getAttribute('aria-pressed'), 'true');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Comparison should fit the viewport.');
+    const compactToggle = comparison.getByRole('checkbox', { name: 'Hide unchanged sections' });
+    assert.equal(await compactToggle.isChecked(), false, 'Full comparison is the default.');
+    await compactToggle.check();
+    assert.equal(await comparison.getByText('export const status = "draft";', { exact: true }).count(), 1);
+    assert.equal(await comparison.getByText('export const status = "review";', { exact: true }).count(), 1);
+    assert.deepEqual(await comparison.locator('[aria-label="Previous line"]').allTextContents(), ['1', '']);
+    assert.deepEqual(await comparison.locator('[aria-label="Saved line"]').allTextContents(), ['', '1']);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Compact comparison should fit the viewport.');
+    await compactToggle.uncheck();
+    console.log(`Compact comparison toggle and changed-line retention passed at ${viewport.width}px.`);
     await page.screenshot({ path: join(screenshotDir, `file-comparison-${viewport.width}.png`) });
     await preview.getByRole('button', { name: 'Close comparison', exact: true }).click();
     await comparison.waitFor({ state: 'hidden' });
