@@ -89,6 +89,19 @@ jobs:
           test -s supabase/migrations/20261209104417_rank_document_chunks_v1.sql
           sha256sum supabase/migrations/20261209104417_rank_document_chunks_v1.sql
           echo "RANKED_MIGRATION=$GITHUB_WORKSPACE/supabase/migrations/20261209104417_rank_document_chunks_v1.sql" >> "$GITHUB_ENV"
+      - name: Generate optimization migration using pinned Supabase CLI
+        run: |
+          npx --yes supabase@2.122.0 --version
+          npx --yes supabase@2.122.0 migration new --help
+          npx --yes supabase@2.122.0 migration new optimize_rank_document_chunks_v1
+          migration="$(find supabase/migrations -maxdepth 1 -name '*_optimize_rank_document_chunks_v1.sql' -print)"
+          test -n "$migration"
+          test "$(printf '%s\n' "$migration" | wc -l)" -eq 1
+          cp supabase/pending/optimize_rank_document_chunks_v1.sql "$migration"
+          cmp supabase/pending/optimize_rank_document_chunks_v1.sql "$migration"
+          echo "RANKED_OPTIMIZATION=$GITHUB_WORKSPACE/$migration" >> "$GITHUB_ENV"
+          printf 'Generated optimization migration: %s\n' "$migration"
+          sha256sum "$migration"
       - name: Verify the signed-in workspace flow with local Supabase services
         timeout-minutes: 8
         env:
@@ -118,7 +131,7 @@ jobs:
             exit 1
           fi
 
-          psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -v ranked_migration="$RANKED_MIGRATION" -f scripts/fixtures/check-project-workspaces.sql
+          psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -v ranked_migration="$RANKED_MIGRATION" -v ranked_optimization="$RANKED_OPTIMIZATION" -f scripts/fixtures/check-project-workspaces.sql
           rest_container="$(docker run --rm --detach --network host \
             -e PGRST_DB_URI=postgres://postgres:chatotl-test@127.0.0.1:5432/postgres \
             -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \

@@ -180,5 +180,46 @@ begin
 end;
 $qualify$;
 
+
+-- Qualify the exact CLI-generated replacement and its rollback in this
+-- disposable transaction. The original ranking has already been compared.
+\if :{?ranked_optimization}
+\i :ranked_optimization
+do $migration_check$
+begin
+ if (select prosrc from pg_proc where oid='public.rank_document_chunks_v1(uuid[],text)'::regprocedure)
+    is distinct from (select prosrc from pg_proc where oid='public.fixture_rank_lateral(uuid[],text)'::regprocedure)
+ then raise exception 'generated migration differs from measured candidate'; end if;
+ if (select prosecdef or provolatile<>'s' from pg_proc where oid='public.rank_document_chunks_v1(uuid[],text)'::regprocedure) or
+    not has_function_privilege('authenticated','public.rank_document_chunks_v1(uuid[],text)','execute') or
+    has_function_privilege('anon','public.rank_document_chunks_v1(uuid[],text)','execute') or
+    has_function_privilege('service_role','public.rank_document_chunks_v1(uuid[],text)','execute') then raise exception 'migration permission regression'; end if;
+end $migration_check$;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $migration_check$
+declare doc uuid:='10000000-0000-4000-8000-000000000001'; foreign_doc uuid:='10000000-0000-4000-8000-000000000009';
+begin
+ if (select count(*) from public.rank_document_chunks_v1(array[doc,foreign_doc],'invoice reconciliation'))<>10 then raise exception 'migrated ranked retrieval failed'; end if;
+ if exists(select from public.rank_document_chunks_v1(array[foreign_doc],'foreign restricted')) then raise exception 'migrated owner guard failed'; end if;
+end $migration_check$;
+reset role;
+-- Restore the original function, not a destructive drop.
+\ir ../../supabase/migrations/20261209104417_rank_document_chunks_v1.sql
+do $migration_check$
+begin
+ if (select prosrc from pg_proc where oid='public.rank_document_chunks_v1(uuid[],text)'::regprocedure)
+    is not distinct from (select prosrc from pg_proc where oid='public.fixture_rank_lateral(uuid[],text)'::regprocedure) then raise exception 'rollback did not restore original ranking'; end if;
+end $migration_check$;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $migration_check$
+begin
+ if (select count(*) from public.rank_document_chunks_v1(array['10000000-0000-4000-8000-000000000001'::uuid],'invoice reconciliation'))<>10 then raise exception 'rollback retrieval failed'; end if;
+end $migration_check$;
+reset role;
+\echo Ranked optimization migration and rollback verified.
+\endif
+
 rollback;
 do $qualify$ begin if to_regprocedure('public.fixture_rank_lateral(uuid[],text)') is not null then raise exception 'candidate rollback failed'; end if; end $qualify$;
