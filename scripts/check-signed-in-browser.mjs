@@ -848,35 +848,39 @@ try {
     await page.waitForURL(appOrigin + '/auth?next=%2Fchat');
     await page.getByLabel('Email', { exact: true }).fill(user.email);
     await page.getByLabel('Password', { exact: true }).fill('fixture-only-password');
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await page.waitForURL(appOrigin + '/chat');
-    // An unavailable file list must not block the ordinary chat composer.
+    // Intercept before sign-in navigates to chat. A second navigation would
+    // otherwise consume the first stalled request on the page being discarded.
     let releaseFiles;
     const filesGate = new Promise(resolve => { releaseFiles = resolve; });
-    let startedFiles;
-    const filesStarted = new Promise(resolve => { startedFiles = resolve; });
     let fileAttempts = 0;
+    let retryAllowed = false;
+    let startedAt = 0;
     const stallFiles = async route => {
       if (route.request().method() !== 'GET') return route.fallback();
       fileAttempts++;
-      if (fileAttempts > 1) return route.fulfill({ status: 200, json: { documents: [] } });
-      startedFiles();
+      if (retryAllowed) return route.fulfill({ status: 200, json: { documents: [] } });
+      startedAt ||= performance.now();
       await filesGate;
       await route.fulfill({ status: 503, json: { error: 'Fixture file list unavailable' } }).catch(() => {});
     };
     await page.route('**/api/files', stallFiles);
     try {
-      const start = performance.now();
-      await page.goto(appOrigin + '/chat');
-      await filesStarted;
+      const filesStarted = page.waitForRequest(request => request.url() === appOrigin + '/api/files' && request.method() === 'GET', { timeout: 15_000 });
+      await Promise.all([
+        filesStarted,
+        page.waitForURL(appOrigin + '/chat'),
+        page.getByRole('button', { name: 'Sign in', exact: true }).click(),
+      ]);
       await page.getByRole('button', { name: 'Plugins', exact: true }).and(page.locator('button:enabled')).waitFor();
       await page.getByRole('textbox', { name: 'Chat message' }).fill('Draft while files load');
       await page.getByRole('button', { name: 'Send message' }).and(page.locator('button:enabled')).waitFor();
-      console.log(`Chat ready with file request stalled: ${Math.round(performance.now() - start)} ms at ${viewport.width}px.`);
+      console.log(`Chat ready with file request stalled: ${Math.round(performance.now() - startedAt)} ms from file request at ${viewport.width}px.`);
       releaseFiles();
       const failure = page.getByText('Saved files could not be loaded. You can keep chatting.', { exact: true });
       await failure.waitFor();
       const retry = page.getByRole('button', { name: 'Retry files', exact: true });
+      assert.equal(fileAttempts, 1, 'Exactly one file request before explicit retry.');
+      retryAllowed = true;
       await retry.click();
       await retry.waitFor({ state: 'hidden' });
       assert.equal(fileAttempts, 2, 'Retry requests only the file listing again.');

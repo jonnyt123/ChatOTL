@@ -1,5 +1,7 @@
 'use client';
 
+import { loadSavedFiles } from '@/lib/files/saved-file-load';
+
 import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import NextImage from 'next/image';
 import Link from 'next/link';
@@ -366,29 +368,17 @@ export default function ChatPage() {
   // Retry only the optional file list; never remount the workspace or reset a draft.
   useEffect(() => {
     if (!userId) return;
-    const controller = new AbortController();
-    let cancelled = false;
-    const timer = window.setTimeout(() => controller.abort(), 10000);
-    void fetch('/api/files', { cache: 'no-store', signal: controller.signal })
-      .then(async response => {
-        if (!response.ok) throw new Error('File list unavailable.');
-        const data = await response.json();
-        if (!Array.isArray(data.documents)) throw new Error('Invalid file list.');
-        if (!cancelled) {
-          setDocuments(data.documents as DocumentItem[]);
-          setFilesLoadError(false);
-        }
-      })
-      .catch(() => { if (!cancelled) setFilesLoadError(true); })
-      .finally(() => {
-        window.clearTimeout(timer);
-        if (!cancelled) setFilesLoading(false);
-      });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      controller.abort();
-    };
+    return loadSavedFiles<DocumentItem>({
+      onSuccess(documents) {
+        setDocuments(documents);
+        setFilesLoadError(false);
+        setFilesLoading(false);
+      },
+      onFailure() {
+        setFilesLoadError(true);
+        setFilesLoading(false);
+      },
+    });
   }, [userId, filesAttempt]);
 
   function retryFiles() {
