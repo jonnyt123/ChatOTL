@@ -49,6 +49,7 @@ const oauthCodes = new Map();
 let documents = [];
 let registrationRace = null;
 let chunks = [];
+let rankedRetrievalAvailable = false;
 let linkedDocs = [];
 let fusionSources = [];
 const storage = new Map();
@@ -302,7 +303,8 @@ const fixture = createServer(async (request, response) => {
         assert.equal((grounding.match(/\[file:fixture\.txt chunk:\d+\]/g) ?? []).length, 10);
         assert.ok(grounding.indexOf('[file:fixture.txt chunk:18]') < grounding.indexOf('[file:fixture.txt chunk:1]'));
         assert.ok(grounding.includes('file say ranked evidence marker'));
-        assert.ok(!grounding.includes('outside candidate window marker'));
+        assert.equal(grounding.includes('outside candidate window marker'), rankedRetrievalAvailable);
+        if (rankedRetrievalAvailable) assert.ok(grounding.startsWith('ATTACHED FILE CONTEXT') && grounding.indexOf('[file:fixture.txt chunk:51]') < grounding.indexOf('[file:fixture.txt chunk:1]'));
       }
       if (question === 'Find today’s fixture news' && !body.messages.some(({ content }) => content.includes('A source excerpt'))) {
         json({ error: 'Missing search context' }, 400); return;
@@ -568,6 +570,22 @@ const fixture = createServer(async (request, response) => {
     }
     if (!userAuthorized) { json({ message: 'Unauthorized' }, 401); return; }
     if (pathname === '/auth/v1/user') { json(user); return; }
+    if (pathname === '/rest/v1/rpc/rank_document_chunks_v1') {
+      const body = await readBody(request);
+      assert.ok(Array.isArray(body.p_document_ids) && body.p_document_ids.length <= 8);
+      assert.ok(typeof body.p_question === 'string' && body.p_question.length <= 700);
+      if (!rankedRetrievalAvailable) {
+        json({ code: 'PGRST202', message: 'Ranked RPC not yet available' }, 404); return;
+      }
+      // A transport fixture, not a simulation of PostgreSQL ranking: the
+      // disposable database job independently verifies actual FTS and RLS.
+      const allowed = new Set(documents.filter(doc => doc.user_id === user.id && doc.status === 'ready' &&
+        body.p_document_ids.includes(doc.id)).map(doc => doc.id));
+      const rows = chunks.filter(row => row.user_id === user.id && allowed.has(row.document_id));
+      const priority = row => row.content.includes('outside candidate window marker') ? 2 :
+        row.content.includes('ranked evidence marker') ? 1 : 0;
+      json([...rows].sort((a,b) => priority(b) - priority(a) || a.chunk_index - b.chunk_index).slice(0,10)); return;
+    }
     if (pathname === '/rest/v1/rpc/consume_message_quota') { json({ allowed: true, plan: 'free' }); return; }
     const object = pathname.match(/^\/storage\/v1\/object\/(?:authenticated\/)?chatotl-files\/(.+)$/);
     if (object && request.method === 'POST') {
@@ -1220,8 +1238,14 @@ try {
     chunks.push(...extras);
     try {
       await sendText('What does my file say?');
-      await page.getByText('The file provides a tide pool schedule. [file:fixture.txt chunk:1]', { exact: true }).waitFor();
+      const answer = page.getByText('The file provides a tide pool schedule. [file:fixture.txt chunk:1]', { exact: true });
+      await answer.waitFor();
+      const existingAnswers = await answer.count();
+      rankedRetrievalAvailable = true;
+      await sendText('What does my file say?');
+      await answer.nth(existingAnswers).waitFor();
     } finally {
+      rankedRetrievalAvailable = false;
       originalChunk.content = originalText;
       chunks = chunks.filter(row => !extras.includes(row));
     }

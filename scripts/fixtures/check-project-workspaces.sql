@@ -393,3 +393,19 @@ end;
 $$;
 reset role;
 
+
+-- Exercise the committed migration on the disposable schema.
+\if :{?ranked_migration}
+\i :ranked_migration
+\else
+\ir ../../supabase/migrations/20261209104417_rank_document_chunks_v1.sql
+\endif
+
+\ir benchmark-ranked-retrieval.sql
+
+-- Validate removal and transactional recovery on the disposable schema.
+begin;
+\ir ../../supabase/pending/rollback_rank_document_chunks_v1.sql
+do $$ begin if to_regprocedure('public.rank_document_chunks_v1(uuid[],text)') is not null then raise exception 'rollback failed'; end if; end $$;
+rollback;
+do $$ begin if to_regprocedure('public.rank_document_chunks_v1(uuid[],text)') is null then raise exception 'transactional recovery failed'; end if; end $$;

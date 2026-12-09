@@ -113,8 +113,26 @@ async function buildFileContext(
 
   const question = latestUserContent(messages).slice(0, 700).trim();
   let chunks: ChunkRow[] = [];
+  let databaseRanked = false;
 
   if (question) {
+    const { data, error } = await supabase.rpc('rank_document_chunks_v1', {
+      p_document_ids: validIds,
+      p_question: question,
+    });
+    // App-first rollout is safe while PostgREST has not loaded the new function.
+    // Permission, timeout and all other unexpected errors must fail closed.
+    if (error && error.code !== 'PGRST202') throw error;
+    if (!error) {
+      databaseRanked = true;
+      const allowed = new Set(validIds);
+      chunks = ((data ?? []) as ChunkRow[])
+        .filter(row => allowed.has(row.document_id))
+        .slice(0, 10);
+    }
+  }
+
+  if (question && !databaseRanked) {
     const { data: searchRows, error: searchError } = await supabase
       .from('document_chunks')
       .select('document_id,chunk_index,content')
@@ -130,6 +148,7 @@ async function buildFileContext(
   }
 
   if (!chunks.length) {
+    databaseRanked = false;
     const { data: fallbackRows, error: fallbackError } = await supabase
       .from('document_chunks')
       .select('document_id,chunk_index,content')
@@ -145,7 +164,7 @@ async function buildFileContext(
 
   if (!chunks.length) return '';
 
-  const excerpts = rankFileChunks(chunks, question, validIds)
+  const excerpts = (databaseRanked ? chunks : rankFileChunks(chunks, question, validIds))
     .map((chunk) => {
       const name = names.get(chunk.document_id) ?? 'attached file';
       return `[file:${name} chunk:${chunk.chunk_index + 1}]\n${chunk.content}`;
