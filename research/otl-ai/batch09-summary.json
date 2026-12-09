@@ -1,0 +1,80 @@
+{
+  "student_parameters": 1690368,
+  "teacher_parameters": 451968,
+  "source_steps": 250,
+  "final_steps_per_arm": 280,
+  "training_examples": 6749,
+  "replay_ratio": 0.5,
+  "retention_validation_examples": 51,
+  "novel_validation_examples": 60,
+  "new_final_examples": 60,
+  "order": [
+    "heldout_historical_includes_retention_validation",
+    "fresh_ood",
+    "new_final_v8",
+    "final_v9"
+  ],
+  "denominators": [
+    279,
+    36,
+    60,
+    60
+  ],
+  "baseline": {
+    "student": [
+      135,
+      0,
+      3,
+      12
+    ],
+    "teacher": [
+      240,
+      16,
+      0,
+      0
+    ]
+  },
+  "control": {
+    "weight": 0,
+    "selected_step": 280,
+    "teacher_correct_tokens": 931,
+    "supervised_tokens": 1468,
+    "fp32": [
+      144,
+      0,
+      4,
+      15
+    ],
+    "int8": [
+      144,
+      0,
+      4,
+      15
+    ],
+    "weights_sha256": "32a4369e33f058c3737c25a37bca3f0bef17be565bc9c346dca647c2a61fef11",
+    "optimizer_sha256": "546aec9f2ba96d3a137f3879ba388e389adb512de76903c2d72be904bb5f662d"
+  },
+  "distill": {
+    "weight": 0.25,
+    "selected_step": 280,
+    "teacher_correct_tokens": 931,
+    "supervised_tokens": 1468,
+    "fp32": [
+      147,
+      0,
+      4,
+      15
+    ],
+    "int8": [
+      146,
+      0,
+      4,
+      15
+    ],
+    "weights_sha256": "33722bafe9bb6e9e34e1b93b283cb9c5de01614c4725d4dd1f1aa0d230942e57",
+    "optimizer_sha256": "d8cf4c29eb9809d600c4857b608d9bfd598d60b81398e82654160f767b80b0e6"
+  },
+  "tests_passed": 4,
+  "archive_sha256": "baab1a70405f8ecedd70eb854adcbd69443afad2202f572a0054657303d25757",
+  "production_ready": false
+}
