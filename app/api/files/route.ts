@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { chunkText } from '@/lib/files/chunk-text';
 import { extensionOf, makeUploadPath, parseUploadRegistration, validateUploadFile } from '@/lib/files/upload-contract';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const MAX_EXTRACTED_CHARACTERS = 750_000;
 
 type DocumentRow = {
   id: string;
@@ -28,32 +27,6 @@ async function extractFileText(file: File) {
   }
 
   return file.text();
-}
-
-function chunkText(input: string) {
-  const normalized = input.replace(/\r\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
-  const text = normalized.slice(0, MAX_EXTRACTED_CHARACTERS);
-  const chunks: string[] = [];
-  const chunkSize = 1_800;
-  const overlap = 250;
-
-  for (let start = 0; start < text.length && chunks.length < 300; start += chunkSize - overlap) {
-    let end = Math.min(start + chunkSize, text.length);
-    if (end < text.length) {
-      const boundary = Math.max(
-        text.lastIndexOf('\n', end),
-        text.lastIndexOf('. ', end),
-        text.lastIndexOf(' ', end),
-      );
-      if (boundary > start + 700) end = boundary + 1;
-    }
-
-    const chunk = text.slice(start, end).trim();
-    if (chunk) chunks.push(chunk);
-    if (end >= text.length) break;
-  }
-
-  return chunks;
 }
 
 export async function GET() {
