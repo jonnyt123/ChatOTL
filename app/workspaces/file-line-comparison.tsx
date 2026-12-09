@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compareFileLines } from '@/lib/workspaces/line-diff';
-import { compactDiffLines, changedDiffPages, findDiffMatches, diffChangeGroups, nextDiffChange } from '@/lib/workspaces/line-diff-view';
+import { compactDiffLines, changedDiffPages, findDiffMatches, diffChangeGroups, nextDiffChange, findDiffLine } from '@/lib/workspaces/line-diff-view';
 
 const PAGE_SIZE = 200;
 
@@ -13,11 +13,15 @@ export default function FileLineComparison({ previous, current }: { previous: st
   const [wrap, setWrap] = useState(false);
   const [query, setQuery] = useState('');
   const [changedOnly, setChangedOnly] = useState(false);
+  const [lineSide, setLineSide] = useState<'before' | 'after'>('after');
+  const [lineInput, setLineInput] = useState('');
+  const [lineMessage, setLineMessage] = useState('');
   const [selectedRow, setSelectedRow] = useState<number | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const rows = useMemo(() => compact ? compactDiffLines(result.lines) : result.lines, [compact, result.lines]);
   function navigate(next: number) {
     setSelectedRow(null);
+    setLineMessage('');
     setPage(next);
     if (viewport.current) { viewport.current.scrollTop = 0; viewport.current.scrollLeft = 0; }
   }
@@ -38,7 +42,7 @@ export default function FileLineComparison({ previous, current }: { previous: st
       const top = row.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
       container.scrollTop = Math.max(0, top - 12);
     }
-  }, [selectedRow]);
+  }, [selectedRow, compact]);
   const groups = useMemo(() => diffChangeGroups(rows), [rows]);
   const groupIndex = selectedRow === null ? -1 : groups.findIndex(group => selectedRow >= group.start && selectedRow <= group.end);
   function moveChange(direction: -1 | 1) {
@@ -48,6 +52,21 @@ export default function FileLineComparison({ previous, current }: { previous: st
     if (row === null) return;
     navigate(Math.floor(row / PAGE_SIZE));
     setSelectedRow(row);
+  }
+  function jumpLine() {
+    let target = findDiffLine(rows, lineSide, lineInput);
+    let expanded = false;
+    if (target === null && compact) {
+      target = findDiffLine(result.lines, lineSide, lineInput);
+      if (target !== null) { setCompact(false); expanded = true; }
+    }
+    if (target === null) {
+      setLineMessage('Enter a line number that exists in the selected version.');
+      return;
+    }
+    navigate(Math.floor(target / PAGE_SIZE));
+    setSelectedRow(target);
+    setLineMessage((lineSide === 'before' ? 'Previous' : 'Saved') + ' line ' + Number(lineInput.trim()) + (expanded ? ' · unchanged sections shown' : ''));
   }
   const changes = useMemo(() => changedDiffPages(rows, PAGE_SIZE), [rows]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -72,7 +91,7 @@ export default function FileLineComparison({ previous, current }: { previous: st
         <label className="block text-xs text-slate-200">
           Find in comparison
           <input type="search" value={query} maxLength={200} onChange={event => { setQuery(event.target.value); setSelectedRow(null); }}
-            onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); moveMatch(event.shiftKey ? -1 : 1); } }}
+            onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); moveMatch(event.shiftKey ? -1 : 1); } }}
             className="mt-1 block min-h-11 w-full min-w-0 rounded-md border border-white/15 bg-slate-950 px-2 text-base" />
         </label>
         {query.trim() && <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -85,6 +104,27 @@ export default function FileLineComparison({ previous, current }: { previous: st
           <span role="status">{matches.length === 0 ? 'No matching lines' : matchIndex < 0 ? matches.length + ' matching lines' : 'Match ' + (matchIndex + 1) + ' of ' + matches.length}</span>
           {compact && <span className="text-slate-400">Hidden unchanged lines are excluded.</span>}
         </div>}
+      </div>
+      <div role="group" aria-label="Go to file line" className="space-y-1">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="text-xs text-slate-200">
+            Version
+            <select value={lineSide} onChange={event => { setLineSide(event.target.value === 'before' ? 'before' : 'after'); setLineMessage(''); }}
+              className="mt-1 block min-h-11 rounded-md border border-white/15 bg-slate-950 px-2 text-base">
+              <option value="after">Saved</option>
+              <option value="before">Previous</option>
+            </select>
+          </label>
+          <label className="min-w-0 flex-1 text-xs text-slate-200">
+            Line number
+            <input type="text" inputMode="numeric" pattern="[0-9]*" value={lineInput} maxLength={16}
+              onChange={event => { setLineInput(event.target.value); setLineMessage(''); }}
+              onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); jumpLine(); } }}
+              className="mt-1 block min-h-11 w-full rounded-md border border-white/15 bg-slate-950 px-2 text-base" />
+          </label>
+          <button type="button" onClick={jumpLine} disabled={!lineInput.trim()} className="min-h-11 rounded border border-white/15 px-3 text-xs disabled:opacity-50">Go to line</button>
+        </div>
+        {lineMessage && <p role="status" className="text-xs text-slate-300">{lineMessage}</p>}
       </div>
       {groups.length > 0 && <div role="group" aria-label="Navigate changes" className="flex flex-wrap items-center gap-2 text-xs text-slate-200">
         <button type="button" onClick={() => moveChange(-1)} className="min-h-11 rounded border border-white/15 px-3">Previous change</button>

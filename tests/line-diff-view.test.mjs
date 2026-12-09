@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compactDiffLines, changedDiffPages, findDiffMatches, diffChangeGroups, nextDiffChange } from '../lib/workspaces/line-diff-view.ts';
+import { compactDiffLines, changedDiffPages, findDiffMatches, diffChangeGroups, nextDiffChange, findDiffLine } from '../lib/workspaces/line-diff-view.ts';
 
 const equal = n => ({ kind: 'equal', text: `line ${n}`, before: n, after: n });
 const changed = (kind, text) => ({ kind, text });
@@ -73,4 +73,14 @@ test('change group navigation merges adjacent edits across pages and wraps in bo
   assert.equal(nextDiffChange(groups,204,1),199);
   assert.equal(nextDiffChange([],0,1),null);
   assert.deepEqual(diffChangeGroups([equal(1),{kind:'omitted',count:10}]),[]);
+});
+
+test('exact source line navigation distinguishes deletions, insertions and omitted rows', () => {
+  const rows = [equal(1), {kind:'removed',text:'old',before:2}, {kind:'added',text:'new',after:2},
+    {kind:'equal',text:'next',before:3,after:3},{kind:'omitted',count:100}];
+  assert.equal(findDiffLine(rows,'before','2'),1);
+  assert.equal(findDiffLine(rows,'after','2'),2);
+  assert.equal(findDiffLine(rows,'after',' 003 '),3);
+  for (const input of ['', '0', '-1', '2.5', '1e2', '9007199254740992', '99']) assert.equal(findDiffLine(rows,'after',input),null);
+  assert.equal(findDiffLine(compactDiffLines(Array.from({length:400},(_,i)=>equal(i+1))),'after','250'),null);
 });

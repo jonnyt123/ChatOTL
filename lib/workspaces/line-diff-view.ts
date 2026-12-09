@@ -66,3 +66,13 @@ export function nextDiffChange(groups: readonly { start: number; end: number }[]
   }
   return groups[groups.length - 1].start;
 }
+
+/** Locate an exact original or saved line number, never an approximate row. */
+export function findDiffLine(lines: readonly ({ kind: 'omitted' } | { kind: 'equal' | 'removed' | 'added'; before?: number; after?: number })[], side: 'before' | 'after', input: string): number | null {
+  const value = input.trim();
+  if (!/^[0-9]+$/.test(value)) return null;
+  const number = Number(value);
+  if (!Number.isSafeInteger(number) || number < 1) return null;
+  const index = lines.findIndex(line => line.kind !== 'omitted' && line[side] === number);
+  return index < 0 ? null : index;
+}
