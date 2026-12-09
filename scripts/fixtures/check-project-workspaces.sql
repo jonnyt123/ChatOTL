@@ -29,12 +29,30 @@ grant select on public.subscriptions to authenticated;
 alter table public.subscriptions enable row level security;
 create policy fixture_subscription_owner on public.subscriptions
   for select to authenticated using ((select auth.uid()) = user_id);
-create table public.documents (id uuid primary key, user_id uuid not null, name text not null, status text not null);
-create table public.conversation_documents (conversation_id uuid not null, document_id uuid not null,
+-- Production-compatible attachment constraints and owner policies for disposable recovery tests.
+create table public.documents (
+  id uuid primary key, user_id uuid not null, name text not null,
+  status text not null check (status in ('processing','ready','failed')),
+  mime_type text not null default 'text/plain',
+  storage_path text not null unique default gen_random_uuid()::text,
+  size_bytes bigint not null default 0,
+  created_at timestamptz not null default now()
+);
+create table public.conversation_documents (conversation_id uuid not null, document_id uuid not null references public.documents(id) on delete cascade,
   user_id uuid not null, created_at timestamptz not null default now(), primary key (conversation_id, document_id));
-create table public.document_chunks (document_id uuid not null, user_id uuid not null,
-  chunk_index integer not null, content text not null);
-grant select, insert, delete on public.documents, public.conversation_documents, public.document_chunks to service_role;
+create table public.document_chunks (document_id uuid not null references public.documents(id) on delete cascade, user_id uuid not null,
+  chunk_index integer not null, content text not null, unique (document_id, chunk_index));
+grant select, insert, update, delete on public.documents, public.conversation_documents, public.document_chunks to service_role;
+grant select, insert, update, delete on public.documents, public.conversation_documents to authenticated;
+grant select, insert, delete on public.document_chunks to authenticated;
+alter table public.documents enable row level security;
+alter table public.conversation_documents enable row level security;
+alter table public.document_chunks enable row level security;
+create policy fixture_documents_own on public.documents for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy fixture_links_own on public.conversation_documents for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy fixture_chunks_select on public.document_chunks for select to authenticated using (auth.uid() = user_id);
+create policy fixture_chunks_insert on public.document_chunks for insert to authenticated with check (auth.uid() = user_id);
+create policy fixture_chunks_delete on public.document_chunks for delete to authenticated using (auth.uid() = user_id);
 
 create table public.user_settings (
   user_id uuid primary key references auth.users(id),
@@ -320,7 +338,7 @@ declare
   v_foreign_doc uuid := gen_random_uuid();
 begin
   select * into strict v_workspace from public.project_workspaces;
-  insert into public.documents values
+  insert into public.documents (id, user_id, name, status) values
     (v_owner_doc, v_workspace.user_id, 'owned.txt', 'ready'),
     (v_foreign_doc, '22222222-2222-4222-8222-222222222222', 'foreigner.txt', 'ready');
   insert into public.conversation_documents (conversation_id, document_id, user_id) values

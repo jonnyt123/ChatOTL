@@ -719,14 +719,23 @@ const fixture = createServer(async (request, response) => {
     }
     if (pathname === '/rest/v1/document_chunks') {
       if (request.method === 'POST') {
-        chunks.push(...await readBody(request)); response.writeHead(201).end();
+        const rows = await readBody(request);
+        const ignore = request.headers.prefer?.includes('resolution=ignore-duplicates');
+        if (!ignore && rows.some(row => chunks.some(saved => saved.document_id === row.document_id && saved.chunk_index === row.chunk_index))) {
+          json({ code: '23505', message: 'Duplicate chunk' }, 409); return;
+        }
+        for (const row of rows) if (!chunks.some(saved => saved.document_id === row.document_id && saved.chunk_index === row.chunk_index)) chunks.push(row);
+        response.writeHead(201).end();
       } else select(chunks.filter(({ document_id }) => matches('document_id', document_id)));
       return;
     }
     if (pathname === '/rest/v1/conversation_documents') {
       if (request.method === 'POST') {
         const data = await readBody(request);
-        linkedDocs.push(...(Array.isArray(data) ? data : [data])); response.writeHead(201).end();
+        for (const row of Array.isArray(data) ? data : [data]) {
+          if (!linkedDocs.some(saved => saved.document_id === row.document_id && saved.conversation_id === row.conversation_id)) linkedDocs.push(row);
+        }
+        response.writeHead(201).end();
       } else select(linkedDocs.filter(({ conversation_id }) => matches('conversation_id', conversation_id)));
       return;
     }
@@ -1138,9 +1147,14 @@ try {
     await picker.getByRole('button', { name: /attach a file/i }).click();
     const upload = await uploadPicker;
     let registrationStatuses = [];
+    let initialRegistrationMissing = true;
     const loseRegistrationResponse = async route => {
       if (route.request().method() !== 'POST') return route.fallback();
       const payload = route.request().postDataJSON();
+      if (initialRegistrationMissing) {
+        initialRegistrationMissing = false;
+        return route.fulfill({ status: 503, json: { error: 'Fixture registration not started.' } });
+      }
       let release;
       const gate = new Promise(resolve => { release = resolve; });
       registrationRace = { id: payload.id, reads: 0, gate, release };
@@ -1159,6 +1173,10 @@ try {
     await page.route('**/api/files', loseRegistrationResponse);
     try {
       await upload.setFiles({ name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from(fixtureFileText) });
+      await page.getByText('Fixture registration not started.', { exact: true }).waitFor();
+      assert.equal(documents.length, 0);
+      assert.equal(storage.size, 1);
+      await page.getByRole('button', { name: 'Retry registration', exact: true }).click();
       await page.getByText('Fixture registration response lost.', { exact: true }).waitFor();
       const recoveredFile = page.locator('[aria-label="Your uploaded files"]').getByRole('button', { name: 'fixture.txt', exact: true });
       await recoveredFile.waitFor();

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { chunkText } from '@/lib/files/chunk-text';
 import { persistRegistration } from '@/lib/files/registration-lifecycle';
+import { reconcileRegistration } from '@/lib/files/registration-recovery';
 import { extensionOf, makeUploadPath, parseUploadRegistration, validateUploadFile } from '@/lib/files/upload-contract';
 
 export const runtime = 'nodejs';
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
   let id: string;
   let storagePath: string;
   let conversationId: string | null;
+  let recovering = false;
 
   if (direct) {
     const payload: unknown = await request.json().catch(() => null);
@@ -87,14 +89,20 @@ export async function POST(request: Request) {
       if (existing.storage_path !== storagePath || existing.name !== name || existing.size_bytes !== sizeBytes) {
         return NextResponse.json({ error: 'Upload registration does not match the existing document.' }, { status: 409 });
       }
-      if (existing.status !== 'ready') {
-        return NextResponse.json({ error: 'File registration is pending or failed. Refresh saved files before retrying.' }, { status: 409 });
+      if (existing.mime_type.toLowerCase() !== mimeType.toLowerCase()) {
+        return NextResponse.json({ error: 'Upload content type does not match the existing document.' }, { status: 409 });
       }
-      const document: DocumentRow = {
-        id: existing.id, name: existing.name, mime_type: existing.mime_type,
-        size_bytes: existing.size_bytes, status: existing.status, created_at: existing.created_at,
-      };
-      return NextResponse.json({ document });
+      if (existing.status === 'ready') {
+        const document: DocumentRow = {
+          id: existing.id, name: existing.name, mime_type: existing.mime_type,
+          size_bytes: existing.size_bytes, status: existing.status, created_at: existing.created_at,
+        };
+        return NextResponse.json({ document });
+      }
+      if (existing.status !== 'processing' && existing.status !== 'failed') {
+        return NextResponse.json({ error: 'File cannot be recovered in its current state.' }, { status: 409 });
+      }
+      recovering = true;
     }
 
     const { data: stored, error: downloadError } = await supabase.storage
@@ -155,6 +163,44 @@ export async function POST(request: Request) {
     if (uploadError) {
       return NextResponse.json({ error: uploadError.message }, { status: 500 });
     }
+  }
+
+  if (recovering) {
+    const result = await reconcileRegistration<DocumentRow>(chunks, {
+      async insertMissing() {
+        const { error } = await supabase.from('document_chunks').upsert(chunks.map((content, chunkIndex) => ({
+          document_id: id, user_id: user.id, chunk_index: chunkIndex, content,
+        })), { onConflict: 'document_id,chunk_index', ignoreDuplicates: true });
+        return error ? { ok: false, status: 500, error: 'Could not recover missing file index entries.' } : { ok: true };
+      },
+      async readChunks() {
+        const { data, error } = await supabase.from('document_chunks').select('chunk_index,content')
+          .eq('document_id', id).eq('user_id', user.id).limit(chunks.length + 1);
+        return error ? null : data;
+      },
+      async attach() {
+        if (!conversationId) return { ok: true };
+        const { error } = await supabase.from('conversation_documents').upsert({
+          conversation_id: conversationId, document_id: id, user_id: user.id,
+        }, { onConflict: 'conversation_id,document_id', ignoreDuplicates: true });
+        return error ? { ok: false, status: 400, error: 'Could not attach the recovered document.' } : { ok: true };
+      },
+      async publish() {
+        const { data: updated, error } = await supabase.from('documents').update({ status: 'ready' })
+          .eq('id', id).eq('user_id', user.id).eq('storage_path', storagePath)
+          .in('status', ['processing', 'failed']).select('id,name,mime_type,size_bytes,status,created_at').maybeSingle();
+        if (error) return { ok: false, status: 500, error: 'Could not confirm file recovery.' };
+        if (updated) return { ok: true, document: updated };
+        // A concurrent successful publication is also a successful recovery.
+        const { data: ready, error: lookupError } = await supabase.from('documents')
+          .select('id,name,mime_type,size_bytes,status,created_at').eq('id', id).eq('user_id', user.id)
+          .eq('storage_path', storagePath).eq('status', 'ready').maybeSingle();
+        if (lookupError || !ready) return { ok: false, status: 409, error: 'File changed during recovery. Refresh saved files.' };
+        return { ok: true, document: ready };
+      },
+    });
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+    return NextResponse.json({ document: result.document });
   }
 
   const result = await persistRegistration<DocumentRow>({
