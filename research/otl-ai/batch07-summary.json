@@ -1,0 +1,84 @@
+{
+  "training": {
+    "old_examples": 3509,
+    "new_examples": 2200,
+    "replay_ratio": 0.5,
+    "steps_per_run": 100
+  },
+  "evaluation_order": [
+    "heldout",
+    "legacy_ood",
+    "fresh_ood",
+    "previous_templates",
+    "new_families"
+  ],
+  "denominators": [
+    279,
+    36,
+    36,
+    48,
+    112
+  ],
+  "balanced": {
+    "parameters": 451968,
+    "steps": 1250,
+    "fp32": [
+      242,
+      32,
+      3,
+      4,
+      4
+    ],
+    "int8_dequantized": [
+      242,
+      31,
+      3,
+      4,
+      4
+    ],
+    "weights_sha256": "4239208bd39a83416f37f518d73c1326ed83a836dbe8ace89fd497255cdcec39",
+    "optimizer_sha256": "462dff65a6adcfa54c4d906fdc17b6f1c68a3162fed4863dd0b7e22f5085b420"
+  },
+  "uniform_origin": {
+    "parameters": 451968,
+    "steps": 1250,
+    "fp32": [
+      236,
+      26,
+      6,
+      7,
+      4
+    ],
+    "int8_dequantized": [
+      236,
+      26,
+      6,
+      7,
+      4
+    ],
+    "weights_sha256": "d0d59ff40d67c09ea0572c6a9d6cded63f5b4ea3aa01beb1341319569b985532",
+    "optimizer_sha256": "c6cbd5ac3d1fced2240cb69cef1c67314451e2aab43ba0e933a6dc086a28ded4"
+  },
+  "large": {
+    "parameters": 1690368,
+    "steps": 100,
+    "fp32": [
+      44,
+      0,
+      0,
+      0,
+      1
+    ],
+    "int8_dequantized": [
+      45,
+      0,
+      0,
+      0,
+      1
+    ],
+    "weights_sha256": "bf525a338430a5f17d493573f6801f11df55188c50dde901e2832034844067e0",
+    "optimizer_sha256": "24eef951f5bb7fde7867a4b9fe7bbf7b1897f17eaa37919774078941e8afb08f"
+  },
+  "tests_passed": 8,
+  "production_ready": false
+}
