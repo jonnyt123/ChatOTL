@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compactDiffLines, changedDiffPages, findDiffMatches } from '../lib/workspaces/line-diff-view.ts';
+import { compactDiffLines, changedDiffPages, findDiffMatches, diffChangeGroups, nextDiffChange } from '../lib/workspaces/line-diff-view.ts';
 
 const equal = n => ({ kind: 'equal', text: `line ${n}`, before: n, after: n });
 const changed = (kind, text) => ({ kind, text });
@@ -58,4 +58,19 @@ test('changed-only comparison search ignores unchanged context while preserving 
   assert.deepEqual(findDiffMatches(rows, 'line', true), [1, 3]);
   assert.deepEqual(findDiffMatches(rows, 'line 1', true), []);
   assert.deepEqual(findDiffMatches(rows, 'line', false), [0, 1, 3, 4]);
+});
+
+test('change group navigation merges adjacent edits across pages and wraps in both directions', () => {
+  const rows = [...Array.from({length:199}, (_, i) => equal(i + 1)), changed('removed', 'old'), changed('added', 'new'),
+    equal(200), {kind:'omitted',count:400}, changed('added','later'), changed('removed','later old')];
+  const groups = diffChangeGroups(rows);
+  assert.deepEqual(groups, [{start:199,end:200},{start:203,end:204}]);
+  assert.equal(nextDiffChange(groups, -1, 1),199);
+  assert.equal(nextDiffChange(groups,199,1),203);
+  assert.equal(nextDiffChange(groups,200,1),203);
+  assert.equal(nextDiffChange(groups,203,-1),199);
+  assert.equal(nextDiffChange(groups,199,-1),203);
+  assert.equal(nextDiffChange(groups,204,1),199);
+  assert.equal(nextDiffChange([],0,1),null);
+  assert.deepEqual(diffChangeGroups([equal(1),{kind:'omitted',count:10}]),[]);
 });

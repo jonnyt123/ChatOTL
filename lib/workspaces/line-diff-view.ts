@@ -44,3 +44,25 @@ export function findDiffMatches(lines: readonly ({ kind: 'omitted' } | { kind: '
   });
   return matches;
 }
+
+/** Contiguous changed rows form one change group, even across page boundaries. */
+export function diffChangeGroups(lines: readonly { kind: 'equal' | 'removed' | 'added' | 'omitted' }[]): { start: number; end: number }[] {
+  const groups: { start: number; end: number }[] = [];
+  for (let index = 0; index < lines.length; index++) {
+    if (lines[index].kind !== 'added' && lines[index].kind !== 'removed') continue;
+    const last = groups.at(-1);
+    if (last && last.end === index - 1) last.end = index;
+    else groups.push({ start: index, end: index });
+  }
+  return groups;
+}
+
+/** Navigate between change groups without requiring the user to enter search text. */
+export function nextDiffChange(groups: readonly { start: number; end: number }[], anchor: number, direction: -1 | 1): number | null {
+  if (!groups.length) return null;
+  if (direction === 1) return (groups.find(group => group.start > anchor) ?? groups[0]).start;
+  for (let i = groups.length - 1; i >= 0; i--) {
+    if (groups[i].end < anchor) return groups[i].start;
+  }
+  return groups[groups.length - 1].start;
+}
