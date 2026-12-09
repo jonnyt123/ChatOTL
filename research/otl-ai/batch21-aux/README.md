@@ -1,0 +1,2 @@
+# Batch 21 auxiliary continuation (research only)
+Exact archived source recovered by Git blob SHA. Router continues the original Batch 20 state (240->480), matches earlier 43/48 regression and improves 36/48 to 37/48 on the Batch 17 suite. Evidence gate is a conservative candidate, rejecting all 38 negative cases but accepting only 4/24 earlier valid paraphrases. No production qualification. Hashes remain strict; runner-specific reproductions are not original files. Quantization dequantizes for inference.

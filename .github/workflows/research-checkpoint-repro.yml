@@ -10,6 +10,7 @@ on:
       - 'research/otl-ai/router-batch17/**'
       - 'research/otl-ai/batch18/**'
       - 'research/otl-ai/batch20-aux/**'
+      - 'research/otl-ai/batch21-aux/**'
       - '.github/workflows/research-checkpoint-repro.yml'
   workflow_dispatch:
 
@@ -20,7 +21,7 @@ jobs:
   reproduce-batch15:
     if: github.ref == 'refs/heads/research/otl-models'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
@@ -132,6 +133,28 @@ jobs:
         with:
           name: chatotl-batch20-aux-original
           path: research/otl-ai/batch20-aux/
+          retention-days: 7
+      - name: Reproduce exact Batch 21 router and confidence head
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch21-aux
+          sha256sum -c SOURCE_SHA256SUMS
+          cp ../batch20-aux/router-fp32.safetensors batch20-fp32.safetensors
+          cp ../batch20-aux/router-int8.safetensors batch20-int8.safetensors
+          cp ../batch20-aux/router-state.safetensors batch20-state.safetensors
+          cp ../batch20-aux/original/rank-*.safetensors .
+          cp ../batch18/semantic-fp32.safetensors ../batch18/semantic-int8.safetensors .
+          PYTHONHASHSEED=0 python router21.py
+          sha256sum -c ROUTER_SHA256SUMS
+          mv benchmark.json router-benchmark.json
+          PYTHONHASHSEED=0 python rank21.py
+          sha256sum -c GATE_SHA256SUMS
+          mv benchmark.json rank-benchmark.json
+      - name: Publish byte-matching Batch 21 auxiliary checkpoints
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch21-aux-exact
+          path: research/otl-ai/batch21-aux/
           retention-days: 7
       - name: Diagnose rank training cross-process determinism
         run: |
