@@ -5,7 +5,7 @@ import { Copy, Download, FileText, Pencil, Eye } from 'lucide-react';
 import { buildSafeHtmlPreview } from '@/lib/workspaces/html-preview';
 import { projectFileCapacity, type ProjectFile, type ProjectFileOperation } from '@/lib/workspaces/project-files';
 
-import { reviewFiles, reviewCounts, filterReviewFiles, type ReviewFilter } from '@/lib/workspaces/file-review';
+import { reviewFiles, reviewCounts, filterReviewFiles, reviewEmptyMessage, type ReviewFilter } from '@/lib/workspaces/file-review';
 
 export default function ProjectFileReview({ current, previous, onSave }: { current: ProjectFile[]; previous?: ProjectFile[]; onSave?: (operation: ProjectFileOperation) => Promise<void> }) {
   const title = useId();
@@ -190,7 +190,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
               className="max-h-72 overflow-auto whitespace-pre-wrap p-3 font-mono text-xs leading-relaxed text-slate-200 [overflow-wrap:anywhere]">{visibleContent}</pre>}
           </div>
         </div>
-      ) : <p className="text-sm text-slate-300">{query || (hasBaseline && changeFilter !== 'all') ? "No files match your filters." : "No project files in this step."}</p>}
+      ) : <p className="text-sm text-slate-300">{reviewEmptyMessage(query, changeFilter, hasBaseline)}</p>}
     </section>
   );
 }

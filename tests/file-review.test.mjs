@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { reviewFiles, reviewCounts, filterReviewFiles } from '../lib/workspaces/file-review.ts';
+import { reviewFiles, reviewCounts, filterReviewFiles, reviewEmptyMessage } from '../lib/workspaces/file-review.ts';
 
 const before = [{ path: 'README.md', content: '' }, { path: 'src/old.ts', content: 'old' }, { path: 'same.txt', content: 'same' }];
 const after = [{ path: 'README.md', content: 'new' }, { path: 'src/new.ts', content: '' }, { path: 'same.txt', content: 'same' }];
@@ -32,4 +32,12 @@ test('unknown baseline disables change filters; known empty baseline marks all f
   assert.deepEqual(filterReviewFiles(unknown, 'readme', 'Removed', false), [after[0]]);
   assert.equal(reviewCounts(reviewFiles(after, [])).Added, 3);
   assert.deepEqual(reviewCounts(reviewFiles([], before)), { Added: 0, Updated: 0, Removed: 3, unchanged: 0 });
+});
+
+test('preserves the existing search empty state and distinguishes status filters', () => {
+  assert.equal(reviewEmptyMessage('missing', 'all', true), 'No files match your search.');
+  assert.equal(reviewEmptyMessage('missing', 'Removed', true), 'No files match your filters.');
+  assert.equal(reviewEmptyMessage('', 'Removed', true), 'No files match your filters.');
+  assert.equal(reviewEmptyMessage('missing', 'Removed', false), 'No files match your search.');
+  assert.equal(reviewEmptyMessage('', 'all', true), 'No project files in this step.');
 });

@@ -31,3 +31,9 @@ export function filterReviewFiles(files: readonly ReviewFile[], query: string, f
     return file.change === filter;
   });
 }
+
+export function reviewEmptyMessage(query: string, filter: ReviewFilter, hasBaseline: boolean) {
+  if (hasBaseline && filter !== 'all') return 'No files match your filters.';
+  if (query.trim()) return 'No files match your search.';
+  return 'No project files in this step.';
+}
