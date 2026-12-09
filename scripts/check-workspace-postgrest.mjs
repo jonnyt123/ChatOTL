@@ -369,7 +369,7 @@ try {
   ]));
   await dataFrom(admin.from('document_chunks').insert([
     ...Array.from({ length: 60 }, (_, i) => ({ document_id: retrievalId, user_id: owner.id, chunk_index: i,
-      content: i === 17 ? 'delivery invoice exact reference alpha' : 'delivery invoice references archive' })),
+      content: i === 59 ? 'delivery invoice reference delivery invoice reference delivery invoice reference' : i === 17 ? 'delivery invoice exact reference alpha' : 'delivery invoice references archive' })),
     { document_id: foreignId, user_id: other.id, chunk_index: 0, content: 'delivery invoice reference foreign secret' },
   ]));
   const candidates = await dataFrom(owner.supabase.from('document_chunks').select('document_id,chunk_index,content')
@@ -379,6 +379,21 @@ try {
   assert.ok(candidates.every(row => row.document_id === retrievalId));
   assert.equal(candidates[47].chunk_index, 47);
   assert.equal(rankFileChunks(candidates, 'delivery invoice reference', [retrievalId])[0].chunk_index, 17);
+  const ranked = await dataFrom(owner.supabase.rpc('rank_document_chunks_v1', {
+    p_document_ids: [retrievalId, foreignId], p_question: 'delivery invoice reference',
+  }));
+  assert.equal(ranked.length, 10);
+  assert.equal(ranked[0].chunk_index, 59, 'best match beyond candidate 48');
+  assert.ok(ranked.every(row => row.document_id === retrievalId));
+  assert.deepEqual(await dataFrom(other.supabase.rpc('rank_document_chunks_v1', {
+    p_document_ids: [retrievalId], p_question: 'delivery invoice reference',
+  })), []);
+  assert.deepEqual(await dataFrom(owner.supabase.rpc('rank_document_chunks_v1', {
+    p_document_ids: [retrievalId], p_question: 'the and',
+  })), []);
+  assert.deepEqual(await dataFrom(owner.supabase.rpc('rank_document_chunks_v1', {
+    p_document_ids: Array(9).fill(retrievalId), p_question: 'delivery invoice reference',
+  })), []);
   await dataFrom(admin.from('documents').delete().in('id', [retrievalId, foreignId]));
   console.log('Retrieval candidate coverage, real English full-text search and database owner isolation passed.');
 

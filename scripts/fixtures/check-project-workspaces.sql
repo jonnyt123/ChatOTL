@@ -393,3 +393,6 @@ end;
 $$;
 reset role;
 
+
+-- Exercise the staged migration before it is eligible for production.
+\ir ../../supabase/pending/rank_document_chunks_v1.sql
