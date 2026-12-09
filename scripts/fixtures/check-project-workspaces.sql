@@ -41,7 +41,9 @@ create table public.documents (
 create table public.conversation_documents (conversation_id uuid not null, document_id uuid not null references public.documents(id) on delete cascade,
   user_id uuid not null, created_at timestamptz not null default now(), primary key (conversation_id, document_id));
 create table public.document_chunks (document_id uuid not null references public.documents(id) on delete cascade, user_id uuid not null,
-  chunk_index integer not null, content text not null, unique (document_id, chunk_index));
+  chunk_index integer not null, content text not null,
+  search_vector tsvector generated always as (to_tsvector('english'::regconfig, content)) stored,
+  unique (document_id, chunk_index));
 grant select, insert, update, delete on public.documents, public.conversation_documents, public.document_chunks to service_role;
 grant select, insert, update, delete on public.documents, public.conversation_documents to authenticated;
 grant select, insert, delete on public.document_chunks to authenticated;
@@ -344,7 +346,7 @@ begin
   insert into public.conversation_documents (conversation_id, document_id, user_id) values
     (v_workspace.conversation_id, v_owner_doc, v_workspace.user_id),
     (v_workspace.conversation_id, v_foreign_doc, v_workspace.user_id);
-  insert into public.document_chunks values
+  insert into public.document_chunks (document_id, user_id, chunk_index, content) values
     (v_owner_doc, v_workspace.user_id, 0, repeat('a', 1800)),
     (v_owner_doc, v_workspace.user_id, 1, 'second'),
     (v_owner_doc, v_workspace.user_id, 2, 'unselected third'),

@@ -296,6 +296,14 @@ const fixture = createServer(async (request, response) => {
       if (question === 'What does my file say?' && !body.messages.some(({ content }) => content.includes(fixtureFileText))) {
         json({ error: 'Missing uploaded file context' }, 400); return;
       }
+      if (question === 'What does my file say?') {
+        const grounding = systemMessages.find(({ content }) => content.startsWith('ATTACHED FILE CONTEXT'))?.content;
+        assert.ok(grounding, 'Ranked file context must reach the provider.');
+        assert.equal((grounding.match(/\[file:fixture\.txt chunk:\d+\]/g) ?? []).length, 10);
+        assert.ok(grounding.indexOf('[file:fixture.txt chunk:18]') < grounding.indexOf('[file:fixture.txt chunk:1]'));
+        assert.ok(grounding.includes('file say ranked evidence marker'));
+        assert.ok(!grounding.includes('outside candidate window marker'));
+      }
       if (question === 'Find today’s fixture news' && !body.messages.some(({ content }) => content.includes('A source excerpt'))) {
         json({ error: 'Missing search context' }, 400); return;
       }
@@ -726,7 +734,15 @@ const fixture = createServer(async (request, response) => {
         }
         for (const row of rows) if (!chunks.some(saved => saved.document_id === row.document_id && saved.chunk_index === row.chunk_index)) chunks.push(row);
         response.writeHead(201).end();
-      } else select(chunks.filter(({ document_id }) => matches('document_id', document_id)));
+      } else {
+        let rows = chunks.filter(row => matches('document_id', row.document_id) && matches('user_id', row.user_id));
+        if (url.searchParams.get('order') === 'chunk_index.asc,document_id.asc') {
+          rows = [...rows].sort((a,b) => a.chunk_index - b.chunk_index || a.document_id.localeCompare(b.document_id));
+        }
+        const limit = url.searchParams.get('limit');
+        if (limit) rows = rows.slice(0, Number(limit));
+        select(rows);
+      }
       return;
     }
     if (pathname === '/rest/v1/conversation_documents') {
@@ -1192,8 +1208,24 @@ try {
     } finally {
       await page.unroute('**/api/files', loseRegistrationResponse);
     }
-    await sendText('What does my file say?');
-    await page.getByText('The file provides a tide pool schedule. [file:fixture.txt chunk:1]', { exact: true }).waitFor();
+    // Temporary synthetic candidates test the complete browser/API/provider path.
+    // The fixture does not implement PostgreSQL stemming; the database test does.
+    const originalChunk = chunks.find(({ document_id }) => document_id === documents[0].id);
+    const originalText = originalChunk.content;
+    originalChunk.content += ' file';
+    const extras = Array.from({ length: 50 }, (_, i) => ({
+      document_id: documents[0].id, user_id: documents[0].user_id, chunk_index: i + 1,
+      content: i === 16 ? 'file say ranked evidence marker' : i === 49 ? 'file say outside candidate window marker' : 'file ordinary archive',
+    }));
+    chunks.push(...extras);
+    try {
+      await sendText('What does my file say?');
+      await page.getByText('The file provides a tide pool schedule. [file:fixture.txt chunk:1]', { exact: true }).waitFor();
+    } finally {
+      originalChunk.content = originalText;
+      chunks = chunks.filter(row => !extras.includes(row));
+    }
+    console.log(`Ranked file context and ten-excerpt cap passed at ${viewport.width}px.`);
     const fusionTitle = conversations[0].title;
     await plugins.click();
     await picker.getByRole('button', { name: 'Image generation', exact: false }).click();

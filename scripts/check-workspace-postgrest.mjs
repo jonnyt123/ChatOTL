@@ -9,6 +9,7 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { strFromU8, unzipSync } from 'fflate';
 import { readChatPreferences } from '../lib/chat/preferences.ts';
+import { rankFileChunks, RETRIEVAL_CANDIDATES } from '../lib/files/retrieval-ranking.ts';
 
 const appOrigin = 'http://127.0.0.1:3100';
 const gatewayOrigin = 'http://127.0.0.1:3101';
@@ -359,6 +360,27 @@ try {
   await dataFrom(admin.from('documents').delete().eq('id', mismatchId));
   privateFixtureFiles.delete(mismatchPath);
   console.log('Concurrent registration recovery passed with actual PostgreSQL uniqueness, exact-index validation and owner isolation.');
+
+  // Actual PostgreSQL English FTS, PostgREST ordering/limits and owner RLS.
+  const retrievalId = randomUUID(), foreignId = randomUUID();
+  await dataFrom(admin.from('documents').insert([
+    { id: retrievalId, user_id: owner.id, name: 'ranking.txt', status: 'ready' },
+    { id: foreignId, user_id: other.id, name: 'foreign-ranking.txt', status: 'ready' },
+  ]));
+  await dataFrom(admin.from('document_chunks').insert([
+    ...Array.from({ length: 60 }, (_, i) => ({ document_id: retrievalId, user_id: owner.id, chunk_index: i,
+      content: i === 17 ? 'delivery invoice exact reference alpha' : 'delivery invoice references archive' })),
+    { document_id: foreignId, user_id: other.id, chunk_index: 0, content: 'delivery invoice reference foreign secret' },
+  ]));
+  const candidates = await dataFrom(owner.supabase.from('document_chunks').select('document_id,chunk_index,content')
+    .in('document_id', [retrievalId, foreignId]).textSearch('search_vector', 'delivery invoice reference', { type: 'websearch', config: 'english' })
+    .order('chunk_index', { ascending: true }).order('document_id', { ascending: true }).limit(RETRIEVAL_CANDIDATES));
+  assert.equal(candidates.length, 48);
+  assert.ok(candidates.every(row => row.document_id === retrievalId));
+  assert.equal(candidates[47].chunk_index, 47);
+  assert.equal(rankFileChunks(candidates, 'delivery invoice reference', [retrievalId])[0].chunk_index, 17);
+  await dataFrom(admin.from('documents').delete().in('id', [retrievalId, foreignId]));
+  console.log('Retrieval candidate coverage, real English full-text search and database owner isolation passed.');
 
   const readRuns = (actor) => json(request('/api/workspaces/runs?workspace=' + workspace.id, { actor }));
   assert.equal((await readRuns(owner)).hasProjectFiles, false);
