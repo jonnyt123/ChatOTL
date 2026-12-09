@@ -51,3 +51,11 @@ test('comparison search returns ordered literal matches across pages without mod
   assert.deepEqual(findDiffMatches(rows, 'nonexistent'), []);
   assert.equal(rows[200].text, 'Alpha [token]');
 });
+
+test('changed-only comparison search ignores unchanged context while preserving row indexes', () => {
+  const rows = [equal(1), changed('removed', 'line old'), { kind: 'omitted', count: 90 }, changed('added', 'line new'), equal(2)];
+  assert.deepEqual(findDiffMatches(rows, 'line'), [0, 1, 3, 4]);
+  assert.deepEqual(findDiffMatches(rows, 'line', true), [1, 3]);
+  assert.deepEqual(findDiffMatches(rows, 'line 1', true), []);
+  assert.deepEqual(findDiffMatches(rows, 'line', false), [0, 1, 3, 4]);
+});
