@@ -89,6 +89,11 @@ jobs:
           test -s supabase/migrations/20261209104417_rank_document_chunks_v1.sql
           sha256sum supabase/migrations/20261209104417_rank_document_chunks_v1.sql
           echo "RANKED_MIGRATION=$GITHUB_WORKSPACE/supabase/migrations/20261209104417_rank_document_chunks_v1.sql" >> "$GITHUB_ENV"
+      - name: Verify qualified optimized ranking migration
+        run: |
+          test -s supabase/migrations/20261209115352_optimize_rank_document_chunks_v1.sql
+          printf '%s\n' '0ca650a3219cf18cc9c67dd9519561cdbccaa360711268a4ee02a901779a3a97  supabase/migrations/20261209115352_optimize_rank_document_chunks_v1.sql' | sha256sum -c -
+          echo "RANKED_OPTIMIZATION=$GITHUB_WORKSPACE/supabase/migrations/20261209115352_optimize_rank_document_chunks_v1.sql" >> "$GITHUB_ENV"
       - name: Verify the signed-in workspace flow with local Supabase services
         timeout-minutes: 8
         env:
@@ -118,7 +123,7 @@ jobs:
             exit 1
           fi
 
-          psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -v ranked_migration="$RANKED_MIGRATION" -f scripts/fixtures/check-project-workspaces.sql
+          psql -X -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -v ranked_migration="$RANKED_MIGRATION" -v ranked_optimization="$RANKED_OPTIMIZATION" -f scripts/fixtures/check-project-workspaces.sql
           rest_container="$(docker run --rm --detach --network host \
             -e PGRST_DB_URI=postgres://postgres:chatotl-test@127.0.0.1:5432/postgres \
             -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
@@ -153,3 +158,12 @@ jobs:
           npm install --prefix "$CHATOTL_BROWSER_DIR" --ignore-scripts --no-audit --no-fund playwright@1.57.0
           "$CHATOTL_BROWSER_DIR/node_modules/.bin/playwright" install --with-deps webkit
           node scripts/check-mobile-webkit.mjs
+          CHATOTL_WEBKIT_RECOVERY=1 node scripts/check-signed-in-browser.mjs
+      - name: Upload WebKit recovery screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-webkit-recovery-screenshots
+          path: browser-screenshots/signed-in-webkit-*.png
+          if-no-files-found: warn
+          retention-days: 7
