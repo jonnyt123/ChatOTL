@@ -1,0 +1,77 @@
+{
+  "source": "distill-v9",
+  "source_steps": 280,
+  "parameters": 1690368,
+  "steps_per_arm": 90,
+  "final_steps": 370,
+  "new_examples": 640,
+  "replay_examples": 6749,
+  "retention_validation": 51,
+  "new_validation": 60,
+  "new_final": 60,
+  "baseline_new_final": [
+    4,
+    60
+  ],
+  "order": [
+    "heldout",
+    "fresh_ood",
+    "final_v9",
+    "raw_final",
+    "digit_final"
+  ],
+  "denominators": [
+    279,
+    36,
+    60,
+    60,
+    60
+  ],
+  "raw": {
+    "selected_step": 370,
+    "fp32": [
+      144,
+      2,
+      14,
+      1,
+      1
+    ],
+    "int8": [
+      145,
+      2,
+      13,
+      1,
+      1
+    ],
+    "retention": [
+      36,
+      51
+    ]
+  },
+  "mixed": {
+    "selected_step": 370,
+    "fp32": [
+      145,
+      2,
+      14,
+      4,
+      4
+    ],
+    "int8": [
+      145,
+      2,
+      14,
+      4,
+      4
+    ],
+    "retention": [
+      34,
+      51
+    ]
+  },
+  "new_arithmetic_correct": 0,
+  "tests_passed": 4,
+  "exact_interrupted_resume": true,
+  "archive_sha256": "c5e0b69905b6cfa139ae2cce409875cfb180975b0b7659f1bc95050adb5d7f8d",
+  "production_ready": false
+}
