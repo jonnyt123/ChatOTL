@@ -1425,6 +1425,46 @@ try {
     await preview.getByRole('button', { name: 'Close comparison', exact: true }).click();
     await comparison.waitFor({ state: 'hidden' });
     assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
+    // Temporarily extend the existing fixture snapshots; no user or provider data.
+    const earlierFile = workspaceRuns[0].steps[0].files.find(file => file.path === 'src/index.js');
+    const laterFile = workspaceRuns[0].steps.at(-1).files.find(file => file.path === 'src/index.js');
+    assert.ok(earlierFile && laterFile);
+    const earlierContent = earlierFile.content, laterContent = laterFile.content;
+    const longBefore = Array.from({ length: 460 }, (_, i) => 'fixture line ' + (i + 1));
+    const longAfter = [...longBefore];
+    longAfter[249] = 'fixture change at line 250';
+    longAfter[429] = 'fixture change at line 430';
+    earlierFile.content = longBefore.join('\n');
+    laterFile.content = longAfter.join('\n');
+    try {
+      await page.reload();
+      await projectFiles.getByRole('button', { name: 'src/index.js Updated', exact: true }).click();
+      await compare.click();
+      await comparison.getByText('+2 added · −2 removed lines', { exact: true }).waitFor();
+      await comparison.getByText('Page 1 of 3', { exact: true }).waitFor();
+      const jump = comparison.getByRole('combobox', { name: 'Jump to changed page', exact: true });
+      assert.deepEqual(await jump.locator('option').allTextContents(), ['Choose a changed page', 'Page 2 (2 changed lines)', 'Page 3 (2 changed lines)']);
+      await jump.selectOption('2');
+      await comparison.getByText('Page 3 of 3', { exact: true }).waitFor();
+      await comparison.getByText('fixture change at line 430', { exact: true }).waitFor();
+      assert.equal(await comparison.getByRole('button', { name: 'Next lines', exact: true }).isDisabled(), true);
+      await jump.selectOption('1');
+      await comparison.getByText('fixture change at line 250', { exact: true }).waitFor();
+      await compactToggle.check();
+      await comparison.getByText('fixture change at line 430', { exact: true }).waitFor();
+      assert.equal(await jump.count(), 0);
+      assert.ok((await comparison.getByText(/unchanged lines hidden/).count()) > 0);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      await compactToggle.uncheck();
+      await comparison.getByText('Page 1 of 3', { exact: true }).waitFor();
+      await page.screenshot({ path: join(screenshotDir, `long-file-comparison-${viewport.width}.png`) });
+      console.log(`Long-file comparison pagination, jump navigation and compact retention passed at ${viewport.width}px.`);
+    } finally {
+      earlierFile.content = earlierContent;
+      laterFile.content = laterContent;
+      await page.reload();
+      await projectFiles.getByRole('button', { name: 'src/index.js Updated', exact: true }).click();
+    }
     await compare.click();
     await comparison.waitFor();
     const changeFilter = page.getByRole('combobox', { name: 'Filter by file change', exact: true });

@@ -21,3 +21,15 @@ export function compactDiffLines<T extends { kind: 'equal' | 'removed' | 'added'
   }
   return result;
 }
+
+/** Count actual changed rows by displayed page; omitted context is not a change. */
+export function changedDiffPages(lines: readonly { kind: 'equal' | 'removed' | 'added' | 'omitted' }[], pageSize: number): { page: number; count: number }[] {
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1) throw new RangeError('Invalid comparison page size');
+  const counts = new Map<number, number>();
+  lines.forEach((line, index) => {
+    if (line.kind !== 'added' && line.kind !== 'removed') return;
+    const page = Math.floor(index / pageSize);
+    counts.set(page, (counts.get(page) ?? 0) + 1);
+  });
+  return [...counts].map(([page, count]) => ({ page, count }));
+}

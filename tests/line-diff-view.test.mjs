@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compactDiffLines } from '../lib/workspaces/line-diff-view.ts';
+import { compactDiffLines, changedDiffPages } from '../lib/workspaces/line-diff-view.ts';
 
 const equal = n => ({ kind: 'equal', text: `line ${n}`, before: n, after: n });
 const changed = (kind, text) => ({ kind, text });
@@ -30,4 +30,13 @@ test('empty, all-changed and entirely unchanged comparisons are represented accu
   const rows = [changed('removed', 'a'), changed('added', 'b')];
   assert.deepEqual(compactDiffLines(rows), rows);
   assert.deepEqual(compactDiffLines([equal(1), equal(2)]), [{ kind: 'omitted', count: 2 }]);
+});
+
+test('jump pages retain every changed row and ignore omitted context', () => {
+  const rows = [...Array.from({ length: 200 }, (_, i) => equal(i + 1)), changed('removed', 'before'),
+    changed('added', 'after'), ...Array.from({ length: 198 }, (_, i) => equal(i + 201)), changed('added', 'later')];
+  assert.deepEqual(changedDiffPages(rows, 200), [{ page: 1, count: 2 }, { page: 2, count: 1 }]);
+  assert.deepEqual(changedDiffPages(compactDiffLines(rows), 200), [{ page: 0, count: 3 }]);
+  assert.deepEqual(changedDiffPages([equal(1), { kind: 'omitted', count: 100 }], 200), []);
+  assert.throws(() => changedDiffPages(rows, 0), RangeError);
 });
