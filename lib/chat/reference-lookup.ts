@@ -1,6 +1,8 @@
 import type { ReferenceLookup } from '@/lib/chat/reference-plugins';
 import { plainSearchText, type WebResult } from '@/lib/chat/web-sources';
 
+import { discardReferenceBody, readReferenceText } from '@/lib/chat/reference-response';
+
 const USER_AGENT = 'ChatOTL/1.0 (https://www.chatotl.com)';
 const MAX_JSON_BYTES = 128_000;
 
@@ -13,38 +15,14 @@ async function get(url: URL, signal: AbortSignal, accept = 'application/json') {
   });
 }
 
-async function readText(response: Response, limit: number, truncate = false) {
-  if (!response.body) return '';
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let count = 0;
-  let result = '';
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) return result + decoder.decode();
-      const remaining = limit - count;
-      if (value.byteLength > remaining) {
-        if (!truncate) throw new Error('Plugin response was too large.');
-        return result + decoder.decode(value.subarray(0, remaining));
-      }
-      count += value.byteLength;
-      result += decoder.decode(value, { stream: true });
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
-  }
-}
-
 async function getJson(url: URL, signal: AbortSignal, emptyStatuses: number[] = []): Promise<unknown> {
   const response = await get(url, signal);
   if (!response.ok) {
-    await response.body?.cancel().catch(() => undefined);
+    discardReferenceBody(response);
     if (emptyStatuses.includes(response.status)) return null;
     throw new Error('Plugin provider returned HTTP ' + response.status + '.');
   }
-  return JSON.parse(await readText(response, MAX_JSON_BYTES));
+  return JSON.parse(await readReferenceText(response, MAX_JSON_BYTES, signal));
 }
 
 async function wikipedia(topic: string, signal: AbortSignal): Promise<WebResult[]> {
@@ -79,8 +57,8 @@ async function github(repository: string, signal: AbortSignal): Promise<WebResul
 
   const readme = await get(new URL(url.href + '/readme'), signal, 'application/vnd.github.raw+json').catch(() => null);
   let excerpt = '';
-  if (readme?.ok) excerpt = (await readText(readme, 6000, true)).trim();
-  else await readme?.body?.cancel().catch(() => undefined);
+  if (readme?.ok) excerpt = (await readReferenceText(readme, 6000, signal, true)).trim();
+  else discardReferenceBody(readme);
 
   const details = [
     plainSearchText(data.description, 600),
