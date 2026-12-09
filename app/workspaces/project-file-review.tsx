@@ -5,32 +5,14 @@ import { Copy, Download, FileText, Pencil, Eye } from 'lucide-react';
 import { buildSafeHtmlPreview } from '@/lib/workspaces/html-preview';
 import { projectFileCapacity, type ProjectFile, type ProjectFileOperation } from '@/lib/workspaces/project-files';
 
-type ReviewFile = {
-  path: string;
-  content?: string;
-  previous?: string;
-  change?: 'Added' | 'Updated' | 'Removed';
-};
-
-function reviewFiles(current: ProjectFile[], previous?: ProjectFile[]): ReviewFile[] {
-  const baseline = new Map(previous?.map(({ path, content }) => [path, content]));
-  const files = current.map<ReviewFile>((file) => {
-    const before = baseline.get(file.path);
-    baseline.delete(file.path);
-    if (previous === undefined || file.content === before) return file;
-    return { ...file, previous: before, change: before === undefined ? 'Added' : 'Updated' };
-  });
-  for (const [path, content] of baseline) {
-    files.push({ path, previous: content, change: 'Removed' });
-  }
-  return files;
-}
+import { reviewFiles, reviewCounts, filterReviewFiles, reviewEmptyMessage, type ReviewFilter } from '@/lib/workspaces/file-review';
 
 export default function ProjectFileReview({ current, previous, onSave }: { current: ProjectFile[]; previous?: ProjectFile[]; onSave?: (operation: ProjectFileOperation) => Promise<void> }) {
   const title = useId();
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [showPrevious, setShowPrevious] = useState(false);
   const [query, setQuery] = useState('');
+  const [changeFilter, setChangeFilter] = useState<ReviewFilter>('all');
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState<{ path: string; content: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -58,7 +40,9 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
 
   const files = reviewFiles(current, previous);
   const capacity = projectFileCapacity(current);
-  const filtered = files.filter(({ path }) => path.toLowerCase().includes(query.trim().toLowerCase()));
+  const hasBaseline = previous !== undefined;
+  const counts = reviewCounts(files);
+  const filtered = filterReviewFiles(files, query, changeFilter, hasBaseline);
   const file = filtered.find(({ path }) => path === selectedPath) ??
     filtered.find(({ change }) => change === 'Added' || change === 'Updated') ?? filtered[0];
   const previousVisible = file?.change === 'Removed' || (showPrevious && file?.change === 'Updated');
@@ -126,6 +110,24 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
         </div>
       )}
 
+      {hasBaseline && files.length > 0 && (
+        <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2 text-xs text-slate-300">
+          <label className="flex min-w-0 items-center gap-2">
+            Changes
+            <select aria-label="Filter by file change" value={changeFilter} disabled={!!editing || !!fileAction}
+              onChange={event => { setChangeFilter(event.target.value as ReviewFilter); setShowPrevious(false); setHtmlPreview(null); setNotice(''); }}
+              className="min-h-10 min-w-0 rounded-md border border-white/15 bg-slate-950 px-2 text-sm text-slate-200">
+              <option value="all">All ({files.length})</option>
+              <option value="changed">Changed ({counts.Added + counts.Updated + counts.Removed})</option>
+              <option value="Added">Added ({counts.Added})</option>
+              <option value="Updated">Updated ({counts.Updated})</option>
+              <option value="Removed">Removed ({counts.Removed})</option>
+              <option value="unchanged">Unchanged ({counts.unchanged})</option>
+            </select>
+          </label>
+          <span role="status" aria-live="polite">Showing {filtered.length} of {files.length} files</span>
+        </div>
+      )}
       {file ? (
         <div className="grid gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
           <ul aria-label="Project files" className="max-h-44 min-w-0 space-y-1 overflow-auto sm:max-h-80">
@@ -188,7 +190,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
               className="max-h-72 overflow-auto whitespace-pre-wrap p-3 font-mono text-xs leading-relaxed text-slate-200 [overflow-wrap:anywhere]">{visibleContent}</pre>}
           </div>
         </div>
-      ) : <p className="text-sm text-slate-300">{query ? "No files match your search." : "No project files in this step."}</p>}
+      ) : <p className="text-sm text-slate-300">{reviewEmptyMessage(query, changeFilter, hasBaseline)}</p>}
     </section>
   );
 }
