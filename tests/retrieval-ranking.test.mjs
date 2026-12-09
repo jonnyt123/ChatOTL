@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { rankFileChunks, RETRIEVAL_CANDIDATES, RETRIEVAL_LIMIT } from '../lib/files/retrieval-ranking.ts';
+import { boundFileExcerpts, RETRIEVAL_EXCERPT_CHARACTERS, rankFileChunks, RETRIEVAL_CANDIDATES, RETRIEVAL_LIMIT } from '../lib/files/retrieval-ranking.ts';
 const row = (document_id, chunk_index, content) => ({ document_id, chunk_index, content });
 
 test('ranks coverage and rare terms above repeated generic terms', () => {
@@ -27,4 +27,18 @@ test('filters unauthorized and duplicate rows, preserves deterministic ties and 
   assert.equal(result.length,RETRIEVAL_LIMIT);
   assert.deepEqual(result.map(r=>r.chunk_index),Array.from({length:10},(_,i)=>i));
   assert.deepEqual(rankFileChunks([], 'target', ['a']),[]);
+});
+
+test('ranked RPC excerpts enforce ownership, unique chunks, character budget and surrogate boundaries', () => {
+  const long = 'x'.repeat(1799) + '😀' + 'secret tail';
+  const rows = [row('foreign',0,'foreign'), row('a',-1,'invalid'), row('a',8,long), row('a',8,'duplicate'), row('b',0,'valid'), ...Array.from({length:20},(_,i)=>row('a',i+20,'x'.repeat(9000)))];
+  const bounded = boundFileExcerpts(rows,['a','b']);
+  assert.equal(bounded.length,10);
+  assert.equal(bounded[0].chunk_index,8);
+  assert.equal(bounded[0].content.length,1799);
+  assert.equal(bounded[1].document_id,'b');
+  assert.ok(bounded.every(r=>r.content.length<=RETRIEVAL_EXCERPT_CHARACTERS));
+  assert.ok(bounded.reduce((n,r)=>n+r.content.length,0)<=18000);
+  assert.equal(rows[2].content,long);
+  assert.deepEqual(boundFileExcerpts([row('a',0,'  ')],['a']),[]);
 });

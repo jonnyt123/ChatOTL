@@ -130,3 +130,26 @@ jobs:
           fi
 
           node scripts/check-workspace-postgrest.mjs
+
+  mobile-webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3101
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      DEEPSEEK_API_KEY: ci-placeholder
+      AI_BASE_URL: https://api.deepseek.com
+      AI_MODEL: deepseek-chat
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - name: Test real WebKit with mobile touch profiles
+        run: |
+          export CHATOTL_BROWSER_DIR="$RUNNER_TEMP/chatotl-webkit"
+          npm install --prefix "$CHATOTL_BROWSER_DIR" --ignore-scripts --no-audit --no-fund playwright@1.57.0
+          "$CHATOTL_BROWSER_DIR/node_modules/.bin/playwright" install --with-deps webkit
+          node scripts/check-mobile-webkit.mjs

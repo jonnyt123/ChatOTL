@@ -43,3 +43,25 @@ export function rankFileChunks<T extends RetrievalChunk>(rows: readonly T[], que
   }
   return result;
 }
+
+export const RETRIEVAL_EXCERPT_CHARACTERS = 1800;
+
+/** Bound untrusted database rows before constructing provider prompts. Keep server ranking order. */
+export function boundFileExcerpts<T extends RetrievalChunk>(rows: readonly T[], documentIds: readonly string[], limit = RETRIEVAL_LIMIT): T[] {
+  const allowed = new Set(documentIds);
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const row of rows) {
+    if (result.length >= limit) break;
+    if (!row || !allowed.has(row.document_id) || !Number.isSafeInteger(row.chunk_index) || row.chunk_index < 0 || typeof row.content !== 'string') continue;
+    const key = JSON.stringify([row.document_id, row.chunk_index]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    let end = Math.min(row.content.length, RETRIEVAL_EXCERPT_CHARACTERS);
+    if (row.content.charCodeAt(end - 1) >= 0xd800 && row.content.charCodeAt(end - 1) <= 0xdbff &&
+        row.content.charCodeAt(end) >= 0xdc00 && row.content.charCodeAt(end) <= 0xdfff) end--;
+    const content = row.content.slice(0,end).replace(/[\uD800-\uDFFF]/gu,'\uFFFD');
+    if (content.trim()) result.push({ ...row, content });
+  }
+  return result;
+}
