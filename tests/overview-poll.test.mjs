@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createOverviewPoll } from '../lib/workspaces/overview-poll.ts';
 
-const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
+const flush = () => new Promise(resolve => setImmediate(resolve));
 function harness(refresh) {
   const timers = new Map(); let id = 0; let shown = true;
   const poll = createOverviewPoll({ refresh, visible: () => shown,
@@ -28,4 +28,21 @@ test('active polling pauses when hidden, resumes on visibility and stops on term
 test('hung request is aborted, duplicate wake is ignored, disposal cancels recovery', async () => {
   let calls = 0; let signal; const h = harness(s => { calls++; signal = s; return new Promise((_, reject) => s.addEventListener('abort', () => reject(Error('aborted')), { once: true })); });
   h.poll.wake(); h.poll.wake(); assert.equal(calls, 1); await h.fire(12_000); assert.equal(signal.aborted, true); await h.fire(15_000); assert.equal(calls, 2); h.poll.dispose(); await flush(); assert.equal(signal.aborted, true); assert.equal(h.timers.size, 0);
+});
+
+test('a request that ignores abort cannot lock polling or change the next schedule', async () => {
+  let calls = 0, late, firstSignal;
+  const h = harness(s => {
+    if (++calls === 1) { firstSignal = s; return new Promise(resolve => { late = resolve; }); }
+    return Promise.resolve('idle');
+  });
+  h.poll.wake(); await h.fire(12_000); assert.equal(firstSignal.aborted, true);
+  await h.fire(15_000); assert.equal(calls, 2); assert.equal(h.timers.size, 0);
+  late('active'); await flush(); assert.equal(h.timers.size, 0); h.poll.dispose();
+});
+test('disposing an abort-ignoring request never schedules another poll', async () => {
+  let late, signal;
+  const h = harness(s => { signal = s; return new Promise(resolve => { late = resolve; }); });
+  h.poll.wake(); h.poll.dispose(); await flush();
+  assert.equal(signal.aborted, true); late('active'); await flush(); assert.equal(h.timers.size, 0);
 });
