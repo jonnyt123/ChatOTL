@@ -106,7 +106,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
         </label>}
         {fileAction.action === 'create' && <div className="space-y-2">
           <label className="block space-y-1 text-xs text-slate-300">Initial file contents (optional)
-            <textarea value={fileAction.content ?? ''} disabled={saving} rows={6} maxLength={24_000}
+            <textarea aria-label="Initial file contents (optional)" value={fileAction.content ?? ''} disabled={saving} rows={6} maxLength={24_000}
               onChange={event => setFileAction({ ...fileAction, content: event.target.value })} className="w-full min-w-0 resize-y rounded-md border border-white/15 bg-slate-950 p-2 font-mono text-base" />
           </label>
           <p role="status" className={creationTooLarge ? 'text-xs text-red-200' : 'text-xs text-slate-300'}>{initialBytes.toLocaleString('en-US')} of {Math.min(capacity.maxFileBytes, capacity.remainingBytes).toLocaleString('en-US')} available bytes{creationTooLarge ? ' · exceeds available capacity' : ''}</p>

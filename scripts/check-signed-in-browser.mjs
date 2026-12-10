@@ -1799,7 +1799,7 @@ try {
 
     await page.getByRole('button',{name:'New file',exact:true}).click();
     await page.getByLabel('File path',{exact:true}).fill('notes.txt');
-    const initialContents = page.getByLabel('Initial file contents (optional)',{exact:true});
+    const initialContents = page.getByRole('textbox',{name:'Initial file contents (optional)',exact:true});
     await initialContents.fill('😀'.repeat(6001));
     assert.equal(await page.getByRole('button',{name:'Create file',exact:true}).isDisabled(),true);
     await initialContents.fill('Saved initial notes 😀');
