@@ -150,3 +150,10 @@ export function applyProjectFileOperation(previous: ProjectFile[], operation: Pr
   if (snapshot.some(file => file.path !== existing.path && file.path.toLowerCase() === operation.newPath.toLowerCase())) throw new Error('Destination already exists.');
   return mergeProjectFiles(snapshot.filter(file => file.path !== existing.path), [{ path: operation.newPath, content: existing.content }]);
 }
+
+/** Plan a copy or restoration using the existing create operation and archive limits. */
+export function planProjectFileCopy(current: ProjectFile[], source: ProjectFile, destination: string): ProjectFileOperation {
+  const operation: ProjectFileOperation = { action: 'create', path: destination.trim(), content: source.content };
+  applyProjectFileOperation(current, operation);
+  return operation;
+}
