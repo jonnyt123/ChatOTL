@@ -58,7 +58,11 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
         selected.some(file => file.size > capacity.maxFileBytes) ||
         selected.reduce((sum, file) => sum + file.size, 0) > capacity.remainingBytes) throw new Error('Selected files exceed remaining workspace capacity.');
       const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-      const files = await Promise.all(selected.map(async file => ({ path: file.name, content: decoder.decode(await file.arrayBuffer()) })));
+      const files = await Promise.all(selected.map(async file => {
+        const bytes = await file.arrayBuffer();
+        try { return { path: file.name, content: decoder.decode(bytes) }; }
+        catch { throw new Error('Selected files must contain valid UTF-8 text.'); }
+      }));
       applyProjectFileOperation(current, { action: 'import', files });
       setImportFiles(files);
     } catch (error) { setImportError(error instanceof Error ? error.message : 'Could not read UTF-8 text files.'); }
@@ -155,7 +159,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
         <p className="text-slate-400">Maximum {capacity.maxFileBytes.toLocaleString('en-US')} bytes per file. Removed files do not count toward the saved snapshot.</p>
       </div>
       {onSave && !editing && !fileAction && !importOpen && <button type="button" disabled={capacity.remainingFiles < 1} onClick={() => { setImportError(''); setImportFiles([]); setImportOpen(true); }} className="mb-3 mr-2 min-h-11 rounded-md border border-white/15 px-3 text-xs text-teal-200 disabled:opacity-50">Import text files</button>}
-      {importOpen && <div className="mb-3 min-w-0 space-y-3 rounded-lg border border-white/15 p-3">
+      {importOpen && <div role="region" aria-label="Import project text files" className="mb-3 min-w-0 space-y-3 rounded-lg border border-white/15 p-3">
         <p className="text-sm text-slate-200">Import UTF-8 text files into the project root in one saved revision. Existing files will not be overwritten.</p>
         <label className="block space-y-1 text-xs text-slate-300">Choose text files
           <input type="file" multiple disabled={saving || readingImport} onChange={event => { const selected = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ''; void prepareImport(selected); }} className="block min-h-11 w-full min-w-0 rounded-md border border-white/15 p-2 text-sm file:mr-2 file:rounded file:border-0 file:bg-teal-200 file:px-2 file:py-1 file:text-slate-950" />

@@ -1090,12 +1090,13 @@ try {
       console.log('Signed-in WebKit initial-content revision passed at ' + viewport.width + 'px.');
       const beforeImport = structuredClone(changedRun.steps.at(-1));
       await page.getByRole('button', { name: 'Import text files', exact: true }).tap();
-      const upload = page.getByLabel('Choose text files', { exact: true });
+      const importPanel = page.getByRole('region',{name:'Import project text files',exact:true});
+      const upload = importPanel.getByLabel('Choose text files', { exact: true });
       await upload.setInputFiles([{name:'touch-notes.txt',mimeType:'text/plain',buffer:Buffer.from('overwrite')}]);
-      await page.getByRole('alert').filter({hasText:'An imported file already exists.'}).waitFor();
+      await importPanel.getByRole('alert').filter({hasText:'An imported file already exists.'}).waitFor();
       assert.equal(await page.getByRole('button',{name:'Save imported files',exact:true}).isDisabled(),true);
       await upload.setInputFiles([{name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from([255,254])}]);
-      await page.getByRole('alert').waitFor();
+      await importPanel.getByRole('alert').filter({hasText:'Selected files must contain valid UTF-8 text.'}).waitFor();
       assert.equal(await page.getByRole('button',{name:'Save imported files',exact:true}).isDisabled(),true);
       await upload.setInputFiles([{name:'notes-import.txt',mimeType:'text/plain',buffer:Buffer.from('Imported notes 😀')},{name:'config.json',mimeType:'application/json',buffer:Buffer.from('{"enabled":true}')}]);
       await page.getByRole('list',{name:'Files ready to import',exact:true}).waitFor();
