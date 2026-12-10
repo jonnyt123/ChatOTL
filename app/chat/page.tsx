@@ -1,6 +1,7 @@
 'use client';
 
 import { loadSavedFiles } from '@/lib/files/saved-file-load';
+import { filterConversationHistory, groupConversationHistory } from '@/lib/chat/conversation-history';
 
 import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import NextImage from 'next/image';
@@ -181,6 +182,7 @@ export default function ChatPage() {
   const [attachedDocumentIds, setAttachedDocumentIds] = useState<string[]>([]);
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
+  const historySearchRef = useRef<HTMLInputElement | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const desktopSidebarOpen = useSyncExternalStore(subscribeToDesktopSidebar, desktopSidebarVisible, serverSidebarVisible);
   const [composerMode, setComposerMode] = useState<ComposerMode>('chat');
@@ -209,11 +211,8 @@ export default function ChatPage() {
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [chatActionStatus, setChatActionStatus] = useState('');
 
-  const filteredConversations = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return conversations;
-    return conversations.filter((conversation) => conversation.title.toLowerCase().includes(query));
-  }, [conversations, search]);
+  const filteredConversations = useMemo(() => filterConversationHistory(conversations, search), [conversations, search]);
+  const historyGroups = useMemo(() => groupConversationHistory(filteredConversations), [filteredConversations]);
 
   const recoverableUpload = pendingRegistration && userId && parseUploadRegistration(pendingRegistration, userId).value &&
     !documents.some(document => document.id === pendingRegistration.id && isReadyDocument(document)) ? pendingRegistration : null;
@@ -1107,27 +1106,31 @@ export default function ChatPage() {
           </div>
         )}
 
-        <label className="chat-history-search mb-4 flex min-h-11 items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-400">
-          <Search size={16} />
+        <div className="chat-history-search mb-4 flex min-h-11 items-center gap-2 rounded-xl border border-white/10 px-3 text-sm text-slate-400">
+          <Search size={16} aria-hidden="true" className="shrink-0" />
           <input
+            ref={historySearchRef}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="min-w-0 w-full bg-transparent outline-none"
             aria-label="Search conversations"
             placeholder="Search conversations"
           />
-          {search && <button type="button" aria-label="Clear conversation search" onClick={() => setSearch('')} className="grid h-11 w-11 shrink-0 place-items-center rounded-md hover:bg-white/10"><X size={15} aria-hidden="true" /></button>}
-        </label>
+          {search && <button type="button" aria-label="Clear conversation search" onClick={() => { setSearch(''); historySearchRef.current?.focus(); }} className="grid h-11 w-11 shrink-0 place-items-center rounded-md hover:bg-white/10"><X size={15} aria-hidden="true" /></button>}
+        </div>
 
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto text-sm">
           {userId && plugins.workspaces && (desktopSidebarOpen || mobileMenuOpen) && <TwoAiProjects key={userId} />}
-          <div className="chat-history-label"><span>Conversations</span><span aria-label={`${filteredConversations.length} conversations`}>{filteredConversations.length}</span></div>
+          <div className="chat-history-label"><span>Conversations</span><span role="status" aria-label={`${filteredConversations.length} conversations`}>{filteredConversations.length}</span></div>
           {historyLoading && conversations.length === 0 ? (
             <p className="px-2 py-3 text-xs text-slate-400">Loading history…</p>
           ) : filteredConversations.length === 0 ? (
             <p className="px-2 py-3 text-xs text-slate-400">{search.trim() ? 'No matching conversations.' : 'No conversations yet.'}</p>
           ) : (
-            filteredConversations.map((conversation) => {
+            historyGroups.map(group => (
+              <section key={group.period} aria-labelledby={'history-group-' + group.period} className="chat-history-group">
+                <h2 id={'history-group-' + group.period} className="chat-history-period">{group.label}</h2>
+                {group.entries.map((conversation) => {
               const fusionSelected = fusionIds.includes(conversation.id);
               return (
                 <button
@@ -1156,7 +1159,9 @@ export default function ChatPage() {
                   <span className="block min-w-0 truncate" title={conversation.title}>{conversation.title}</span>
                 </button>
               );
-            })
+                })}
+              </section>
+            ))
           )}
         </div>
 
