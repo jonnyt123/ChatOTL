@@ -1799,6 +1799,10 @@ try {
 
     await page.getByRole('button',{name:'New file',exact:true}).click();
     await page.getByLabel('File path',{exact:true}).fill('notes.txt');
+    const initialContents = page.getByLabel('Initial file contents (optional)',{exact:true});
+    await initialContents.fill('😀'.repeat(6001));
+    assert.equal(await page.getByRole('button',{name:'Create file',exact:true}).isDisabled(),true);
+    await initialContents.fill('Saved initial notes 😀');
     await page.getByRole('button',{name:'Create file',exact:true}).click();
     await page.getByRole('list',{name:'Project files',exact:true}).getByRole('button',{name:'notes.txt Added',exact:true}).waitFor();
     await page.getByRole('list',{name:'Project files',exact:true}).getByRole('button',{name:'notes.txt Added',exact:true}).click();
@@ -1815,7 +1819,7 @@ try {
     await page.getByRole('button',{name:'Confirm file restore',exact:true}).click();
     await page.getByRole('list',{name:'Project files',exact:true}).getByRole('button',{name:'renamed.txt Added',exact:true}).waitFor();
     assert.deepEqual(savedRun.steps.at(-2),beforeRestore);
-    assert.equal(savedRun.steps.at(-1).files.find(f=>f.path==='renamed.txt').content,'');
+    assert.equal(savedRun.steps.at(-1).files.find(f=>f.path==='renamed.txt').content,'Saved initial notes 😀');
     await page.getByRole('list',{name:'Project files',exact:true}).getByRole('button',{name:'README.md',exact:true}).click();
     await editPreview.getByRole('button',{name:'Duplicate file',exact:true}).click();
     await page.getByLabel('File path',{exact:true}).fill('README.md');

@@ -35,7 +35,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
     setSaving(true); setNotice('');
     try {
       const { action, path, newPath, content } = fileAction;
-      const operation: ProjectFileOperation = action === 'duplicate' || action === 'restore' ? planProjectFileCopy(current, { path, content: content ?? '' }, newPath) : action === 'create' ? { action, path: newPath.trim(), content: '' } : action === 'rename' ? { action, path, newPath: newPath.trim() } : { action, path };
+      const operation: ProjectFileOperation = action === 'duplicate' || action === 'restore' ? planProjectFileCopy(current, { path, content: content ?? '' }, newPath) : action === 'create' ? { action, path: newPath.trim(), content: content ?? '' } : action === 'rename' ? { action, path, newPath: newPath.trim() } : { action, path };
       applyProjectFileOperation(current, operation);
       await onSave(operation);
       setFileAction(null);
@@ -45,6 +45,8 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
 
   const files = useMemo(() => reviewFiles(current, previous), [current, previous]);
   const capacity = projectFileCapacity(current);
+  const initialBytes = new TextEncoder().encode(fileAction?.content ?? '').byteLength;
+  const creationTooLarge = fileAction?.action === 'create' && (initialBytes > capacity.maxFileBytes || initialBytes > capacity.remainingBytes || capacity.remainingFiles < 1);
   const hasBaseline = previous !== undefined;
   const counts = reviewCounts(files);
   const scope = searchScope === 'previous' && !hasBaseline ? 'path' : searchScope;
@@ -96,14 +98,21 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
         <progress aria-label="Saved project bytes used" value={Math.min(capacity.bytesUsed, capacity.maxTotalBytes)} max={capacity.maxTotalBytes} className="h-1.5 w-full accent-teal-300" />
         <p className="text-slate-400">Maximum {capacity.maxFileBytes.toLocaleString('en-US')} bytes per file. Removed files do not count toward the saved snapshot.</p>
       </div>
-      {onSave && !editing && !fileAction && <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'create', path: '', newPath: '' }); }} className="mb-3 min-h-10 rounded-md border border-white/15 px-3 text-xs text-teal-200">New file</button>}
+      {onSave && !editing && !fileAction && <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'create', path: '', newPath: '' }); }} disabled={capacity.remainingFiles < 1} className="mb-3 min-h-11 rounded-md border border-white/15 px-3 text-xs text-teal-200 disabled:opacity-50">New file</button>}
       {fileAction && <div className="mb-3 space-y-2 rounded-lg border border-white/15 p-3">
-        <p className="text-sm text-slate-200">{fileAction.action === 'delete' ? 'Delete ' + fileAction.path + '? Previous versions retain this file.' : fileAction.action === 'rename' ? 'Rename ' + fileAction.path : fileAction.action === 'duplicate' ? 'Duplicate ' + fileAction.path + ' into a new saved file.' : fileAction.action === 'restore' ? 'Restore ' + fileAction.path + ' into a new saved version. Other files stay unchanged.' : 'Create an empty text file'}</p>
+        <p className="text-sm text-slate-200">{fileAction.action === 'delete' ? 'Delete ' + fileAction.path + '? Previous versions retain this file.' : fileAction.action === 'rename' ? 'Rename ' + fileAction.path : fileAction.action === 'duplicate' ? 'Duplicate ' + fileAction.path + ' into a new saved file.' : fileAction.action === 'restore' ? 'Restore ' + fileAction.path + ' into a new saved version. Other files stay unchanged.' : 'Create a text file with optional initial contents'}</p>
         {fileAction.action !== 'delete' && fileAction.action !== 'restore' && <label className="block space-y-1 text-xs text-slate-300">File path
-          <input value={fileAction.newPath} disabled={saving} maxLength={160} onChange={event => setFileAction({ ...fileAction, newPath: event.target.value })} className="w-full rounded-md border border-white/15 bg-slate-950 p-2 font-mono text-sm" />
+          <input value={fileAction.newPath} disabled={saving} maxLength={160} onChange={event => setFileAction({ ...fileAction, newPath: event.target.value })} className="w-full min-h-11 rounded-md border border-white/15 bg-slate-950 p-2 font-mono text-base" />
         </label>}
+        {fileAction.action === 'create' && <div className="space-y-2">
+          <label className="block space-y-1 text-xs text-slate-300">Initial file contents (optional)
+            <textarea value={fileAction.content ?? ''} disabled={saving} rows={6} maxLength={24_000}
+              onChange={event => setFileAction({ ...fileAction, content: event.target.value })} className="w-full min-w-0 resize-y rounded-md border border-white/15 bg-slate-950 p-2 font-mono text-base" />
+          </label>
+          <p role="status" className={creationTooLarge ? 'text-xs text-red-200' : 'text-xs text-slate-300'}>{initialBytes.toLocaleString('en-US')} of {Math.min(capacity.maxFileBytes, capacity.remainingBytes).toLocaleString('en-US')} available bytes{creationTooLarge ? ' · exceeds available capacity' : ''}</p>
+        </div>}
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={saving || (fileAction.action !== 'delete' && !fileAction.newPath.trim())} onClick={() => void submitFileAction()} className="min-h-10 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">{saving ? 'Saving…' : fileAction.action === 'delete' ? 'Confirm delete' : fileAction.action === 'rename' ? 'Confirm rename' : fileAction.action === 'duplicate' ? 'Confirm duplicate' : fileAction.action === 'restore' ? 'Confirm file restore' : 'Create file'}</button>
+          <button type="button" disabled={saving || creationTooLarge || (fileAction.action !== 'delete' && !fileAction.newPath.trim())} onClick={() => void submitFileAction()} className="min-h-10 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">{saving ? 'Saving…' : fileAction.action === 'delete' ? 'Confirm delete' : fileAction.action === 'rename' ? 'Confirm rename' : fileAction.action === 'duplicate' ? 'Confirm duplicate' : fileAction.action === 'restore' ? 'Confirm file restore' : 'Create file'}</button>
           <button type="button" disabled={saving} onClick={() => { setFileAction(null); setNotice(''); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs">Cancel file action</button>
         </div>
         {notice && <p role="alert" className="text-xs text-red-200">{notice}</p>}
