@@ -39,6 +39,13 @@ jobs:
           run-id: 48443819558
           github-token: ${{ github.token }}
           path: recovered22
+      - name: Recover verified Batch 24 auxiliary artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: chatotl-batch24-aux-exact
+          run-id: 48443819558
+          github-token: ${{ github.token }}
+          path: recovered24
       - name: Install pinned NumPy dependencies and select compatible backend
         run: |
           set -euo pipefail
@@ -57,6 +64,8 @@ jobs:
           cd research/otl-ai/batch26-aux
           while read -r digest filename; do
             case "$filename" in
+              batch24-state.safetensors)
+                cp "../../../recovered24/router-state.safetensors" "$filename" ;;
               batch22-*.safetensors)
                 cp "../../../recovered22/router-${filename#batch22-}" "$filename" ;;
               *)
