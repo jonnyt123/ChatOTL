@@ -99,6 +99,8 @@ async function checkHome(page, name) {
   const primary = page.getByRole('link', { name: 'Start chatting free', exact: true });
   assert.equal(await primary.count(), 1, 'Homepage should have one chat CTA.');
   assert.equal(await primary.getAttribute('href'), '/auth?mode=signup&next=%2Fchat');
+  assert.equal(await primary.getAttribute('aria-describedby'), 'home-free-allowance');
+  await page.getByText('10 AI messages per month on Free', { exact: true }).waitFor();
   const main = page.getByRole('main');
   assert.equal(await main.locator('h1').count(), 1);
   assert.equal(await main.locator('.site-feature, .site-cta').count(), 0);
@@ -138,18 +140,49 @@ async function checkHome(page, name) {
 }
 
 async function checkPricing(page, name) {
-  // Keep browser checks away from production billing and make the paused state deterministic.
-  await page.route('**/api/billing/checkout', (route) => route.fulfill({ json: { enabled: false } }));
-  await openPage(page, '/pricing');
-  const plans = page.getByRole('region', { name: 'Available plans' });
-  await plans.getByText('$9.99', { exact: false }).waitFor();
-  await plans.getByText('Up to 100,000 AI messages per month', { exact: true }).waitFor();
-  await page.getByRole('button', { name: /yearly/i }).click();
-  await plans.getByText('$99', { exact: false }).waitFor();
-  assert.equal(await page.getByRole('button', { name: /upgrades temporarily paused/i }).count(), 2);
-  assert.equal(await page.getByRole('button', { name: /upgrades temporarily paused/i }).first().isDisabled(), true);
-  await checkWidth(page, `${name} pricing`);
-  await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `pricing-${name}.png`), fullPage: true });
+  // Never contact live billing. Exercise loading, failure, retry, paused and ready states.
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  let attempt = 0;
+  const fixture = async route => {
+    assert.equal(route.request().method(), 'GET', 'Pricing tests must not initiate payment.');
+    attempt++;
+    if (attempt === 1) {
+      await gate;
+      return route.fulfill({ status: 503, json: { error: 'fixture unavailable' } });
+    }
+    return route.fulfill({ json: { enabled: attempt >= 3 } });
+  };
+  await page.route('**/api/billing/checkout', fixture);
+  try {
+    await openPage(page, '/pricing');
+    const plans = page.getByRole('region', { name: 'Available plans' });
+    await page.getByText('Checking paid plan availability…', { exact: true }).waitFor();
+    assert.equal(await plans.getByRole('button', { name: 'Checking availability…', exact: true }).count(), 2);
+    assert.equal(await plans.getByRole('button', { name: 'Checking availability…', exact: true }).first().isDisabled(), true);
+    assert.equal(await page.getByText(/Paid upgrades are temporarily paused/).count(), 0);
+    release();
+    await page.getByText('Could not verify paid plan availability. You can still start with Free.', { exact: true }).waitFor();
+    assert.equal(await plans.getByRole('button', { name: 'Availability unverified', exact: true }).first().isDisabled(), true);
+    await page.getByRole('button', { name: 'Retry availability check' }).click();
+    await page.getByText('Paid upgrades are temporarily paused. You can still start with Free.', { exact: true }).waitFor();
+    await plans.getByText('$9.99', { exact: false }).waitFor();
+    await plans.getByText('Up to 100,000 AI messages per month', { exact: true }).waitFor();
+    await page.getByRole('button', { name: /yearly/i }).click();
+    await plans.getByText('$99', { exact: false }).waitFor();
+    assert.equal(await plans.getByRole('button', { name: /upgrades temporarily paused/i }).count(), 2);
+    assert.equal(await plans.getByRole('button', { name: /upgrades temporarily paused/i }).first().isDisabled(), true);
+    await checkWidth(page, `${name} pricing`);
+    await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, `pricing-${name}.png`), fullPage: true });
+    await page.reload();
+    await plans.getByRole('button', { name: 'Choose Pro', exact: true }).and(page.locator('button:enabled')).waitFor();
+    assert.equal(await plans.getByRole('button', { name: 'Choose Unlimited', exact: true }).isEnabled(), true);
+    assert.equal(attempt, 3);
+    await checkWidth(page, `${name} ready pricing`);
+  } finally {
+    release();
+    await page.unroute('**/api/billing/checkout', fixture);
+  }
 }
 
 async function checkConfirmationRetry(page) {
