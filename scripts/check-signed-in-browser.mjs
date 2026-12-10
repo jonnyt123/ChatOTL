@@ -18,6 +18,27 @@ const { chromium, webkit, devices } = require('playwright-core');
 const webkitRecovery = process.env.CHATOTL_WEBKIT_RECOVERY === '1';
 const screenshotDir = process.env.CHATOTL_SCREENSHOTS ?? 'browser-screenshots';
 
+async function verifySettingsLayout(page, viewport) {
+  await page.goto(appOrigin + '/settings');
+  await page.locator('#personal-instructions:enabled').waitFor();
+  const main = page.getByRole('main');
+  assert.equal(await main.evaluate(el => getComputedStyle(el).overflowY === 'hidden'), false, 'Settings must not inherit chat clipping.');
+  const usage = page.getByRole('progressbar', { name: 'Monthly message usage' });
+  assert.ok(await usage.getAttribute('aria-valuenow') !== null, 'Loaded usage must have an accessible value.');
+  assert.equal(await page.locator('#personal-instructions').evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16), true, 'Avoid iOS input zoom.');
+  const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
+  await signOut.scrollIntoViewIfNeeded();
+  const box = await signOut.boundingBox();
+  assert.ok(box && box.y >= -1 && box.y + box.height <= viewport.height + 1 && box.height >= 44, 'Sign out must be reachable at all viewport sizes.');
+  if (viewport.width <= 390 || viewport.height <= 390) {
+    assert.ok(await page.evaluate(() => document.scrollingElement.scrollHeight > innerHeight), 'Mobile Settings must scroll.');
+    assert.ok(await page.evaluate(() => document.scrollingElement.scrollTop > 0), 'Lower account controls must be reachable through document scrolling.');
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'Settings must not overflow horizontally.');
+  await page.screenshot({ path: join(screenshotDir, 'settings-' + (webkitRecovery ? 'webkit-' : 'chromium-') + viewport.width + '.png') });
+  console.log('Settings scroll, touch targets and usage accessibility passed at ' + viewport.width + 'x' + viewport.height + '.');
+}
+
 const user = {
   id: randomUUID(), aud: 'authenticated', role: 'authenticated', email: 'test@example.test',
   app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString(),
@@ -1120,6 +1141,7 @@ try {
       assert.equal(importedRun.steps.at(-1).files.find(file=>file.path==='config.json').content,'{"enabled":true}');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
       console.log('Signed-in WebKit atomic text import passed at ' + viewport.width + 'px.');
+      await verifySettingsLayout(page, viewport);
       await context.close();
       continue;
     }
@@ -1144,7 +1166,7 @@ try {
     assert.equal(JSON.parse(await report.inputValue()).entries.length, 0);
     await debugPanel.getByRole('button', { name: 'Disable debug' }).click();
     await debugPanel.waitFor({ state: 'hidden' });
-    await page.goto(appOrigin + '/settings');
+    await verifySettingsLayout(page, viewport);
     await page.getByRole('button', { name: 'Enable temporary developer console' }).click();
     await debugPanel.waitFor();
     await debugPanel.getByRole('button', { name: 'Disable debug' }).click();
