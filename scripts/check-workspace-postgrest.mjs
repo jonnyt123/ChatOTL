@@ -307,6 +307,35 @@ try {
   assert.equal(buildExit, 0, 'Next.js build failed.');
   await startApp(appEnv);
 
+  // Real authenticated PostgREST and API ownership checks for conversation revisions.
+  const sourceId = randomUUID(), promptId = randomUUID(), readyId = randomUUID(), foreignId = randomUUID(), pendingId = randomUUID();
+  await dataFrom(owner.supabase.from('conversations').insert({id:sourceId,user_id:owner.id,title:'Original ownership fixture',model:'deepseek-chat'}));
+  await dataFrom(owner.supabase.from('messages').insert({id:promptId,user_id:owner.id,conversation_id:sourceId,role:'user',content:'Original text'}));
+  await dataFrom(admin.from('documents').insert([
+    {id:readyId,user_id:owner.id,name:'Owned ready file',status:'ready'},
+    {id:foreignId,user_id:other.id,name:'Foreign ready file',status:'ready'},
+    {id:pendingId,user_id:owner.id,name:'Pending file',status:'processing'},
+  ]));
+  const foreignRename = await other.supabase.from('conversations').update({title:'Forbidden'}).eq('id',sourceId).select('id');
+  assert.ok(foreignRename.error || foreignRename.data.length === 0);
+  const renamed = await dataFrom(owner.supabase.from('conversations').update({title:'Owner renamed'}).eq('id',sourceId).eq('user_id',owner.id).select('title'));
+  assert.deepEqual(renamed,[{title:'Owner renamed'}]);
+  const revision = {conversationId:sourceId,messageId:promptId,revisionMode:'edit',revisionText:'Revised text',revisionDocumentIds:[readyId]};
+  await json(request('/api/chat/branch',{actor:other,method:'POST',body:revision}),404);
+  const beforeBranches = await dataFrom(owner.supabase.from('conversations').select('id').order('id'));
+  for (const id of [foreignId,pendingId,randomUUID()]) {
+    await json(request('/api/chat/branch',{actor:owner,method:'POST',body:{...revision,revisionDocumentIds:[id]}}),422);
+  }
+  await json(request('/api/chat/branch',{actor:owner,method:'POST',body:{...revision,revisionDocumentIds:[readyId,readyId]}}),400);
+  assert.deepEqual(await dataFrom(owner.supabase.from('conversations').select('id').order('id')),beforeBranches);
+  const revised = await json(request('/api/chat/branch',{actor:owner,method:'POST',body:revision}),201);
+  assert.deepEqual(revised.documentIds,[readyId]);
+  assert.deepEqual(revised.messages.map(row=>row.content),['Revised text']);
+  assert.deepEqual(await dataFrom(owner.supabase.from('conversation_documents').select('document_id').eq('conversation_id',revised.conversation.id)),[{document_id:readyId}]);
+  assert.deepEqual(await dataFrom(other.supabase.from('conversation_documents').select('document_id').eq('conversation_id',revised.conversation.id)),[]);
+  assert.deepEqual(await dataFrom(owner.supabase.from('messages').select('content').eq('conversation_id',sourceId)),[{content:'Original text'}]);
+  console.log('Real PostgreSQL conversation rename and revision ownership, attachment readiness and original-history preservation passed.');
+
   const signedOut = await request('/workspaces');
   assert.equal(signedOut.status, 307);
   const redirect = new URL(signedOut.headers.get('location'), appOrigin);

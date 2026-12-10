@@ -2,7 +2,7 @@
 
 import { loadSavedFiles } from '@/lib/files/saved-file-load';
 import { filterConversationHistory, groupConversationHistory } from '@/lib/chat/conversation-history';
-import { normalizeConversationTitle, MAX_CONVERSATION_TITLE, MAX_REVISION_TEXT, type RevisionMode } from '@/lib/chat/conversation-management';
+import { normalizeConversationTitle, readRevisionDocumentIds, MAX_CONVERSATION_TITLE, MAX_REVISION_TEXT, type RevisionMode } from '@/lib/chat/conversation-management';
 
 import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import NextImage from 'next/image';
@@ -222,6 +222,7 @@ export default function ChatPage() {
   const revisionDialog = useRef<HTMLDialogElement | null>(null);
   const [revisionTarget, setRevisionTarget] = useState<{ message: Message; mode: RevisionMode } | null>(null);
   const [revisionText, setRevisionText] = useState('');
+  const [revisionFiles, setRevisionFiles] = useState<string[]>([]);
 
   const filteredConversations = useMemo(() => filterConversationHistory(conversations, search), [conversations, search]);
   const historyGroups = useMemo(() => groupConversationHistory(filteredConversations), [filteredConversations]);
@@ -797,6 +798,7 @@ export default function ChatPage() {
       message.role !== 'user' || !message.content.trim() || message.content.length > MAX_REVISION_TEXT) return;
     setRevisionTarget({ message, mode });
     setRevisionText(message.content);
+    setRevisionFiles([]);
     revisionDialog.current?.showModal();
   }
 
@@ -807,10 +809,10 @@ export default function ChatPage() {
     const text = revisionText.trim();
     if (target.mode === 'edit' && (!text || text.length > MAX_REVISION_TEXT || text === target.message.content.trim())) return;
     revisionDialog.current?.close();
-    void branchFrom(target.message, undefined, { mode: target.mode, ...(target.mode === 'edit' ? { text } : {}) });
+    void branchFrom(target.message, undefined, { mode: target.mode, ...(target.mode === 'edit' ? { text } : {}), documentIds: revisionFiles });
   }
 
-  async function branchFrom(message: Message, directionIndex?: number, revision?: { mode: RevisionMode; text?: string }) {
+  async function branchFrom(message: Message, directionIndex?: number, revision?: { mode: RevisionMode; text?: string; documentIds: string[] }) {
     if (!selectedConversationId || submitInProgress.current || isLoading || historyLoading || fusionBusy) return;
     submitInProgress.current = true;
     setPendingMode('chat');
@@ -823,7 +825,7 @@ export default function ChatPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ conversationId: selectedConversationId, messageId: message.id, directionIndex,
-          revisionMode: revision?.mode, revisionText: revision?.text }),
+          revisionMode: revision?.mode, revisionText: revision?.text, revisionDocumentIds: revision?.documentIds }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.conversation?.id) throw new Error(result?.error ?? 'Could not branch this conversation.');
@@ -839,12 +841,16 @@ export default function ChatPage() {
         throw new Error('Could not load the selected direction. Open its new chat to continue.');
       }
       const continued = result.messages as Message[];
+      const retainedIds = revision ? readRevisionDocumentIds(result.documentIds) : [];
+      if (!retainedIds || (revision && (retainedIds.length !== revision.documentIds.length || retainedIds.some(id => !revision.documentIds.includes(id))))) {
+        throw new Error('Could not verify the saved attachments. Open the new chat to continue.');
+      }
       setSelectedConversationId(branch.id);
       setFocusedReplyId(null);
       setActiveWorkspace(null);
       setComposerMode('chat');
       setReferenceInput('');
-      setAttachedDocumentIds([]);
+      setAttachedDocumentIds(retainedIds);
       setMobileMenuOpen(false);
       followLatest.current = true;
       setAwayFromLatest(false);
@@ -853,7 +859,7 @@ export default function ChatPage() {
         replyId: crypto.randomUUID(),
         conversationId: branch.id,
         history: continued,
-        options: { model: branch.model, ...(directionIndex !== undefined ? { ideaDirectionMessageId: continued.at(-1)?.id } : {}) },
+        options: { model: branch.model, ...(revision && retainedIds.length ? { documentIds: retainedIds } : {}), ...(directionIndex !== undefined ? { ideaDirectionMessageId: continued.at(-1)?.id } : {}) },
       });
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
@@ -1300,12 +1306,27 @@ export default function ChatPage() {
         <dialog ref={revisionDialog} className="plugin-dialog chat-management-dialog" aria-labelledby="revise-chat-title">
           <form onSubmit={submitRevision}>
             <h2 id="revise-chat-title">{revisionTarget?.mode === 'regenerate' ? 'Regenerate in a new chat' : 'Edit message in a new chat'}</h2>
-            <p>Your original conversation stays unchanged. The new text-only chat copies earlier messages, not files or active plugins, and sends one new AI request using your normal message allowance.</p>
+            <p>Your original conversation stays unchanged. The new chat copies earlier text and sends one new AI request using your normal message allowance. Active plugins and generated images are not copied.</p>
             {revisionTarget?.mode === 'edit' && <>
               <label htmlFor="revision-text">Revised message</label>
               <textarea id="revision-text" value={revisionText} maxLength={MAX_REVISION_TEXT} rows={5}
                 onChange={event => setRevisionText(event.target.value)} />
             </>}
+            {attachedDocuments.length > 0 && (
+              <fieldset className="revision-file-picker">
+                <legend>Include selected files (optional)</legend>
+                <p>Choose up to eight currently attached, ready files. These may differ from the files used in the original reply.</p>
+                {attachedDocuments.map(document => (
+                  <label key={document.id} className="revision-file-option">
+                    <input type="checkbox" checked={revisionFiles.includes(document.id)}
+                      disabled={!revisionFiles.includes(document.id) && revisionFiles.length >= 8}
+                      onChange={event => setRevisionFiles(current => event.target.checked ? [...current, document.id].slice(0, 8) : current.filter(id => id !== document.id))} />
+                    <span>{document.name}</span>
+                  </label>
+                ))}
+                <p role="status">{revisionFiles.length} of 8 selected</p>
+              </fieldset>
+            )}
             <div className="chat-management-actions">
               <button type="button" onClick={() => revisionDialog.current?.close()}>Cancel</button>
               <button type="submit" disabled={!revisionTarget || isLoading || historyLoading || (revisionTarget.mode === 'edit' && (!revisionText.trim() || revisionText.trim() === revisionTarget.message.content.trim()))}>
