@@ -4,13 +4,16 @@ import { useId, useMemo, useState } from 'react';
 import FileLineComparison from './file-line-comparison';
 import { Copy, Download, FileText, Pencil, Eye } from 'lucide-react';
 import { buildSafeHtmlPreview } from '@/lib/workspaces/html-preview';
-import { planProjectFileCopy, applyProjectFileOperation, projectFileCapacity, type ProjectFile, type ProjectFileOperation } from '@/lib/workspaces/project-files';
+import { selectProjectFiles, planProjectFileCopy, applyProjectFileOperation, projectFileCapacity, type ProjectFile, type ProjectFileOperation } from '@/lib/workspaces/project-files';
 
 import { reviewFiles, reviewCounts, filterReviewFiles, reviewEmptyMessage, contentSearchSummary, type ReviewFilter, type ReviewSearchScope } from '@/lib/workspaces/file-review';
 
 export default function ProjectFileReview({ current, previous, onSave }: { current: ProjectFile[]; previous?: ProjectFile[]; onSave?: (operation: ProjectFileOperation) => Promise<void> }) {
   const title = useId();
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [exportPaths, setExportPaths] = useState<string[]>([]);
+  const [exporting, setExporting] = useState(false);
+  const [exportNotice, setExportNotice] = useState('');
   const [showPrevious, setShowPrevious] = useState(false);
   const [comparisonPath, setComparisonPath] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -54,6 +57,27 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
   const counts = reviewCounts(files);
   const scope = searchScope === 'previous' && !hasBaseline ? 'path' : searchScope;
   const filtered = useMemo(() => filterReviewFiles(files, query, changeFilter, hasBaseline, scope), [files, query, changeFilter, hasBaseline, scope]);
+  const savedPaths = new Set(current.map(file => file.path));
+  const selectedExportPaths = exportPaths.filter(path => savedPaths.has(path));
+  const visibleSavedPaths = filtered.filter(file => file.content !== undefined).map(file => file.path);
+  async function downloadSelectedFiles() {
+    if (exporting || !selectedExportPaths.length) return;
+    setExporting(true); setExportNotice('');
+    try {
+      const selected = selectProjectFiles(current, selectedExportPaths);
+      const { zipSync, strToU8 } = await import('fflate');
+      const entries = Object.fromEntries(selected.map(file => ['project/' + file.path, strToU8(file.content)]));
+      const bytes = Uint8Array.from(zipSync(entries, { level: 6 })).buffer;
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+      const link = document.createElement('a');
+      link.href = url; link.download = 'chatotl-selected-files.zip'; link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setExportNotice('ZIP download requested for ' + selected.length + (selected.length === 1 ? ' saved file.' : ' saved files.'));
+    } catch (error) { setExportNotice(error instanceof Error ? error.message : 'Could not export selected files.'); }
+    finally { setExporting(false); }
+  }
   const summaries = useMemo(() => new Map(filtered.map(file => [file.path, contentSearchSummary(file, query, scope, hasBaseline)])), [filtered, query, scope, hasBaseline]);
   const file = filtered.find(({ path }) => path === selectedPath) ??
     filtered.find(({ change }) => change === 'Added' || change === 'Updated') ?? filtered[0];
@@ -159,6 +183,28 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
           <span role="status" aria-live="polite">Showing {filtered.length} of {files.length} files</span>
         </div>
       )}
+      {current.length > 0 && !editing && !fileAction && <details className="mb-3 min-w-0 rounded-lg border border-white/10 p-3">
+        <summary className="cursor-pointer text-sm font-medium text-teal-200">Export selected saved files</summary>
+        <div className="mt-2 space-y-2">
+          <p className="text-xs text-slate-300">Choose files from this saved version. The ZIP contains only the selected file paths and contents, without project review notes or previous files.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={exporting || !visibleSavedPaths.length} onClick={() => { setExportPaths([...new Set([...selectedExportPaths, ...visibleSavedPaths])]); setExportNotice(''); }} className="min-h-11 rounded-md border border-white/15 px-3 text-xs disabled:opacity-50">Select visible saved files</button>
+            <button type="button" disabled={exporting || !selectedExportPaths.length} onClick={() => { setExportPaths([]); setExportNotice(''); }} className="min-h-11 rounded-md border border-white/15 px-3 text-xs disabled:opacity-50">Clear export selection</button>
+          </div>
+          <fieldset disabled={exporting} className="max-h-48 min-w-0 space-y-1 overflow-auto">
+            <legend className="text-xs text-slate-300">Saved files to export</legend>
+            {current.map(file => <label key={file.path} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-xs text-slate-200 hover:bg-white/5">
+              <input type="checkbox" checked={selectedExportPaths.includes(file.path)} onChange={event => {
+                setExportPaths(event.target.checked ? [...selectedExportPaths, file.path] : selectedExportPaths.filter(path => path !== file.path)); setExportNotice('');
+              }} className="size-5 shrink-0 accent-teal-300" />
+              <span className="min-w-0 break-all font-mono">{file.path}</span>
+            </label>)}
+          </fieldset>
+          <p role="status" className="text-xs text-slate-300">{selectedExportPaths.length} of {current.length} saved files selected</p>
+          <button type="button" disabled={exporting || !selectedExportPaths.length} onClick={() => void downloadSelectedFiles()} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50"><Download size={14} aria-hidden="true" />{exporting ? 'Preparing ZIP…' : 'Download selected ZIP'}</button>
+          {exportNotice && <p role="status" className="text-xs text-slate-300">{exportNotice}</p>}
+        </div>
+      </details>}
       {file ? (
         <div className="grid gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
           <ul aria-label="Project files" className="max-h-44 min-w-0 space-y-1 overflow-auto sm:max-h-80">

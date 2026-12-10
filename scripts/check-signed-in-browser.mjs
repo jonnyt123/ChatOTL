@@ -1050,6 +1050,17 @@ try {
       assert.deepEqual(errors, []);
       await page.screenshot({ path: join(screenshotDir, 'signed-in-webkit-comparison-' + viewport.width + '.png') });
       console.log('Signed-in WebKit comparison search, wrapping and compact navigation passed at ' + viewport.width + 'px.');
+      await page.getByText('Export selected saved files', { exact: true }).tap();
+      await page.getByRole('checkbox', { name: 'src/index.js', exact: true }).check();
+      const mobileZipPromise = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Download selected ZIP', exact: true }).tap();
+      const mobileZip = await mobileZipPromise;
+      const mobileZipChunks = [];
+      for await (const chunk of await mobileZip.createReadStream()) mobileZipChunks.push(chunk);
+      const mobileZipFiles = unzipSync(Buffer.concat(mobileZipChunks));
+      assert.deepEqual(Object.keys(mobileZipFiles), ['project/src/index.js']);
+      assert.equal(strFromU8(mobileZipFiles['project/src/index.js']), after.join('\n'));
+      await page.getByText('Export selected saved files', { exact: true }).tap();
       const beforeRevert = structuredClone(workspaceRuns.find(run => run.workspace_id === workspaceId).steps.at(-1));
       await preview.getByRole('button', { name: 'Close comparison', exact: true }).tap();
       await preview.getByRole('button', { name: 'Show previous version', exact: true }).tap();
@@ -1663,6 +1674,21 @@ try {
     await fileFilter.fill('readme');
     await projectFiles.getByRole('button', { name: 'README.md', exact: true }).waitFor();
     assert.equal(await projectFiles.getByRole('button').count(), 1);
+    await page.getByText('Export selected saved files', { exact: true }).click();
+    await page.getByRole('button', { name: 'Select visible saved files', exact: true }).click();
+    await page.getByText(/^1 of [1-9][0-9]* saved files selected$/).waitFor();
+    assert.equal(await page.getByRole('checkbox', { name: 'README.md', exact: true }).isChecked(), true);
+    const selectedZipPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download selected ZIP', exact: true }).click();
+    const selectedZip = await selectedZipPromise;
+    const selectedZipChunks = [];
+    for await (const chunk of await selectedZip.createReadStream()) selectedZipChunks.push(chunk);
+    const selectedZipFiles = unzipSync(Buffer.concat(selectedZipChunks));
+    assert.deepEqual(Object.keys(selectedZipFiles), ['project/README.md']);
+    assert.equal(strFromU8(selectedZipFiles['project/README.md']), '# Fixture project');
+    await page.getByRole('button', { name: 'Clear export selection', exact: true }).click();
+    assert.equal(await page.getByRole('button', { name: 'Download selected ZIP', exact: true }).isDisabled(), true);
+    await page.getByText('Export selected saved files', { exact: true }).click();
     await fileFilter.fill('no-matching-file');
     await page.getByText('No files match your search.', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Clear search', exact: true }).click();
@@ -1761,7 +1787,7 @@ try {
     assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
 
     const priorDraft = page.locator('details').filter({ has: page.getByText('Earlier draft · Ready for your review', { exact: true }) });
-    await priorDraft.locator('summary').click();
+    await priorDraft.locator(':scope > summary').click();
     await priorDraft.getByLabel('Saved step', { exact: true }).selectOption({ label: 'Step 1' });
     await priorDraft.getByRole('button', { name: 'Use step 1 for next run', exact: true }).click();
     await page.getByText('Starting from step 1 · Made the first project draft.', { exact: true }).waitFor();
