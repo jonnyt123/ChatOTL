@@ -18,6 +18,27 @@ const { chromium, webkit, devices } = require('playwright-core');
 const webkitRecovery = process.env.CHATOTL_WEBKIT_RECOVERY === '1';
 const screenshotDir = process.env.CHATOTL_SCREENSHOTS ?? 'browser-screenshots';
 
+async function verifySettingsLayout(page, viewport) {
+  await page.goto(appOrigin + '/settings');
+  await page.locator('#personal-instructions:enabled').waitFor();
+  const main = page.getByRole('main');
+  assert.equal(await main.evaluate(el => getComputedStyle(el).overflowY === 'hidden'), false, 'Settings must not inherit chat clipping.');
+  const usage = page.getByRole('progressbar', { name: 'Monthly message usage' });
+  assert.ok(await usage.getAttribute('aria-valuenow') !== null, 'Loaded usage must have an accessible value.');
+  assert.equal(await page.locator('#personal-instructions').evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16), true, 'Avoid iOS input zoom.');
+  const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
+  await signOut.scrollIntoViewIfNeeded();
+  const box = await signOut.boundingBox();
+  assert.ok(box && box.y >= -1 && box.y + box.height <= viewport.height + 1 && box.height >= 44, 'Sign out must be reachable at all viewport sizes.');
+  if (viewport.width <= 390 || viewport.height <= 390) {
+    assert.ok(await page.evaluate(() => document.scrollingElement.scrollHeight > innerHeight), 'Mobile Settings must scroll.');
+    assert.ok(await page.evaluate(() => document.scrollingElement.scrollTop > 0), 'Lower account controls must be reachable through document scrolling.');
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'Settings must not overflow horizontally.');
+  await page.screenshot({ path: join(screenshotDir, 'settings-' + (webkitRecovery ? 'webkit-' : 'chromium-') + viewport.width + '.png') });
+  console.log('Settings scroll, touch targets and usage accessibility passed at ' + viewport.width + 'x' + viewport.height + '.');
+}
+
 const user = {
   id: randomUUID(), aud: 'authenticated', role: 'authenticated', email: 'test@example.test',
   app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString(),
@@ -388,7 +409,7 @@ const fixture = createServer(async (request, response) => {
           response.once('close', () => { providerStopped = true; });
         } else response.end(lines('Recovered stopped reply.') + 'data: [DONE]\n\n');
       }
-      else if (question === 'Show formatted fixture') response.end(lines('# Formatted fixture\n\n**Important** and \x60inline\x60.\n\n- first item\n- second item\n\n~~~js\nconst answer = 42;\n~~~\n\n[Safe documentation](https://example.com/docs)\n\n<img src=x onerror=alert(1)> [unsafe](javascript:evil)') + 'data: [DONE]\n\n');
+      else if (question === 'Show formatted fixture') response.end(lines('# Formatted fixture\n\n**Important** and \x60inline\x60.\n\n- first item\n- second item\n\n~~~js\nconst answer = 42;\n~~~\n\n[Safe documentation](https://example.com/docs)\n\n| Item | Qty | Notes | Price | Status | Owner |\n| --- | ---: | --- | ---: | --- | --- |\n| Widget | 2 | **Ready** | $5 | Active | Team |\n\n<img src=x onerror=alert(1)> [unsafe](javascript:evil)') + 'data: [DONE]\n\n');
       else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
       else if (question === 'Review the fixture project') response.end(lines('The fixture project has a review step. [1]') + 'data: [DONE]\n\n');
@@ -1126,6 +1147,7 @@ try {
       assert.equal(importedRun.steps.at(-1).files.find(file=>file.path==='config.json').content,'{"enabled":true}');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
       console.log('Signed-in WebKit atomic text import passed at ' + viewport.width + 'px.');
+      await verifySettingsLayout(page, viewport);
       await context.close();
       continue;
     }
@@ -1150,7 +1172,7 @@ try {
     assert.equal(JSON.parse(await report.inputValue()).entries.length, 0);
     await debugPanel.getByRole('button', { name: 'Disable debug' }).click();
     await debugPanel.waitFor({ state: 'hidden' });
-    await page.goto(appOrigin + '/settings');
+    await verifySettingsLayout(page, viewport);
     await page.getByRole('button', { name: 'Enable temporary developer console' }).click();
     await debugPanel.waitFor();
     await debugPanel.getByRole('button', { name: 'Disable debug' }).click();
@@ -2184,7 +2206,14 @@ try {
     const formatted = page.getByRole('heading', { name: 'Formatted fixture', exact: true }).locator('..');
     await formatted.getByRole('button', { name: 'Copy code', exact: true }).waitFor();
     assert.equal(await formatted.locator('pre code').textContent(), 'const answer = 42;');
-    assert.equal(await formatted.locator('strong').textContent(), 'Important');
+    assert.equal(await formatted.locator('strong').first().textContent(), 'Important');
+    const table = formatted.getByRole('table');
+    await table.getByRole('columnheader', { name: 'Item', exact: true }).waitFor();
+    assert.equal(await table.getByRole('cell', { name: 'Ready', exact: true }).locator('strong').textContent(), 'Ready');
+    assert.equal(await table.getByRole('columnheader', { name: 'Qty', exact: true }).evaluate(el => getComputedStyle(el).textAlign), 'right');
+    const tableRegion = formatted.getByRole('region', { name: 'Response table' });
+    assert.equal(await tableRegion.getAttribute('tabindex'), '0');
+    if (viewport.width < 768) assert.ok(await tableRegion.evaluate(el => el.scrollWidth > el.clientWidth), 'Wide tables must scroll locally.');
     assert.equal(await formatted.getByRole('link', {name:'Safe documentation'}).getAttribute('href'), 'https://example.com/docs');
     assert.equal(await formatted.locator('a[href^="javascript:"], img').count(), 0);
     await formatted.getByRole('button', { name: 'Copy code', exact: true }).click();

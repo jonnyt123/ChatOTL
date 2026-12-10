@@ -1,0 +1,29 @@
+/* Settings scrolls with the document. Chat's fixed composer viewport must not apply here. */
+.page {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+.content { width: min(100%, 42rem); margin-inline: auto; min-width: 0; }
+.back { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--brand-accent); font-size: .9rem; font-weight: 650; }
+.back:hover { color: var(--brand-accent-hover); }
+.heading { margin-block: .75rem 1.5rem; }
+.heading h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); font-weight: 700; line-height: 1.15; letter-spacing: -.04em; }
+.heading p { margin-top: .4rem; color: var(--brand-muted); font-size: .95rem; }
+.section { min-width: 0; margin-block: .85rem; border: 1px solid var(--brand-border); border-radius: var(--brand-radius); padding: clamp(1rem, 4vw, 1.5rem); background: var(--brand-surface); }
+.sectionLabel { font-size: .75rem; font-weight: 650; letter-spacing: .045em; text-transform: uppercase; color: var(--brand-muted); }
+.email { margin-top: .5rem; font-size: .95rem; overflow-wrap: anywhere; }
+.primary, .secondary { display: inline-flex; min-height: 2.75rem; max-width: 100%; align-items: center; justify-content: center; gap: .5rem; padding: .6rem 1rem; border: 1px solid transparent; border-radius: .8rem; text-align: center; font-weight: 650; font-size: .875rem; line-height: 1.35; }
+.primary { color: var(--brand-accent-ink); background: var(--brand-accent); }
+.primary:hover:not(:disabled) { background: var(--brand-accent-hover); }
+.secondary { color: var(--brand-text); border-color: var(--brand-border); background: var(--brand-raised); }
+.secondary:hover:not(:disabled) { border-color: var(--brand-muted); }
+.usageTrack { height: .5rem; overflow: hidden; border-radius: 1rem; background: var(--brand-raised); }
+.usageFill { height: 100%; border-radius: inherit; background: var(--brand-accent); }
+.instructions { display: block; width: 100%; min-width: 0; resize: vertical; min-height: 6rem; border: 1px solid var(--brand-border); border-radius: .8rem; padding: .75rem; background: var(--brand-canvas); color: var(--brand-text); font-size: 1rem; line-height: 1.5; }
+.count { color: var(--brand-muted); text-align: end; font-size: .75rem; }
+.preferenceToggle { display: flex; min-height: 2.75rem; align-items: center; gap: .75rem; color: var(--brand-text); font-size: .9rem; cursor: pointer; }
+@media (max-width: 34rem) {
+  .primary, .secondary { width: 100%; }
+  .heading { margin-bottom: 1rem; }
+}

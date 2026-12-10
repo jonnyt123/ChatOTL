@@ -31,3 +31,19 @@ test('oversized and unfinished replies remain available without truncation', () 
   assert.deepEqual(replyBlocks(text), [{type:'paragraph',text}]);
   assert.deepEqual(replyInline('**unfinished'), [{type:'text',text:'**unfinished'}]);
 });
+
+test('pipe tables support alignment, escaped pipes and following paragraphs', () => {
+  const source = '| Item | Qty | Note |\n| :--- | ---: | :---: |\n| **A** | 2 | x\\|y |\n| B | 3 | <script> |\n\nAfter';
+  assert.deepEqual(replyBlocks(source), [
+    {type:'table',headers:['Item','Qty','Note'],alignment:['left','right','center'],rows:[['**A**','2','x|y'],['B','3','<script>']]},
+    {type:'paragraph',text:'After'},
+  ]);
+});
+test('invalid or unfinished tables keep original text and fenced tables stay code', () => {
+  for (const source of ['| A | B |\n| --- |','| A | B |\n| --- | --- |','| A | B |\n| --- | --- |\n| extra | cell | here |']) {
+    assert.deepEqual(replyBlocks(source), [{type:'paragraph',text:source}]);
+  }
+  const body = '| A | B |\n| --- | --- |\n| x | y |';
+  assert.deepEqual(replyBlocks('~~~md\n'+body+'\n~~~'), [{type:'code',language:'md',text:body}]);
+  assert.deepEqual(replyBlocks(body+'\n| malformed |'), [{type:'table',headers:['A','B'],alignment:[null,null],rows:[['x','y']]},{type:'paragraph',text:'| malformed |'}]);
+});

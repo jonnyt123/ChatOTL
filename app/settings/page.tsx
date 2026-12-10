@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CreditCard, Loader2, LogOut } from 'lucide-react';
+import { ArrowLeft, CreditCard, Loader2, LogOut } from 'lucide-react';
+import styles from './settings.module.css';
 import { createClient } from '@/lib/supabase/client';
 import { MAX_PERSONAL_INSTRUCTIONS } from '@/lib/chat/personal-instructions';
 import { readChatPreferences } from '@/lib/chat/preferences';
@@ -174,13 +175,13 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="chat-workspace min-h-screen bg-ink px-4 py-10 text-white">
-      <div className="mx-auto max-w-2xl">
-        <Link href="/chat" className="text-sm text-teal-200 hover:text-teal-100">← Back to chat</Link>
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight">Settings</h1>
-        <p className="mt-2 text-slate-400">Manage your ChatOTL account, plan, and usage.</p>
-        <button type="button" onClick={() => window.dispatchEvent(new Event(DEBUG_ENABLE_EVENT))}
-          className="mt-3 rounded-lg border border-white/15 px-3 py-2 text-xs text-slate-400 hover:text-teal-200">Enable temporary developer console</button>
+    <main className={`site-paper ${styles.page}`}>
+      <div className={styles.content}>
+        <Link href="/chat" className={styles.back}><ArrowLeft size={18} aria-hidden="true" /> Back to chat</Link>
+        <header className={styles.heading}>
+          <h1>Settings</h1>
+          <p>Manage your account, plan, and chat preferences.</p>
+        </header>
 
         {checkoutReturn && (
           <p role="status" className="mt-5 rounded-2xl border border-teal-300/20 bg-teal-300/10 p-3 text-sm text-teal-100">
@@ -193,25 +194,25 @@ export default function SettingsPage() {
         )}
         {error && <p className="mt-5 rounded-2xl border border-red-300/20 bg-red-300/10 p-3 text-sm text-red-100">{error}</p>}
 
-        <section className="mt-8 rounded-3xl border border-white/10 bg-white/[.045] p-6">
-          <p className="text-xs uppercase tracking-wider text-slate-400">Signed in as</p>
-          <p className="mt-2 text-sm text-slate-200">{loading ? 'Loading…' : email || 'Unknown account'}</p>
+        <section className={styles.section}>
+          <h2 className={styles.sectionLabel}>Signed in as</h2>
+          <p className={styles.email}>{loading ? 'Loading…' : email || 'Unknown account'}</p>
         </section>
 
-        <section className="mt-5 rounded-3xl border border-white/10 bg-white/[.045] p-6">
+        <section className={styles.section}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-wider text-slate-400">Current plan</p>
+              <p className={styles.sectionLabel}>Current plan</p>
               <h2 className="mt-2 text-2xl font-semibold capitalize">{loading ? 'Loading…' : plan}</h2>
               <p className="mt-1 text-sm text-slate-400">
-                {plan === 'free'
+                {loading ? 'Checking your subscription…' : plan === 'free'
                   ? '10 AI messages per month.'
                   : plan === 'pro'
                     ? '1,000 AI messages per month.'
                     : 'Up to 100,000 AI messages per month under the fair-use limit.'}
               </p>
             </div>
-            <Link href="/pricing" className="rounded-2xl bg-teal-200 px-4 py-2.5 text-sm font-semibold text-slate-950">
+            <Link href="/pricing" className={styles.primary}>
               Compare plans
             </Link>
           </div>
@@ -219,10 +220,12 @@ export default function SettingsPage() {
           <div className="mt-7">
             <div className="mb-2 flex justify-between text-xs text-slate-400">
               <span>This month</span>
-              <span>{messagesUsed.toLocaleString()} / {limit.toLocaleString()}</span>
+              <span>{loading ? 'Checking usage…' : `${messagesUsed.toLocaleString()} / ${limit.toLocaleString()}`}</span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-teal-200" style={{ width: `${usagePercent}%` }} />
+            <div className={styles.usageTrack} role="progressbar" aria-label="Monthly message usage"
+              aria-valuemin={0} aria-valuemax={100} aria-valuenow={loading ? undefined : usagePercent}
+              aria-valuetext={loading ? 'Checking usage' : `${messagesUsed.toLocaleString()} of ${limit.toLocaleString()} messages used`}>
+              <div className={styles.usageFill} style={{ width: loading ? '0%' : `${usagePercent}%` }} />
             </div>
           </div>
 
@@ -238,7 +241,7 @@ export default function SettingsPage() {
               type="button"
               disabled={billingBusy}
               onClick={() => void manageBilling()}
-              className="mt-5 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm font-medium hover:bg-white/15 disabled:opacity-50"
+              className={`mt-5 ${styles.secondary}`}
             >
               {billingBusy ? <Loader2 size={17} className="animate-spin" /> : <CreditCard size={17} />}
               Manage billing
@@ -246,24 +249,25 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <section className="mt-5 rounded-3xl border border-white/10 bg-white/[.045] p-6" aria-labelledby="chat-preferences-heading">
+        <section className={styles.section} aria-labelledby="chat-preferences-heading">
           <h2 id="chat-preferences-heading" className="font-semibold">Chat preferences</h2>
           <form onSubmit={savePreferences} className="mt-3 space-y-3">
             <label className="block text-sm text-slate-300" htmlFor="personal-instructions">How should ChatOTL respond?</label>
             <p id="instructions-hint" className="text-sm text-slate-400">
               Set a default tone, level of detail, or answer format. You can ask for something different in any chat.
             </p>
-            <textarea id="personal-instructions" aria-describedby="instructions-hint" rows={4}
+            <textarea id="personal-instructions" aria-describedby="instructions-hint instructions-count" rows={5}
               maxLength={MAX_PERSONAL_INSTRUCTIONS} value={instructions}
               disabled={loading || savingPreferences || preferencesUnavailable}
               onChange={(event) => { setInstructions(event.target.value); setPreferencesStatus(''); }}
-              className="w-full rounded-xl border border-white/15 bg-black/20 p-3 text-sm" />
-            <label className="flex items-center gap-2 text-sm text-slate-300">
+              className={styles.instructions} />
+            <p id="instructions-count" className={styles.count}>{instructions.length.toLocaleString()} / {MAX_PERSONAL_INSTRUCTIONS.toLocaleString()} characters</p>
+            <label className={styles.preferenceToggle}>
               <input type="checkbox" checked={ideaButtons}
                 disabled={loading || savingPreferences || preferencesUnavailable || !ideaButtonsAvailable}
                 aria-describedby={ideaButtonsAvailable ? undefined : 'idea-buttons-status'}
                 onChange={(event) => { setIdeaButtons(event.target.checked); setPreferencesStatus(''); }}
-                className="h-4 w-4 accent-teal-200" />
+                className="h-5 w-5 shrink-0 accent-teal-200" />
               Offer idea buttons in new chat replies
             </label>
             {!ideaButtonsAvailable && (
@@ -271,24 +275,30 @@ export default function SettingsPage() {
             )}
             <div className="flex flex-wrap items-center gap-3">
               <button type="submit" disabled={loading || savingPreferences || preferencesUnavailable || !userId}
-                className="rounded-xl bg-teal-200 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
+                className={styles.primary}>
                 {savingPreferences ? 'Saving…' : 'Save preferences'}
               </button>
               <p role="status" className="text-sm text-slate-300">{preferencesStatus}</p>
             </div>
           </form>
         </section>
-        <section className="mt-5 rounded-3xl border border-white/10 bg-white/[.045] p-6">
+        <section className={styles.section}>
           <h2 className="font-semibold">Account</h2>
           <button
             type="button"
             disabled={busy}
             onClick={() => void signOut()}
-            className="mt-4 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm font-medium hover:bg-white/15 disabled:opacity-50"
+            className={`mt-4 ${styles.secondary}`}
           >
             {busy ? <Loader2 size={17} className="animate-spin" /> : <LogOut size={17} />}
             Sign out
           </button>
+        </section>
+        <section className={styles.section} aria-labelledby="diagnostics-heading">
+          <h2 id="diagnostics-heading" className="font-semibold">Diagnostics</h2>
+          <p className="mt-2 text-sm text-slate-400">Optional troubleshooting tools for reporting issues.</p>
+          <button type="button" onClick={() => window.dispatchEvent(new Event(DEBUG_ENABLE_EVENT))}
+            className={`mt-3 ${styles.secondary}`}>Enable temporary developer console</button>
         </section>
       </div>
     </main>

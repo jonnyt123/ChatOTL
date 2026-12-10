@@ -2,11 +2,13 @@
 export type Inline =
   | { type: 'text' | 'strong' | 'emphasis' | 'code'; text: string }
   | { type: 'link'; text: string; href: string };
+type TableAlignment = 'left' | 'center' | 'right' | null;
 export type ReplyBlock =
   | { type: 'paragraph' | 'quote'; text: string }
   | { type: 'heading'; level: number; text: string }
   | { type: 'code'; language: string; text: string }
-  | { type: 'list'; ordered: boolean; start: number; items: string[] };
+  | { type: 'list'; ordered: boolean; start: number; items: string[] }
+  | { type: 'table'; headers: string[]; alignment: TableAlignment[]; rows: string[][] };
 
 export function safeReplyLink(value: string): string | null {
   if (!/^https?:\/\//i.test(value) || /[\s\u0000-\u001f\u007f\\]/.test(value) || value.length > 2048) return null;
@@ -37,6 +39,32 @@ export function replyInline(text: string): Inline[] {
   return result;
 }
 
+// Conservative pipe-table subset: explicit outer pipes and equal column counts.
+// Preserve malformed/ambiguous lines as ordinary text rather than dropping cells.
+function tableCells(line: string): string[] | null {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith('|') || !trimmed.endsWith('|') || trimmed.endsWith('\\|')) return null;
+  const cells: string[] = [];
+  let cell = '';
+  for (let i = 1; i < trimmed.length - 1; i++) {
+    const char = trimmed[i];
+    if (char === '\\' && trimmed[i + 1] === '|') {
+      cell += '|'; i++;
+    } else if (char === '|') {
+      cells.push(cell.trim()); cell = '';
+    } else {
+      cell += char;
+    }
+  }
+  cells.push(cell.trim());
+  return cells.length >= 2 && cells.length <= 16 ? cells : null;
+}
+
+function tableAlignment(cells: string[]): TableAlignment[] | null {
+  if (!cells.every(cell => /^:?-{3,}:?$/.test(cell))) return null;
+  return cells.map(cell => cell.endsWith(':') ? (cell.startsWith(':') ? 'center' : 'right') : cell.startsWith(':') ? 'left' : null);
+}
+
 export function replyBlocks(content: string): ReplyBlock[] {
   // Never truncate a reply; avoid excessive parsing for unusually large text.
   if (content.length > 64_000) return [{ type: 'paragraph', text: content }];
@@ -61,6 +89,24 @@ export function replyBlocks(content: string): ReplyBlock[] {
       }
       result.push({ type: 'code', language: fence[2], text: body.join('\n') });
       continue;
+    }
+    const headers = line.includes('|') ? tableCells(line) : null;
+    const separators = headers && i + 1 < lines.length ? tableCells(lines[i + 1]) : null;
+    const alignment = separators && separators.length === headers?.length ? tableAlignment(separators) : null;
+    if (headers && alignment && headers.every(Boolean)) {
+      const rows: string[][] = [];
+      let next = i + 2;
+      while (next < lines.length) {
+        const row = tableCells(lines[next]);
+        if (!row || row.length !== headers.length) break;
+        rows.push(row); next++;
+      }
+      if (rows.length) {
+        flush();
+        result.push({ type: 'table', headers, alignment, rows });
+        i = next - 1;
+        continue;
+      }
     }
     const heading = /^ {0,3}(#{1,6}) +(.+)$/.exec(line);
     if (heading) { flush(); result.push({ type: 'heading', level: heading[1].length, text: heading[2] }); continue; }

@@ -43,6 +43,12 @@ export default memo(function ReplyContent({ content }: { content: string }) {
       const items = block.items.map((item, j) => <li key={j}><InlineText text={item} /></li>);
       return block.ordered ? <ol key={i} start={block.start} className="reply-list">{items}</ol> : <ul key={i} className="reply-list">{items}</ul>;
     }
+    if (block.type === 'table') return <div key={i} className="reply-table" role="region" tabIndex={0} aria-label="Response table">
+      <table>
+        <thead><tr>{block.headers.map((header, j) => <th key={j} scope="col" style={{ textAlign: block.alignment[j] ?? 'left' }}><InlineText text={header} /></th>)}</tr></thead>
+        <tbody>{block.rows.map((row, j) => <tr key={j}>{row.map((cell, k) => <td key={k} style={{ textAlign: block.alignment[k] ?? 'left' }}><InlineText text={cell} /></td>)}</tr>)}</tbody>
+      </table>
+    </div>;
     if (block.type === 'quote') return <blockquote key={i} className="reply-quote"><InlineText text={block.text} /></blockquote>;
     return <p key={i} className="reply-paragraph"><InlineText text={block.text} /></p>;
   })}</>;
