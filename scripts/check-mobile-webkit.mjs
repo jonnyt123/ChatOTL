@@ -38,8 +38,21 @@ try {
     await page.getByRole('button',{name:'Hide password',exact:true}).tap();
     assert.equal(await page.getByLabel('Password',{exact:true}).getAttribute('type'),'password');
     await width();
+    let pricingAttempts=0;
+    await page.route('**/api/billing/checkout',route=>{
+      assert.equal(route.request().method(),'GET');
+      pricingAttempts++;
+      return pricingAttempts===1 ? route.fulfill({status:503,json:{}}) : route.fulfill({json:{enabled:true}});
+    });
     await page.goto(origin+'/pricing');
-    await page.getByRole('region',{name:'Available plans'}).waitFor();
+    const plans=page.getByRole('region',{name:'Available plans'});
+    await plans.getByRole('button',{name:'Availability unverified',exact:true}).first().waitFor();
+    const retry=page.getByRole('button',{name:'Retry availability check'});
+    const retryBox=await retry.boundingBox();
+    assert.ok(retryBox&&retryBox.height>=44);
+    await retry.tap();
+    await plans.getByRole('button',{name:'Choose Pro',exact:true}).and(page.locator('button:enabled')).waitFor();
+    assert.equal(pricingAttempts,2);
     await width();
     assert.deepEqual(errors,[]);
     console.log('WebKit mobile touch profile passed: '+name);

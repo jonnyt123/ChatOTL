@@ -31,7 +31,8 @@ export default function Home() {
           <Brand markOnly />
           <h1 id="home-heading">Your AI. <em>Your space.</em></h1>
           <p>Ask questions, work with files and build on your conversations in one private AI workspace. Start free.</p>
-          <Link href="/auth?mode=signup&next=%2Fchat" prefetch={false} className="site-button site-primary">Start chatting free <ArrowRight size={18} aria-hidden="true" /></Link>
+          <Link href="/auth?mode=signup&next=%2Fchat" prefetch={false} className="site-button site-primary" aria-describedby="home-free-allowance">Start chatting free <ArrowRight size={18} aria-hidden="true" /></Link>
+          <div id="home-free-allowance" className="mt-2 text-xs text-[var(--brand-muted)]">10 AI messages per month on Free</div>
         </section>
         <HomeDemo />
         <section id="features" className="site-home-features" aria-label="What you can do with ChatOTL">
