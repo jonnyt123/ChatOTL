@@ -15,6 +15,7 @@ on:
       - 'research/otl-ai/batch23-aux/**'
       - 'research/otl-ai/batch24-aux/**'
       - 'research/otl-ai/batch25-aux/**'
+      - 'research/otl-ai/batch26-aux/**'
       - '.github/workflows/research-checkpoint-repro.yml'
   workflow_dispatch:
 
@@ -269,6 +270,24 @@ jobs:
         with:
           name: chatotl-batch25-aux-exact
           path: research/otl-ai/batch25-aux/
+          retention-days: 7
+      - name: Reproduce Batch 26 continued router and larger realistic corpus parity
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch26-aux
+          cp ../batch25-aux/*.py ../batch25-aux/*.safetensors ../batch25-aux/baseline-benchmark.json .
+          python build_router26.py
+          sha256sum -c SOURCE_SHA256SUMS
+          PYTHONHASHSEED=0 python router26.py
+          sha256sum -c ROUTER_SHA256SUMS
+          mv benchmark.json router-benchmark.json
+          PYTHONHASHSEED=0 python scale26.py
+          python -c 'import json; x=json.load(open("scale26.json")); assert all(r["wrong_accepted"]==0 and r["negative_rejected"]==52 and r["accepted_correct"]==14 for rows in x.values() for r in rows)'
+      - name: Publish exact Batch 26 auxiliary checkpoints
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch26-aux-exact
+          path: research/otl-ai/batch26-aux/
           retention-days: 7
       - name: Diagnose rank training cross-process determinism
         run: |

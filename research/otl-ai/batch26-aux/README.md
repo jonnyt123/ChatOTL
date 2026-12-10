@@ -1,0 +1,2 @@
+# Batch 26 auxiliary research
+4608 unique examples, actual Batch24 router step720 through920. Target Batch18 44/48, unsupported11/12, fresh42/48 unsupported10/12; Batch21 falls 45->44, preserve original. Exact same-machine interruption recovery. Larger same-topic synthetic distractor corpora (64/128/256), 14/16 accepted positives and 52/52 negatives rejected at each size in both formats; 408 feature/decision comparisons exact. Same 68 queries reused across sizes, not 408 independent queries. Historical coverage remains9/24. No deployment.
