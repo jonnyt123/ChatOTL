@@ -1,0 +1,165 @@
+name: Batch 27 exact-input research qualification
+on:
+  push:
+    branches: [research/otl-models]
+    paths:
+      - 'research/otl-ai/batch27/**'
+      - 'research/otl-ai/batch27-aux/**'
+      - '.github/workflows/batch27-repro.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  generator-evidence:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - uses: actions/download-artifact@v4
+        with:
+          name: chatotl-generator-runner-diagnostics
+          run-id: 48438094434
+          github-token: ${{ github.token }}
+          path: recovered23
+      - uses: actions/download-artifact@v4
+        with:
+          name: chatotl-batch25-evidence-runner-diagnostics
+          run-id: 48457259796
+          github-token: ${{ github.token }}
+          path: recovered26
+      - name: Install pinned CPU dependencies and select compatible backend
+        run: |
+          set -euo pipefail
+          python -m pip install numpy==2.3.5 safetensors==0.7.0 packaging==25.0
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          flags="$(grep -m1 '^flags' /proc/cpuinfo)"
+          compatible=1
+          for flag in avx2 fma avx512f avx512dq avx512bw avx512vl; do
+            grep -qw "$flag" <<< "$flags" || compatible=0
+          done
+          if [ "$compatible" = 1 ]; then
+            echo 'OPENBLAS_CORETYPE=SkylakeX' >> "$GITHUB_ENV"
+          fi
+      - name: Verify exact original inputs and source
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch27
+          cp ../batch22/factcopy21.py ../batch22/factcopy20.py ../batch22/generator18.py ../batch22/copy19.py ../batch22/build22.py .
+          cp ../batch23/build23.py ../batch24/build24.py ../batch24/build24_frozen.py ../batch25/gate25.py ../batch26/build26.py .
+          cp ../../../recovered23/batch20/fact-state.safetensors base-state.safetensors
+          cp ../../../recovered23/batch21/fact21-state.safetensors ../../../recovered23/batch21/prior-paraphrases.json .
+          cp ../../../recovered23/batch22/fact22-state.safetensors .
+          cp ../../../recovered23/batch23/fact23-*.safetensors .
+          cp ../../../recovered23/batch23/ambiguity-benchmark.json prior-ambiguity.json
+          cp ../../../recovered26/batch26/evidence26-*.safetensors ../../../recovered26/batch26/evidence26-benchmark.json .
+          sha256sum -c ../batch25/ORIGINAL_INPUT_SHA256SUMS
+          sha256sum -c ../batch26/LOCAL_SHA256SUMS
+          python -c 'import hashlib,json; x=json.load(open("evidence26-benchmark.json")); v={f:{k:[[r["prompt"],r["expected"],r["kind"]] for r in a["results"]] for k,a in s["suites"].items()} for f,s in x.items()}; assert hashlib.sha256(json.dumps(v,sort_keys=True,separators=(",",":")).encode()).hexdigest()=="a1f39274dfa99bc2d0f76d1566facafbb0438e9591cb1df4e5659f8e39807aae"'
+          python build22.py
+          python build23.py
+          python build24.py
+          python build24_frozen.py
+          python build26.py
+          python build27.py
+          sha256sum -c SOURCE_SHA256SUMS
+      - name: Continue actual checkpoint, benchmark both formats and test recovery
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch27
+          python factcopy27.py --train --benchmark --recovery
+          python gate27.py
+          python -m unittest -v test_batch27
+          sha256sum -c ../batch25/ORIGINAL_INPUT_SHA256SUMS
+          sha256sum -c ../batch26/LOCAL_SHA256SUMS
+      - name: Preserve research diagnostics even if original output identity differs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch27-generator-evidence-diagnostics
+          path: |
+            research/otl-ai/batch27/fact27-*.safetensors
+            research/otl-ai/batch27/evidence27-*.safetensors
+            research/otl-ai/batch27/benchmark.json
+            research/otl-ai/batch27/evidence27-benchmark.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Strict original output identity
+        if: ${{ !cancelled() }}
+        run: |
+          cd research/otl-ai/batch27
+          sha256sum -c LOCAL_SHA256SUMS
+  router-retrieval:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - uses: actions/download-artifact@v4
+        with:
+          name: chatotl-batch26-preserved-aux-exact
+          run-id: 48458500003
+          github-token: ${{ github.token }}
+          path: recoveredAux
+      - name: Install pinned NumPy dependencies and select compatible backend
+        run: |
+          set -euo pipefail
+          python -m pip install numpy==2.3.5 safetensors==0.7.0
+          flags="$(grep -m1 '^flags' /proc/cpuinfo)"
+          compatible=1
+          for flag in avx2 fma avx512f avx512dq avx512bw avx512vl; do
+            grep -qw "$flag" <<< "$flags" || compatible=0
+          done
+          if [ "$compatible" = 1 ]; then
+            echo 'OPENBLAS_CORETYPE=SkylakeX' >> "$GITHUB_ENV"
+          fi
+      - name: Verify exact inputs and source
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch27-aux
+          cp ../../../recoveredAux/*.py ../../../recoveredAux/*.safetensors ../../../recoveredAux/baseline-benchmark.json .
+          sha256sum -c ../batch26-aux/ORIGINAL_INPUT_SHA256SUMS
+          sha256sum -c ../batch26-aux/ROUTER_SHA256SUMS
+          sha256sum -c ../batch26-aux/SOURCE_SHA256SUMS
+          python -c 'import hashlib,json; x=json.load(open("baseline-benchmark.json")); assert hashlib.sha256(json.dumps({f:x[f]["thresholds"] for f in ("fp32","int8")},sort_keys=True,separators=(",",":")).encode()).hexdigest()=="731858c93edf2e2991570ed628f85f9973c06deff36ee334502d9b3131cfa6be"'
+          for suffix in fp32 int8 state; do cp "router-$suffix.safetensors" "batch26-$suffix.safetensors"; done
+          python build_router27.py
+          sha256sum -c SOURCE_SHA256SUMS
+      - name: Train and qualify new router and retrieval rescue model
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch27-aux
+          python router27.py
+          mv benchmark.json router-benchmark.json
+          python rank27.py
+          python scale26.py
+          python -c 'import json; x=json.load(open("router-benchmark.json")); assert all(x[f"27-{f}"]["batch18"]["correct"]>=46 and x[f"27-{f}"]["batch18"]["scores"]["unsupported"][0]==12 for f in ("fp32","int8")); x=json.load(open("benchmark27.json")); assert all(v["suites"]["prior"]["accepted_correct"]>=11 and all(s["wrong_accepted"]==0 for s in list(v["suites"].values())+list(v["large"].values())) for v in x.values())'
+          sha256sum -c ../batch26-aux/ORIGINAL_INPUT_SHA256SUMS
+          sha256sum -c LOCAL_SHA256SUMS
+      - name: Publish exact qualified auxiliary checkpoints
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch27-aux-exact
+          path: research/otl-ai/batch27-aux/
+          retention-days: 7
