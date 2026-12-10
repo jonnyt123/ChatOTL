@@ -19,7 +19,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState<{ path: string; content: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [fileAction, setFileAction] = useState<{ action: 'create' | 'rename' | 'delete' | 'duplicate' | 'restore'; path: string; newPath: string; content?: string } | null>(null);
+  const [fileAction, setFileAction] = useState<{ action: 'create' | 'rename' | 'delete' | 'duplicate' | 'restore' | 'revert'; path: string; newPath: string; content?: string } | null>(null);
   const [htmlPreview, setHtmlPreview] = useState<{ path: string; source: string; previous: boolean; html: string } | null>(null);
   async function saveRevision() {
     if (!editing || !onSave || saving) return;
@@ -35,7 +35,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
     setSaving(true); setNotice('');
     try {
       const { action, path, newPath, content } = fileAction;
-      const operation: ProjectFileOperation = action === 'duplicate' || action === 'restore' ? planProjectFileCopy(current, { path, content: content ?? '' }, newPath) : action === 'create' ? { action, path: newPath.trim(), content: content ?? '' } : action === 'rename' ? { action, path, newPath: newPath.trim() } : { action, path };
+      const operation: ProjectFileOperation = action === 'duplicate' || action === 'restore' ? planProjectFileCopy(current, { path, content: content ?? '' }, newPath) : action === 'revert' ? { action: 'edit', path, content: content ?? '' } : action === 'create' ? { action, path: newPath.trim(), content: content ?? '' } : action === 'rename' ? { action, path, newPath: newPath.trim() } : { action, path };
       applyProjectFileOperation(current, operation);
       await onSave(operation);
       setFileAction(null);
@@ -45,6 +45,9 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
 
   const files = useMemo(() => reviewFiles(current, previous), [current, previous]);
   const capacity = projectFileCapacity(current);
+  const editingBytes = new TextEncoder().encode(editing?.content ?? '').byteLength;
+  const existingBytes = new TextEncoder().encode(current.find(file => file.path === editing?.path)?.content ?? '').byteLength;
+  const editBudget = Math.min(capacity.maxFileBytes, capacity.remainingBytes + existingBytes);
   const initialBytes = new TextEncoder().encode(fileAction?.content ?? '').byteLength;
   const creationTooLarge = fileAction?.action === 'create' && (initialBytes > capacity.maxFileBytes || initialBytes > capacity.remainingBytes || capacity.remainingFiles < 1);
   const hasBaseline = previous !== undefined;
@@ -100,8 +103,8 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
       </div>
       {onSave && !editing && !fileAction && <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'create', path: '', newPath: '' }); }} disabled={capacity.remainingFiles < 1} className="mb-3 min-h-11 rounded-md border border-white/15 px-3 text-xs text-teal-200 disabled:opacity-50">New file</button>}
       {fileAction && <div className="mb-3 space-y-2 rounded-lg border border-white/15 p-3">
-        <p className="text-sm text-slate-200">{fileAction.action === 'delete' ? 'Delete ' + fileAction.path + '? Previous versions retain this file.' : fileAction.action === 'rename' ? 'Rename ' + fileAction.path : fileAction.action === 'duplicate' ? 'Duplicate ' + fileAction.path + ' into a new saved file.' : fileAction.action === 'restore' ? 'Restore ' + fileAction.path + ' into a new saved version. Other files stay unchanged.' : 'Create a text file with optional initial contents'}</p>
-        {fileAction.action !== 'delete' && fileAction.action !== 'restore' && <label className="block space-y-1 text-xs text-slate-300">File path
+        <p className="text-sm text-slate-200">{fileAction.action === 'delete' ? 'Delete ' + fileAction.path + '? Previous versions retain this file.' : fileAction.action === 'rename' ? 'Rename ' + fileAction.path : fileAction.action === 'duplicate' ? 'Duplicate ' + fileAction.path + ' into a new saved file.' : fileAction.action === 'restore' ? 'Restore ' + fileAction.path + ' into a new saved version. Other files stay unchanged.' : fileAction.action === 'revert' ? 'Restore the previous contents of ' + fileAction.path + ' in a new saved version. Other files stay unchanged.' : 'Create a text file with optional initial contents'}</p>
+        {fileAction.action !== 'delete' && fileAction.action !== 'restore' && fileAction.action !== 'revert' && <label className="block space-y-1 text-xs text-slate-300">File path
           <input value={fileAction.newPath} disabled={saving} maxLength={160} onChange={event => setFileAction({ ...fileAction, newPath: event.target.value })} className="w-full min-h-11 rounded-md border border-white/15 bg-slate-950 p-2 font-mono text-base" />
         </label>}
         {fileAction.action === 'create' && <div className="space-y-2">
@@ -112,7 +115,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
           <p role="status" className={creationTooLarge ? 'text-xs text-red-200' : 'text-xs text-slate-300'}>{initialBytes.toLocaleString('en-US')} of {Math.min(capacity.maxFileBytes, capacity.remainingBytes).toLocaleString('en-US')} available bytes{creationTooLarge ? ' · exceeds available capacity' : ''}</p>
         </div>}
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={saving || creationTooLarge || (fileAction.action !== 'delete' && !fileAction.newPath.trim())} onClick={() => void submitFileAction()} className="min-h-10 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">{saving ? 'Saving…' : fileAction.action === 'delete' ? 'Confirm delete' : fileAction.action === 'rename' ? 'Confirm rename' : fileAction.action === 'duplicate' ? 'Confirm duplicate' : fileAction.action === 'restore' ? 'Confirm file restore' : 'Create file'}</button>
+          <button type="button" disabled={saving || creationTooLarge || (fileAction.action !== 'delete' && !fileAction.newPath.trim())} onClick={() => void submitFileAction()} className="min-h-10 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">{saving ? 'Saving…' : fileAction.action === 'delete' ? 'Confirm delete' : fileAction.action === 'rename' ? 'Confirm rename' : fileAction.action === 'duplicate' ? 'Confirm duplicate' : fileAction.action === 'restore' ? 'Confirm file restore' : fileAction.action === 'revert' ? 'Confirm previous contents' : 'Create file'}</button>
           <button type="button" disabled={saving} onClick={() => { setFileAction(null); setNotice(''); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs">Cancel file action</button>
         </div>
         {notice && <p role="alert" className="text-xs text-red-200">{notice}</p>}
@@ -201,6 +204,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
               {canPreview && !comparing && <button type="button" onClick={togglePreview} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Eye size={14} aria-hidden="true" /> {previewOpen ? 'View source' : 'Preview HTML'}</button>}
               {onSave && !previousVisible && file.content !== undefined && <button type="button" onClick={() => { setEditing({ path: file.path, content: file.content! }); setComparisonPath(null); setNotice(''); setHtmlPreview(null); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Pencil size={14} aria-hidden="true" /> Edit file</button>}
               {onSave && typeof visibleContent === 'string' && <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'duplicate', path: file.path, newPath: '', content: visibleContent }); }} className="min-h-11 rounded-md border border-white/15 px-3 text-xs text-teal-200">Duplicate file</button>}
+              {onSave && previousVisible && file.change === 'Updated' && typeof file.previous === 'string' && <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'revert', path: file.path, newPath: file.path, content: file.previous }); }} className="min-h-11 rounded-md border border-white/15 px-3 text-xs text-teal-200">Restore previous contents</button>}
               {onSave && file.change === 'Removed' && typeof file.previous === 'string' && <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'restore', path: file.path, newPath: file.path, content: file.previous }); }} className="min-h-11 rounded-md border border-white/15 px-3 text-xs text-teal-200">Restore removed file</button>}
               {onSave && !previousVisible && file.content !== undefined && <>
                 <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'rename', path: file.path, newPath: file.path }); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs text-teal-200">Rename file</button>
@@ -211,10 +215,10 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
             {editing ? <div className="space-y-2 p-3">
               <p className="text-xs text-slate-300">Saving creates a new version. Your previous file and review stay unchanged.</p>
               <textarea aria-label="Edit file contents" value={editing.content} disabled={saving} rows={12} maxLength={24_000}
-                onChange={event => setEditing({ ...editing, content: event.target.value })} className="w-full resize-y rounded-md border border-white/15 bg-slate-950 p-2 font-mono text-sm text-slate-100" />
-              <p className="text-xs text-slate-300">{new TextEncoder().encode(editing.content).byteLength.toLocaleString('en-US')} bytes</p>
+                onChange={event => setEditing({ ...editing, content: event.target.value })} className="w-full resize-y rounded-md border border-white/15 bg-slate-950 p-2 font-mono text-base text-slate-100" />
+              <p role="status" className={editingBytes > editBudget ? 'text-xs text-red-200' : 'text-xs text-slate-300'}>{editingBytes.toLocaleString('en-US')} of {editBudget.toLocaleString('en-US')} available bytes{editingBytes > editBudget ? ' · exceeds available capacity' : ''}</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={saving || editing.content === file.content || new TextEncoder().encode(editing.content).byteLength > capacity.maxFileBytes} onClick={() => void saveRevision()} className="min-h-10 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">{saving ? 'Saving…' : 'Save new version'}</button>
+                <button type="button" disabled={saving || editing.content === file.content || editingBytes > editBudget} onClick={() => void saveRevision()} className="min-h-10 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">{saving ? 'Saving…' : 'Save new version'}</button>
                 <button type="button" disabled={saving} onClick={() => { setEditing(null); setNotice(''); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs">Cancel edit</button>
               </div>
             </div> : comparing ? <FileLineComparison key={file.path} previous={file.previous ?? ''} current={file.content ?? ''} /> : previewOpen && htmlPreview ? <div className="space-y-2 p-2">
