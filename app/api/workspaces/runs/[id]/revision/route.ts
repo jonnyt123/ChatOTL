@@ -53,7 +53,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         summary = 'Restored files from step ' + operation.restoreStep;
       } else {
         files = applyProjectFileOperation(base.files ?? [], operation);
-        summary = 'Manual ' + operation.action + ': ' + operation.path + (operation.action === 'rename' ? ' → ' + operation.newPath : '');
+        summary = operation.action === 'import' ? 'Imported ' + operation.files.length + ' text files' : 'Manual ' + operation.action + ': ' + operation.path + (operation.action === 'rename' ? ' → ' + operation.newPath : '');
       }
     } catch {
       return respond({ error: 'Invalid or unchanged file operation, conflicting path, or workspace limits exceeded.' }, 400);

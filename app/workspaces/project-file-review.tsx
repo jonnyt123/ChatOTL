@@ -11,6 +11,10 @@ import { reviewFiles, reviewCounts, filterReviewFiles, reviewEmptyMessage, conte
 export default function ProjectFileReview({ current, previous, onSave }: { current: ProjectFile[]; previous?: ProjectFile[]; onSave?: (operation: ProjectFileOperation) => Promise<void> }) {
   const title = useId();
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importFiles, setImportFiles] = useState<ProjectFile[]>([]);
+  const [importError, setImportError] = useState('');
+  const [readingImport, setReadingImport] = useState(false);
   const [exportPaths, setExportPaths] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState('');
@@ -46,6 +50,31 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
     finally { setSaving(false); }
   }
 
+  async function prepareImport(selected: File[]) {
+    setImportFiles([]); setImportError(''); setReadingImport(true);
+    try {
+      const capacity = projectFileCapacity(current);
+      if (!selected.length || selected.length > capacity.remainingFiles ||
+        selected.some(file => file.size > capacity.maxFileBytes) ||
+        selected.reduce((sum, file) => sum + file.size, 0) > capacity.remainingBytes) throw new Error('Selected files exceed remaining workspace capacity.');
+      const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+      const files = await Promise.all(selected.map(async file => ({ path: file.name, content: decoder.decode(await file.arrayBuffer()) })));
+      applyProjectFileOperation(current, { action: 'import', files });
+      setImportFiles(files);
+    } catch (error) { setImportError(error instanceof Error ? error.message : 'Could not read UTF-8 text files.'); }
+    finally { setReadingImport(false); }
+  }
+  async function submitImport() {
+    if (!onSave || saving || readingImport || !importFiles.length) return;
+    setSaving(true); setImportError('');
+    try {
+      const operation: ProjectFileOperation = { action: 'import', files: importFiles };
+      applyProjectFileOperation(current, operation);
+      await onSave(operation);
+      setImportFiles([]); setImportOpen(false);
+    } catch (error) { setImportError(error instanceof Error ? error.message : 'Could not import the selected files.'); }
+    finally { setSaving(false); }
+  }
   const files = useMemo(() => reviewFiles(current, previous), [current, previous]);
   const capacity = projectFileCapacity(current);
   const editingBytes = new TextEncoder().encode(editing?.content ?? '').byteLength;
@@ -125,7 +154,21 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
         <progress aria-label="Saved project bytes used" value={Math.min(capacity.bytesUsed, capacity.maxTotalBytes)} max={capacity.maxTotalBytes} className="h-1.5 w-full accent-teal-300" />
         <p className="text-slate-400">Maximum {capacity.maxFileBytes.toLocaleString('en-US')} bytes per file. Removed files do not count toward the saved snapshot.</p>
       </div>
-      {onSave && !editing && !fileAction && <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'create', path: '', newPath: '' }); }} disabled={capacity.remainingFiles < 1} className="mb-3 min-h-11 rounded-md border border-white/15 px-3 text-xs text-teal-200 disabled:opacity-50">New file</button>}
+      {onSave && !editing && !fileAction && !importOpen && <button type="button" disabled={capacity.remainingFiles < 1} onClick={() => { setImportError(''); setImportFiles([]); setImportOpen(true); }} className="mb-3 mr-2 min-h-11 rounded-md border border-white/15 px-3 text-xs text-teal-200 disabled:opacity-50">Import text files</button>}
+      {importOpen && <div className="mb-3 min-w-0 space-y-3 rounded-lg border border-white/15 p-3">
+        <p className="text-sm text-slate-200">Import UTF-8 text files into the project root in one saved revision. Existing files will not be overwritten.</p>
+        <label className="block space-y-1 text-xs text-slate-300">Choose text files
+          <input type="file" multiple disabled={saving || readingImport} onChange={event => { const selected = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ''; void prepareImport(selected); }} className="block min-h-11 w-full min-w-0 rounded-md border border-white/15 p-2 text-sm file:mr-2 file:rounded file:border-0 file:bg-teal-200 file:px-2 file:py-1 file:text-slate-950" />
+        </label>
+        {readingImport && <p role="status" className="text-xs">Reading selected files…</p>}
+        {importFiles.length > 0 && <ul aria-label="Files ready to import" className="space-y-1 text-xs text-slate-200">{importFiles.map(file => <li key={file.path} className="break-all font-mono">{file.path} · {new TextEncoder().encode(file.content).byteLength} bytes</li>)}</ul>}
+        {importError && <p role="alert" className="text-xs text-red-200">{importError}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={saving || readingImport || !importFiles.length} onClick={() => void submitImport()} className="min-h-11 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">Save imported files</button>
+          <button type="button" disabled={saving || readingImport} onClick={() => { setImportOpen(false); setImportFiles([]); setImportError(''); }} className="min-h-11 rounded-md border border-white/15 px-3 text-xs">Cancel import</button>
+        </div>
+      </div>}
+      {onSave && !editing && !fileAction && !importOpen && <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'create', path: '', newPath: '' }); }} disabled={capacity.remainingFiles < 1} className="mb-3 min-h-11 rounded-md border border-white/15 px-3 text-xs text-teal-200 disabled:opacity-50">New file</button>}
       {fileAction && <div className="mb-3 space-y-2 rounded-lg border border-white/15 p-3">
         <p className="text-sm text-slate-200">{fileAction.action === 'delete' ? 'Delete ' + fileAction.path + '? Previous versions retain this file.' : fileAction.action === 'rename' ? 'Rename ' + fileAction.path : fileAction.action === 'duplicate' ? 'Duplicate ' + fileAction.path + ' into a new saved file.' : fileAction.action === 'restore' ? 'Restore ' + fileAction.path + ' into a new saved version. Other files stay unchanged.' : fileAction.action === 'revert' ? 'Restore the previous contents of ' + fileAction.path + ' in a new saved version. Other files stay unchanged.' : 'Create a text file with optional initial contents'}</p>
         {fileAction.action !== 'delete' && fileAction.action !== 'restore' && fileAction.action !== 'revert' && <label className="block space-y-1 text-xs text-slate-300">File path
@@ -146,11 +189,11 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
       </div>}
       {files.length > 0 && (
         <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
-          <input type="search" disabled={!!editing || !!fileAction} aria-label="Filter project files" placeholder={scope === 'path' ? 'Find a file…' : 'Find text in files…'} value={query} maxLength={200}
+          <input type="search" disabled={!!editing || !!fileAction || importOpen} aria-label="Filter project files" placeholder={scope === 'path' ? 'Find a file…' : 'Find text in files…'} value={query} maxLength={200}
             onChange={(event) => { setQuery(event.target.value); setComparisonPath(null); setShowPrevious(false); setNotice(''); setHtmlPreview(null); }}
             className="min-w-0 flex-1 min-h-11 rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-base text-slate-100" />
           <label className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-slate-300">Search in
-            <select aria-label="Project file search scope" value={scope} disabled={!!editing || !!fileAction}
+            <select aria-label="Project file search scope" value={scope} disabled={!!editing || !!fileAction || importOpen}
               onChange={event => { setSearchScope(event.target.value as ReviewSearchScope); setComparisonPath(null); setShowPrevious(false); setHtmlPreview(null); setNotice(''); }}
               className="min-h-11 min-w-0 max-w-full rounded-md border border-white/15 bg-slate-950 px-2 text-base text-slate-200">
               <option value="path">File names</option>
@@ -158,7 +201,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
               {hasBaseline && <option value="previous">Previous contents</option>}
             </select>
           </label>
-          {query && <button type="button" disabled={!!editing || !!fileAction} onClick={() => { setQuery(''); setComparisonPath(null); setShowPrevious(false); setNotice(''); setHtmlPreview(null); }}
+          {query && <button type="button" disabled={!!editing || !!fileAction || importOpen} onClick={() => { setQuery(''); setComparisonPath(null); setShowPrevious(false); setNotice(''); setHtmlPreview(null); }}
             className="rounded-md border border-white/15 px-3 py-2 text-xs">Clear search</button>}
         </div>
       )}
@@ -169,7 +212,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
         <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2 text-xs text-slate-300">
           <label className="flex min-w-0 items-center gap-2">
             Changes
-            <select aria-label="Filter by file change" value={changeFilter} disabled={!!editing || !!fileAction}
+            <select aria-label="Filter by file change" value={changeFilter} disabled={!!editing || !!fileAction || importOpen}
               onChange={event => { setChangeFilter(event.target.value as ReviewFilter); setComparisonPath(null); setShowPrevious(false); setHtmlPreview(null); setNotice(''); }}
               className="min-h-10 min-w-0 rounded-md border border-white/15 bg-slate-950 px-2 text-sm text-slate-200">
               <option value="all">All ({files.length})</option>
@@ -183,7 +226,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
           <span role="status" aria-live="polite">Showing {filtered.length} of {files.length} files</span>
         </div>
       )}
-      {current.length > 0 && !editing && !fileAction && <details className="mb-3 min-w-0 rounded-lg border border-white/10 p-3">
+      {current.length > 0 && !editing && !fileAction && !importOpen && <details className="mb-3 min-w-0 rounded-lg border border-white/10 p-3">
         <summary className="cursor-pointer text-sm font-medium text-teal-200">Export selected saved files</summary>
         <div className="mt-2 space-y-2">
           <p className="text-xs text-slate-300">Choose files from this saved version. The ZIP contains only the selected file paths and contents, without project review notes or previous files.</p>
@@ -210,7 +253,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
           <ul aria-label="Project files" className="max-h-44 min-w-0 space-y-1 overflow-auto sm:max-h-80">
             {filtered.map(({ path, change }) => (
               <li key={path}>
-                <button type="button" disabled={!!editing || !!fileAction} aria-pressed={file.path === path} onClick={() => {
+                <button type="button" disabled={!!editing || !!fileAction || importOpen} aria-pressed={file.path === path} onClick={() => {
                   setSelectedPath(path);
                   setComparisonPath(null);
                   setHtmlPreview(null);
@@ -234,14 +277,14 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
                 <h5 className="break-all font-mono text-xs font-medium text-slate-200">{file.path}</h5>
                 {previousVisible && <p className="mt-1 text-xs text-slate-300">Previous version</p>}
               </div>
-              {file.change === 'Updated' && !editing && !fileAction && !(scope === 'previous' && query.trim()) && (
+              {file.change === 'Updated' && !editing && !fileAction && !importOpen && !(scope === 'previous' && query.trim()) && (
                 <button type="button" onClick={() => { setShowPrevious((current) => !current); setComparisonPath(null); setNotice(''); setHtmlPreview(null); }}
                   className="rounded-md border border-white/15 px-2 py-1 text-xs font-medium text-teal-200 hover:bg-white/5">
                   {previousVisible ? 'Show saved version' : 'Show previous version'}
                 </button>
               )}
             </div>
-            {!editing && !fileAction && <div className="flex flex-wrap gap-2 border-b border-white/10 px-3 py-2">
+            {!editing && !fileAction && !importOpen && <div className="flex flex-wrap gap-2 border-b border-white/10 px-3 py-2">
               <button type="button" onClick={() => void copyFile()} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Copy size={14} aria-hidden="true" /> Copy file</button>
               <button type="button" onClick={downloadFile} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Download size={14} aria-hidden="true" /> Download file</button>
               {file.change === 'Updated' && !previousVisible && <button type="button" aria-pressed={comparing}

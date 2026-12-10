@@ -1088,6 +1088,28 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
       assert.deepEqual(errors, []);
       console.log('Signed-in WebKit initial-content revision passed at ' + viewport.width + 'px.');
+      const beforeImport = structuredClone(changedRun.steps.at(-1));
+      await page.getByRole('button', { name: 'Import text files', exact: true }).tap();
+      const upload = page.getByLabel('Choose text files', { exact: true });
+      await upload.setInputFiles([{name:'touch-notes.txt',mimeType:'text/plain',buffer:Buffer.from('overwrite')}]);
+      await page.getByRole('alert').filter({hasText:'An imported file already exists.'}).waitFor();
+      assert.equal(await page.getByRole('button',{name:'Save imported files',exact:true}).isDisabled(),true);
+      await upload.setInputFiles([{name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from([255,254])}]);
+      await page.getByRole('alert').waitFor();
+      assert.equal(await page.getByRole('button',{name:'Save imported files',exact:true}).isDisabled(),true);
+      await upload.setInputFiles([{name:'notes-import.txt',mimeType:'text/plain',buffer:Buffer.from('Imported notes 😀')},{name:'config.json',mimeType:'application/json',buffer:Buffer.from('{"enabled":true}')}]);
+      await page.getByRole('list',{name:'Files ready to import',exact:true}).waitFor();
+      const importResponse = page.waitForResponse(response => response.request().method() === 'POST' && /\/api\/workspaces\/runs\/[^/]+\/revision$/.test(response.url()));
+      await page.getByRole('button',{name:'Save imported files',exact:true}).tap();
+      const imported = await importResponse;
+      assert.equal(imported.status(),201,await imported.text());
+      await page.getByRole('list',{name:'Project files',exact:true}).getByRole('button',{name:'notes-import.txt Added',exact:true}).waitFor();
+      const importedRun = workspaceRuns.find(run=>run.workspace_id===workspaceId);
+      assert.deepEqual(importedRun.steps.at(-2),beforeImport);
+      assert.equal(importedRun.steps.at(-1).files.find(file=>file.path==='notes-import.txt').content,'Imported notes 😀');
+      assert.equal(importedRun.steps.at(-1).files.find(file=>file.path==='config.json').content,'{"enabled":true}');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
+      console.log('Signed-in WebKit atomic text import passed at ' + viewport.width + 'px.');
       await context.close();
       continue;
     }
