@@ -157,6 +157,7 @@ export default function ChatPage() {
   const savedFilesTriggerRef = useRef<HTMLButtonElement | null>(null);
   const savedFileSearchRef = useRef<HTMLInputElement | null>(null);
   const [savedFileSearch, setSavedFileSearch] = useState('');
+  const [savedFilesOpen, setSavedFilesOpen] = useState(false);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const workspaceRef = useRef<HTMLElement | null>(null);
   const sidebarRef = useRef<HTMLElement | null>(null);
@@ -1308,7 +1309,7 @@ export default function ChatPage() {
               </div>
             )}
 
-            <dialog ref={savedFilesDialogRef} id="chat-saved-files" className="plugin-dialog chat-saved-files" aria-labelledby="chat-saved-files-title" onClose={() => savedFilesTriggerRef.current?.focus()}>
+            <dialog ref={savedFilesDialogRef} id="chat-saved-files" className="plugin-dialog chat-saved-files" aria-labelledby="chat-saved-files-title" onClose={() => { setSavedFilesOpen(false); savedFilesTriggerRef.current?.focus(); }}>
               <header><div><h2 id="chat-saved-files-title">Saved files</h2><p className="text-sm text-slate-400">Select up to 8 files to use in this conversation.</p></div><button type="button" className="plugin-close" aria-label="Close saved files" onClick={() => savedFilesDialogRef.current?.close()}><X size={19} aria-hidden="true" /></button></header>
               <label className="chat-history-search mb-3 flex min-h-11 items-center gap-2 rounded-xl border border-white/10 px-3"><Search size={17} aria-hidden="true" /><input ref={savedFileSearchRef} value={savedFileSearch} onChange={event => setSavedFileSearch(event.target.value)} aria-label="Search saved files" placeholder="Search saved files" className="min-w-0 flex-1 bg-transparent text-base outline-none" /></label>
               <div className="chat-saved-file-list" aria-label="Your uploaded files">
@@ -1360,7 +1361,7 @@ export default function ChatPage() {
                   );
                 })}
               </div>
-              {error && <p role="alert" className="mt-2 text-sm text-red-200">{error}</p>}
+              {savedFilesOpen && error && <p role="alert" className="mt-2 text-sm text-red-200">{error}</p>}
               <footer className="chat-saved-files-footer"><p role="status" className="text-sm text-slate-400">{attachedDocumentIds.length} of 8 selected</p><button type="button" className="chat-new-conversation min-h-11 rounded-xl px-4 font-semibold" onClick={() => savedFilesDialogRef.current?.close()}>Done</button></footer>
             </dialog>
 
@@ -1392,7 +1393,7 @@ export default function ChatPage() {
                 }}>
                 {uploadingFile ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <Plus size={23} aria-hidden="true" />}
               </button>
-              <button ref={savedFilesTriggerRef} type="button" className="chat-saved-trigger" aria-label="Saved files" title="Saved files" aria-haspopup="dialog" aria-controls="chat-saved-files" disabled={filesLoading || isLoading || historyLoading || !userId || composerMode === 'image' || composerMode === 'team'} onClick={() => { setSavedFileSearch(''); savedFilesDialogRef.current?.showModal(); savedFileSearchRef.current?.focus(); }}><Folder size={19} aria-hidden="true" /></button>
+              <button ref={savedFilesTriggerRef} type="button" className="chat-saved-trigger" aria-label="Saved files" title="Saved files" aria-haspopup="dialog" aria-controls="chat-saved-files" disabled={filesLoading || isLoading || historyLoading || !userId || composerMode === 'image' || composerMode === 'team'} onClick={() => { setSavedFileSearch(''); setError(null); savedFilesDialogRef.current?.showModal(); setSavedFilesOpen(true); savedFileSearchRef.current?.focus(); }}><Folder size={19} aria-hidden="true" /></button>
               <button
                 type="button"
                 className="plugin-trigger flex-none"
