@@ -115,7 +115,8 @@ export function editProjectFile(previous: ProjectFile[], path: string, content: 
 export type ProjectFileOperation =
   | { action: 'edit' | 'create'; path: string; content: string }
   | { action: 'delete'; path: string }
-  | { action: 'rename'; path: string; newPath: string };
+  | { action: 'rename'; path: string; newPath: string }
+  | { action: 'import'; files: ProjectFile[] };
 export type ProjectRevisionOperation = ProjectFileOperation | { action: 'restore'; restoreStep: number };
 
 export function readProjectRevisionOperation(value: unknown): ProjectRevisionOperation {
@@ -125,6 +126,11 @@ export function readProjectRevisionOperation(value: unknown): ProjectRevisionOpe
   if (action === 'restore') {
     if (typeof input.restoreStep !== 'number' || !Number.isSafeInteger(input.restoreStep) || input.restoreStep < 1) throw new Error('Invalid restore version.');
     return { action, restoreStep: input.restoreStep };
+  }
+  if (action === 'import') {
+    const files = fileList(input.files);
+    if (!files.length) throw new Error('Select at least one file.');
+    return { action, files };
   }
   const path = projectPath(input.path);
   if (action === 'edit' || action === 'create') {
@@ -138,6 +144,13 @@ export function readProjectRevisionOperation(value: unknown): ProjectRevisionOpe
 
 export function applyProjectFileOperation(previous: ProjectFile[], operation: ProjectFileOperation): ProjectFile[] {
   const snapshot = mergeProjectFiles(previous);
+  if (operation.action === 'import') {
+    const incoming = fileList(operation.files);
+    if (!incoming.length) throw new Error('Select at least one file.');
+    const existing = new Set(snapshot.map(file => file.path.toLowerCase()));
+    if (incoming.some(file => existing.has(file.path.toLowerCase()))) throw new Error('An imported file already exists.');
+    return mergeProjectFiles(snapshot, incoming);
+  }
   if (operation.action === 'edit') return editProjectFile(snapshot, operation.path, operation.content);
   if (operation.action === 'create') {
     if (snapshot.some(file => file.path.toLowerCase() === operation.path.toLowerCase())) throw new Error('File already exists.');

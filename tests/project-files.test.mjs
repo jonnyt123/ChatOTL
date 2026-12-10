@@ -97,3 +97,15 @@ test('selective export only accepts distinct exact validated saved paths', () =>
   assert.throws(()=>selectProjectFiles([...snapshot,file('../escape')],['README.md']));
   assert.equal(snapshot.length,3);
 });
+
+test('bulk UTF-8 import is atomic, validates paths and never overwrites existing files', () => {
+  const previous = [file('README.md','keep')];
+  const files = [file('notes.txt','😀 imported'),file('config.json','{}')];
+  const operation = readProjectRevisionOperation({action:'import',files});
+  assert.deepEqual(applyProjectFileOperation(previous,operation),[files[1],files[0],previous[0]]);
+  assert.deepEqual(previous,[file('README.md','keep')]);
+  for (const invalid of [[],[file('readme.md')],[file('a'),file('A')],[file('../escape')],[file('.env')],[file('a','x\0y')],[file('large','😀'.repeat(6001))],[file('a','x'.repeat(24000)),file('b','x'.repeat(24000)),file('c','x'.repeat(24000))],[file('folder'),file('folder/child')]]) {
+    assert.throws(()=>applyProjectFileOperation(previous,readProjectRevisionOperation({action:'import',files:invalid})));
+  }
+  assert.deepEqual(previous,[file('README.md','keep')]);
+});
