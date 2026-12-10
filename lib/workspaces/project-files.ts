@@ -157,3 +157,16 @@ export function planProjectFileCopy(current: ProjectFile[], source: ProjectFile,
   applyProjectFileOperation(current, operation);
   return operation;
 }
+
+/** Export only explicitly selected, validated saved paths. Never include removed files or substitute a case-insensitive match. */
+export function selectProjectFiles(current: ProjectFile[], paths: string[]): ProjectFile[] {
+  if (!Array.isArray(paths) || paths.length === 0 || paths.length > MAX_PROJECT_FILES ||
+      new Set(paths).size !== paths.length) throw new Error('Select one or more distinct saved files.');
+  const snapshot = mergeProjectFiles(current);
+  const byPath = new Map(snapshot.map(file => [file.path, file]));
+  return paths.map(path => {
+    const file = byPath.get(projectPath(path));
+    if (!file) throw new Error('A selected file is no longer in this saved version.');
+    return file;
+  }).sort((first, second) => first.path.localeCompare(second.path, 'en'));
+}

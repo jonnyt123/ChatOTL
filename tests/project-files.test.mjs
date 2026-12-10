@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mergeProjectFiles, projectFileCapacity, editProjectFile, applyProjectFileOperation, readProjectRevisionOperation, planProjectFileCopy } from '../lib/workspaces/project-files.ts';
+import { mergeProjectFiles, projectFileCapacity, editProjectFile, applyProjectFileOperation, readProjectRevisionOperation, planProjectFileCopy, selectProjectFiles } from '../lib/workspaces/project-files.ts';
 
 const file = (path, content = '') => ({ path, content });
 
@@ -86,4 +86,14 @@ test('copy and single-file restore create a new version without changing the sou
   assert.deepEqual(applyProjectFileOperation([current[1]],restored), [current[1],source]);
   for (const dest of ['SRC/A.JS','../escape','.env','src','README.md']) assert.throws(()=>planProjectFileCopy(current,source,dest));
   assert.throws(()=>planProjectFileCopy([file('a','x'.repeat(24000)),file('b','x'.repeat(24000))],file('old','x'.repeat(12001)),'c'),/archive limits/);
+});
+
+test('selective export only accepts distinct exact validated saved paths', () => {
+  const snapshot = [file('README.md','keep'),file('src/index.js','😀 source'),file('src/style.css','style')];
+  assert.deepEqual(selectProjectFiles(snapshot,['src/index.js','README.md']),[snapshot[0],snapshot[1]]);
+  for (const paths of [[],['README.md','README.md'],['readme.md'],['removed.txt'],['../escape'],['.env']]) {
+    assert.throws(()=>selectProjectFiles(snapshot,paths));
+  }
+  assert.throws(()=>selectProjectFiles([...snapshot,file('../escape')],['README.md']));
+  assert.equal(snapshot.length,3);
 });
