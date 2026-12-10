@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mergeProjectFiles, projectFileCapacity, editProjectFile, applyProjectFileOperation, readProjectRevisionOperation } from '../lib/workspaces/project-files.ts';
+import { mergeProjectFiles, projectFileCapacity, editProjectFile, applyProjectFileOperation, readProjectRevisionOperation, planProjectFileCopy } from '../lib/workspaces/project-files.ts';
 
 const file = (path, content = '') => ({ path, content });
 
@@ -73,4 +73,17 @@ test('file lifecycle creates, renames, deletes and rejects overwrites atomically
   assert.deepEqual(readProjectRevisionOperation({path:'README.md',content:'x'}),{action:'edit',path:'README.md',content:'x'});
   assert.deepEqual(readProjectRevisionOperation({action:'restore',restoreStep:1}),{action:'restore',restoreStep:1});
   assert.throws(()=>readProjectRevisionOperation({action:'restore',restoreStep:0}));
+});
+
+test('copy and single-file restore create a new version without changing the source snapshot', () => {
+  const source = file('src/a.js', '😀 original');
+  const current = [source, file('README.md','keep')];
+  const copy = planProjectFileCopy(current, source, ' src/b.js ');
+  assert.deepEqual(copy,{action:'create',path:'src/b.js',content:source.content});
+  assert.equal(applyProjectFileOperation(current,copy).find(f=>f.path==='src/b.js').content,source.content);
+  assert.equal(current.length,2);
+  const restored = planProjectFileCopy([current[1]], source, source.path);
+  assert.deepEqual(applyProjectFileOperation([current[1]],restored), [current[1],source]);
+  for (const dest of ['SRC/A.JS','../escape','.env','src','README.md']) assert.throws(()=>planProjectFileCopy(current,source,dest));
+  assert.throws(()=>planProjectFileCopy([file('a','x'.repeat(24000)),file('b','x'.repeat(24000))],file('old','x'.repeat(12001)),'c'),/archive limits/);
 });

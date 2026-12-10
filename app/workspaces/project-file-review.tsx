@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from 'react';
 import FileLineComparison from './file-line-comparison';
 import { Copy, Download, FileText, Pencil, Eye } from 'lucide-react';
 import { buildSafeHtmlPreview } from '@/lib/workspaces/html-preview';
-import { projectFileCapacity, type ProjectFile, type ProjectFileOperation } from '@/lib/workspaces/project-files';
+import { planProjectFileCopy, applyProjectFileOperation, projectFileCapacity, type ProjectFile, type ProjectFileOperation } from '@/lib/workspaces/project-files';
 
 import { reviewFiles, reviewCounts, filterReviewFiles, reviewEmptyMessage, contentSearchSummary, type ReviewFilter, type ReviewSearchScope } from '@/lib/workspaces/file-review';
 
@@ -19,7 +19,7 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState<{ path: string; content: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [fileAction, setFileAction] = useState<{ action: 'create' | 'rename' | 'delete'; path: string; newPath: string } | null>(null);
+  const [fileAction, setFileAction] = useState<{ action: 'create' | 'rename' | 'delete' | 'duplicate' | 'restore'; path: string; newPath: string; content?: string } | null>(null);
   const [htmlPreview, setHtmlPreview] = useState<{ path: string; source: string; previous: boolean; html: string } | null>(null);
   async function saveRevision() {
     if (!editing || !onSave || saving) return;
@@ -34,8 +34,10 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
     if (!fileAction || !onSave || saving) return;
     setSaving(true); setNotice('');
     try {
-      const { action, path, newPath } = fileAction;
-      await onSave(action === 'create' ? { action, path: newPath.trim(), content: '' } : action === 'rename' ? { action, path, newPath: newPath.trim() } : { action, path });
+      const { action, path, newPath, content } = fileAction;
+      const operation: ProjectFileOperation = action === 'duplicate' || action === 'restore' ? planProjectFileCopy(current, { path, content: content ?? '' }, newPath) : action === 'create' ? { action, path: newPath.trim(), content: '' } : action === 'rename' ? { action, path, newPath: newPath.trim() } : { action, path };
+      applyProjectFileOperation(current, operation);
+      await onSave(operation);
       setFileAction(null);
     } catch (error) { setNotice(error instanceof Error ? error.message : 'Could not save file operation.'); }
     finally { setSaving(false); }
@@ -96,12 +98,12 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
       </div>
       {onSave && !editing && !fileAction && <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'create', path: '', newPath: '' }); }} className="mb-3 min-h-10 rounded-md border border-white/15 px-3 text-xs text-teal-200">New file</button>}
       {fileAction && <div className="mb-3 space-y-2 rounded-lg border border-white/15 p-3">
-        <p className="text-sm text-slate-200">{fileAction.action === 'delete' ? 'Delete ' + fileAction.path + '? Previous versions retain this file.' : fileAction.action === 'rename' ? 'Rename ' + fileAction.path : 'Create an empty text file'}</p>
-        {fileAction.action !== 'delete' && <label className="block space-y-1 text-xs text-slate-300">File path
+        <p className="text-sm text-slate-200">{fileAction.action === 'delete' ? 'Delete ' + fileAction.path + '? Previous versions retain this file.' : fileAction.action === 'rename' ? 'Rename ' + fileAction.path : fileAction.action === 'duplicate' ? 'Duplicate ' + fileAction.path + ' into a new saved file.' : fileAction.action === 'restore' ? 'Restore ' + fileAction.path + ' into a new saved version. Other files stay unchanged.' : 'Create an empty text file'}</p>
+        {fileAction.action !== 'delete' && fileAction.action !== 'restore' && <label className="block space-y-1 text-xs text-slate-300">File path
           <input value={fileAction.newPath} disabled={saving} maxLength={160} onChange={event => setFileAction({ ...fileAction, newPath: event.target.value })} className="w-full rounded-md border border-white/15 bg-slate-950 p-2 font-mono text-sm" />
         </label>}
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={saving || (fileAction.action !== 'delete' && !fileAction.newPath.trim())} onClick={() => void submitFileAction()} className="min-h-10 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">{saving ? 'Saving…' : fileAction.action === 'delete' ? 'Confirm delete' : fileAction.action === 'rename' ? 'Confirm rename' : 'Create file'}</button>
+          <button type="button" disabled={saving || (fileAction.action !== 'delete' && !fileAction.newPath.trim())} onClick={() => void submitFileAction()} className="min-h-10 rounded-md bg-teal-200 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">{saving ? 'Saving…' : fileAction.action === 'delete' ? 'Confirm delete' : fileAction.action === 'rename' ? 'Confirm rename' : fileAction.action === 'duplicate' ? 'Confirm duplicate' : fileAction.action === 'restore' ? 'Confirm file restore' : 'Create file'}</button>
           <button type="button" disabled={saving} onClick={() => { setFileAction(null); setNotice(''); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs">Cancel file action</button>
         </div>
         {notice && <p role="alert" className="text-xs text-red-200">{notice}</p>}
@@ -189,6 +191,8 @@ export default function ProjectFileReview({ current, previous, onSave }: { curre
                 className="min-h-10 rounded-md border border-white/15 px-3 text-xs text-teal-200">{comparing ? 'Close comparison' : 'Compare changes'}</button>}
               {canPreview && !comparing && <button type="button" onClick={togglePreview} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Eye size={14} aria-hidden="true" /> {previewOpen ? 'View source' : 'Preview HTML'}</button>}
               {onSave && !previousVisible && file.content !== undefined && <button type="button" onClick={() => { setEditing({ path: file.path, content: file.content! }); setComparisonPath(null); setNotice(''); setHtmlPreview(null); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-white/15 px-3 text-xs text-teal-200"><Pencil size={14} aria-hidden="true" /> Edit file</button>}
+              {onSave && typeof visibleContent === 'string' && <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'duplicate', path: file.path, newPath: '', content: visibleContent }); }} className="min-h-11 rounded-md border border-white/15 px-3 text-xs text-teal-200">Duplicate file</button>}
+              {onSave && file.change === 'Removed' && typeof file.previous === 'string' && <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'restore', path: file.path, newPath: file.path, content: file.previous }); }} className="min-h-11 rounded-md border border-white/15 px-3 text-xs text-teal-200">Restore removed file</button>}
               {onSave && !previousVisible && file.content !== undefined && <>
                 <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'rename', path: file.path, newPath: file.path }); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs text-teal-200">Rename file</button>
                 <button type="button" onClick={() => { setNotice(''); setFileAction({ action: 'delete', path: file.path, newPath: '' }); }} className="min-h-10 rounded-md border border-white/15 px-3 text-xs text-red-200">Delete file</button>
