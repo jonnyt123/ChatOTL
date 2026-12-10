@@ -5,6 +5,7 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { referencePluginFromMetadata } from '@/lib/chat/reference-plugins';
 import { DEFAULT_CHAT_SYSTEM_PROMPT, projectChatContext } from '@/lib/chat/system-prompt';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
+import { readRevision, MAX_REVISION_TEXT } from '@/lib/chat/conversation-management';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_BRANCH_MESSAGES = 200;
@@ -17,7 +18,12 @@ export async function POST(request: Request) {
     if (authError || !user) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
     const body = await request.json().catch(() => null);
-    const { conversationId, messageId, directionIndex } = (body ?? {}) as Record<string, unknown>;
+    const { conversationId, messageId, directionIndex, revisionMode, revisionText } = (body ?? {}) as Record<string, unknown>;
+    const wantsRevision = revisionMode !== undefined || revisionText !== undefined;
+    const revision = wantsRevision ? readRevision(revisionMode, revisionText) : null;
+    if (wantsRevision && (!revision || directionIndex !== undefined)) {
+      return NextResponse.json({ error: 'Choose a valid text revision or regeneration.' }, { status: 400 });
+    }
     if (directionIndex !== undefined &&
         (typeof directionIndex !== 'number' || !Number.isInteger(directionIndex) || directionIndex < 0 || directionIndex > 2)) {
       return NextResponse.json({ error: 'Choose one of the saved directions.' }, { status: 400 });
@@ -34,7 +40,7 @@ export async function POST(request: Request) {
 
     const { data: target, error: targetError } = await supabase.from('messages')
       .select('id,created_at,metadata').eq('id', messageId).eq('conversation_id', conversationId)
-      .eq('user_id', user.id).eq('role', 'assistant').maybeSingle();
+      .eq('user_id', user.id).eq('role', revision ? 'user' : 'assistant').maybeSingle();
     if (targetError) throw targetError;
     if (!target) return NextResponse.json({ error: 'Reply not found.' }, { status: 404 });
 
@@ -59,7 +65,19 @@ export async function POST(request: Request) {
       }, { status: 422 });
     }
 
-    const title = direction ? `Idea: ${direction.title}` : `Branch: ${source.title || 'New chat'}`.slice(0, 100);
+    const originalPrompt = prefix.at(-1)?.content;
+    if (revision && (!originalPrompt?.trim() || originalPrompt.length > MAX_REVISION_TEXT)) {
+      return NextResponse.json({ error: 'This message is too large to revise.' }, { status: 422 });
+    }
+    if (revision?.mode === 'edit' && revision.text === originalPrompt?.trim()) {
+      return NextResponse.json({ error: 'Change the message before creating a revised chat.' }, { status: 400 });
+    }
+    if (revision && prefix.reduce((sum, message) => sum + message.content.length, 0) -
+      (originalPrompt?.length ?? 0) + (revision.text ?? originalPrompt ?? '').length > MAX_BRANCH_CHARACTERS) {
+      return NextResponse.json({ error: 'This revision is too large.' }, { status: 422 });
+    }
+    const title = direction ? `Idea: ${direction.title}` :
+      `${revision?.mode === 'edit' ? 'Edited' : revision ? 'Regenerated' : 'Branch'}: ${source.title || 'New chat'}`.slice(0, 100);
     let systemPrompt = source.system_prompt;
     if (direction && getPluginAvailability().workspaces) {
       const { data: workspace, error } = await supabase.from('project_workspaces')
@@ -80,7 +98,7 @@ export async function POST(request: Request) {
         conversation_id: branch.id,
         user_id: user.id,
         role: message.role,
-        content: message.content,
+        content: revision?.mode === 'edit' && index === prefix.length - 1 ? revision.text! : message.content,
         model: message.model,
         created_at: new Date(newest + index).toISOString(),
         metadata: {
@@ -101,13 +119,14 @@ export async function POST(request: Request) {
         },
       }] : copied;
       const insert = supabase.from('messages').insert(rows);
-      const { error: copyError, data: saved } = direction
+      const continueReply = Boolean(direction || revision);
+      const { error: copyError, data: saved } = continueReply
         ? await insert.select('id,role,content,created_at,model,metadata')
         : await insert;
       if (copyError) throw copyError;
-      if (direction && saved?.length !== rows.length) throw new Error('Direction branch was not saved in full.');
+      if (continueReply && saved?.length !== rows.length) throw new Error('Direction branch was not saved in full.');
       const messages = saved?.sort((first, second) => Date.parse(first.created_at) - Date.parse(second.created_at));
-      return NextResponse.json({ conversation: branch, ...(direction ? { messages } : {}) }, { status: 201 });
+      return NextResponse.json({ conversation: branch, ...(continueReply ? { messages } : {}) }, { status: 201 });
     } catch (error) {
       const { error: cleanupError } = await supabase.from('conversations').delete()
         .eq('id', branch.id).eq('user_id', user.id);

@@ -397,3 +397,23 @@ ol.reply-list { list-style: decimal; }
 .chat-history-search input { min-height: 2.75rem; font-size: 1rem; }
 .chat-history-search button:focus-visible { outline-offset: -3px; }
 .chat-history-row[aria-current=true] { box-shadow: inset 2px 0 0 var(--brand-accent); }
+
+/* Conversation actions retain the white/silver brand and usable touch targets. */
+.chat-header-action { display:grid; place-items:center; width:2.75rem; height:2.75rem; border:1px solid var(--brand-border); border-radius:.75rem; color:var(--brand-muted); }
+.chat-header-action:hover:not(:disabled), .chat-message-actions button:hover:not(:disabled) { color:var(--brand-text); background:var(--brand-raised); }
+.chat-header-action:disabled, .chat-message-actions button:disabled { opacity:.45; }
+.chat-message-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem; margin-top:.5rem; }
+.chat-message-actions button { display:inline-flex; align-items:center; gap:.35rem; padding:.35rem .55rem; min-height:2.75rem; border-radius:.5rem; font-size:.75rem; color:var(--brand-muted); }
+.chat-user-message .chat-message-actions { justify-content:flex-end; }
+.chat-management-dialog { width:min(29rem,calc(100% - 1.5rem)); }
+.chat-management-dialog form { display:grid; gap:.85rem; }
+.chat-management-dialog h2 { font-size:1.15rem; font-weight:700; }
+.chat-management-dialog p { font-size:.875rem; line-height:1.5; color:var(--brand-muted); }
+.chat-management-dialog p[role=alert] { color:#ffd0d7; }
+.chat-management-dialog label { font-size:.875rem; font-weight:650; }
+.chat-management-dialog :is(input,textarea) { min-width:0; width:100%; min-height:2.75rem; padding:.65rem .75rem; border:1px solid var(--brand-border); border-radius:.7rem; background:var(--brand-canvas); color:var(--brand-text); font-size:1rem; }
+.chat-management-dialog textarea { resize:vertical; }
+.chat-management-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.5rem; }
+.chat-management-actions button { min-height:2.75rem; padding:.55rem .85rem; border:1px solid var(--brand-border); border-radius:.65rem; font-size:.875rem; font-weight:650; }
+.chat-management-actions button[type=submit] { background:var(--brand-accent); color:var(--brand-accent-ink); }
+.chat-management-actions button:disabled { opacity:.45; }

@@ -2,6 +2,7 @@
 
 import { loadSavedFiles } from '@/lib/files/saved-file-load';
 import { filterConversationHistory, groupConversationHistory } from '@/lib/chat/conversation-history';
+import { normalizeConversationTitle, MAX_CONVERSATION_TITLE, MAX_REVISION_TEXT, type RevisionMode } from '@/lib/chat/conversation-management';
 
 import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import NextImage from 'next/image';
@@ -30,6 +31,8 @@ import {
   Loader2,
   MessageSquare,
   Menu,
+  Pencil,
+  RefreshCw,
   Plug,
   Plus,
   Search,
@@ -210,6 +213,15 @@ export default function ChatPage() {
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [chatActionStatus, setChatActionStatus] = useState('');
+  const renameDialog = useRef<HTMLDialogElement | null>(null);
+  const renameBusyRef = useRef(false);
+  const [renameBusy, setRenameBusy] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<Conversation | null>(null);
+  const [renameTitle, setRenameTitle] = useState('');
+  const [renameError, setRenameError] = useState('');
+  const revisionDialog = useRef<HTMLDialogElement | null>(null);
+  const [revisionTarget, setRevisionTarget] = useState<{ message: Message; mode: RevisionMode } | null>(null);
+  const [revisionText, setRevisionText] = useState('');
 
   const filteredConversations = useMemo(() => filterConversationHistory(conversations, search), [conversations, search]);
   const historyGroups = useMemo(() => groupConversationHistory(filteredConversations), [filteredConversations]);
@@ -745,7 +757,60 @@ export default function ChatPage() {
     }
   }
 
-  async function branchFrom(message: Message, directionIndex?: number) {
+  function openRename() {
+    if (!activeConversation || activeWorkspace || isLoading || historyLoading || fusionBusy) return;
+    setRenameTarget(activeConversation);
+    setRenameTitle(activeConversation.title);
+    setRenameError('');
+    renameDialog.current?.showModal();
+  }
+
+  async function saveConversationName(event: FormEvent) {
+    event.preventDefault();
+    const title = normalizeConversationTitle(renameTitle);
+    const target = renameTarget;
+    if (!userId || !target || !title || renameBusyRef.current) return;
+    if (title === target.title) { renameDialog.current?.close(); return; }
+    renameBusyRef.current = true;
+    setRenameBusy(true);
+    setRenameError('');
+    try {
+      const { data, error } = await supabase.from('conversations').update({ title })
+        .eq('id', target.id).eq('user_id', userId).eq('archived', false).eq('title', target.title)
+        .select('id,title,model,updated_at').maybeSingle();
+      if (error || !data || data.id !== target.id || data.title !== title) {
+        throw new Error('Could not save the name. If this chat changed elsewhere, reopen it and try again.');
+      }
+      setConversations(current => current.map(item => item.id === target.id ? data as Conversation : item));
+      setChatActionStatus('Conversation renamed.');
+      renameDialog.current?.close();
+    } catch {
+      setRenameError('Could not save the name. If this chat changed elsewhere, reopen it and try again.');
+    } finally {
+      renameBusyRef.current = false;
+      setRenameBusy(false);
+    }
+  }
+
+  function openRevision(message: Message, mode: RevisionMode) {
+    if (!selectedConversationId || activeWorkspace || isLoading || historyLoading || fusionBusy ||
+      message.role !== 'user' || !message.content.trim() || message.content.length > MAX_REVISION_TEXT) return;
+    setRevisionTarget({ message, mode });
+    setRevisionText(message.content);
+    revisionDialog.current?.showModal();
+  }
+
+  function submitRevision(event: FormEvent) {
+    event.preventDefault();
+    const target = revisionTarget;
+    if (!target || submitInProgress.current || isLoading || historyLoading || fusionBusy) return;
+    const text = revisionText.trim();
+    if (target.mode === 'edit' && (!text || text.length > MAX_REVISION_TEXT || text === target.message.content.trim())) return;
+    revisionDialog.current?.close();
+    void branchFrom(target.message, undefined, { mode: target.mode, ...(target.mode === 'edit' ? { text } : {}) });
+  }
+
+  async function branchFrom(message: Message, directionIndex?: number, revision?: { mode: RevisionMode; text?: string }) {
     if (!selectedConversationId || submitInProgress.current || isLoading || historyLoading || fusionBusy) return;
     submitInProgress.current = true;
     setPendingMode('chat');
@@ -757,13 +822,14 @@ export default function ChatPage() {
       const response = await fetch('/api/chat/branch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ conversationId: selectedConversationId, messageId: message.id, directionIndex }),
+        body: JSON.stringify({ conversationId: selectedConversationId, messageId: message.id, directionIndex,
+          revisionMode: revision?.mode, revisionText: revision?.text }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.conversation?.id) throw new Error(result?.error ?? 'Could not branch this conversation.');
       const branch = result.conversation as Conversation;
       setConversations((current) => [branch, ...current]);
-      if (directionIndex === undefined) {
+      if (directionIndex === undefined && !revision) {
         await loadConversation(branch.id);
         composerRef.current?.focus();
         return;
@@ -780,12 +846,14 @@ export default function ChatPage() {
       setReferenceInput('');
       setAttachedDocumentIds([]);
       setMobileMenuOpen(false);
+      followLatest.current = true;
+      setAwayFromLatest(false);
       setMessages(continued);
       await streamReply({
         replyId: crypto.randomUUID(),
         conversationId: branch.id,
         history: continued,
-        options: { model: branch.model, ideaDirectionMessageId: continued.at(-1)?.id },
+        options: { model: branch.model, ...(directionIndex !== undefined ? { ideaDirectionMessageId: continued.at(-1)?.id } : {}) },
       });
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
@@ -1198,7 +1266,10 @@ export default function ChatPage() {
           <div className="min-w-0">
             <h1 className="truncate font-semibold">{activeWorkspace?.title ?? activeConversation?.title ?? 'New conversation'}</h1>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {activeConversation && !activeWorkspace && <button type="button" onClick={openRename}
+              disabled={isLoading || historyLoading || fusionBusy} aria-label="Rename conversation" title="Rename conversation"
+              aria-haspopup="dialog" className="chat-header-action"><Pencil size={17} aria-hidden="true" /></button>}
             <button type="button" onClick={downloadConversation}
               disabled={historyLoading || !messages.some(({ id }) => !id.startsWith('stream-'))}
               title="Download conversation" aria-label="Download conversation"
@@ -1211,6 +1282,38 @@ export default function ChatPage() {
             </span>
           </div>
         </header>
+        <dialog ref={renameDialog} className="plugin-dialog chat-management-dialog" aria-labelledby="rename-chat-title"
+          onCancel={event => { if (renameBusyRef.current) event.preventDefault(); }}>
+          <form onSubmit={saveConversationName}>
+            <h2 id="rename-chat-title">Rename conversation</h2>
+            <p>Choose a name that makes this chat easier to find.</p>
+            <label htmlFor="conversation-name">Conversation name</label>
+            <input id="conversation-name" value={renameTitle} maxLength={MAX_CONVERSATION_TITLE} disabled={renameBusy}
+              onChange={event => setRenameTitle(event.target.value)} />
+            {renameError && <p role="alert" className="text-red-200">{renameError}</p>}
+            <div className="chat-management-actions">
+              <button type="button" disabled={renameBusy} onClick={() => renameDialog.current?.close()}>Cancel</button>
+              <button type="submit" disabled={renameBusy || !normalizeConversationTitle(renameTitle)}>{renameBusy ? 'Saving…' : 'Save name'}</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog ref={revisionDialog} className="plugin-dialog chat-management-dialog" aria-labelledby="revise-chat-title">
+          <form onSubmit={submitRevision}>
+            <h2 id="revise-chat-title">{revisionTarget?.mode === 'regenerate' ? 'Regenerate in a new chat' : 'Edit message in a new chat'}</h2>
+            <p>Your original conversation stays unchanged. The new text-only chat copies earlier messages, not files or active plugins, and sends one new AI request using your normal message allowance.</p>
+            {revisionTarget?.mode === 'edit' && <>
+              <label htmlFor="revision-text">Revised message</label>
+              <textarea id="revision-text" value={revisionText} maxLength={MAX_REVISION_TEXT} rows={5}
+                onChange={event => setRevisionText(event.target.value)} />
+            </>}
+            <div className="chat-management-actions">
+              <button type="button" onClick={() => revisionDialog.current?.close()}>Cancel</button>
+              <button type="submit" disabled={!revisionTarget || isLoading || historyLoading || (revisionTarget.mode === 'edit' && (!revisionText.trim() || revisionText.trim() === revisionTarget.message.content.trim()))}>
+                {revisionTarget?.mode === 'regenerate' ? 'Regenerate reply' : 'Create revised chat'}
+              </button>
+            </div>
+          </form>
+        </dialog>
 
         {previousIdea && previousIdea.conversationId !== selectedConversationId && (
           <div className="shrink-0 border-b border-white/10 px-3 sm:px-5">
@@ -1250,7 +1353,7 @@ export default function ChatPage() {
             </div>
           ) : (
             <div className="mx-auto max-w-3xl space-y-5">
-              {messages.map((message) => {
+              {messages.map((message, messageIndex) => {
                 const sources = webSourcesFromMetadata(message.metadata);
                 const directions = message.role === 'assistant' ? ideaDirectionsFromMetadata(message.metadata) : [];
                 const referenceSource = referencePluginFromMetadata(message.metadata);
@@ -1290,8 +1393,15 @@ export default function ChatPage() {
                     description="Each direction starts a separate chat."
                     disabled={isLoading || fusionBusy || historyLoading}
                     onChoose={(_, index) => void branchFrom(message, index)} />
+                  {message.role === 'user' && !activeWorkspace && message.content.length <= MAX_REVISION_TEXT && (
+                    <div className="chat-message-actions">
+                      <button type="button" disabled={isLoading || fusionBusy || historyLoading} onClick={() => openRevision(message, 'edit')}>
+                        <Pencil size={14} aria-hidden="true" /> Edit in new chat
+                      </button>
+                    </div>
+                  )}
                   {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (
-                    <div className="mt-2 flex flex-wrap gap-1">
+                    <div className="chat-message-actions">
                     <button type="button" onClick={() => void copyReply(message)}
                       className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10">
                       {copiedMessageId === message.id ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
@@ -1302,6 +1412,11 @@ export default function ChatPage() {
                       className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10 disabled:opacity-40">
                       <GitBranch size={14} aria-hidden="true" /> Branch text from here
                     </button>
+                    {!activeWorkspace && !message.image_url && messages[messageIndex - 1]?.role === 'user' && messages[messageIndex - 1].content.length <= MAX_REVISION_TEXT && (
+                      <button type="button" disabled={isLoading || fusionBusy || historyLoading} onClick={() => openRevision(messages[messageIndex - 1], 'regenerate')}>
+                        <RefreshCw size={14} aria-hidden="true" /> Regenerate in new chat
+                      </button>
+                    )}
                     </div>
                   )}
                 </article>
