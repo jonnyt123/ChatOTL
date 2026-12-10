@@ -18,6 +18,64 @@ const { chromium, webkit, devices } = require('playwright-core');
 const webkitRecovery = process.env.CHATOTL_WEBKIT_RECOVERY === '1';
 const screenshotDir = process.env.CHATOTL_SCREENSHOTS ?? 'browser-screenshots';
 
+async function verifyConversationManagement(page, viewport) {
+  // Dedicated synthetic chat; all AI calls go to the local fixture provider.
+  const id = randomUUID();
+  const original = 'Management fixture original prompt';
+  const initial = [{id:randomUUID(),conversation_id:id,user_id:user.id,role:'user',content:original,created_at:'2021-01-01T12:00:00Z'},
+    {id:randomUUID(),conversation_id:id,user_id:user.id,role:'assistant',content:'Management fixture original answer',created_at:'2021-01-01T12:00:01Z'}];
+  conversations.push({id,user_id:user.id,title:'Management fixture',model:'deepseek-chat',updated_at:'2021-01-01T12:00:01Z',archived:false});
+  messages.push(...initial);
+  const initialSnapshot = JSON.stringify(initial);
+  const open = async title => {
+    if (viewport.width < 768) await page.getByRole('button',{name:'Open conversations',exact:true}).click();
+    await page.getByRole('button',{name:title,exact:true}).click();
+    await page.getByRole('heading',{name:title,exact:true}).waitFor();
+  };
+  await page.goto(appOrigin+'/chat');
+  await open('Management fixture');
+  await page.getByText('Management fixture original answer',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Rename conversation',exact:true}).click();
+  const rename = page.getByRole('dialog',{name:'Rename conversation',exact:true});
+  await rename.getByLabel('Conversation name').fill('   ');
+  assert.equal(await rename.getByRole('button',{name:'Save name'}).isDisabled(),true);
+  await rename.getByLabel('Conversation name').fill('Renamed fixture');
+  await page.route('**/rest/v1/conversations?*',route => route.request().method()==='PATCH' ?
+    route.fulfill({status:503,json:{message:'fixture unavailable'}}) : route.fallback());
+  await rename.getByRole('button',{name:'Save name'}).click();
+  await rename.getByRole('alert').waitFor();
+  assert.equal(await rename.getByLabel('Conversation name').inputValue(),'Renamed fixture');
+  await page.unroute('**/rest/v1/conversations?*');
+  await rename.getByRole('button',{name:'Save name'}).click();
+  await rename.waitFor({state:'hidden'});
+  await page.getByRole('heading',{name:'Renamed fixture',exact:true}).waitFor();
+  assert.equal(conversations.find(row=>row.id===id).title,'Renamed fixture');
+  await page.reload();
+  await open('Renamed fixture');
+  await page.getByText('Management fixture original answer',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Edit in new chat',exact:true}).click();
+  const edit = page.getByRole('dialog',{name:'Edit message in a new chat',exact:true});
+  assert.equal(await edit.getByRole('button',{name:'Create revised chat'}).isDisabled(),true);
+  await edit.getByLabel('Revised message').fill('Management fixture revised prompt');
+  await edit.getByRole('button',{name:'Create revised chat'}).click();
+  await page.getByRole('heading',{name:'Edited: Renamed fixture',exact:true}).waitFor();
+  await page.getByText('A saved fixture reply.',{exact:true}).waitFor();
+  const edited=conversations.find(row=>row.title==='Edited: Renamed fixture');
+  assert.deepEqual(messages.filter(row=>row.conversation_id===edited.id).map(row=>row.content),['Management fixture revised prompt','A saved fixture reply.']);
+  await open('Renamed fixture');
+  await page.getByText('Management fixture original answer',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Regenerate in new chat',exact:true}).click();
+  const regen=page.getByRole('dialog',{name:'Regenerate in a new chat',exact:true});
+  await regen.getByRole('button',{name:'Regenerate reply',exact:true}).click();
+  await page.getByRole('heading',{name:'Regenerated: Renamed fixture',exact:true}).waitFor();
+  await page.getByText('A saved fixture reply.',{exact:true}).waitFor();
+  const generated=conversations.find(row=>row.title==='Regenerated: Renamed fixture');
+  assert.deepEqual(messages.filter(row=>row.conversation_id===generated.id).map(row=>row.content),[original,'A saved fixture reply.']);
+  assert.equal(JSON.stringify(messages.filter(row=>row.conversation_id===id)),initialSnapshot);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
+  console.log('Conversation rename recovery, edit and regeneration preserve original history at '+viewport.width+'px.');
+}
+
 async function verifySettingsLayout(page, viewport) {
   await page.goto(appOrigin + '/settings');
   await page.locator('#personal-instructions:enabled').waitFor();
@@ -697,9 +755,13 @@ const fixture = createServer(async (request, response) => {
       json(conversation, 201); return;
     }
     if (pathname === '/rest/v1/conversations' && request.method === 'PATCH') {
-      const conversation = conversations.find(({ id }) => id === filter('id'));
-      if (conversation) Object.assign(conversation, await readBody(request));
-      response.writeHead(204).end(); return;
+      const conversation = conversations.find(row => row.id === filter('id') && matches('user_id', row.user_id) &&
+        matches('title', row.title) && matches('archived', String(row.archived ?? false)));
+      const update = await readBody(request);
+      if (conversation) Object.assign(conversation, update);
+      if (url.searchParams.has('select')) select(conversation ? [conversation] : []);
+      else response.writeHead(204).end();
+      return;
     }
     if (pathname === '/rest/v1/conversations' && request.method === 'DELETE') {
       conversations = conversations.filter(({ id }) => id !== filter('id'));
@@ -1200,6 +1262,7 @@ try {
       assert.ok(await messageArea.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<=2));
       assert.equal(await messageArea.evaluate(el=>el===document.activeElement),true);
       console.log('WebKit grouped history search and transcript jump passed at '+viewport.width+'px.');
+      await verifyConversationManagement(page, viewport);
       await verifySettingsLayout(page, viewport);
       await context.close();
       continue;
@@ -2463,6 +2526,7 @@ try {
       subscription = null;
       await billing.verifyLifecycle(page, appOrigin, () => subscription);
     }
+    await verifyConversationManagement(page, viewport);
     assert.deepEqual(errors, []);
     console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, previous idea navigation, chat launch and retry for two-AI runs, live two-AI progress in chat, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();
