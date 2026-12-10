@@ -202,8 +202,8 @@ export default function SettingsPage() {
         <section className={styles.section}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 className={styles.sectionLabel}>Current plan</h2>
-              <p className="mt-2 text-2xl font-semibold capitalize">{loading ? 'Loading…' : plan}</p>
+              <p className={styles.sectionLabel}>Current plan</p>
+              <h2 className="mt-2 text-2xl font-semibold capitalize">{loading ? 'Loading…' : plan}</h2>
               <p className="mt-1 text-sm text-slate-400">
                 {loading ? 'Checking your subscription…' : plan === 'free'
                   ? '10 AI messages per month.'
