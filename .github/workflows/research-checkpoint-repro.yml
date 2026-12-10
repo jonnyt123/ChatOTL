@@ -200,7 +200,7 @@ jobs:
           PYTHONHASHSEED=0 python rank23.py
           sha256sum -c GATE_SHA256SUMS
           mv benchmark.json rank-benchmark.json
-          python -c 'import json; x=json.load(open("rank-benchmark.json")); c=json.load(open("cache-benchmark.json")); assert all(v[k]["accepted_wrong"]==0 for v in x.values() for k in ("prior","previous_unseen","batch20_fresh","batch21_fresh","fresh22","fresh23")); assert all(v["comparisons"]==258 for v in c.values())'
+          python -c 'import json; x=json.load(open("rank-benchmark.json")); c=json.load(open("cache-benchmark.json")); assert all(v[k]["accepted_wrong"]==0 for v in x.values() for k in ("prior","previous_unseen","batch20_fresh","batch21_fresh","batch22_fresh","fresh23")); assert all(v["comparisons"]==258 for v in c.values())'
       - name: Publish byte-matching Batch 23 auxiliary checkpoints
         uses: actions/upload-artifact@v4
         with:

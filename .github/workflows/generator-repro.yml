@@ -104,14 +104,17 @@ jobs:
           python build23.py
           sha256sum -c SOURCE_SHA256SUMS
           python factcopy23.py --train --benchmark --recovery
-          python -m unittest -v test_factcopy23
-          python ambiguity23.py
-          python evaluate_guard23.py
-          python numerical23.py
-          python -c 'import json; x=json.load(open("benchmark.json")); assert all(x[f][k]["exact"]==x[f][k]["total"] for f in ("fp32","int8") for k in ("heldout60","shifted120","unseen120","prior_paraphrase120","prior_fresh180","unseen_schema120","missing120")); assert all(x[f]["fresh_families180"]["exact"]>=120 for f in ("fp32","int8"))'
+          # Record behavioral failures, retain diagnostics, and fail the step after qualification.
+          behavior_failures=0
+          python -m unittest -v test_factcopy23 || behavior_failures=1
+          python ambiguity23.py || behavior_failures=1
+          python evaluate_guard23.py || behavior_failures=1
+          python numerical23.py || behavior_failures=1
+          python -c 'import json; x=json.load(open("benchmark.json")); assert all(x[f][k]["exact"]==x[f][k]["total"] for f in ("fp32","int8") for k in ("heldout60","shifted120","unseen120","prior_paraphrase120","prior_fresh180","unseen_schema120","missing120")); assert all(x[f]["fresh_families180"]["exact"]>=120 for f in ("fp32","int8"))' || behavior_failures=1
           sha256sum fact23-*.safetensors > runner-SHA256SUMS
           sha256sum -c LOCAL_SHA256SUMS > original-hash-check.txt 2>&1 || true
           cat original-hash-check.txt
+          exit "$behavior_failures"
       - name: Publish machine-specific reproduction diagnostics (not original weights)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         uses: actions/upload-artifact@v4
