@@ -390,3 +390,10 @@ ol.reply-list { list-style: decimal; }
 .chat-transcript-shell > .chat-scrollbar:focus-visible { outline-offset: -3px; }
 .chat-jump-latest { position: absolute; bottom: .75rem; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--brand-border); border-radius: 50%; color: var(--brand-text); background: var(--brand-raised); box-shadow: 0 3px 12px #0005; cursor: pointer; }
 .chat-jump-latest:hover { border-color: var(--brand-accent); color: var(--brand-accent); }
+
+/* Conversation recency groups remain compact, legible and keyboard accessible. */
+.chat-history-group { display: grid; gap: .12rem; padding-block: .2rem .5rem; }
+.chat-history-period { margin: .45rem .75rem .15rem; font-size: .69rem; font-weight: 650; letter-spacing: .045em; text-transform: uppercase; color: var(--brand-muted); }
+.chat-history-search input { min-height: 2.75rem; font-size: 1rem; }
+.chat-history-search button:focus-visible { outline-offset: -3px; }
+.chat-history-row[aria-current=true] { box-shadow: inset 2px 0 0 var(--brand-accent); }

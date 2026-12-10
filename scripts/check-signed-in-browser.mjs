@@ -1021,8 +1021,14 @@ try {
         attempts: 2, max_steps: 3, brief: { title: 'WebKit comparison fixture', goal: 'Review a saved file', criteria: 'Find edits', requiredFiles: [] }, updated_at: stamp, steps: [step(before.join('\n'), 'Previous draft'), step(after.join('\n'), 'Saved draft')],
         last_error: null, created_at: stamp, parent_run_id: null, parent_step: null, feedback: '', retry_at: null,
         lease_until: null, source_document_ids: [], collaborative: false });
+      await page.route('**/api/workspaces', route => route.fulfill({ status: 503, json: { error: 'fixture unavailable' } }), { times: 1 });
       await page.goto(appOrigin + '/workspaces');
+      await page.getByRole('alert').filter({hasText:'Could not load your workspaces. Please try again.'}).waitFor();
+      const retryWorkspaceLoad = page.getByRole('button', {name:'Retry loading workspaces',exact:true});
+      await retryWorkspaceLoad.tap();
       await page.getByRole('heading', { name: 'WebKit comparison fixture', exact: true }).waitFor();
+      assert.equal(await retryWorkspaceLoad.count(), 0);
+      console.log('WebKit initial workspace retry passed at ' + viewport.width + 'px.');
       const fileScope = page.getByRole('combobox', { name: 'Project file search scope', exact: true });
       const fileSearch = page.getByRole('searchbox', { name: 'Filter project files', exact: true });
       await fileScope.selectOption('saved');
@@ -1160,6 +1166,40 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
       await page.screenshot({ path: join(screenshotDir, 'signed-in-webkit-table-' + viewport.width + '.png') });
       console.log('WebKit Markdown table rendering and responsive containment passed at ' + viewport.width + 'px.');
+      // Add local fixture history only: no provider requests or production data.
+      const historyId = randomUUID();
+      conversations.push({id:historyId,title:'Café archive planning',model:'deepseek-chat',updated_at:'2020-01-01T12:00:00Z'});
+      for (let index = 0; index < 24; index++) {
+        messages.push({id:randomUUID(),conversation_id:historyId,user_id:user.id,role:index%2?'assistant':'user',
+          content:'History fixture message '+index+' — '+('Read this earlier saved message. '.repeat(8)),created_at:new Date(Date.UTC(2020,0,1,12,index)).toISOString()});
+      }
+      await page.reload();
+      if (viewport.width < 768) await page.getByRole('button',{name:'Open conversations',exact:true}).tap();
+      const historySearch = page.getByRole('textbox',{name:'Search conversations',exact:true});
+      await historySearch.fill('planning cafe');
+      const archived = page.getByRole('region',{name:'Older',exact:true});
+      await archived.getByRole('button',{name:'Café archive planning',exact:true}).waitFor();
+      await historySearch.fill('no such history fixture');
+      await page.getByText('No matching conversations.',{exact:true}).waitFor();
+      await page.getByRole('button',{name:'Clear conversation search',exact:true}).tap();
+      assert.equal(await historySearch.inputValue(),'');
+      assert.equal(await historySearch.evaluate(el=>el===document.activeElement),true);
+      await archived.getByRole('button',{name:'Café archive planning',exact:true}).tap();
+      const messageArea = page.getByRole('region',{name:'Conversation messages',exact:true});
+      await messageArea.getByText(/History fixture message 23/).waitFor();
+      await page.waitForFunction(()=> {
+        const area=document.querySelector('[aria-label="Conversation messages"]');
+        return area && area.scrollHeight-area.clientHeight-area.scrollTop<=2;
+      });
+      await messageArea.evaluate(el=>{el.scrollTop=0;});
+      const jumpToEnd = page.getByRole('button',{name:'Jump to latest message',exact:true});
+      await jumpToEnd.waitFor();
+      assert.equal(await messageArea.evaluate(el=>el.scrollTop),0);
+      await jumpToEnd.tap();
+      await jumpToEnd.waitFor({state:'hidden'});
+      assert.ok(await messageArea.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<=2));
+      assert.equal(await messageArea.evaluate(el=>el===document.activeElement),true);
+      console.log('WebKit grouped history search and transcript jump passed at '+viewport.width+'px.');
       await verifySettingsLayout(page, viewport);
       await context.close();
       continue;
@@ -2248,6 +2288,18 @@ try {
     assert.ok(await messageViewport.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop <= 2));
     assert.equal(await messageViewport.evaluate(el => el === document.activeElement), true);
     console.log('Transcript jump and keyboard focus passed at ' + viewport.width + 'px.');
+    {
+      if (viewport.width < 768) await page.getByRole('button',{name:'Open conversations',exact:true}).click();
+      const historySearch = page.getByRole('textbox',{name:'Search conversations',exact:true});
+      await historySearch.fill('no matching history fixture');
+      await page.getByText('No matching conversations.',{exact:true}).waitFor();
+      await page.getByRole('button',{name:'Clear conversation search',exact:true}).click();
+      assert.equal(await historySearch.inputValue(),'');
+      assert.equal(await historySearch.evaluate(el=>el===document.activeElement),true);
+      await page.getByRole('region',{name:'Today',exact:true}).waitFor();
+      if (viewport.width < 768) await page.getByRole('button',{name:'Dismiss conversations',exact:true}).click();
+      console.log('Chromium history groups and search recovery passed at '+viewport.width+'px.');
+    }
     console.log('Safe reply Markdown, code copy and overflow passed at ' + viewport.width + 'px.');
     assert.equal(await exactReply.getByRole('region', { name: 'Choose a direction', exact: true }).count(), 0);
 
