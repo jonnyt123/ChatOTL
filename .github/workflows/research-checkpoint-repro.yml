@@ -12,6 +12,7 @@ on:
       - 'research/otl-ai/batch20-aux/**'
       - 'research/otl-ai/batch21-aux/**'
       - 'research/otl-ai/batch22-aux/**'
+      - 'research/otl-ai/batch23-aux/**'
       - '.github/workflows/research-checkpoint-repro.yml'
   workflow_dispatch:
 
@@ -178,6 +179,33 @@ jobs:
         with:
           name: chatotl-batch22-aux-exact
           path: research/otl-ai/batch22-aux/
+          retention-days: 7
+      - name: Reproduce Batch 23 auxiliary models and cached feature parity
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch23-aux
+          sha256sum -c SOURCE_SHA256SUMS
+          cp ../batch22-aux/*.py .
+          cp ../batch21-aux/router-fp32.safetensors batch21-fp32.safetensors
+          cp ../batch21-aux/router-int8.safetensors batch21-int8.safetensors
+          cp ../batch21-aux/router-state.safetensors batch21-state.safetensors
+          cp ../batch22-aux/router-fp32.safetensors batch22-fp32.safetensors
+          cp ../batch22-aux/router-int8.safetensors batch22-int8.safetensors
+          cp ../batch22-aux/router-state.safetensors batch22-state.safetensors
+          cp ../batch22-aux/gate-*.safetensors ../batch22-aux/rank-*.safetensors ../batch22-aux/semantic-*.safetensors ../batch22-aux/consensus-*.safetensors .
+          cp ../batch22-aux/rank-benchmark.json baseline-benchmark.json
+          PYTHONHASHSEED=0 python router23.py
+          sha256sum -c ROUTER_SHA256SUMS
+          mv benchmark.json router-benchmark.json
+          PYTHONHASHSEED=0 python rank23.py
+          sha256sum -c GATE_SHA256SUMS
+          mv benchmark.json rank-benchmark.json
+          python -c 'import json; x=json.load(open("rank-benchmark.json")); c=json.load(open("cache-benchmark.json")); assert all(v[k]["accepted_wrong"]==0 for v in x.values() for k in ("prior","previous_unseen","batch20_fresh","batch21_fresh","fresh22","fresh23")); assert all(v["comparisons"]==258 for v in c.values())'
+      - name: Publish byte-matching Batch 23 auxiliary checkpoints
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch23-aux-exact
+          path: research/otl-ai/batch23-aux/
           retention-days: 7
       - name: Diagnose rank training cross-process determinism
         run: |
