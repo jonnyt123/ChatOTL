@@ -14,6 +14,7 @@ on:
       - 'research/otl-ai/batch22-aux/**'
       - 'research/otl-ai/batch23-aux/**'
       - 'research/otl-ai/batch24-aux/**'
+      - 'research/otl-ai/batch25-aux/**'
       - '.github/workflows/research-checkpoint-repro.yml'
   workflow_dispatch:
 
@@ -24,7 +25,7 @@ jobs:
   reproduce-batch15:
     if: github.ref == 'refs/heads/research/otl-models'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
@@ -36,11 +37,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13.5'
+      - name: Select compatible numerical backend and record CPU flags
+        shell: bash
+        run: |
+          set -euo pipefail
+          flags="$(grep -m1 '^flags' /proc/cpuinfo)"
+          printf '%s\n' "$flags"
+          compatible=1
+          for flag in avx2 fma avx512f avx512dq avx512bw avx512vl; do
+            grep -qw "$flag" <<< "$flags" || compatible=0
+          done
+          if [ "$compatible" = 1 ]; then
+            echo 'OPENBLAS_CORETYPE=SkylakeX' >> "$GITHUB_ENV"
+            echo 'Pinned compatible original Batch 14 backend: SkylakeX'
+          else
+            echo 'CPU lacks required flags; retain native dispatch and strict hashes'
+          fi
       - name: Reproduce and compare original downloaded checksums
         run: |
           set -euo pipefail
           cd research/otl-ai/hybrid-batch14
           python -m pip install -r requirements.txt
+          python -c 'import numpy as np; np.show_runtime()'
           python hybrid.py --train
           python -m unittest -v test_hybrid
           printf '%s\n' '111addb82da08c95bb107825d92d6085fd43f9f07b27fe65943d3c3e358d557d  router-fp32.safetensors' '77f1e0b1f553748628e1fdb05d67caa99fc7dba8595c341560ca2870e2192828  router-int8.safetensors' | sha256sum -c -
@@ -230,6 +248,27 @@ jobs:
         with:
           name: chatotl-batch24-aux-exact
           path: research/otl-ai/batch24-aux/
+          retention-days: 7
+      - name: Reproduce Batch 25 stack and retrieval construction parity
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch25-aux
+          cp ../batch24-aux/*.py .
+          cp ../batch24-aux/batch21-*.safetensors ../batch24-aux/batch23-*.safetensors .
+          cp ../batch24-aux/router-fp32.safetensors batch24-fp32.safetensors
+          cp ../batch24-aux/router-int8.safetensors batch24-int8.safetensors
+          cp ../batch24-aux/gate-*.safetensors ../batch24-aux/rank-*.safetensors ../batch24-aux/semantic-*.safetensors ../batch24-aux/consensus-*.safetensors ../batch24-aux/baseline-benchmark.json .
+          sha256sum -c SOURCE_SHA256SUMS
+          PYTHONHASHSEED=0 python router25.py
+          sha256sum -c STACK_SHA256SUMS
+          mv benchmark.json router-benchmark.json
+          PYTHONHASHSEED=0 python rank25.py
+          python -c 'import json; x=json.load(open("benchmark25.json")); assert all(v["paired_comparisons"]==466 and all(s["wrong_accepted"]==0 for s in v["suites"].values()) for v in x.values())'
+      - name: Publish byte-matching Batch 25 stack and retrieval diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch25-aux-exact
+          path: research/otl-ai/batch25-aux/
           retention-days: 7
       - name: Diagnose rank training cross-process determinism
         run: |

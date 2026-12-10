@@ -1,0 +1,2 @@
+# Batch25 auxiliary experiments
+Stack preserves original routers but fails replacement gate: Batch18 41/48 unsupported7/12, Batch21 46/48, fresh42/48. Index reuses exact hashed embedding, preloads weights and thresholds, feature and decision parity on 932 checks; 238/238 prior negatives and 9/24 historical coverage preserved. Synthetic long-decoy scale only, not customer latency. Batch14 original CPU probe: default/SkylakeX matched 2/2 local hashes; Haswell, Sandybridge, Nehalem 0/2. Select SkylakeX only when compatible flags exist, retain exact hash gates.

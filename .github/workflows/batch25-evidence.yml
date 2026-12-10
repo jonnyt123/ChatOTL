@@ -1,0 +1,83 @@
+name: Batch 25 independent evidence gates
+on:
+  push:
+    branches: [research/otl-models]
+    paths:
+      - 'research/otl-ai/batch25/**'
+      - '.github/workflows/batch25-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reproduce:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Restore exact successful Batch 23 artifact (16349704185)
+        uses: actions/download-artifact@v4
+        with:
+          name: chatotl-generator-runner-diagnostics
+          run-id: 48438094434
+          github-token: ${{ github.token }}
+          path: recovered
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install numpy==2.3.5 safetensors==0.7.0 packaging==25.0
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -c 'import torch,numpy as np; assert torch.version.cuda is None; print(torch.__config__.show()); np.show_runtime()'
+      - name: Prepare exact source and verify all original input state hashes
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch25
+          cp ../batch22/factcopy21.py ../batch22/factcopy20.py ../batch22/generator18.py ../batch22/copy19.py ../batch22/build22.py .
+          cp ../batch23/build23.py ../batch23/provenance23.py ../batch24/build24.py ../batch24/build24_frozen.py .
+          cp ../../../recovered/batch20/fact-state.safetensors base-state.safetensors
+          cp ../../../recovered/batch21/fact21-state.safetensors ../../../recovered/batch21/prior-paraphrases.json .
+          cp ../../../recovered/batch22/fact22-state.safetensors .
+          cp ../../../recovered/batch23/fact23-*.safetensors .
+          cp ../../../recovered/batch23/ambiguity-benchmark.json prior-ambiguity.json
+          sha256sum -c ORIGINAL_INPUT_SHA256SUMS
+          python build22.py
+          python build23.py
+          python build24.py
+          python build24_frozen.py
+          sha256sum -c SOURCE_SHA256SUMS
+          python -c 'import hashlib,json; f=lambda n: hashlib.sha256(json.dumps([[r["prompt"],r.get("expected"),r.get("kind")] for r in json.load(open(n))["fp32"]["results"]],separators=(",",":"),ensure_ascii=True).encode()).hexdigest(); assert f("prior-paraphrases.json")=="5b07ce6b35982cdfd760f104f5dc55a18dff11a78add8d8b6640528f8d27d9d9"; assert f("prior-ambiguity.json")=="a64e5827d569684f2bf03e7154cc0a2cf7514476ec0ba8fae71cbb2cbafb7155"'
+      - name: Train both evidence heads and verify recovery and behavior
+        id: train
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch25
+          python gate25.py
+          python paired25.py
+          python -m unittest -v test_gate25
+          sha256sum -c ORIGINAL_INPUT_SHA256SUMS
+      - name: Preserve research-only runner diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch25-evidence-runner-diagnostics
+          path: |
+            research/otl-ai/batch25/gate-*.safetensors
+            research/otl-ai/batch25/paired-*.safetensors
+            research/otl-ai/batch25/*-benchmark.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Strict original output checkpoint gate
+        if: ${{ !cancelled() }}
+        run: |
+          cd research/otl-ai/batch25
+          sha256sum -c LOCAL_SHA256SUMS
