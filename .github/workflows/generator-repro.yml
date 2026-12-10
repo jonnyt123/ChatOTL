@@ -9,6 +9,7 @@ on:
       - 'research/otl-ai/batch21/**'
       - 'research/otl-ai/batch22/**'
       - 'research/otl-ai/batch23/**'
+      - 'research/otl-ai/batch24/**'
       - '.github/workflows/generator-repro.yml'
   workflow_dispatch:
 
@@ -21,7 +22,7 @@ jobs:
   reproduce:
     if: github.ref == 'refs/heads/research/otl-models'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 18
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '2'
@@ -115,6 +116,27 @@ jobs:
           sha256sum -c LOCAL_SHA256SUMS > original-hash-check.txt 2>&1 || true
           cat original-hash-check.txt
           exit "$behavior_failures"
+      - name: Reproduce Batch 24 learned abstention experiments
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch24
+          cp ../batch23/factcopy*.py ../batch23/generator18.py ../batch23/copy19.py .
+          cp ../batch23/base-state.safetensors ../batch23/fact21-state.safetensors ../batch23/fact22-state.safetensors ../batch23/fact23-state.safetensors ../batch23/prior-paraphrases.json .
+          cp ../batch23/ambiguity-benchmark.json prior-ambiguity.json
+          python build24.py
+          python build24_frozen.py
+          sha256sum -c SOURCE_SHA256SUMS
+          python factcopy24.py --train --benchmark --recovery
+          mv benchmark.json joint-benchmark.json
+          python factcopy24f.py --train --benchmark --recovery
+          mv benchmark.json frozen-benchmark.json
+          python -m unittest -v test_batch24
+          python numerical24.py
+          sha256sum fact24*.safetensors > runner-SHA256SUMS
+          sha256sum -c LOCAL_SHA256SUMS > original-hash-check.txt 2>&1 || true
+          cat original-hash-check.txt
+          # These are deliberately rejected candidates, not release-qualified models.
       - name: Publish machine-specific reproduction diagnostics (not original weights)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         uses: actions/upload-artifact@v4
@@ -139,6 +161,9 @@ jobs:
             research/otl-ai/batch23/ambiguity-benchmark.json
             research/otl-ai/batch23/guard-benchmark.json
             research/otl-ai/batch23/numerical-probe.json
+            research/otl-ai/batch24/fact24*.safetensors
+            research/otl-ai/batch24/*-benchmark.json
+            research/otl-ai/batch24/numerical24.json
             research/otl-ai/batch*/runner-SHA256SUMS
             research/otl-ai/batch*/original-hash-check.txt
           retention-days: 7
@@ -153,4 +178,5 @@ jobs:
           (cd research/otl-ai/batch21 && sha256sum -c LOCAL_SHA256SUMS) || failures=1
           (cd research/otl-ai/batch22 && sha256sum -c LOCAL_SHA256SUMS) || failures=1
           (cd research/otl-ai/batch23 && sha256sum -c LOCAL_SHA256SUMS) || failures=1
+          (cd research/otl-ai/batch24 && sha256sum -c LOCAL_SHA256SUMS) || failures=1
           exit "$failures"

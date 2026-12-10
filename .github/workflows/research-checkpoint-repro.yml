@@ -13,6 +13,7 @@ on:
       - 'research/otl-ai/batch21-aux/**'
       - 'research/otl-ai/batch22-aux/**'
       - 'research/otl-ai/batch23-aux/**'
+      - 'research/otl-ai/batch24-aux/**'
       - '.github/workflows/research-checkpoint-repro.yml'
   workflow_dispatch:
 
@@ -206,6 +207,29 @@ jobs:
         with:
           name: chatotl-batch23-aux-exact
           path: research/otl-ai/batch23-aux/
+          retention-days: 7
+      - name: Reproduce Batch 24 router and retrieval parity across corpus sizes
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch24-aux
+          cp ../batch23-aux/*.py .
+          cp ../batch23-aux/batch21-*.safetensors ../batch23-aux/batch22-*.safetensors .
+          cp ../batch23-aux/router-fp32.safetensors batch23-fp32.safetensors
+          cp ../batch23-aux/router-int8.safetensors batch23-int8.safetensors
+          cp ../batch23-aux/router-state.safetensors batch23-state.safetensors
+          cp ../batch23-aux/gate-*.safetensors ../batch23-aux/rank-*.safetensors ../batch23-aux/semantic-*.safetensors ../batch23-aux/consensus-*.safetensors ../batch23-aux/alternate-*.safetensors ../batch23-aux/baseline-benchmark.json .
+          python build_router24.py
+          sha256sum -c SOURCE_SHA256SUMS
+          PYTHONHASHSEED=0 python router24.py
+          sha256sum -c ROUTER_SHA256SUMS
+          mv benchmark.json router-benchmark.json
+          PYTHONHASHSEED=0 python rank24.py
+          python -c 'import json; x=json.load(open("scale-benchmark.json")); assert all(v["paired_comparisons"]==346 and all(s["accepted_wrong"]==0 for s in v["suites"].values()) and v["suites"]["fresh24"]["negative_abstained"]==114 for v in x.values())'
+      - name: Publish byte-matching Batch 24 auxiliary checkpoints and retrieval diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch24-aux-exact
+          path: research/otl-ai/batch24-aux/
           retention-days: 7
       - name: Diagnose rank training cross-process determinism
         run: |
