@@ -2,7 +2,7 @@
 
 import { loadSavedFiles } from '@/lib/files/saved-file-load';
 
-import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import NextImage from 'next/image';
 import Link from 'next/link';
 import { Brand } from '../site-chrome';
@@ -12,6 +12,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
+  ArrowDown,
   ArrowUp,
   BookOpen,
   Calculator,
@@ -159,6 +160,9 @@ export default function ChatPage() {
   const [savedFileSearch, setSavedFileSearch] = useState('');
   const [savedFilesOpen, setSavedFilesOpen] = useState(false);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const transcriptRef = useRef<HTMLDivElement | null>(null);
+  const followLatest = useRef(true);
+  const [awayFromLatest, setAwayFromLatest] = useState(false);
   const workspaceRef = useRef<HTMLElement | null>(null);
   const sidebarRef = useRef<HTMLElement | null>(null);
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -323,6 +327,45 @@ export default function ChatPage() {
   useEffect(() => {
     if (isReferencePlugin(composerMode)) referenceInputRef.current?.focus();
   }, [composerMode]);
+
+  function jumpToLatest() {
+    followLatest.current = true;
+    const transcript = transcriptRef.current;
+    if (transcript) {
+      transcript.scrollTop = transcript.scrollHeight;
+      transcript.focus({ preventScroll: true });
+    }
+    setAwayFromLatest(false);
+  }
+
+  function trackTranscriptScroll() {
+    const transcript = transcriptRef.current;
+    if (!transcript) return;
+    const nearBottom = transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop <= 72;
+    followLatest.current = nearBottom;
+    setAwayFromLatest(!nearBottom);
+  }
+
+  // Follow new content only while the reader is near the end; never pull them
+  // away from an older message or explicitly focused idea options.
+  useLayoutEffect(() => {
+    const transcript = transcriptRef.current;
+    if (!historyLoading && followLatest.current && transcript) {
+      transcript.scrollTop = transcript.scrollHeight;
+    }
+  }, [messages, historyLoading, pendingMode]);
+
+  useEffect(() => {
+    const transcript = transcriptRef.current;
+    const content = transcript?.firstElementChild;
+    if (!transcript || !content || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (followLatest.current && !historyLoading) transcript.scrollTop = transcript.scrollHeight;
+    });
+    observer.observe(transcript);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [historyLoading, messages.length === 0]);
 
   useEffect(() => {
     if (!focusedReplyId || historyLoading) return;
@@ -497,6 +540,8 @@ export default function ChatPage() {
       setSelectedConversationId(conversationId);
       setActiveWorkspace(workspace);
       setReferenceInput('');
+      followLatest.current = !replyId;
+      setAwayFromLatest(Boolean(replyId));
       setMessages(visible);
     } catch (caught) {
       if (historyRequestRef.current === requestId) {
@@ -518,6 +563,8 @@ export default function ChatPage() {
     setComposerMode('chat');
     setReferenceInput('');
     setMobileMenuOpen(false);
+    followLatest.current = true;
+    setAwayFromLatest(false);
     setMessages([]);
     setAttachedDocumentIds([]);
     setInput('');
@@ -960,6 +1007,8 @@ export default function ChatPage() {
 
       const nextMessages: Message[] = [...messages, userMessage as Message];
       messageSaved = true;
+      followLatest.current = true;
+      setAwayFromLatest(false);
       setMessages(nextMessages);
 
       if (mode === 'image') {
@@ -1063,11 +1112,11 @@ export default function ChatPage() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="w-full bg-transparent outline-none"
+            className="min-w-0 w-full bg-transparent outline-none"
             aria-label="Search conversations"
             placeholder="Search conversations"
           />
-          {search && <button type="button" aria-label="Clear conversation search" onClick={() => setSearch('')} className="grid h-8 w-8 shrink-0 place-items-center rounded-md hover:bg-white/10"><X size={15} aria-hidden="true" /></button>}
+          {search && <button type="button" aria-label="Clear conversation search" onClick={() => setSearch('')} className="grid h-11 w-11 shrink-0 place-items-center rounded-md hover:bg-white/10"><X size={15} aria-hidden="true" /></button>}
         </label>
 
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto text-sm">
@@ -1168,7 +1217,9 @@ export default function ChatPage() {
           </div>
         )}
 
-        <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+        <div className="chat-transcript-shell">
+        <div ref={transcriptRef} onScroll={trackTranscriptScroll} role="region" aria-label="Conversation messages" tabIndex={0}
+          className="chat-scrollbar h-full min-h-0 overflow-y-auto px-4 py-6 sm:px-6">
           {historyLoading ? (
             <div className="mx-auto flex h-full max-w-2xl items-center justify-center gap-2 text-sm text-slate-400">
               <Loader2 className="animate-spin" size={16} /> Loading conversation…
@@ -1259,6 +1310,12 @@ export default function ChatPage() {
               )}
             </div>
           )}
+        </div>
+        {!historyLoading && messages.length > 0 && awayFromLatest && (
+          <button type="button" className="chat-jump-latest" onClick={jumpToLatest} aria-label="Jump to latest message" title="Jump to latest message">
+            <ArrowDown size={20} aria-hidden="true" />
+          </button>
+        )}
         </div>
 
         {(error || replyStopped) && (

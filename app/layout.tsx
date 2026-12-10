@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   description: 'A private AI workspace for conversations, files, and ideas.',
   metadataBase: new URL(siteUrl),
   icons: {
-    icon: [{ url: '/chatotl-icon.webp', type: 'image/webp', sizes: '256x256' }, { url: '/chatotl-touch.png', type: 'image/png', sizes: '180x180' }],
-    apple: [{ url: '/chatotl-touch.png', sizes: '180x180', type: 'image/png' }],
+    icon: [{ url: '/chatotl-icon-white.webp', type: 'image/webp', sizes: '256x256' }, { url: '/chatotl-touch-white.png', type: 'image/png', sizes: '180x180' }],
+    apple: [{ url: '/chatotl-touch-white.png', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
     title: 'ChatOTL — Private AI chat',

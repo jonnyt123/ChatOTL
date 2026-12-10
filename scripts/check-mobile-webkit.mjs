@@ -22,6 +22,12 @@ try {
     const width=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'horizontal overflow: '+name);
     await page.goto(origin);
     await page.getByRole('heading',{level:1,name:'Your AI. Your space.'}).waitFor();
+    assert.equal(await page.locator('.site-home-hero img').getAttribute('src'), '/chatotl-icon-white.webp');
+    const mark = page.getByRole('link', { name: 'ChatOTL home' }).first().locator('img.site-mark');
+    await mark.waitFor({state:'visible'});
+    await mark.evaluate(img => img.decode());
+    const accent = await page.locator('.site-home').evaluate(el => getComputedStyle(el).getPropertyValue('--brand-accent').trim());
+    assert.equal(accent, '#f4f7fa');
     await width();
     const demo=page.locator('details.site-home-demo');
     await demo.locator('summary').tap();

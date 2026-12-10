@@ -32,6 +32,7 @@ type WorkspaceList = { workspaces: ProjectWorkspace[]; canCreate: boolean; twoAi
 
 export default function WorkspacePanel() {
   const [data, setData] = useState<WorkspaceList | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [error, setError] = useState('');
@@ -46,11 +47,17 @@ export default function WorkspacePanel() {
 
   useEffect(() => {
     const controller = new AbortController();
+    let disposed = false;
+    const timeout = setTimeout(() => {
+      if (!disposed) setError('Could not load your workspaces. Please try again.');
+      controller.abort();
+    }, 12000);
     async function load() {
       try {
         const requested = new URLSearchParams(window.location.search).get('project');
         const endpoint = requested ? '/api/workspaces?project=' + encodeURIComponent(requested) : '/api/workspaces';
         const response = await fetch(endpoint, { signal: controller.signal });
+        if (controller.signal.aborted || disposed) return;
         if (response.status === 401) {
           window.location.assign('/auth?next=' + encodeURIComponent('/workspaces' + window.location.search));
           return;
@@ -67,12 +74,18 @@ export default function WorkspacePanel() {
           setError('Could not find this project.');
         }
       } catch {
-        if (!controller.signal.aborted) setError('Could not load your workspaces. Reload to try again.');
+        if (!controller.signal.aborted && !disposed) setError('Could not load your workspaces. Please try again.');
+      } finally {
+        clearTimeout(timeout);
       }
     }
     void load();
-    return () => controller.abort();
-  }, []);
+    return () => {
+      disposed = true;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [loadAttempt]);
 
   function open(next?: ProjectWorkspace) {
     const url = new URL(window.location.href);
@@ -224,6 +237,7 @@ export default function WorkspacePanel() {
 
       <div className={styles.content}>
         {error && <p role="alert" className={styles.error}>{error}</p>}
+        {!data && error && <button type="button" className={styles.secondary} onClick={() => { setError(''); setLoadAttempt(attempt => attempt + 1); }}>Retry loading workspaces</button>}
         {!data && !error && <p role="status" className={styles.loading}>Loading workspaces…</p>}
         {data && (
           <div className={styles.shell}>

@@ -42,19 +42,36 @@ async function checkBrand(page) {
   const mark = page.getByRole('link', { name: 'ChatOTL home' }).first().locator('img.site-mark');
   await mark.waitFor({ state: 'visible' });
   await mark.evaluate(image => image.decode());
-  assert.equal(await mark.getAttribute('src'), '/chatotl-icon.webp');
+  assert.equal(await mark.getAttribute('src'), '/chatotl-icon-white.webp');
   assert.equal(await mark.evaluate(image => image.naturalWidth), 256);
+  // Sample the three actual indicator centers, not a CSS tint or placeholder.
+  const dotPixels = await mark.evaluate(image => {
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    return [.434, .5, .565].map(x => Array.from(ctx.getImageData(Math.floor(canvas.width * x), Math.floor(canvas.height * .607), 1, 1).data));
+  });
+  for (const [r, g, b, a] of dotPixels) {
+    assert.ok(Math.min(r, g, b) >= 235 && Math.max(r, g, b) - Math.min(r, g, b) <= 14 && a === 255, 'Logo indicator must be white: ' + [r,g,b,a]);
+  }
+  const touchIcon = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = '/chatotl-touch-white.png'; await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  });
+  assert.deepEqual(touchIcon, [180, 180]);
   assert.equal(await mark.getAttribute('alt'), '');
-  assert.ok(await page.locator('link[rel="icon"][href="/chatotl-icon.webp"]').count());
-  assert.ok(await page.locator('link[rel="apple-touch-icon"][href="/chatotl-touch.png"]').count());
+  assert.ok(await page.locator('link[rel="icon"][href="/chatotl-icon-white.webp"]').count());
+  assert.ok(await page.locator('link[rel="apple-touch-icon"][href="/chatotl-touch-white.png"]').count());
 }
 
 async function checkHome(page, name) {
   await openPage(page, '/');
   await checkBrand(page);
   await page.getByRole('heading', { level: 1, name: 'Your AI. Your space.' }).waitFor();
-  assert.equal(await page.locator('.site-home').evaluate(el => getComputedStyle(el).getPropertyValue('--brand-accent').trim()), '#59e6be');
-  assert.equal(await page.locator('.site-home-hero img').getAttribute('src'), '/chatotl-icon.webp');
+  assert.equal(await page.locator('.site-home').evaluate(el => getComputedStyle(el).getPropertyValue('--brand-accent').trim()), '#f4f7fa');
+  assert.equal(await page.locator('.site-home-hero img').getAttribute('src'), '/chatotl-icon-white.webp');
   assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), 'ChatOTL — Your AI. Your space.');
   assert.match(await page.locator('meta[property="og:description"]').getAttribute('content'), /private AI workspace\. Start free\.$/);
   await page.getByText('Ask questions, work with files and build on your conversations in one private AI workspace. Start free.', { exact: true }).waitFor();
