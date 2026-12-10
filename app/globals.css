@@ -1,28 +1,45 @@
 @import 'tailwindcss';
 
+/* ChatOTL brand: the existing dark navy OTL speech bubble, white wordmark
+   and mint indicator dots. Use shared semantic surfaces across all routes. */
 @theme {
-  --color-ink: #080b12;
-  --color-panel: #101522;
-  --color-line: #202838;
-  --color-glow: #62f5ff;
+  --color-ink: #090d14;
+  --color-panel: #111923;
+  --color-line: #2b3947;
+  --color-glow: #59e6be;
+  --color-teal-100: #d2fff0;
+  --color-teal-200: #79eac8;
+  --color-teal-300: #59e6be;
 }
 
 :root {
   color-scheme: dark;
-  --background: #080b12;
-  --foreground: #eef4ff;
+  --brand-canvas: #090d14;
+  --brand-surface: #111923;
+  --brand-raised: #18232f;
+  --brand-border: #2b3947;
+  --brand-text: #f4f7fa;
+  --brand-muted: #acb9c8;
+  --brand-accent: #59e6be;
+  --brand-accent-hover: #85f1d1;
+  --brand-accent-ink: #08251e;
+  --brand-selected: #18372f;
+  --brand-radius: 1.25rem;
+  --background: var(--brand-canvas);
+  --foreground: var(--brand-text);
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: radial-gradient(circle at top left, rgba(98,245,255,.12), transparent 32rem), #080b12;
+  background: var(--background);
   color: var(--foreground);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 3px; }
 
 .chat-scrollbar::-webkit-scrollbar { width: 10px; }
-.chat-scrollbar::-webkit-scrollbar-thumb { background: #263247; border-radius: 999px; }
+.chat-scrollbar::-webkit-scrollbar-thumb { background: var(--brand-border); border-radius: 999px; }

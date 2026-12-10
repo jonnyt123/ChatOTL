@@ -174,7 +174,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="chat-workspace min-h-screen bg-[#090d14] px-4 py-10 text-white">
+    <main className="chat-workspace min-h-screen bg-ink px-4 py-10 text-white">
       <div className="mx-auto max-w-2xl">
         <Link href="/chat" className="text-sm text-teal-200 hover:text-teal-100">← Back to chat</Link>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight">Settings</h1>

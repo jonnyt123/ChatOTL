@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { PublicHeader, PublicFooter } from './site-chrome';
+import { Brand, PublicHeader, PublicFooter } from './site-chrome';
 import HomeDemo from './home-demo';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 
@@ -28,6 +28,7 @@ export default function Home() {
       <PublicHeader home />
       <main id="main-content" className="site-wrap site-home-main">
         <section className="site-home-hero" aria-labelledby="home-heading">
+          <Brand markOnly />
           <h1 id="home-heading">Your AI. <em>Your space.</em></h1>
           <p>Ask questions, work with files and build on your conversations in one private AI workspace. Start free.</p>
           <Link href="/auth?mode=signup&next=%2Fchat" prefetch={false} className="site-button site-primary">Start chatting free <ArrowRight size={18} aria-hidden="true" /></Link>

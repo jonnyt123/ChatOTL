@@ -960,6 +960,15 @@ try {
     }
     if (webkitRecovery) {
       await page.getByRole('textbox', { name: 'Chat message' }).fill('Draft preserved after retry');
+      const attach = page.getByRole('button', { name: 'Attach a file', exact: true });
+      const attachBox = await attach.boundingBox();
+      const sendBox = await page.getByRole('button', { name: 'Send message', exact: true }).boundingBox();
+      assert.ok(attachBox && sendBox && attachBox.width >= 44 && attachBox.height >= 44 && attachBox.x < sendBox.x);
+      const nativePicker = page.waitForEvent('filechooser');
+      await attach.tap();
+      await nativePicker;
+      assert.equal(await page.getByRole('dialog', { name: 'Plugins', exact: true }).isVisible(), false);
+      console.log('Native attachment picker opens directly from left composer control at ' + viewport.width + 'px.');
       assert.equal(await page.getByRole('textbox', { name: 'Chat message' }).inputValue(), 'Draft preserved after retry');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'Signed-in WebKit layout overflows');
       assert.deepEqual(errors, [], 'Signed-in WebKit runtime errors');
@@ -1161,6 +1170,7 @@ try {
     await plugins.focus();
     await page.keyboard.press('Enter');
     await picker.getByRole('button', { name: /web search/i }).waitFor();
+    assert.equal(await picker.getByRole('button', { name: /attach a file/i }).count(), 0, 'Attachments are not plugins.');
     if (viewport.width < 768) {
       assert.equal(overviewRequests.length, 0, 'A closed mobile sidebar must not fetch project overviews.');
     }
@@ -1195,14 +1205,17 @@ try {
     await plugins.click();
     await picker.getByRole('button', { name: /image generation/i }).click();
     await page.getByRole('textbox', { name: 'Image prompt' }).waitFor();
-    await plugins.click();
+    const attach = page.getByRole('button', { name: 'Attach a file', exact: true });
     const fileChooser = page.waitForEvent('filechooser');
-    await picker.getByRole('button', { name: /attach a file/i }).click();
+    await attach.click();
     await fileChooser;
     await plugins.click();
     await picker.getByRole('button', { name: /regular chat/i, pressed: true }).click();
     const composer = page.getByRole('textbox', { name: 'Chat message' });
     const send = page.getByRole('button', { name: 'Send message' });
+    const attachmentBox = await attach.boundingBox();
+    const sendControlBox = await send.boundingBox();
+    assert.ok(attachmentBox && sendControlBox && attachmentBox.width >= 44 && attachmentBox.height >= 44 && attachmentBox.x < sendControlBox.x, 'Attachment is a 44px left-hand composer control.');
     if (viewport.width < 768) {
       const singleLine = await composer.boundingBox();
       assert.ok(singleLine && singleLine.height >= 44, 'Composer must provide a comfortable touch target.');
@@ -1333,9 +1346,8 @@ try {
     await page.getByText(/I combined 2 chats/).waitFor();
     assert.equal(fusionSources.length, 2);
 
-    await plugins.click();
     const uploadPicker = page.waitForEvent('filechooser');
-    await picker.getByRole('button', { name: /attach a file/i }).click();
+    await attach.click();
     const upload = await uploadPicker;
     let registrationStatuses = [];
     let initialRegistrationMissing = true;

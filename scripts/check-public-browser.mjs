@@ -53,6 +53,8 @@ async function checkHome(page, name) {
   await openPage(page, '/');
   await checkBrand(page);
   await page.getByRole('heading', { level: 1, name: 'Your AI. Your space.' }).waitFor();
+  assert.equal(await page.locator('.site-home').evaluate(el => getComputedStyle(el).getPropertyValue('--brand-accent').trim()), '#59e6be');
+  assert.equal(await page.locator('.site-home-hero img').getAttribute('src'), '/chatotl-icon.webp');
   assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), 'ChatOTL — Your AI. Your space.');
   assert.match(await page.locator('meta[property="og:description"]').getAttribute('content'), /private AI workspace\. Start free\.$/);
   await page.getByText('Ask questions, work with files and build on your conversations in one private AI workspace. Start free.', { exact: true }).waitFor();
