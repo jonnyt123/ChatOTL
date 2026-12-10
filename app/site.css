@@ -382,3 +382,11 @@ ol.reply-list { list-style: decimal; }
 .reply-table tbody tr:nth-child(even) { background: var(--brand-surface); }
 .reply-table tbody tr:last-child td { border-bottom: 0; }
 .reply-table:focus-visible { outline-offset: 2px; }
+
+/* Keep transcript navigation independent of the composer and prevent browser anchoring
+   from competing with explicit follow-latest behavior. */
+.chat-transcript-shell { position: relative; flex: 1 1 0%; min-height: 0; min-width: 0; }
+.chat-transcript-shell > .chat-scrollbar { overflow-anchor: none; }
+.chat-transcript-shell > .chat-scrollbar:focus-visible { outline-offset: -3px; }
+.chat-jump-latest { position: absolute; bottom: .75rem; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--brand-border); border-radius: 50%; color: var(--brand-text); background: var(--brand-raised); box-shadow: 0 3px 12px #0005; cursor: pointer; }
+.chat-jump-latest:hover { border-color: var(--brand-accent); color: var(--brand-accent); }

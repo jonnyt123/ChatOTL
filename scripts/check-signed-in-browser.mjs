@@ -1496,8 +1496,14 @@ try {
     await image.evaluate((element) => element.decode());
 
     subscription = null;
+    await page.route('**/api/workspaces', route => route.fulfill({ status: 503, json: { error: 'fixture unavailable' } }), { times: 1 });
     await page.goto(appOrigin + '/workspaces');
+    await page.getByRole('alert').filter({hasText:'Could not load your workspaces. Please try again.'}).waitFor();
+    const retryWorkspace = page.getByRole('button', { name: 'Retry loading workspaces', exact: true });
+    await retryWorkspace.click();
     await page.getByText('Available with Pro and Unlimited.', { exact: false }).waitFor();
+    assert.equal(await retryWorkspace.count(), 0);
+    console.log('Workspace initial-load retry recovered without navigation at ' + viewport.width + 'px.');
     const denied = await page.request.post(appOrigin + '/api/workspaces', {
       data: { title: 'Fixture workspace', goal: workspaceGoal, completion_criteria: workspaceCriteria, web_search_enabled: false },
     });
@@ -2232,6 +2238,16 @@ try {
     await formatted.getByRole('button', { name: 'Copy code', exact: true }).click();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'const answer = 42;');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
+    const transcript = page.getByRole('region', { name: 'Conversation messages', exact: true });
+    const jump = page.getByRole('button', { name: 'Jump to latest message', exact: true });
+    await transcript.evaluate(el => { el.scrollTop = 0; });
+    await jump.waitFor();
+    assert.equal(await transcript.evaluate(el => el.scrollTop), 0);
+    await jump.click();
+    await jump.waitFor({state:'hidden'});
+    assert.ok(await transcript.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop <= 2));
+    assert.equal(await transcript.evaluate(el => el === document.activeElement), true);
+    console.log('Transcript jump and keyboard focus passed at ' + viewport.width + 'px.');
     console.log('Safe reply Markdown, code copy and overflow passed at ' + viewport.width + 'px.');
     assert.equal(await exactReply.getByRole('region', { name: 'Choose a direction', exact: true }).count(), 0);
 

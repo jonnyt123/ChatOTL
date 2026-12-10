@@ -181,3 +181,13 @@
   .phaseList li { padding-inline: .3rem; gap: .25rem; font-size: .75rem; }
   .phaseList li svg { flex: none; width: .75rem; }
 }
+
+/* Comfortable touch targets and safe-area spacing on mobile workspace screens. */
+.backLink, .textButton, .secondary, .primary, .newProject, .projectLink, .projectPicker select { min-height: 2.75rem; }
+.backLink { flex-shrink: 0; }
+.topBarContent { padding-inline: max(1.5rem, env(safe-area-inset-left)) max(1.5rem, env(safe-area-inset-right)); }
+@media (max-width: 760px) {
+  .topBarContent { padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right)); }
+  .content { padding-bottom: max(2rem, env(safe-area-inset-bottom)); }
+  .projectPicker select, .studio :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select) { font-size: 1rem; }
+}
