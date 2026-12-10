@@ -965,7 +965,7 @@ try {
       assert.deepEqual(errors, [], 'Signed-in WebKit runtime errors');
       await page.screenshot({ path: join(screenshotDir, 'signed-in-webkit-' + viewport.width + '.png') });
       console.log('Signed-in WebKit file recovery and draft preservation passed at ' + viewport.width + 'px.');
-      // Seed synthetic, read-only snapshots into the existing local signed-in fixture.
+      // Seed synthetic snapshots into the existing local signed-in fixture.
       // No provider, production data, or live billing services are involved.
       subscription = { plan: 'pro', status: 'active' };
       const stamp = new Date().toISOString();
@@ -1050,6 +1050,18 @@ try {
       assert.deepEqual(errors, []);
       await page.screenshot({ path: join(screenshotDir, 'signed-in-webkit-comparison-' + viewport.width + '.png') });
       console.log('Signed-in WebKit comparison search, wrapping and compact navigation passed at ' + viewport.width + 'px.');
+      const beforeCreate = structuredClone(workspaceRuns.find(run => run.workspace_id === workspaceId).steps.at(-1));
+      await page.getByRole('button', { name: 'New file', exact: true }).tap();
+      await page.getByLabel('File path', { exact: true }).fill('touch-notes.txt');
+      await page.getByRole('textbox', { name: 'Initial file contents (optional)', exact: true }).fill('Touch-created notes');
+      await page.getByRole('button', { name: 'Create file', exact: true }).tap();
+      await page.getByRole('list', { name: 'Project files', exact: true }).getByRole('button', { name: 'touch-notes.txt Added', exact: true }).waitFor();
+      const changedRun = workspaceRuns.find(run => run.workspace_id === workspaceId);
+      assert.deepEqual(changedRun.steps.at(-2), beforeCreate);
+      assert.equal(changedRun.steps.at(-1).files.find(file => file.path === 'touch-notes.txt').content, 'Touch-created notes');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
+      assert.deepEqual(errors, []);
+      console.log('Signed-in WebKit initial-content revision passed at ' + viewport.width + 'px.');
       await context.close();
       continue;
     }
