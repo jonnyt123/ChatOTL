@@ -388,6 +388,7 @@ const fixture = createServer(async (request, response) => {
           response.once('close', () => { providerStopped = true; });
         } else response.end(lines('Recovered stopped reply.') + 'data: [DONE]\n\n');
       }
+      else if (question === 'Show formatted fixture') response.end(lines('# Formatted fixture\n\n**Important** and \x60inline\x60.\n\n- first item\n- second item\n\n~~~js\nconst answer = 42;\n~~~\n\n[Safe documentation](https://example.com/docs)\n\n<img src=x onerror=alert(1)> [unsafe](javascript:evil)') + 'data: [DONE]\n\n');
       else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
       else if (question === 'Review the fixture project') response.end(lines('The fixture project has a review step. [1]') + 'data: [DONE]\n\n');
@@ -969,6 +970,11 @@ try {
       await nativePicker;
       assert.equal(await page.getByRole('dialog', { name: 'Plugins', exact: true }).isVisible(), false);
       console.log('Native attachment picker opens directly from left composer control at ' + viewport.width + 'px.');
+      await page.getByRole('button', { name: 'Saved files', exact: true }).tap();
+      const savedFiles = page.getByRole('dialog', { name: 'Saved files', exact: true });
+      await savedFiles.getByText('No saved files yet. Use the + button to upload one.', { exact: true }).waitFor();
+      await savedFiles.getByRole('button', { name: 'Done', exact: true }).tap();
+      await savedFiles.waitFor({ state: 'hidden' });
       assert.equal(await page.getByRole('textbox', { name: 'Chat message' }).inputValue(), 'Draft preserved after retry');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'Signed-in WebKit layout overflows');
       assert.deepEqual(errors, [], 'Signed-in WebKit runtime errors');
@@ -1381,7 +1387,13 @@ try {
       assert.equal(storage.size, 1);
       await page.getByRole('button', { name: 'Retry registration', exact: true }).click();
       await page.getByText('Fixture registration response lost.', { exact: true }).waitFor();
-      const recoveredFile = page.locator('[aria-label="Your uploaded files"]').getByRole('button', { name: 'fixture.txt', exact: true });
+      await page.getByRole('button', { name: 'Saved files', exact: true }).click();
+      const savedPicker = page.getByRole('dialog', { name: 'Saved files', exact: true });
+      const savedSearch = savedPicker.getByRole('textbox', { name: 'Search saved files' });
+      await savedSearch.fill('not-a-match');
+      await savedPicker.getByText('No matching files.', { exact: true }).waitFor();
+      await savedSearch.fill('fixture');
+      const recoveredFile = savedPicker.getByRole('button', { name: 'fixture.txt', exact: true });
       await recoveredFile.waitFor();
       assert.deepEqual(registrationStatuses, [201, 409]);
       assert.equal(storage.size, 1, 'An ambiguous browser response must never delete the committed upload.');
@@ -1391,6 +1403,10 @@ try {
       assert.ok(chunks.some(({ content }) => content === fixtureFileText));
       assert.equal(linkedDocs.filter(({ document_id }) => document_id === documents[0].id).length, 1);
       await recoveredFile.click();
+      assert.equal(await recoveredFile.getAttribute('aria-pressed'), 'true');
+      await savedPicker.getByRole('button', { name: 'Done', exact: true }).click();
+      await page.getByRole('button', { name: 'Detach fixture.txt', exact: true }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Saved files', exact: true }).evaluate(el => el === document.activeElement), true);
       console.log(`Concurrent attachment claim and lost-response recovery passed at ${viewport.width}px.`);
     } finally {
       await page.unroute('**/api/files', loseRegistrationResponse);
@@ -1494,7 +1510,10 @@ try {
     await page.getByRole('link', { name: 'Open project chat' }).click();
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
     await page.getByText('Web Search is on. Your current message is sent to an external search provider.', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'fixture.txt', exact: true }).click();
+    await page.getByRole('button', { name: 'Saved files', exact: true }).click();
+    const projectFilesPicker = page.getByRole('dialog', { name: 'Saved files', exact: true });
+    await projectFilesPicker.getByRole('button', { name: 'fixture.txt', exact: true }).click();
+    await projectFilesPicker.getByRole('button', { name: 'Done', exact: true }).click();
     await sendText('Review the fixture project');
     await page.getByText('The fixture project has a review step. [1]', { exact: true }).waitFor();
     assert.equal(searchQueries.at(-1), 'Review the fixture project');
@@ -2161,6 +2180,17 @@ try {
     const exactOutput = page.getByText('{"name":"Book Swap Sunday"}', { exact: true });
     const exactReply = exactOutput.locator('..');
     await exactReply.getByRole('button', { name: 'Copy reply', exact: true }).waitFor();
+    await sendText('Show formatted fixture');
+    const formatted = page.getByRole('heading', { name: 'Formatted fixture', exact: true }).locator('..');
+    await formatted.getByRole('button', { name: 'Copy code', exact: true }).waitFor();
+    assert.equal(await formatted.locator('pre code').textContent(), 'const answer = 42;');
+    assert.equal(await formatted.locator('strong').textContent(), 'Important');
+    assert.equal(await formatted.getByRole('link', {name:'Safe documentation'}).getAttribute('href'), 'https://example.com/docs');
+    assert.equal(await formatted.locator('a[href^="javascript:"], img').count(), 0);
+    await formatted.getByRole('button', { name: 'Copy code', exact: true }).click();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'const answer = 42;');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
+    console.log('Safe reply Markdown, code copy and overflow passed at ' + viewport.width + 'px.');
     assert.equal(await exactReply.getByRole('region', { name: 'Choose a direction', exact: true }).count(), 0);
 
     await page.goto(appOrigin + '/settings');
