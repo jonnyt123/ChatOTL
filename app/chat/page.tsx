@@ -27,7 +27,6 @@ import {
   Loader2,
   MessageSquare,
   Menu,
-  Paperclip,
   Plug,
   Plus,
   Search,
@@ -1005,11 +1004,11 @@ export default function ChatPage() {
   }
 
   return (
-    <main ref={workspaceRef} className="chat-workspace grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)] bg-[#090d14] text-white md:grid-cols-[18rem_minmax(0,1fr)]">
+    <main ref={workspaceRef} className="chat-workspace grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)] bg-ink text-white md:grid-cols-[17rem_minmax(0,1fr)]">
       {mobileMenuOpen && (
         <button type="button" tabIndex={-1} aria-label="Close conversation menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-black/70 md:hidden" />
       )}
-      <aside ref={sidebarRef} id="chat-conversation-sidebar" role={mobileDrawerActive ? "dialog" : undefined} aria-modal={mobileDrawerActive ? true : undefined} aria-label="Conversations" className={`${mobileMenuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-white/10 bg-[#101723] p-4 shadow-2xl md:static md:z-auto md:flex md:w-auto md:bg-[#101723] md:shadow-none`}>
+      <aside ref={sidebarRef} id="chat-conversation-sidebar" role={mobileDrawerActive ? "dialog" : undefined} aria-modal={mobileDrawerActive ? true : undefined} aria-label="Conversations" className={`${mobileMenuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-white/10 bg-panel p-4 shadow-2xl md:static md:z-auto md:flex md:w-auto md:bg-panel md:shadow-none`}>
         <div className="mb-4 flex shrink-0 items-center justify-between gap-2">
           <Link href="/" aria-label="ChatOTL home" className="inline-flex w-fit"><Brand /></Link>
           <button ref={menuCloseRef} type="button" aria-label="Dismiss conversations" onClick={() => setMobileMenuOpen(false)} className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 md:hidden"><X size={19} aria-hidden="true" /></button>
@@ -1188,9 +1187,9 @@ export default function ChatPage() {
                   key={message.id}
                   className={
                     message.role === 'user'
-                      ? 'ml-auto max-w-[85%] rounded-3xl bg-teal-200 p-4 text-slate-950'
-                      : `max-w-[85%] rounded-3xl border bg-white/[.045] p-4 text-slate-100 ${
-                        message.id === focusedReplyId ? 'border-teal-200/50' : 'border-white/10'
+                      ? 'chat-user-message ml-auto max-w-[85%] rounded-3xl p-4'
+                      : `chat-assistant-message w-full max-w-full rounded-2xl border border-transparent p-4 text-slate-100 ${
+                        message.id === focusedReplyId ? 'border-teal-200/50' : 'border-transparent'
                       }`
                   }
                 >
@@ -1284,9 +1283,10 @@ export default function ChatPage() {
                     type="button"
                     key={document.id}
                     onClick={() => toggleDocument(document.id)}
-                    className="flex max-w-[220px] items-center gap-2 rounded-full border border-teal-300/20 bg-teal-300/10 px-3 py-1.5 text-xs text-teal-100"
+                    aria-label={`Detach ${document.name}`}
+                    className="flex min-h-11 max-w-[220px] items-center gap-2 rounded-full border border-teal-300/20 bg-teal-300/10 px-3 py-1.5 text-xs text-teal-100"
                   >
-                    <FileText size={13} /> <span className="truncate">{document.name}</span> <X size={12} />
+                    <FileText size={13} aria-hidden="true" /> <span className="truncate">{document.name}</span> <X size={12} aria-hidden="true" />
                   </button>
                 ))}
               </div>
@@ -1349,7 +1349,7 @@ export default function ChatPage() {
                   className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/25 px-2 py-1.5 text-sm text-white placeholder:text-slate-400" />
               </div>
             )}
-            <div className="chat-composer flex flex-wrap items-end gap-2 rounded-2xl border border-white/10 bg-white/[.06] p-2 sm:flex-nowrap sm:p-3">
+            <div className="chat-composer">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -1358,6 +1358,15 @@ export default function ChatPage() {
                 onChange={(event) => void uploadFile(event)}
               />
 
+              <button type="button" className="chat-attachment-trigger"
+                aria-label="Attach a file" title="Attach a file"
+                disabled={uploadingFile || filesLoading || isLoading || historyLoading || !userId}
+                onClick={() => {
+                  setComposerMode('chat');
+                  fileInputRef.current?.click();
+                }}>
+                {uploadingFile ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <Plus size={23} aria-hidden="true" />}
+              </button>
               <button
                 type="button"
                 className="plugin-trigger flex-none"
@@ -1386,15 +1395,6 @@ export default function ChatPage() {
                     <MessageSquare size={18} aria-hidden="true" />
                     <span><strong>Regular chat</strong><small>Ask a question or work through an idea.</small></span>
                     {composerMode === 'chat' && <Check size={16} aria-hidden="true" />}
-                  </button>
-                  <button type="button" disabled={uploadingFile || filesLoading}
-                    onClick={() => {
-                      setComposerMode('chat');
-                      pluginDialogRef.current?.close();
-                      fileInputRef.current?.click();
-                    }}>
-                    <Paperclip size={18} aria-hidden="true" />
-                    <span><strong>Attach a file</strong><small>Ask questions about a PDF or text-based file.</small></span>
                   </button>
                   {plugins.webSearch && (
                     <button type="button" aria-pressed={composerMode === 'web'} onClick={() => {
@@ -1469,7 +1469,7 @@ export default function ChatPage() {
               />
               {canStopReply ? (
                 <button key="stop-reply" type="button" aria-label="Stop reply" title="Stop reply" onClick={stopReply}
-                  className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-teal-200 text-slate-950">
+                  className="chat-send grid h-11 w-11 flex-none place-items-center rounded-full bg-teal-200 text-slate-950">
                   <Square size={16} fill="currentColor" aria-hidden="true" />
                 </button>
               ) : (
@@ -1478,12 +1478,13 @@ export default function ChatPage() {
                 type="submit"
                 aria-label={composerMode === 'image' ? 'Generate image' : composerMode === 'team' ? 'Start two-AI run' : 'Send message'}
                 disabled={isLoading || historyLoading || !input.trim() || (Boolean(reference) && !referenceInput.trim()) || !userId}
-                className={`grid h-11 w-11 flex-none place-items-center rounded-2xl text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
+                className={`chat-send grid h-11 w-11 flex-none place-items-center rounded-full text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
               >
                 {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
               </button>
               )}
             </div>
+            {uploadingFile && <p role="status" className="mt-2 text-center text-xs text-teal-200">Uploading and processing file…</p>}
             <p className="mt-2 text-center text-[11px] text-slate-400">
               {composerMode === 'image'
                 ? 'Image generation uses FLUX.2 and requires Pro or Unlimited.'

@@ -1,17 +1,17 @@
 .studio {
-  --studio-bg: #0a0d13;
-  --studio-surface: #10151d;
-  --studio-raised: #141b25;
-  --studio-line: #28323f;
-  --studio-muted: #9ba9bb;
-  --studio-text: #f0f4f9;
-  --studio-accent: #a5f3db;
+  --studio-bg: var(--brand-canvas);
+  --studio-surface: var(--brand-surface);
+  --studio-raised: var(--brand-raised);
+  --studio-line: var(--brand-border);
+  --studio-muted: var(--brand-muted);
+  --studio-text: var(--brand-text);
+  --studio-accent: var(--brand-accent);
   min-height: 100dvh;
   background: var(--studio-bg);
   color: var(--studio-text);
 }
 
-.topBar { border-bottom: 1px solid var(--studio-line); background: #0d1118; }
+.topBar { border-bottom: 1px solid var(--studio-line); background: var(--brand-canvas); }
 .topBarContent {
   display: flex;
   min-height: 4rem;
@@ -38,8 +38,8 @@
 .secondary, .primary, .newProject { min-height: 2.625rem; border-radius: .65rem; padding: .55rem .8rem; }
 .secondary { border: 1px solid var(--studio-line); background: var(--studio-raised); color: var(--studio-text); }
 .secondary:hover { border-color: #526375; }
-.primary { border: 1px solid var(--studio-accent); background: var(--studio-accent); color: #0d2420; }
-.primary:hover:not(:disabled) { background: #c3f8e9; }
+.primary { border: 1px solid var(--studio-accent); background: var(--studio-accent); color: var(--brand-accent-ink); }
+.primary:hover:not(:disabled) { background: var(--brand-accent-hover); }
 .primary:disabled, .newProject:disabled, .textButton:disabled { opacity: .45; cursor: not-allowed; }
 .studio :is(button, a, summary):focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 3px; }
 
