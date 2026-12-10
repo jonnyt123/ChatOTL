@@ -1,0 +1,87 @@
+name: Batch 26 exact preserved auxiliary inputs
+on:
+  push:
+    branches: [research/otl-models]
+    paths:
+      - '.github/workflows/batch26-preserved-aux.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Recover verified Batch 25 auxiliary artifact 16352099395
+        uses: actions/download-artifact@v4
+        with:
+          name: chatotl-batch25-aux-exact
+          run-id: 48443819558
+          github-token: ${{ github.token }}
+          path: recovered25
+      - name: Recover verified Batch 22 auxiliary artifact 16351608999
+        uses: actions/download-artifact@v4
+        with:
+          name: chatotl-batch22-aux-exact
+          run-id: 48443819558
+          github-token: ${{ github.token }}
+          path: recovered22
+      - name: Install pinned NumPy dependencies and select compatible backend
+        run: |
+          set -euo pipefail
+          python -m pip install numpy==2.3.5 safetensors==0.7.0
+          flags="$(grep -m1 '^flags' /proc/cpuinfo)"
+          compatible=1
+          for flag in avx2 fma avx512f avx512dq avx512bw avx512vl; do
+            grep -qw "$flag" <<< "$flags" || compatible=0
+          done
+          if [ "$compatible" = 1 ]; then
+            echo 'OPENBLAS_CORETYPE=SkylakeX' >> "$GITHUB_ENV"
+          fi
+      - name: Restore exact source and checkpoint bytes before executing
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch26-aux
+          while read -r digest filename; do
+            case "$filename" in
+              batch22-*.safetensors)
+                cp "../../../recovered22/router-${filename#batch22-}" "$filename" ;;
+              *)
+                cp "../../../recovered25/$filename" "$filename" ;;
+            esac
+          done < ORIGINAL_INPUT_SHA256SUMS
+          cp ../../../recovered25/baseline-benchmark.json .
+          sha256sum -c ORIGINAL_INPUT_SHA256SUMS
+          python -c 'import hashlib,json; x=json.load(open("baseline-benchmark.json")); assert hashlib.sha256(json.dumps({f:x[f]["thresholds"] for f in ("fp32","int8")},sort_keys=True,separators=(",",":")).encode()).hexdigest()=="731858c93edf2e2991570ed628f85f9973c06deff36ee334502d9b3131cfa6be"'
+          python -c 'import numpy as np; np.show_runtime()'
+          python build_router26.py
+          sha256sum -c SOURCE_SHA256SUMS
+      - name: Train, test interrupted recovery and larger retrieval corpora
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/batch26-aux
+          python router26.py
+          sha256sum -c ROUTER_SHA256SUMS
+          mv benchmark.json router-benchmark.json
+          python scale26.py
+          python -c 'import json; x=json.load(open("scale26.json")); assert all(r["wrong_accepted"]==0 and r["negative_rejected"]==52 and r["accepted_correct"]==14 for rows in x.values() for r in rows)'
+          sha256sum -c ORIGINAL_INPUT_SHA256SUMS
+      - name: Publish only byte-matching outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatotl-batch26-preserved-aux-exact
+          path: research/otl-ai/batch26-aux/
+          retention-days: 7
