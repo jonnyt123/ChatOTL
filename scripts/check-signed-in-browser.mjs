@@ -982,7 +982,7 @@ try {
       const step = (content, label) => ({ summary: label, artifact: label, nextStep: '', readyForReview: true, sources: [],
         files: [{ path: 'src/index.js', content }], requiredFileChecks: [] });
       workspaceRuns.push({ id: randomUUID(), user_id: user.id, workspace_id: workspaceId, plan: 'pro', state: 'review',
-        attempts: 2, max_steps: 3, steps: [step(before.join('\n'), 'Previous draft'), step(after.join('\n'), 'Saved draft')],
+        attempts: 2, max_steps: 3, brief: { title: 'WebKit comparison fixture', goal: 'Review a saved file', criteria: 'Find edits', requiredFiles: [] }, updated_at: stamp, steps: [step(before.join('\n'), 'Previous draft'), step(after.join('\n'), 'Saved draft')],
         last_error: null, created_at: stamp, parent_run_id: null, parent_step: null, feedback: '', retry_at: null,
         lease_until: null, source_document_ids: [], collaborative: false });
       await page.goto(appOrigin + '/workspaces');
@@ -1054,7 +1054,10 @@ try {
       await page.getByRole('button', { name: 'New file', exact: true }).tap();
       await page.getByLabel('File path', { exact: true }).fill('touch-notes.txt');
       await page.getByRole('textbox', { name: 'Initial file contents (optional)', exact: true }).fill('Touch-created notes');
+      const revisionResponse = page.waitForResponse(response => response.request().method() === 'POST' && /\/api\/workspaces\/runs\/[^/]+\/revision$/.test(response.url()));
       await page.getByRole('button', { name: 'Create file', exact: true }).tap();
+      const response = await revisionResponse;
+      assert.equal(response.status(), 201, await response.text());
       await page.getByRole('list', { name: 'Project files', exact: true }).getByRole('button', { name: 'touch-notes.txt Added', exact: true }).waitFor();
       const changedRun = workspaceRuns.find(run => run.workspace_id === workspaceId);
       assert.deepEqual(changedRun.steps.at(-2), beforeCreate);
