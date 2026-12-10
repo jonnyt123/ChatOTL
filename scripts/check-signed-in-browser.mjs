@@ -1676,7 +1676,8 @@ try {
     assert.equal(await projectFiles.getByRole('button').count(), 1);
     await page.getByText('Export selected saved files', { exact: true }).click();
     await page.getByRole('button', { name: 'Select visible saved files', exact: true }).click();
-    await page.getByText('1 of 2 saved files selected', { exact: true }).waitFor();
+    await page.getByText(/^1 of [1-9][0-9]* saved files selected$/).waitFor();
+    assert.equal(await page.getByRole('checkbox', { name: 'README.md', exact: true }).isChecked(), true);
     const selectedZipPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download selected ZIP', exact: true }).click();
     const selectedZip = await selectedZipPromise;
@@ -1684,7 +1685,7 @@ try {
     for await (const chunk of await selectedZip.createReadStream()) selectedZipChunks.push(chunk);
     const selectedZipFiles = unzipSync(Buffer.concat(selectedZipChunks));
     assert.deepEqual(Object.keys(selectedZipFiles), ['project/README.md']);
-    assert.ok(strFromU8(selectedZipFiles['project/README.md']).length > 0);
+    assert.equal(strFromU8(selectedZipFiles['project/README.md']), '# Fixture project');
     await page.getByRole('button', { name: 'Clear export selection', exact: true }).click();
     assert.equal(await page.getByRole('button', { name: 'Download selected ZIP', exact: true }).isDisabled(), true);
     await page.getByText('Export selected saved files', { exact: true }).click();
