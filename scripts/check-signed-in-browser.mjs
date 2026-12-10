@@ -1787,7 +1787,7 @@ try {
     assert.equal(await preview.locator('pre').textContent(), 'export const status = "review";');
 
     const priorDraft = page.locator('details').filter({ has: page.getByText('Earlier draft · Ready for your review', { exact: true }) });
-    await priorDraft.locator('summary').click();
+    await priorDraft.locator(':scope > summary').click();
     await priorDraft.getByLabel('Saved step', { exact: true }).selectOption({ label: 'Step 1' });
     await priorDraft.getByRole('button', { name: 'Use step 1 for next run', exact: true }).click();
     await page.getByText('Starting from step 1 · Made the first project draft.', { exact: true }).waitFor();
