@@ -409,6 +409,7 @@ const fixture = createServer(async (request, response) => {
           response.once('close', () => { providerStopped = true; });
         } else response.end(lines('Recovered stopped reply.') + 'data: [DONE]\n\n');
       }
+      else if (question === 'Show formatted fixture') response.end(lines('# Formatted fixture\n\n**Important** and \x60inline\x60.\n\n- first item\n- second item\n\n~~~js\nconst answer = 42;\n~~~\n\n[Safe documentation](https://example.com/docs)\n\n| Item | Qty | Notes | Price | Status | Owner |\n| --- | ---: | --- | ---: | --- | --- |\n| Widget | 2 | **Ready** | $5 | Active | Team |\n\n<img src=x onerror=alert(1)> [unsafe](javascript:evil)') + 'data: [DONE]\n\n');
       else if (question === 'What does my file say?') response.end(lines('The file provides a tide pool schedule. [file:fixture.txt chunk:1]') + 'data: [DONE]\n\n');
       else if (question === 'Find today’s fixture news') response.end(lines('Fixture news [1].') + 'data: [DONE]\n\n');
       else if (question === 'Review the fixture project') response.end(lines('The fixture project has a review step. [1]') + 'data: [DONE]\n\n');
@@ -990,6 +991,11 @@ try {
       await nativePicker;
       assert.equal(await page.getByRole('dialog', { name: 'Plugins', exact: true }).isVisible(), false);
       console.log('Native attachment picker opens directly from left composer control at ' + viewport.width + 'px.');
+      await page.getByRole('button', { name: 'Saved files', exact: true }).tap();
+      const savedFiles = page.getByRole('dialog', { name: 'Saved files', exact: true });
+      await savedFiles.getByText('No saved files yet. Use the + button to upload one.', { exact: true }).waitFor();
+      await savedFiles.getByRole('button', { name: 'Done', exact: true }).tap();
+      await savedFiles.waitFor({ state: 'hidden' });
       assert.equal(await page.getByRole('textbox', { name: 'Chat message' }).inputValue(), 'Draft preserved after retry');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'Signed-in WebKit layout overflows');
       assert.deepEqual(errors, [], 'Signed-in WebKit runtime errors');
@@ -1141,6 +1147,19 @@ try {
       assert.equal(importedRun.steps.at(-1).files.find(file=>file.path==='config.json').content,'{"enabled":true}');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
       console.log('Signed-in WebKit atomic text import passed at ' + viewport.width + 'px.');
+      await page.goto(appOrigin + '/chat');
+      const composer = page.getByRole('textbox', { name: 'Chat message' });
+      await composer.fill('Show formatted fixture');
+      const sendFormatted = page.getByRole('button', { name: 'Send message', exact: true }).and(page.locator('button:enabled'));
+      await sendFormatted.tap();
+      const responseTable = page.getByRole('region', { name: 'Response table' });
+      await responseTable.getByRole('columnheader', { name: 'Item', exact: true }).waitFor();
+      await responseTable.getByRole('cell', { name: 'Ready', exact: true }).waitFor();
+      assert.equal(await responseTable.getAttribute('tabindex'), '0');
+      if (viewport.width < 768) assert.ok(await responseTable.evaluate(el => el.scrollWidth > el.clientWidth), 'WebKit tables must scroll locally.');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
+      await page.screenshot({ path: join(screenshotDir, 'signed-in-webkit-table-' + viewport.width + '.png') });
+      console.log('WebKit Markdown table rendering and responsive containment passed at ' + viewport.width + 'px.');
       await verifySettingsLayout(page, viewport);
       await context.close();
       continue;
@@ -1403,7 +1422,13 @@ try {
       assert.equal(storage.size, 1);
       await page.getByRole('button', { name: 'Retry registration', exact: true }).click();
       await page.getByText('Fixture registration response lost.', { exact: true }).waitFor();
-      const recoveredFile = page.locator('[aria-label="Your uploaded files"]').getByRole('button', { name: 'fixture.txt', exact: true });
+      await page.getByRole('button', { name: 'Saved files', exact: true }).click();
+      const savedPicker = page.getByRole('dialog', { name: 'Saved files', exact: true });
+      const savedSearch = savedPicker.getByRole('textbox', { name: 'Search saved files' });
+      await savedSearch.fill('not-a-match');
+      await savedPicker.getByText('No matching files.', { exact: true }).waitFor();
+      await savedSearch.fill('fixture');
+      const recoveredFile = savedPicker.getByRole('button', { name: 'fixture.txt', exact: true });
       await recoveredFile.waitFor();
       assert.deepEqual(registrationStatuses, [201, 409]);
       assert.equal(storage.size, 1, 'An ambiguous browser response must never delete the committed upload.');
@@ -1413,6 +1438,10 @@ try {
       assert.ok(chunks.some(({ content }) => content === fixtureFileText));
       assert.equal(linkedDocs.filter(({ document_id }) => document_id === documents[0].id).length, 1);
       await recoveredFile.click();
+      assert.equal(await recoveredFile.getAttribute('aria-pressed'), 'true');
+      await savedPicker.getByRole('button', { name: 'Done', exact: true }).click();
+      await page.getByRole('button', { name: 'Detach fixture.txt', exact: true }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Saved files', exact: true }).evaluate(el => el === document.activeElement), true);
       console.log(`Concurrent attachment claim and lost-response recovery passed at ${viewport.width}px.`);
     } finally {
       await page.unroute('**/api/files', loseRegistrationResponse);
@@ -1516,7 +1545,10 @@ try {
     await page.getByRole('link', { name: 'Open project chat' }).click();
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
     await page.getByText('Web Search is on. Your current message is sent to an external search provider.', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'fixture.txt', exact: true }).click();
+    await page.getByRole('button', { name: 'Saved files', exact: true }).click();
+    const projectFilesPicker = page.getByRole('dialog', { name: 'Saved files', exact: true });
+    await projectFilesPicker.getByRole('button', { name: 'fixture.txt', exact: true }).click();
+    await projectFilesPicker.getByRole('button', { name: 'Done', exact: true }).click();
     await sendText('Review the fixture project');
     await page.getByText('The fixture project has a review step. [1]', { exact: true }).waitFor();
     assert.equal(searchQueries.at(-1), 'Review the fixture project');
@@ -2183,6 +2215,24 @@ try {
     const exactOutput = page.getByText('{"name":"Book Swap Sunday"}', { exact: true });
     const exactReply = exactOutput.locator('..');
     await exactReply.getByRole('button', { name: 'Copy reply', exact: true }).waitFor();
+    await sendText('Show formatted fixture');
+    const formatted = page.getByRole('heading', { name: 'Formatted fixture', exact: true }).locator('..');
+    await formatted.getByRole('button', { name: 'Copy code', exact: true }).waitFor();
+    assert.equal(await formatted.locator('pre code').textContent(), 'const answer = 42;');
+    assert.equal(await formatted.locator('strong').first().textContent(), 'Important');
+    const table = formatted.getByRole('table');
+    await table.getByRole('columnheader', { name: 'Item', exact: true }).waitFor();
+    assert.equal(await table.getByRole('cell', { name: 'Ready', exact: true }).locator('strong').textContent(), 'Ready');
+    assert.equal(await table.getByRole('columnheader', { name: 'Qty', exact: true }).evaluate(el => getComputedStyle(el).textAlign), 'right');
+    const tableRegion = formatted.getByRole('region', { name: 'Response table' });
+    assert.equal(await tableRegion.getAttribute('tabindex'), '0');
+    if (viewport.width < 768) assert.ok(await tableRegion.evaluate(el => el.scrollWidth > el.clientWidth), 'Wide tables must scroll locally.');
+    assert.equal(await formatted.getByRole('link', {name:'Safe documentation'}).getAttribute('href'), 'https://example.com/docs');
+    assert.equal(await formatted.locator('a[href^="javascript:"], img').count(), 0);
+    await formatted.getByRole('button', { name: 'Copy code', exact: true }).click();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'const answer = 42;');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
+    console.log('Safe reply Markdown, code copy and overflow passed at ' + viewport.width + 'px.');
     assert.equal(await exactReply.getByRole('region', { name: 'Choose a direction', exact: true }).count(), 0);
 
     await page.goto(appOrigin + '/settings');

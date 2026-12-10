@@ -6,6 +6,7 @@ import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useMemo, useRef, use
 import NextImage from 'next/image';
 import Link from 'next/link';
 import { Brand } from '../site-chrome';
+import ReplyContent from './reply-content';
 import IdeaDirectionButtons from '../idea-direction-buttons';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
@@ -121,6 +122,12 @@ async function projectChat(conversationId: string): Promise<ProjectChat | null> 
   }
 }
 
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function deriveTitle(content: string) {
   const compact = content.replace(/\s+/g, ' ').trim();
   if (!compact) return 'New chat';
@@ -146,6 +153,11 @@ export default function ChatPage() {
   const teamLaunchRef = useRef<{ goal: string; id: string } | null>(null);
   const replyController = useRef<AbortController | null>(null);
   const pluginDialogRef = useRef<HTMLDialogElement | null>(null);
+  const savedFilesDialogRef = useRef<HTMLDialogElement | null>(null);
+  const savedFilesTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const savedFileSearchRef = useRef<HTMLInputElement | null>(null);
+  const [savedFileSearch, setSavedFileSearch] = useState('');
+  const [savedFilesOpen, setSavedFilesOpen] = useState(false);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const workspaceRef = useRef<HTMLElement | null>(null);
   const sidebarRef = useRef<HTMLElement | null>(null);
@@ -204,6 +216,7 @@ export default function ChatPage() {
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
   const previousIdea = useMemo(() => previousIdeaSource(messages), [messages]);
   const attachedDocuments = useMemo(() => documents.filter((document) => isReadyDocument(document) && attachedDocumentIds.includes(document.id)), [documents, attachedDocumentIds]);
+  const visibleSavedFiles = useMemo(() => documents.filter(document => document.name.toLowerCase().includes(savedFileSearch.trim().toLowerCase())), [documents, savedFileSearch]);
   const replyToRetry = failedReply && failedReply.conversationId === selectedConversationId &&
     failedReply.history.at(-1)?.id === messages.at(-1)?.id ? failedReply : null;
 
@@ -1008,7 +1021,7 @@ export default function ChatPage() {
       {mobileMenuOpen && (
         <button type="button" tabIndex={-1} aria-label="Close conversation menu" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-30 bg-black/70 md:hidden" />
       )}
-      <aside ref={sidebarRef} id="chat-conversation-sidebar" role={mobileDrawerActive ? "dialog" : undefined} aria-modal={mobileDrawerActive ? true : undefined} aria-label="Conversations" className={`${mobileMenuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-white/10 bg-panel p-4 shadow-2xl md:static md:z-auto md:flex md:w-auto md:bg-panel md:shadow-none`}>
+      <aside ref={sidebarRef} id="chat-conversation-sidebar" role={mobileDrawerActive ? "dialog" : undefined} aria-modal={mobileDrawerActive ? true : undefined} aria-label="Conversations" className={`${mobileMenuOpen ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-[min(85vw,300px)] flex-col border-r border-white/10 chat-sidebar bg-panel p-4 shadow-2xl md:static md:z-auto md:flex md:w-auto md:bg-panel md:shadow-none`}>
         <div className="mb-4 flex shrink-0 items-center justify-between gap-2">
           <Link href="/" aria-label="ChatOTL home" className="inline-flex w-fit"><Brand /></Link>
           <button ref={menuCloseRef} type="button" aria-label="Dismiss conversations" onClick={() => setMobileMenuOpen(false)} className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 md:hidden"><X size={19} aria-hidden="true" /></button>
@@ -1019,7 +1032,7 @@ export default function ChatPage() {
             type="button"
             onClick={newChat}
             disabled={isLoading || fusionBusy}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-teal-200 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50"
+            className="chat-new-conversation flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold disabled:opacity-50"
           >
             <Plus size={18} /> New chat
           </button>
@@ -1045,7 +1058,7 @@ export default function ChatPage() {
           </div>
         )}
 
-        <label className="mb-4 flex items-center gap-2 rounded-2xl border border-white/10 px-3 py-2 text-sm text-slate-400">
+        <label className="chat-history-search mb-4 flex min-h-11 items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-400">
           <Search size={16} />
           <input
             value={search}
@@ -1054,11 +1067,12 @@ export default function ChatPage() {
             aria-label="Search conversations"
             placeholder="Search conversations"
           />
+          {search && <button type="button" aria-label="Clear conversation search" onClick={() => setSearch('')} className="grid h-8 w-8 shrink-0 place-items-center rounded-md hover:bg-white/10"><X size={15} aria-hidden="true" /></button>}
         </label>
 
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto text-sm">
           {userId && plugins.workspaces && (desktopSidebarOpen || mobileMenuOpen) && <TwoAiProjects key={userId} />}
-          <p className="px-2 pb-1 text-xs uppercase tracking-wider text-slate-400">Conversations</p>
+          <div className="chat-history-label"><span>Conversations</span><span aria-label={`${filteredConversations.length} conversations`}>{filteredConversations.length}</span></div>
           {historyLoading && conversations.length === 0 ? (
             <p className="px-2 py-3 text-xs text-slate-400">Loading history…</p>
           ) : filteredConversations.length === 0 ? (
@@ -1070,13 +1084,15 @@ export default function ChatPage() {
                 <button
                   key={conversation.id}
                   type="button"
+                  aria-current={!fusionMode && selectedConversationId === conversation.id ? 'true' : undefined}
+                  aria-pressed={fusionMode ? fusionSelected : undefined}
                   disabled={isLoading || fusionBusy}
                   onClick={() =>
                     fusionMode
                       ? toggleFusionConversation(conversation.id)
                       : void loadConversation(conversation.id)
                   }
-                  className={`flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-left transition ${
+                  className={`chat-history-row flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left transition ${
                     fusionSelected || (!fusionMode && selectedConversationId === conversation.id)
                       ? 'bg-white/10 text-white'
                       : 'text-slate-300 hover:bg-white/5'
@@ -1087,7 +1103,8 @@ export default function ChatPage() {
                       {fusionSelected && <Check size={13} />}
                     </span>
                   )}
-                  <span className="block min-w-0 truncate">{conversation.title}</span>
+                  {!fusionMode && <MessageSquare size={15} className="shrink-0" aria-hidden="true" />}
+                  <span className="block min-w-0 truncate" title={conversation.title}>{conversation.title}</span>
                 </button>
               );
             })
@@ -1122,7 +1139,7 @@ export default function ChatPage() {
       </aside>
 
       <section inert={mobileDrawerActive} className="flex min-h-0 min-w-0 flex-col">
-        <header className="flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 sm:px-5">
+        <header className="chat-topbar flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 sm:px-5">
           <button ref={menuTriggerRef} type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open conversations" aria-expanded={mobileDrawerActive} aria-controls="chat-conversation-sidebar" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-200 md:hidden"><Menu size={19} /></button>
           <div className="min-w-0">
             <h1 className="truncate font-semibold">{activeWorkspace?.title ?? activeConversation?.title ?? 'New conversation'}</h1>
@@ -1203,7 +1220,7 @@ export default function ChatPage() {
                       className="mb-3 h-auto w-full rounded-2xl"
                     />
                   )}
-                  <p className="whitespace-pre-wrap break-words leading-7">{message.content}</p>
+                  {message.role === 'assistant' && !message.image_url ? <ReplyContent content={message.content} /> : <p className="whitespace-pre-wrap break-words leading-7">{message.content}</p>}
                   {sources.length > 0 && (
                     <ol aria-label={referenceSource ? REFERENCE_PLUGINS[referenceSource].label + ' sources' : 'Web sources'} className="mt-3 list-decimal space-y-1 border-t border-white/10 pt-3 pl-5 text-sm">
                       {sources.map(({ url, title }) => (
@@ -1277,30 +1294,33 @@ export default function ChatPage() {
               </div>
             )}
             {attachedDocuments.length > 0 && composerMode !== 'image' && composerMode !== 'team' && (
-              <div className="mb-2 flex flex-wrap gap-2">
+              <div className="chat-attachment-strip mb-2 flex gap-2 overflow-x-auto" aria-label="Attached files">
                 {attachedDocuments.map((document) => (
                   <button
                     type="button"
                     key={document.id}
                     onClick={() => toggleDocument(document.id)}
                     aria-label={`Detach ${document.name}`}
-                    className="flex min-h-11 max-w-[220px] items-center gap-2 rounded-full border border-teal-300/20 bg-teal-300/10 px-3 py-1.5 text-xs text-teal-100"
+                    className="chat-attachment-card" title={document.name}
                   >
-                    <FileText size={13} aria-hidden="true" /> <span className="truncate">{document.name}</span> <X size={12} aria-hidden="true" />
+                    <span className="chat-file-icon"><FileText size={19} aria-hidden="true" /></span><span className="min-w-0 text-left"><span className="block truncate font-medium">{document.name}</span><span className="block text-xs text-slate-400">{formatFileSize(document.size_bytes)}</span></span><X size={16} className="shrink-0" aria-hidden="true" />
                   </button>
                 ))}
               </div>
             )}
 
-            {documents.length > 0 && composerMode !== 'image' && composerMode !== 'team' && (
-              <div className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label="Your uploaded files">
-                {documents.map((document) => {
+            <dialog ref={savedFilesDialogRef} id="chat-saved-files" className="plugin-dialog chat-saved-files" aria-labelledby="chat-saved-files-title" onClose={() => { setSavedFilesOpen(false); savedFilesTriggerRef.current?.focus(); }}>
+              <header><div><h2 id="chat-saved-files-title">Saved files</h2><p className="text-sm text-slate-400">Select up to 8 files to use in this conversation.</p></div><button type="button" className="plugin-close" aria-label="Close saved files" onClick={() => savedFilesDialogRef.current?.close()}><X size={19} aria-hidden="true" /></button></header>
+              <label className="chat-history-search mb-3 flex min-h-11 items-center gap-2 rounded-xl border border-white/10 px-3"><Search size={17} aria-hidden="true" /><input ref={savedFileSearchRef} value={savedFileSearch} onChange={event => setSavedFileSearch(event.target.value)} aria-label="Search saved files" placeholder="Search saved files" className="min-w-0 flex-1 bg-transparent text-base outline-none" /></label>
+              <div className="chat-saved-file-list" aria-label="Your uploaded files">
+                {!visibleSavedFiles.length && <p className="py-5 text-center text-sm text-slate-400">{documents.length ? 'No matching files.' : 'No saved files yet. Use the + button to upload one.'}</p>}
+                {visibleSavedFiles.map((document) => {
                   const selected = isReadyDocument(document) && attachedDocumentIds.includes(document.id);
                   const deleting = deletingDocumentId === document.id;
                   return (
                     <div
                       key={document.id}
-                      className={`flex max-w-[220px] flex-none items-center rounded-xl border text-[11px] ${
+                      className={`chat-saved-file-row flex min-w-0 items-center rounded-xl border text-sm ${
                         selected
                           ? 'border-teal-300/30 bg-teal-300/10 text-teal-100'
                           : 'border-white/10 bg-white/[.03] text-slate-400'
@@ -1309,12 +1329,15 @@ export default function ChatPage() {
                       <button
                         type="button"
                         onClick={() => toggleDocument(document.id)}
-                        disabled={deleting || !isReadyDocument(document)}
-                        className="flex min-w-0 items-center gap-1.5 px-2.5 py-1.5 disabled:opacity-40"
+                        disabled={deleting || !isReadyDocument(document) || (!selected && attachedDocumentIds.length >= 8)}
+                        aria-pressed={selected}
+                        aria-label={document.name}
+                        className="flex min-h-12 min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-left disabled:opacity-40"
                         title={isReadyDocument(document) ? `Attach or detach ${document.name}` : `${document.name}: ${document.status}`}
                       >
-                        <FileText size={12} className="flex-none" />
-                        <span className="max-w-[130px] truncate">{document.name}</span>
+                        <FileText size={18} className="flex-none" aria-hidden="true" />
+                        <span className="min-w-0 flex-1"><span className="block truncate">{document.name}</span><span className="block text-xs text-slate-400">{formatFileSize(document.size_bytes)}</span></span>
+                        {selected && <Check size={17} className="shrink-0" aria-hidden="true" />}
                         {!isReadyDocument(document) && <span className="shrink-0 text-amber-200">{document.status === 'processing' ? 'Processing' : 'Not ready'}</span>}
                       </button>
                       {!isReadyDocument(document) && userId && <button type="button"
@@ -1330,7 +1353,7 @@ export default function ChatPage() {
                         disabled={Boolean(deletingDocumentId) || uploadingFile || isLoading || filesLoading}
                         aria-label={`Permanently delete ${document.name}`}
                         title={`Permanently delete ${document.name}`}
-                        className="grid h-7 w-7 flex-none place-items-center rounded-r-xl text-slate-400 hover:bg-red-400/10 hover:text-red-200 disabled:opacity-40"
+                        className="grid h-11 w-11 flex-none place-items-center rounded-r-xl text-slate-400 hover:bg-red-400/10 hover:text-red-200 disabled:opacity-40"
                       >
                         {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                       </button>
@@ -1338,7 +1361,9 @@ export default function ChatPage() {
                   );
                 })}
               </div>
-            )}
+              {savedFilesOpen && error && <p role="alert" className="mt-2 text-sm text-red-200">{error}</p>}
+              <footer className="chat-saved-files-footer"><p role="status" className="text-sm text-slate-400">{attachedDocumentIds.length} of 8 selected</p><button type="button" className="chat-new-conversation min-h-11 rounded-xl px-4 font-semibold" onClick={() => savedFilesDialogRef.current?.close()}>Done</button></footer>
+            </dialog>
 
             {reference && (
               <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-teal-300/20 bg-teal-300/5 px-3 py-2">
@@ -1358,15 +1383,17 @@ export default function ChatPage() {
                 onChange={(event) => void uploadFile(event)}
               />
 
+              <div className="chat-composer-tools">
               <button type="button" className="chat-attachment-trigger"
                 aria-label="Attach a file" title="Attach a file"
-                disabled={uploadingFile || filesLoading || isLoading || historyLoading || !userId}
+                disabled={uploadingFile || filesLoading || isLoading || historyLoading || !userId || attachedDocumentIds.length >= 8}
                 onClick={() => {
                   setComposerMode('chat');
                   fileInputRef.current?.click();
                 }}>
                 {uploadingFile ? <Loader2 size={19} className="animate-spin" aria-hidden="true" /> : <Plus size={23} aria-hidden="true" />}
               </button>
+              <button ref={savedFilesTriggerRef} type="button" className="chat-saved-trigger" aria-label="Saved files" title="Saved files" aria-haspopup="dialog" aria-controls="chat-saved-files" disabled={filesLoading || isLoading || historyLoading || !userId || composerMode === 'image' || composerMode === 'team'} onClick={() => { setSavedFileSearch(''); setError(null); savedFilesDialogRef.current?.showModal(); setSavedFilesOpen(true); savedFileSearchRef.current?.focus(); }}><Folder size={19} aria-hidden="true" /></button>
               <button
                 type="button"
                 className="plugin-trigger flex-none"
@@ -1377,6 +1404,7 @@ export default function ChatPage() {
               >
                 <Plug size={17} aria-hidden="true" /> Plugins
               </button>
+              </div>
               <dialog ref={pluginDialogRef} id="chat-plugin-picker" className="plugin-dialog max-h-[85dvh] overflow-y-auto" aria-labelledby="chat-plugin-title">
                 <header>
                   <h2 id="chat-plugin-title">Plugins</h2>
