@@ -8,6 +8,7 @@ import { PAID_PRICE_USD_CENTS } from '@/lib/billing/plan-prices';
 import { PublicFooter, PublicHeader } from '../site-chrome';
 
 type PaidPlan = 'pro' | 'unlimited';
+type CheckoutReadiness = 'checking' | 'available' | 'paused' | 'unavailable';
 
 const plans = [
   {
@@ -39,18 +40,48 @@ export default function PricingPage() {
   const [interval, setInterval] = useState<'month' | 'year'>('month');
   const [busyPlan, setBusyPlan] = useState<PaidPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [checkoutAvailable, setCheckoutAvailable] = useState(false);
+  const [checkoutReadiness, setCheckoutReadiness] = useState<CheckoutReadiness>('checking');
+  const [readinessAttempt, setReadinessAttempt] = useState(0);
+  const checkoutAvailable = checkoutReadiness === 'available';
   const [imageGeneration, setImageGeneration] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
+    let disposed = false;
+    const timeout = setTimeout(() => {
+      if (!disposed) setCheckoutReadiness('unavailable');
+      controller.abort();
+    }, 8000);
+
     void fetch('/api/billing/checkout', { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) return;
-        const status = (await response.json()) as { enabled?: boolean };
-        setCheckoutAvailable(status.enabled === true);
+        if (!response.ok) throw new Error('Availability check failed');
+        const status: unknown = await response.json();
+        if (disposed || controller.signal.aborted) return;
+        if (typeof status !== 'object' || status === null || !('enabled' in status) || typeof status.enabled !== 'boolean') {
+          throw new Error('Unexpected checkout availability');
+        }
+        setCheckoutReadiness(status.enabled ? 'available' : 'paused');
       })
-      .catch(() => { /* Fail closed if checkout availability cannot be verified. */ });
+      .catch(() => {
+        if (!disposed) setCheckoutReadiness('unavailable');
+      })
+      .finally(() => clearTimeout(timeout));
+
+    return () => {
+      disposed = true;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [readinessAttempt]);
+
+  function retryReadiness() {
+    setCheckoutReadiness('checking');
+    setReadinessAttempt(attempt => attempt + 1);
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
     void fetch('/api/plugins', { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) return;
@@ -98,8 +129,16 @@ export default function PricingPage() {
           <button type="button" className="site-button" aria-pressed={interval === 'year'} onClick={() => setInterval('year')}>Yearly · save 17%</button>
         </div>
 
-        {!checkoutAvailable && (
-          <p role="status" className="site-pricing-note">Paid upgrades are temporarily paused. You can still start with Free.</p>
+        <div className="site-pricing-note" role="status" aria-atomic="true">
+          {checkoutReadiness === 'checking' && <span className="inline-flex items-center justify-center gap-2"><Loader2 size={16} className="motion-safe:animate-spin" aria-hidden="true" /> Checking paid plan availability…</span>}
+          {checkoutReadiness === 'paused' && 'Paid upgrades are temporarily paused. You can still start with Free.'}
+          {checkoutReadiness === 'unavailable' && 'Could not verify paid plan availability. You can still start with Free.'}
+          {checkoutReadiness === 'available' && 'Start free or choose a paid plan when you’re ready.'}
+        </div>
+        {checkoutReadiness === 'unavailable' && (
+          <div className="mb-5 flex justify-center">
+            <button type="button" className="site-button site-quiet" onClick={retryReadiness}>Retry availability check</button>
+          </div>
         )}
         {error && <p role="alert" className="site-pricing-note site-form-error">{error}</p>}
 
@@ -128,7 +167,9 @@ export default function PricingPage() {
                     onClick={() => void checkout(plan.id)}
                     className={`site-button ${featured ? 'site-primary' : 'site-quiet'}`}>
                     {busyPlan === plan.id && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-                    {checkoutAvailable ? plan.cta : 'Upgrades temporarily paused'}
+                    {checkoutReadiness === 'available' ? plan.cta :
+                      checkoutReadiness === 'checking' ? 'Checking availability…' :
+                      checkoutReadiness === 'paused' ? 'Upgrades temporarily paused' : 'Availability unverified'}
                   </button>
                 )}
               </article>
