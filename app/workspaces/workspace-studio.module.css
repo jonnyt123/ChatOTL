@@ -191,3 +191,19 @@
   .content { padding-bottom: max(2rem, env(safe-area-inset-bottom)); }
   .projectPicker select, .studio :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select) { font-size: 1rem; }
 }
+
+/* Search never changes the selected project or discards an unsaved project draft. */
+.projectSearchArea { margin-top:.75rem; min-width:0; }
+.projectSearch { display:flex; min-width:0; align-items:center; gap:.45rem; border:1px solid var(--studio-line); border-radius:.65rem; background:var(--studio-bg); padding-inline:.65rem .25rem; color:var(--studio-muted); }
+.projectSearch:focus-within { border-color:var(--studio-accent); }
+.projectSearch > svg { flex:none; }
+.projectSearch input { flex:1; min-width:0; width:100%; min-height:2.75rem; font-size:1rem; outline:none; background:transparent; color:var(--studio-text); }
+.projectSearch input::-webkit-search-cancel-button { display:none; }
+.projectSearch button { display:grid; place-items:center; flex:none; min-height:2.75rem; width:2.75rem; border-radius:.5rem; }
+.projectSearch button:focus-visible { outline-offset:-3px; }
+.projectSearchStatus { font-size:.75rem; color:var(--studio-muted); margin:.4rem .2rem 0; }
+
+.settingsActions { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
+.unsaved { font-size:.8125rem; color:var(--studio-muted); }
+.unsavedMarker { margin-left:auto; font-size:.7rem; color:var(--studio-text); border:1px solid var(--studio-line); padding:.15rem .4rem; border-radius:.4rem; }
+.disclosure > summary:has(.unsavedMarker) > svg:last-child { margin-left:0; }

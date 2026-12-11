@@ -36,7 +36,7 @@ export default function Home() {
         </section>
         <HomeDemo />
         <section id="features" className="site-home-features" aria-label="What you can do with ChatOTL">
-          <p>Ask questions · Upload files · Connect conversations{plugins.webSearch && ' · Search the web'}{plugins.imageGeneration && ' · Create images on paid plans'}</p>
+          <p>Ask questions · Upload files · Explore new directions without losing your original chat{plugins.webSearch && ' · Search the web'}{plugins.imageGeneration && ' · Create images on paid plans'}</p>
         </section>
       </main>
       <PublicFooter compact />

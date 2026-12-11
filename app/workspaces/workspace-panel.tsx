@@ -1,20 +1,20 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight, ChevronDown, Download, Folder, Globe, Plus, Settings2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronDown, Download, Folder, Globe, Plus, Search, Settings2, X } from 'lucide-react';
 import ProjectRunsPanel from './project-runs-panel';
 import TwoAiLauncher from './two-ai-launcher';
 import styles from './workspace-studio.module.css';
 import type { ProjectWorkspace } from '@/lib/workspaces/project';
+import { workspaceDraftChanged, type WorkspaceSettingsDraft } from '@/lib/workspaces/settings-draft';
+import { filterConversationHistory } from '@/lib/chat/conversation-history';
 
 const EMPTY: Draft = {
   title: '', goal: '', completion_criteria: '', requiredFiles: '', status: 'in_progress',
   web_search_enabled: false, run_web_search_default: false, run_files_default: false,
 };
-type Draft = Pick<ProjectWorkspace,
-  'title' | 'goal' | 'completion_criteria' | 'status' | 'web_search_enabled' | 'run_web_search_default' | 'run_files_default'
-> & { requiredFiles: string };
+type Draft = WorkspaceSettingsDraft;
 
 function toDraft(workspace: ProjectWorkspace): Draft {
   return {
@@ -39,8 +39,12 @@ export default function WorkspacePanel() {
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const [manualSetup, setManualSetup] = useState(false);
+  const [projectSearch, setProjectSearch] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const visibleProjects = useMemo(() => filterConversationHistory(data?.workspaces ?? [], projectSearch), [data, projectSearch]);
   const project = data?.workspaces.find(({ id }) => id === selected);
   const showProjectSettings = Boolean(project);
+  const dirty = Boolean(data?.canCreate && workspaceDraftChanged(draft, project ? toDraft(project) : EMPTY));
   const approved = project?.approved_run_id && project.approved_step
     ? { runId: project.approved_run_id, step: project.approved_step } : null;
   const fieldClass = 'w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white disabled:opacity-65';
@@ -86,6 +90,28 @@ export default function WorkspacePanel() {
       controller.abort();
     };
   }, [loadAttempt]);
+
+  // No browser storage of private workspace drafts. Only guard this mounted editor.
+  useEffect(() => {
+    if (!dirty && !saving) return;
+    const preventLoss = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', preventLoss);
+    return () => window.removeEventListener('beforeunload', preventLoss);
+  }, [dirty, saving]);
+
+  function confirmLeave() {
+    return !saving && (!dirty || window.confirm('Discard unsaved workspace settings?'));
+  }
+
+  function requestOpen(next?: ProjectWorkspace) {
+    if (next && next.id === selected) return false;
+    if (!confirmLeave()) return false;
+    open(next);
+    return true;
+  }
 
   function open(next?: ProjectWorkspace) {
     const url = new URL(window.location.href);
@@ -218,9 +244,12 @@ export default function WorkspacePanel() {
         </div>
       </fieldset>
       {data.canCreate && (
-        <button type="submit" disabled={saving} className="rounded-lg bg-teal-200 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
-          {saving ? 'Saving…' : 'Save workspace'}
-        </button>
+        <div className={styles.settingsActions}>
+          <button type="submit" disabled={saving} className={styles.primary}>
+            {saving ? 'Saving…' : 'Save workspace'}
+          </button>
+          {dirty && <p role="status" className={styles.unsaved}>Unsaved changes</p>}
+        </div>
       )}
       {!showProjectSettings && <p role="status" className="text-sm text-teal-100">{status}</p>}
     </form>
@@ -230,7 +259,7 @@ export default function WorkspacePanel() {
     <main className={styles.studio}>
       <header className={styles.topBar}>
         <div className={styles.topBarContent}>
-          <Link href="/chat" className={styles.backLink}><ArrowLeft size={16} aria-hidden="true" /> Back to chat</Link>
+          <Link href="/chat" className={styles.backLink} onNavigate={event => { if (!confirmLeave()) event.preventDefault(); }}><ArrowLeft size={16} aria-hidden="true" /> Back to chat</Link>
           <h1>Workspaces</h1>
         </div>
       </header>
@@ -247,24 +276,36 @@ export default function WorkspacePanel() {
                 <div className={styles.projectPicker}>
                   <select aria-label="Choose a project" value={selected ?? ''} disabled={saving || !data.workspaces.length} onChange={(event) => {
                     const next = data.workspaces.find(({ id }) => id === event.target.value);
-                    if (next) open(next);
+                    if (next && !requestOpen(next)) event.currentTarget.value = selected ?? '';
                   }}>
                     <option value="" disabled>Projects</option>
-                    {data.workspaces.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+                    {project && !visibleProjects.some(item => item.id === project.id) && <option value={project.id}>{project.title} (current)</option>}
+                    {visibleProjects.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
                   </select>
                   <ChevronDown size={15} aria-hidden="true" />
                 </div>
                 {data.canCreate && (
-                  <button type="button" disabled={saving} onClick={() => open()} className={styles.newProject}>
+                  <button type="button" disabled={saving} onClick={() => requestOpen()} className={styles.newProject}>
                     <Plus size={16} aria-hidden="true" /> New project
                   </button>
                 )}
               </div>
               {data.workspaces.length > 0 && (
+                <div className={styles.projectSearchArea}>
+                  <div className={styles.projectSearch}>
+                    <Search size={16} aria-hidden="true" />
+                    <input ref={searchRef} type="search" aria-label="Search projects" placeholder="Search projects" value={projectSearch}
+                      onChange={event => setProjectSearch(event.target.value)} />
+                    {projectSearch && <button type="button" aria-label="Clear project search" onClick={() => { setProjectSearch(''); searchRef.current?.focus(); }}><X size={16} aria-hidden="true" /></button>}
+                  </div>
+                  <p role="status" className={styles.projectSearchStatus}>{visibleProjects.length === 0 ? 'No matching projects.' : visibleProjects.length + ' of ' + data.workspaces.length + ' projects'}</p>
+                </div>
+              )}
+              {visibleProjects.length > 0 && (
                 <ul className={styles.projectList}>
-                  {data.workspaces.map((item) => (
+                  {visibleProjects.map((item) => (
                     <li key={item.id}>
-                      <button type="button" disabled={saving} onClick={() => open(item)} title={item.title}
+                      <button type="button" disabled={saving} onClick={() => requestOpen(item)} title={item.title}
                         aria-current={selected === item.id ? 'true' : undefined} className={styles.projectLink}>
                         <Folder size={16} aria-hidden="true" />
                         <span>{item.title}</span>
@@ -287,11 +328,11 @@ export default function WorkspacePanel() {
                 <div className={styles.projectHeader}>
                   <h2>{project?.title ?? 'Set up a workspace'}</h2>
                   {project ? (
-                    <Link href={`/chat?workspaceChat=${encodeURIComponent(project.conversation_id)}`} className={styles.secondary}>
+                    <Link href={`/chat?workspaceChat=${encodeURIComponent(project.conversation_id)}`} className={styles.secondary} onNavigate={event => { if (!confirmLeave()) event.preventDefault(); }}>
                       Open project chat <ArrowUpRight size={15} aria-hidden="true" />
                     </Link>
                   ) : data.twoAiAvailable && (
-                    <button type="button" className={styles.textButton} onClick={() => setManualSetup(false)}>Build with two AIs</button>
+                    <button type="button" className={styles.textButton} onClick={() => { if (confirmLeave()) { setDraft(EMPTY); setManualSetup(false); } }}>Build with two AIs</button>
                   )}
                 </div>
                 {showProjectSettings && runPanel}
@@ -306,7 +347,7 @@ export default function WorkspacePanel() {
                 {showProjectSettings ? (
                   <>
                     <details key={project?.id} className={styles.disclosure}>
-                      <summary><Settings2 size={16} aria-hidden="true" /> Project settings <ChevronDown size={15} aria-hidden="true" /></summary>
+                      <summary><Settings2 size={16} aria-hidden="true" /> Project settings {dirty && <span className={styles.unsavedMarker}>Unsaved</span>} <ChevronDown size={15} aria-hidden="true" /></summary>
                       <div className={styles.disclosureBody}>{settingsForm}</div>
                     </details>
                     {status && <p role="status" className="mt-3 text-sm text-teal-100">{status}</p>}
