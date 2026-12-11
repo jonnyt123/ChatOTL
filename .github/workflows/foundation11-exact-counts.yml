@@ -1,0 +1,162 @@
+name: Foundation11 original tokenizer counts
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation11-exact-counts.yml']
+permissions:
+  contents: read
+jobs:
+  counts:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Recover original BPE and count quarantined sources
+        run: |
+          python - <<'PY'
+          import ast,base64,collections,functools,hashlib,itertools,json,pathlib,random,re,sys,tarfile,unicodedata
+          root=pathlib.Path('research/otl-ai')
+          p=root/'foundation01/foundation01-code.tar.xz'
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='3bc0b9f4a9f9e2f7175fa927e37eb5d39c379ce5140e9f76c51f08b3fe46f849'
+          with tarfile.open(p,'r:xz') as t:
+              raw=t.extractfile('tokenizer.json').read()
+              source=t.extractfile('legacy_model.py').read().decode()
+          assert hashlib.sha256(raw).hexdigest()=='bf90529943250e2ea38df585d3645af1095aa3931148d8c18a52f5a3416ce0de'
+          cls=next(n for n in ast.parse(source).body if isinstance(n,ast.ClassDef) and n.name=='BPE')
+          PAD,BOS,SEP,EOS=256,257,258,259
+          exec(compile(ast.Module(body=[cls],type_ignores=[]),'verified-legacy-bpe','exec'))
+          tok=BPE(json.loads(raw))
+          assert tok.size==772
+          print('TOKENIZER_JSON',raw.decode(),flush=True)
+          @functools.lru_cache(maxsize=262144)
+          def count_piece(piece): return len(tok.encode(piece))
+          def count(text): return 2+sum(count_piece(p) for p in tok.pieces(text))
+          for text in ['The fox ran home.','Café – 日本語 🐈\n\t hello world','  a\n\n  b ','']:
+              assert count(text)==len(tok.encode(text))+2
+              assert tok.decode(tok.encode(text))==text
+          # Read already verified chunks, do not rerun completed similarity audits.
+          totals={}
+          for split in ('train','dev','test'):
+              data=root/'foundation08/data'
+              raw=b''.join(p.read_bytes() for p in sorted(data.glob(f'tinystories-{split}.txt.part*')))
+              prov=b''.join(p.read_bytes() for p in sorted((data/'provenance').glob(f'tinystories-{split}.jsonl.part*')))
+              docs=re.split(r'\n\s*\n',raw.decode().strip())
+              rows=[json.loads(line) for line in prov.splitlines()]
+              assert len(docs)==len(rows)
+              n=tokens=0
+              for s,r in zip(docs,rows):
+                  if split=='train' and r['document_index']==569570: continue
+                  if n<10: assert count(s)==len(tok.encode(s))+2
+                  n+=1;tokens+=count(s)
+              totals[split]={'documents':n,'tokens_with_bos_eos':tokens}
+          assert [totals[s]['documents'] for s in ('train','dev','test')]==[12351,1235,1276]
+          print('SUBSET_TOKEN_COUNTS',json.dumps(totals),flush=True)
+          sys.path.insert(0,str(root/'foundation04'))
+          from audit import book_body
+          books={}
+          for phase in range(4,9):
+              for r in json.loads((root/f'foundation{phase:02d}'/'acquisition-manifest.json').read_text())['records']:
+                  assert r['id'] not in books
+                  body=book_body(pathlib.Path(r['stored_path']).read_bytes())
+                  books[r['id']]=count(body)
+          assert len(books)==44
+          print('BOOK_TOKEN_COUNTS',json.dumps({'books':len(books),'tokens_with_bos_eos':sum(books.values()),'per_book':books,'status':'quarantine'}),flush=True)
+          PY
+  official:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Stream corrected distinct identities and count up to 100M exact tokens
+        run: |
+          python - <<'PY'
+          import ast,collections,functools,hashlib,itertools,json,pathlib,random,re,tarfile,unicodedata,urllib.request
+          root=pathlib.Path('research/otl-ai')
+          p=root/'foundation01/foundation01-code.tar.xz'
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='3bc0b9f4a9f9e2f7175fa927e37eb5d39c379ce5140e9f76c51f08b3fe46f849'
+          with tarfile.open(p,'r:xz') as t:
+              raw=t.extractfile('tokenizer.json').read()
+              source=t.extractfile('legacy_model.py').read().decode()
+          assert hashlib.sha256(raw).hexdigest()=='bf90529943250e2ea38df585d3645af1095aa3931148d8c18a52f5a3416ce0de'
+          cls=next(n for n in ast.parse(source).body if isinstance(n,ast.ClassDef) and n.name=='BPE')
+          PAD,BOS,SEP,EOS=256,257,258,259
+          exec(compile(ast.Module(body=[cls],type_ignores=[]),'verified-legacy-bpe','exec'))
+          tok=BPE(json.loads(raw));assert tok.size==772
+          @functools.lru_cache(maxsize=262144)
+          def count_piece(piece):return len(tok.encode(piece))
+          def count(text):return 2+sum(count_piece(p) for p in tok.pieces(text))
+          for s in ['The fox ran home.','Café – 日本語 🐈\n\t hello world','  a\n\n  b ','']:
+              assert count(s)==len(tok.encode(s))+2 and tok.decode(tok.encode(s))==s
+          prov=root/'foundation08/data/provenance'
+          pinned={'valid':{},'train':{}}
+          for split in ('dev','test','train'):
+              for p in sorted(prov.glob(f'tinystories-{split}.jsonl.part*')):
+                  for line in p.read_bytes().splitlines():
+                      r=json.loads(line);target=pinned['train' if split=='train' else 'valid']
+                      assert r['document_index'] not in target
+                      target[r['document_index']]=r['text_sha256']
+          assert len(pinned['valid'])==2511 and len(pinned['train'])==12352
+          marker=b'<|endoftext|>'
+          specs={'valid':(22502601,'6874bae9a4c1a4e7edcf0e53b86c17817e9cf881fc75ff2368da457b80c0585d'),'train':(2227753162,'6418d412de72888f52b5142c761ac21a582f7d1166f0bfbdb5f03ccfdec90443')}
+          revision='f54c09fd23315a6f9c86f9dc80f725de7d8f9c64'
+          words=re.compile(r"[^\W_]+(?:'[^\W_]+)*")
+          valid=set()
+          def scan(split):
+              total=0;h=hashlib.sha256();seen=set();pending=b'';raw_index=0
+              nonempty=empty=normalized_empty=duplicates=cross=excluded=matched=retained_words=tokens=token_docs=0
+              milestones={}
+              def doc(part):
+                  nonlocal raw_index,nonempty,empty,normalized_empty,duplicates,cross,excluded,matched,retained_words,tokens,token_docs
+                  i=raw_index;raw_index+=1
+                  if not part.strip():
+                      empty+=1
+                      assert i not in pinned[split],i
+                      return
+                  nonempty+=1
+                  s=part.decode('utf-8')
+                  cleaned='\n'.join(line.strip() for line in s.splitlines() if line.strip())
+                  if i in pinned[split]:
+                      assert hashlib.sha256(cleaned.encode()).hexdigest()==pinned[split][i],('pinned document mismatch',split,i)
+                      matched+=1
+                  norm=words.findall(unicodedata.normalize('NFKC',s).lower().replace('’',"'"))
+                  if not norm:
+                      normalized_empty+=1
+                      return
+                  digest=hashlib.sha256(' '.join(norm).encode()).digest()
+                  if split=='train' and i==569570:
+                      excluded+=1;return
+                  if split=='train' and digest in valid:
+                      cross+=1;return
+                  if digest in seen:
+                      duplicates+=1;return
+                  seen.add(digest);retained_words+=len(norm)
+                  if split=='valid' or tokens<100_000_000:
+                      tokens+=count(cleaned);token_docs+=1
+                      if split=='train':
+                          for m in (20_000_000,100_000_000):
+                              if tokens>=m and m not in milestones:milestones[m]={'tokens':tokens,'documents':token_docs,'raw_index':i}
+              url=f'https://huggingface.co/datasets/roneneldan/TinyStories/resolve/{revision}/TinyStoriesV2-GPT4-{split}.txt'
+              with urllib.request.urlopen(url,timeout=60) as response:
+                  for chunk in iter(lambda:response.read(1024*1024),b''):
+                      total+=len(chunk)
+                      if total>specs[split][0]:raise ValueError('source length exceeded')
+                      h.update(chunk)
+                      parts=(pending+chunk).split(marker);pending=parts.pop()
+                      if len(pending)>2*1024*1024:raise ValueError('unexpected document size')
+                      for part in parts:doc(part)
+                  doc(pending)
+              assert (total,h.hexdigest())==specs[split]
+              assert matched==len(pinned[split])
+              assert nonempty==normalized_empty+duplicates+cross+excluded+len(seen)
+              if split=='train':assert excluded==1
+              print('OFFICIAL_DISTINCT_TOKEN_COUNTS',json.dumps({'split':split,'bytes':total,'sha256':h.hexdigest(),'raw_segments':raw_index,'nonempty_documents':nonempty,'empty_segments':empty,'normalized_empty':normalized_empty,'within_split_duplicates':duplicates,'train_exact_validation_matches':cross,'explicit_exclusion':excluded,'distinct_documents':len(seen),'distinct_normalized_words':retained_words,'pinned_identities':matched,'counted_documents':token_docs,'exact_tokens_with_bos_eos':tokens,'count_is_prefix':token_docs<len(seen),'milestones':milestones,'status':'quarantine','admitted_training_tokens':0}),flush=True)
+              return seen
+          valid=scan('valid')
+          scan('train')
+          PY
