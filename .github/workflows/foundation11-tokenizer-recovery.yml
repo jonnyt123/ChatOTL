@@ -1,0 +1,68 @@
+name: Foundation11 tokenizer recovery
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation11-tokenizer-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  tokenizer:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Inspect immutable source archive and validation identity
+        run: |
+          python - <<'PY'
+          import collections, hashlib, json, pathlib, tarfile, urllib.request
+          root=pathlib.Path('research/otl-ai')
+          p=root/'foundation01/foundation01-code.tar.xz'
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='3bc0b9f4a9f9e2f7175fa927e37eb5d39c379ce5140e9f76c51f08b3fe46f849'
+          with tarfile.open(p,'r:xz') as t:
+              print('ARCHIVE_MEMBERS',json.dumps([{'name':m.name,'bytes':m.size} for m in t.getmembers()]))
+              token=t.extractfile('tokenizer.json').read()
+              j=json.loads(token)
+              print('TOKENIZER_INFO',json.dumps({'sha256':hashlib.sha256(token).hexdigest(),'bytes':len(token),'shape':{k:len(v) if isinstance(v,(list,dict,str)) else v for k,v in j.items()}}))
+              for m in t.getmembers():
+                  if m.isfile() and m.name.endswith('.py'):
+                      s=t.extractfile(m).read().decode()
+                      print('TOKENIZER_SOURCE',m.name)
+                      for i,line in enumerate(s.splitlines(),1):
+                          if any(k in line.lower() for k in ('tokenizer','def encode','class bpe','def tokenize','def decode','bos','eos','vocab_size')): print(i,line[:250])
+          p=root/'foundation02/foundation02-patch.tar.xz'
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='fb7d40e217d025cf414fda42dc12d58cf846a58ecf6dfd918ae0f4fc2c077cd1'
+          with tarfile.open(p,'r:xz') as t:
+              print('FOUNDATION02_MEMBERS',json.dumps([{'name':m.name,'bytes':m.size} for m in t.getmembers()]))
+              print('EXTENSION_SOURCE',t.extractfile('phase02/tokenizer_lab.py').read().decode())
+          expected={}
+          for split in ('dev','test'):
+              f=root/'foundation08/data/provenance'/f'tinystories-{split}.jsonl.part000'
+              for line in f.read_text().splitlines():
+                  row=json.loads(line)
+                  expected[row['text_sha256']]=row['document_index']
+          assert len(expected)==2511
+          revision='f54c09fd23315a6f9c86f9dc80f725de7d8f9c64'
+          url=f'https://huggingface.co/datasets/roneneldan/TinyStories/resolve/{revision}/TinyStoriesV2-GPT4-valid.txt'
+          with urllib.request.urlopen(url,timeout=60) as response: raw=response.read(22502602)
+          assert len(raw)==22502601 and hashlib.sha256(raw).hexdigest()=='6874bae9a4c1a4e7edcf0e53b86c17817e9cf881fc75ff2368da457b80c0585d'
+          offsets=collections.Counter()
+          raw_offsets=collections.Counter()
+          matched=set()
+          i=0
+          empty=0
+          for raw_i,part in enumerate(raw.split(b'<|endoftext|>')):
+              if not part.strip():
+                  empty+=1
+                  continue
+              cleaned='\n'.join(line.strip() for line in part.decode().splitlines() if line.strip())
+              sha=hashlib.sha256(cleaned.encode()).hexdigest()
+              if sha in expected:
+                  matched.add(sha)
+                  offsets[expected[sha]-i]+=1
+                  raw_offsets[expected[sha]-raw_i]+=1
+              i+=1
+          print('ALIGNMENT_DIAGNOSTIC',json.dumps({'expected':len(expected),'matched_by_content':len(matched),'nonempty_index_offsets':dict(offsets),'raw_segment_index_offsets':dict(raw_offsets),'empty_segments':empty,'nonempty_segments':i}))
+          PY
