@@ -308,6 +308,7 @@ try {
   await startApp(appEnv);
 
   // Real authenticated PostgREST and API ownership checks for conversation revisions.
+  {
   const sourceId = randomUUID(), promptId = randomUUID(), readyId = randomUUID(), foreignId = randomUUID(), pendingId = randomUUID();
   await dataFrom(owner.supabase.from('conversations').insert({id:sourceId,user_id:owner.id,title:'Original ownership fixture',model:'deepseek-chat'}));
   await dataFrom(owner.supabase.from('messages').insert({id:promptId,user_id:owner.id,conversation_id:sourceId,role:'user',content:'Original text'}));
@@ -335,6 +336,7 @@ try {
   assert.deepEqual(await dataFrom(other.supabase.from('conversation_documents').select('document_id').eq('conversation_id',revised.conversation.id)),[]);
   assert.deepEqual(await dataFrom(owner.supabase.from('messages').select('content').eq('conversation_id',sourceId)),[{content:'Original text'}]);
   console.log('Real PostgreSQL conversation rename and revision ownership, attachment readiness and original-history preservation passed.');
+  }
 
   const signedOut = await request('/workspaces');
   assert.equal(signedOut.status, 307);
