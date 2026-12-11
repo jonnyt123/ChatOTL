@@ -1,0 +1,113 @@
+name: Foundation11 corpus expansion
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation11-expansion.yml']
+permissions:
+  contents: read
+jobs:
+  books:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact all-book comparisons and edition evidence
+        run: |
+          python - <<'PY'
+          import collections, hashlib, itertools, json, pathlib, re, sys
+          root = pathlib.Path('research/otl-ai')
+          sys.path.insert(0, str(root/'foundation04'))
+          from audit import book_body, normalized_words, git_blob_sha
+          books = {}
+          evidence = {}
+          for phase in range(4, 9):
+              m = json.loads((root/f'foundation{phase:02d}'/'acquisition-manifest.json').read_text())
+              for r in m['records']:
+                  i = r['id']
+                  assert i not in books, i
+                  raw = pathlib.Path(r['stored_path']).read_bytes()
+                  assert git_blob_sha(raw) == r['source_blob'] == r['stored_blob'], i
+                  body = book_body(raw)
+                  books[i] = normalized_words(body)
+                  head = raw.decode('utf-8-sig').splitlines()[:120]
+                  evidence[i] = {'sha256':hashlib.sha256(raw).hexdigest(),'normalized_words':len(books[i]),'edition_candidates':[line.strip()[:220] for line in head if re.search(r'\b(translat|edit(?:or|ed|ion)|illustrat|copyright|transcrib|produc|credits|release date)',line,re.I)][:20],'rights':'pending human edition review'}
+          assert len(books) == 44
+          print('BOOK_EDITION_EVIDENCE',json.dumps(evidence,ensure_ascii=True))
+          for width in (32,5):
+              idx = {}
+              pairs = collections.Counter()
+              cardinalities = {}
+              ids = sorted(books)
+              for pos,i in enumerate(ids):
+                  w = books[i]
+                  shingles = {' '.join(w[j:j+width]) for j in range(len(w)-width+1)}
+                  cardinalities[i] = len(shingles)
+                  bit = 1 << pos
+                  for s in shingles:
+                      prior = idx.get(s,0)
+                      mask = prior
+                      while mask:
+                          low = mask & -mask
+                          pairs[ids[low.bit_length()-1],i] += 1
+                          mask ^= low
+                      idx[s] = prior | bit
+              if width == 32:
+                  print('BOOK_EXACT32',json.dumps({'books':len(books),'pairs_checked':len(books)*(len(books)-1)//2,'matching_pairs':[{'a':a,'b':b,'distinct_shared_windows':n} for (a,b),n in sorted(pairs.items())]}))
+              else:
+                  results = [{'a':a,'b':b,'intersection':n,'union':cardinalities[a]+cardinalities[b]-n} for (a,b),n in sorted(pairs.items()) if 5*n >= 4*(cardinalities[a]+cardinalities[b]-n)]
+                  print('BOOK_JACCARD5',json.dumps({'pairs_checked':len(books)*(len(books)-1)//2,'threshold':0.8,'matches':results}))
+              del idx
+          print('No training admission; historical source and edition rights unresolved.')
+          PY
+  official-v2:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Download and verify official raw V2 train and validation
+        run: |
+          python - <<'PY'
+          import concurrent.futures, hashlib, json, pathlib, tempfile, urllib.request
+          revision='f54c09fd23315a6f9c86f9dc80f725de7d8f9c64'
+          base='https://huggingface.co'
+          repo='roneneldan/TinyStories'
+          with urllib.request.urlopen(f'{base}/api/datasets/{repo}/tree/{revision}',timeout=30) as r:
+              tree={x['path']:x for x in json.load(r)}
+          names=['TinyStoriesV2-GPT4-train.txt','TinyStoriesV2-GPT4-valid.txt']
+          expected='6418d412de72888f52b5142c761ac21a582f7d1166f0bfbdb5f03ccfdec90443'
+          assert tree[names[0]]['lfs']['oid']==expected
+          def download(name):
+              spec=tree[name]
+              length=spec['size']
+              digest=spec['lfs']['oid']
+              assert 0<length<2_500_000_000 and len(digest)==64
+              h=hashlib.sha256()
+              total=0
+              markers=0
+              tail=b''
+              with tempfile.TemporaryDirectory() as d:
+                  p=pathlib.Path(d)/name
+                  with urllib.request.urlopen(f'{base}/datasets/{repo}/resolve/{revision}/{name}',timeout=60) as r, p.open('xb') as out:
+                      for block in iter(lambda:r.read(1024*1024),b''):
+                          total+=len(block)
+                          if total>length: raise ValueError('size overflow')
+                          h.update(block)
+                          out.write(block)
+                          data=tail+block
+                          marker=b'<|endoftext|>'
+                          # Count only matches ending in new bytes; handle chunk boundaries.
+                          pos=0
+                          while True:
+                              j=data.find(marker,pos)
+                              if j<0: break
+                              if j+len(marker)>len(tail): markers+=1
+                              pos=j+len(marker)
+                          tail=data[-(len(marker)-1):]
+                  if total!=length or h.hexdigest()!=digest: raise ValueError('source integrity failure')
+                  print('OFFICIAL_VERIFIED',json.dumps({'file':name,'bytes':total,'sha256':digest,'delimiter_occurrences':markers,'revision':revision,'status':'ephemeral quarantine','admitted_training_tokens':0}),flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              list(pool.map(download,names))
+          PY
