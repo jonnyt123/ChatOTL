@@ -2565,11 +2565,12 @@ try {
     assert.equal(workspaceRuns.filter(({ workspace_id }) => workspace_id === studioProject.id).length, 1);
     assert.equal(teamLaunchRequests.at(-1), teamLaunchRequests.at(-2));
     assert.equal(await page.getByLabel('Completion criteria', { exact: true }).isVisible(), false);
+    // The billing fixture navigates away from the workspace studio.
+    await verifyProjectSearch(page);
     if (viewport.width === 1440) {
       subscription = null;
       await billing.verifyLifecycle(page, appOrigin, () => subscription);
     }
-    await verifyProjectSearch(page);
     await verifyConversationManagement(page, viewport);
     await verifyComposerLimit(page);
     assert.deepEqual(errors, []);
