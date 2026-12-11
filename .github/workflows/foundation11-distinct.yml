@@ -1,0 +1,129 @@
+name: Foundation11 distinct document audit
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation11-distinct.yml']
+permissions:
+  contents: read
+jobs:
+  distinct:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Stream official V2 and verify exact normalized identities
+        run: |
+          python - <<'PY'
+          import collections, hashlib, json, pathlib, re, unicodedata, urllib.request
+          root=pathlib.Path('research/otl-ai/foundation08/data/provenance')
+          revision='f54c09fd23315a6f9c86f9dc80f725de7d8f9c64'
+          marker=b'<|endoftext|>'
+          specs={'valid':(22502601,'6874bae9a4c1a4e7edcf0e53b86c17817e9cf881fc75ff2368da457b80c0585d'),'train':(2227753162,'6418d412de72888f52b5142c761ac21a582f7d1166f0bfbdb5f03ccfdec90443')}
+          words=re.compile(r"[^\W_]+(?:'[^\W_]+)*")
+          pinned={'valid':{},'train':{}}
+          for split in ('dev','test','train'):
+              raw=b''.join(p.read_bytes() for p in sorted(root.glob(f'tinystories-{split}.jsonl.part*')))
+              for line in raw.splitlines():
+                  row=json.loads(line)
+                  target=pinned['train' if split=='train' else 'valid']
+                  assert row['document_index'] not in target
+                  target[row['document_index']]=row['text_sha256']
+          assert list(map(len,(pinned['valid'],pinned['train'])))==[2511,12352]
+          valid=set()
+          def process(split):
+              total=0
+              h=hashlib.sha256()
+              seen=set()
+              doc_count=0
+              norm_count=0
+              duplicates=0
+              cross=0
+              excluded=0
+              retained_words=0
+              matched=0
+              mismatches=[]
+              pending=b''
+              def doc(raw):
+                  nonlocal doc_count,norm_count,duplicates,cross,excluded,retained_words,matched
+                  if not raw.strip(): return
+                  i=doc_count
+                  doc_count+=1
+                  text=raw.decode('utf-8')
+                  cleaned='\n'.join(line.strip() for line in text.splitlines() if line.strip())
+                  if i in pinned[split]:
+                      if hashlib.sha256(cleaned.encode()).hexdigest()==pinned[split][i]: matched+=1
+                      elif len(mismatches)<10: mismatches.append(i)
+                  norm=words.findall(unicodedata.normalize('NFKC',text).lower().replace('’',"'"))
+                  if not norm: return
+                  norm_count+=1
+                  digest=hashlib.sha256(' '.join(norm).encode()).digest()
+                  if split=='train' and i==569570:
+                      excluded+=1
+                      return
+                  if split=='train' and digest in valid:
+                      cross+=1
+                      return
+                  if digest in seen:
+                      duplicates+=1
+                      return
+                  seen.add(digest)
+                  retained_words+=len(norm)
+              url=f'https://huggingface.co/datasets/roneneldan/TinyStories/resolve/{revision}/TinyStoriesV2-GPT4-{split}.txt'
+              with urllib.request.urlopen(url,timeout=60) as response:
+                  for chunk in iter(lambda:response.read(1024*1024),b''):
+                      total+=len(chunk)
+                      if total>specs[split][0]: raise ValueError('source length exceeded')
+                      h.update(chunk)
+                      parts=(pending+chunk).split(marker)
+                      pending=parts.pop()
+                      if len(pending)>2*1024*1024: raise ValueError('unexpected document size')
+                      for raw in parts: doc(raw)
+                  doc(pending)
+              assert (total,h.hexdigest())==specs[split],split
+              report={'split':split,'bytes':total,'sha256':h.hexdigest(),'nonempty_documents':doc_count,'normalized_nonempty_documents':norm_count,'distinct_normalized_sha256':len(seen),'within_split_duplicate_rows':duplicates,'train_exact_validation_matches':cross,'explicit_exclusion':excluded,'distinct_normalized_words':retained_words,'pinned_matches':matched,'pinned_expected':len(pinned[split]),'pinned_mismatch_examples':mismatches,'status':'quarantine','training_tokens':None}
+              print('DISTINCT_RESULT',json.dumps(report),flush=True)
+              assert matched==len(pinned[split]),'upstream index mapping not verified'
+              if split=='train': assert excluded==1
+              return seen
+          valid=process('valid')
+          process('train')
+          PY
+  history:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Locate overlap spans and inventory recoverable historical artifacts
+        run: |
+          python - <<'PY'
+          import collections, json, pathlib, sys, tarfile
+          root=pathlib.Path('research/otl-ai')
+          sys.path.insert(0,str(root/'foundation04'))
+          from audit import book_body,normalized_words
+          a,b=[normalized_words(book_body((root/'foundation05/quarantine'/f'pg{i}.txt').read_bytes())) for i in (16487,20522)]
+          idx=collections.defaultdict(list)
+          for i in range(len(a)-31):
+              idx[tuple(a[i:i+32])].append(i)
+          hits=[(i,j) for j in range(len(b)-31) for i in idx.get(tuple(b[j:j+32]),())]
+          runs=[]
+          hitset=set(hits)
+          for i,j in sorted(hits):
+              if (i-1,j-1) in hitset: continue
+              n=32
+              while i+n<len(a) and j+n<len(b) and a[i+n]==b[j+n]: n+=1
+              runs.append({'a_word':i,'b_word':j,'length':n,'a_fraction':i/len(a),'b_fraction':j/len(b),'first_words':' '.join(a[i:i+12])})
+          print('BOOK_OVERLAP_SPANS',json.dumps({'a_words':len(a),'b_words':len(b),'runs':runs}))
+          for path in sorted(root.rglob('*')):
+              if path.is_file() and (path.suffix in ('.zip','.xz','.gz','.safetensors','.pt','.npz') or 'tokenizer' in path.name.lower()):
+                  print('HISTORICAL_FILE',json.dumps({'path':str(path),'bytes':path.stat().st_size}))
+                  if path.name.endswith(('.tar.xz','.tar.gz')):
+                      with tarfile.open(path,'r:*') as archive:
+                          members=[{'name':m.name,'bytes':m.size} for m in archive.getmembers() if m.isfile() and any(k in m.name.lower() for k in ('tokenizer','corpus','safetensors','optimizer','train','validation','manifest'))]
+                          print('ARCHIVE_INVENTORY',json.dumps({'path':str(path),'members':members[:150],'total_matching':len(members)}))
+          PY
