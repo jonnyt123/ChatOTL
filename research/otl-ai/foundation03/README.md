@@ -1,0 +1,5 @@
+# Foundation03 — recovery-gated corpus and vocabulary tooling
+
+Research only; parent `0d758d778ee1a0a7912481741b26e9c5adbb0d31`. The Foundation02 ZIP was located in Library but raw-byte materialization was denied. No real checkpoint migration, new training corpus tokens, model training or deployment occurred. Nine local fixture tests passed. No paid training runner was used.
+
+See the downloadable Foundation03 package for the complete reproduction guide. Run `python -m unittest -v` from this directory, and verify the recovered original ZIP with `python verify_archive.py ChatOTL-Foundation02.zip`. Use `acquire.py` for revision-pinned TinyStories streaming on a networked host; validation must be indexed before training with `corpus.py`. `packing.py` accepts the original tokenizer's encoding callable and boundary IDs. `migrate.py` requires an explicitly reviewed tensor-name, token-byte decomposition and metadata specification; it does not assume the original checkpoint format. SimHash candidate recall is approximate. Never promote a model based on fixture results.
