@@ -14,3 +14,11 @@ export function readRevision(value: unknown, text: unknown): { mode: RevisionMod
   const trimmed = text.trim();
   return trimmed && trimmed.length <= MAX_REVISION_TEXT ? { mode: 'edit', text: trimmed } : null;
 }
+
+/** Revision attachments are explicitly selected, never inferred from old messages. */
+export function readRevisionDocumentIds(value: unknown): string[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 8 || value.some(id => typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))) return null;
+  const ids = (value as string[]).map(id => id.toLowerCase());
+  return new Set(ids).size === ids.length ? ids : null;
+}

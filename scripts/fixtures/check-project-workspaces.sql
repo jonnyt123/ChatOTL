@@ -16,8 +16,35 @@ create table public.conversations (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id),
   title text not null,
-  model text not null
+  model text not null,
+  system_prompt text,
+  archived boolean not null default false,
+  updated_at timestamptz not null default now()
 );
+-- The disposable conversation fixture also exercises authenticated chat branching.
+-- Keep these owner policies explicit; do not replace them with service-role access.
+grant select, insert, update, delete on public.conversations to authenticated;
+alter table public.conversations enable row level security;
+create policy fixture_conversations_owner on public.conversations
+  for all to authenticated using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+create table public.messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  user_id uuid not null references auth.users(id),
+  role text not null check (role in ('user','assistant','system')),
+  content text not null,
+  model text,
+  metadata jsonb,
+  created_at timestamptz not null default now()
+);
+grant select, insert, update, delete on public.messages to authenticated;
+alter table public.messages enable row level security;
+create policy fixture_messages_owner on public.messages
+  for all to authenticated using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id and exists (
+    select 1 from public.conversations c where c.id = conversation_id and c.user_id = (select auth.uid())
+  ));
 -- Match the hosted database rather than masking enum/text comparison errors.
 create type public.subscription_plan as enum ('free', 'pro', 'unlimited');
 create table public.subscriptions (

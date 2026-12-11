@@ -37,6 +37,7 @@ jobs:
           node --check scripts/check-public-browser.mjs
           node --check scripts/check-mobile-webkit.mjs
           node --check scripts/check-signed-in-browser.mjs
+          node --check scripts/check-workspace-postgrest.mjs
       - name: Unit tests
         run: npm test
       - name: Lint
@@ -88,6 +89,8 @@ jobs:
           node-version: 22
       - name: Install locked dependencies
         run: npm ci
+      - name: Check integration fixture syntax
+        run: node --check scripts/check-workspace-postgrest.mjs
       - name: Verify generated ranked retrieval migration
         run: |
           test -s supabase/migrations/20261209104417_rank_document_chunks_v1.sql

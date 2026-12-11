@@ -5,7 +5,7 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 import { referencePluginFromMetadata } from '@/lib/chat/reference-plugins';
 import { DEFAULT_CHAT_SYSTEM_PROMPT, projectChatContext } from '@/lib/chat/system-prompt';
 import { webSourcesFromMetadata } from '@/lib/chat/web-sources';
-import { readRevision, MAX_REVISION_TEXT } from '@/lib/chat/conversation-management';
+import { readRevision, readRevisionDocumentIds, MAX_REVISION_TEXT } from '@/lib/chat/conversation-management';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_BRANCH_MESSAGES = 200;
@@ -18,9 +18,13 @@ export async function POST(request: Request) {
     if (authError || !user) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
     const body = await request.json().catch(() => null);
-    const { conversationId, messageId, directionIndex, revisionMode, revisionText } = (body ?? {}) as Record<string, unknown>;
+    const { conversationId, messageId, directionIndex, revisionMode, revisionText, revisionDocumentIds } = (body ?? {}) as Record<string, unknown>;
     const wantsRevision = revisionMode !== undefined || revisionText !== undefined;
     const revision = wantsRevision ? readRevision(revisionMode, revisionText) : null;
+    const documentIds = readRevisionDocumentIds(revisionDocumentIds);
+    if (!documentIds || (revisionDocumentIds !== undefined && !revision)) {
+      return NextResponse.json({ error: 'Choose up to eight distinct saved files for a revision.' }, { status: 400 });
+    }
     if (wantsRevision && (!revision || directionIndex !== undefined)) {
       return NextResponse.json({ error: 'Choose a valid text revision or regeneration.' }, { status: 400 });
     }
@@ -76,6 +80,16 @@ export async function POST(request: Request) {
       (originalPrompt?.length ?? 0) + (revision.text ?? originalPrompt ?? '').length > MAX_BRANCH_CHARACTERS) {
       return NextResponse.json({ error: 'This revision is too large.' }, { status: 422 });
     }
+    // Verify all requested files before creating any conversation or message rows.
+    if (documentIds.length) {
+      const { data: ownedFiles, error: fileError } = await supabase.from('documents').select('id')
+        .in('id', documentIds).eq('user_id', user.id).eq('status', 'ready');
+      if (fileError) throw fileError;
+      const available = new Set((ownedFiles ?? []).map(file => file.id));
+      if (documentIds.some(id => !available.has(id))) {
+        return NextResponse.json({ error: 'One or more selected files are unavailable. Update your selection and try again.' }, { status: 422 });
+      }
+    }
     const title = direction ? `Idea: ${direction.title}` :
       `${revision?.mode === 'edit' ? 'Edited' : revision ? 'Regenerated' : 'Branch'}: ${source.title || 'New chat'}`.slice(0, 100);
     let systemPrompt = source.system_prompt;
@@ -125,8 +139,14 @@ export async function POST(request: Request) {
         : await insert;
       if (copyError) throw copyError;
       if (continueReply && saved?.length !== rows.length) throw new Error('Direction branch was not saved in full.');
+      if (documentIds.length) {
+        const { error: linkError } = await supabase.from('conversation_documents').insert(documentIds.map(documentId => ({
+          conversation_id: branch.id, document_id: documentId, user_id: user.id,
+        })));
+        if (linkError) throw linkError;
+      }
       const messages = saved?.sort((first, second) => Date.parse(first.created_at) - Date.parse(second.created_at));
-      return NextResponse.json({ conversation: branch, ...(continueReply ? { messages } : {}) }, { status: 201 });
+      return NextResponse.json({ conversation: branch, ...(continueReply ? { messages } : {}), ...(revision ? { documentIds } : {}) }, { status: 201 });
     } catch (error) {
       const { error: cleanupError } = await supabase.from('conversations').delete()
         .eq('id', branch.id).eq('user_id', user.id);
