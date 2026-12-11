@@ -88,6 +88,31 @@ async function verifyConversationManagement(page, viewport) {
   console.log('Conversation rename recovery, edit and regeneration preserve original history at '+viewport.width+'px.');
 }
 
+async function verifyWorkspaceDraftGuard(page) {
+  const settings = page.locator('details').filter({has:page.getByText('Project settings',{exact:true})});
+  await settings.waitFor();
+  if (!(await settings.evaluate(el=>el.open))) await settings.locator('summary').click();
+  const name = page.getByLabel('Project name',{exact:true});
+  const original = await name.inputValue();
+  const changed = original.slice(0,80) + ' unsaved';
+  await name.fill(changed);
+  await page.getByText('Unsaved changes',{exact:true}).waitFor();
+  const url = page.url();
+  const dialogPromise = page.waitForEvent('dialog');
+  const startNew = page.getByRole('button',{name:'New project',exact:true}).click();
+  const dialog = await dialogPromise;
+  assert.equal(dialog.type(),'confirm');
+  assert.equal(dialog.message(),'Discard unsaved workspace settings?');
+  await dialog.dismiss();
+  await startNew;
+  assert.equal(page.url(),url);
+  assert.equal(await name.inputValue(),changed);
+  // Returning to the saved value clears the guard without making a database write.
+  await name.fill(original);
+  await page.getByText('Unsaved changes',{exact:true}).waitFor({state:'hidden'});
+  console.log('Workspace draft discard cancellation and dirty-state recovery passed.');
+}
+
 async function verifySettingsLayout(page, viewport) {
   await page.goto(appOrigin + '/settings');
   await page.locator('#personal-instructions:enabled').waitFor();
@@ -1102,6 +1127,7 @@ try {
       const retryWorkspaceLoad = page.getByRole('button', {name:'Retry loading workspaces',exact:true});
       await retryWorkspaceLoad.tap();
       await page.getByRole('heading', { name: 'WebKit comparison fixture', exact: true }).waitFor();
+      await verifyWorkspaceDraftGuard(page);
       assert.equal(await retryWorkspaceLoad.count(), 0);
       console.log('WebKit initial workspace retry passed at ' + viewport.width + 'px.');
       const fileScope = page.getByRole('combobox', { name: 'Project file search scope', exact: true });
@@ -1648,7 +1674,7 @@ try {
     await page.reload();
     await page.getByRole('heading', { name: 'Fixture workspace', exact: true }).waitFor();
     const projectSettings = page.getByText('Project settings', { exact: true });
-    await projectSettings.click();
+    await verifyWorkspaceDraftGuard(page);
     assert.equal(await webPreference.isChecked(), true);
     assert.equal(await searchDefault.isChecked(), true);
     assert.equal(await filesDefault.isChecked(), true);
