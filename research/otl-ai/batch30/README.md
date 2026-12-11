@@ -1,0 +1,9 @@
+# Batch 30 — causal generation study (not production qualified)
+New architectures trained from scratch because Batch28's structured pointer decoder and vocabulary are incompatible. Batch28 verified original weights and all earlier research remain untouched. See batch28/build28.py, batch27/build27.py and the exact-input continuation workflow for original generator reconstruction.
+Python 3.13, torch 2.10.0 CPU, safetensors 0.7.0. Run in an isolated directory with OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2:
+python train30.py --steps 400
+python continue30.py
+python evaluate30.py
+python evaluate30.py --weights transformer-fp32.safetensors --prompt "record : the guitar is blue . question : what is the price"
+624 distinct synthetic training examples; 156 disjoint held-out combination examples, 390 unseen-template examples. GRU 308726 params, transformer 178486 params. 400 steps each, batch 32; 200 additional steps in each transformer arm from the identical 400-step optimizer state. All four interrupted recoveries byte-identical on this CPU environment; cross-platform identity unqualified. INT8 weight storage is dequantized to FP32 for inference, not native integer kernels.
+Exact response match (requires EOS): GRU 122/156 and 62/390; transformer 121/156 and 79/390. Both formats identical. Control continuation 123/156, 88/390, 119/390 prefix/suffix perturbation. Augment continuation 125/156, 110/390 FP32 (109 INT8), 87/390 perturbation. 18 authored probes: GRU 7, transformer 6, control 5, augment 7 (both formats). Perturbation is not a new independent semantic family. Planning has no examples in the held-out combination suite. Training vocabulary only 118 tokens; unknown words map to UNK. Synthetic response exact-match scores do not measure open-ended language competence. Neither architecture promoted. Arithmetic and wording generalization remain major failures. No retrieval model changed. Local training and benchmark execution, no remote CI claimed.
