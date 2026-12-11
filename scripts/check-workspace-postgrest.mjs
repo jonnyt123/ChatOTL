@@ -332,6 +332,10 @@ try {
   const revised = await json(request('/api/chat/branch',{actor:owner,method:'POST',body:revision}),201);
   assert.deepEqual(revised.documentIds,[readyId]);
   assert.deepEqual(revised.messages.map(row=>row.content),['Revised text']);
+  const regenerated = await json(request('/api/chat/branch',{actor:owner,method:'POST',body:{conversationId:sourceId,messageId:promptId,revisionMode:'regenerate',revisionDocumentIds:[readyId]}}),201);
+  assert.deepEqual(regenerated.documentIds,[readyId]);
+  assert.deepEqual(regenerated.messages.map(row=>row.content),['Original text']);
+  assert.deepEqual(await dataFrom(owner.supabase.from('conversation_documents').select('document_id').eq('conversation_id',regenerated.conversation.id)),[{document_id:readyId}]);
   assert.deepEqual(await dataFrom(owner.supabase.from('conversation_documents').select('document_id').eq('conversation_id',revised.conversation.id)),[{document_id:readyId}]);
   assert.deepEqual(await dataFrom(other.supabase.from('conversation_documents').select('document_id').eq('conversation_id',revised.conversation.id)),[]);
   assert.deepEqual(await dataFrom(owner.supabase.from('messages').select('content').eq('conversation_id',sourceId)),[{content:'Original text'}]);

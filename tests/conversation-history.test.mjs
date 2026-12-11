@@ -24,3 +24,9 @@ test('same-time entries keep existing order and future clock skew stays visible'
   const rows = [entry('a','a',10),entry('b','b',10),entry('future','future',11)];
   assert.deepEqual(groupConversationHistory(rows,new Date(2026,11,10))[0].entries.map(x=>x.id),['future','a','b']);
 });
+
+test('search accepts workspace records without timestamps and retains their extra fields', () => {
+  const rows = [{id:'a',title:'Café Project',status:'complete'},{id:'b',title:'Other',status:'in_progress'}];
+  assert.deepEqual(filterConversationHistory(rows,'project cafe'),[rows[0]]);
+  assert.equal(filterConversationHistory(rows,'cafe')[0],rows[0]);
+});

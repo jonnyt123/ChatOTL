@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight, ChevronDown, Download, Folder, Globe, Plus, Settings2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronDown, Download, Folder, Globe, Plus, Search, Settings2, X } from 'lucide-react';
 import ProjectRunsPanel from './project-runs-panel';
 import TwoAiLauncher from './two-ai-launcher';
 import styles from './workspace-studio.module.css';
 import type { ProjectWorkspace } from '@/lib/workspaces/project';
+import { filterConversationHistory } from '@/lib/chat/conversation-history';
 
 const EMPTY: Draft = {
   title: '', goal: '', completion_criteria: '', requiredFiles: '', status: 'in_progress',
@@ -39,6 +40,9 @@ export default function WorkspacePanel() {
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const [manualSetup, setManualSetup] = useState(false);
+  const [projectSearch, setProjectSearch] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const visibleProjects = useMemo(() => filterConversationHistory(data?.workspaces ?? [], projectSearch), [data, projectSearch]);
   const project = data?.workspaces.find(({ id }) => id === selected);
   const showProjectSettings = Boolean(project);
   const approved = project?.approved_run_id && project.approved_step
@@ -250,7 +254,8 @@ export default function WorkspacePanel() {
                     if (next) open(next);
                   }}>
                     <option value="" disabled>Projects</option>
-                    {data.workspaces.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+                    {project && !visibleProjects.some(item => item.id === project.id) && <option value={project.id}>{project.title} (current)</option>}
+                    {visibleProjects.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
                   </select>
                   <ChevronDown size={15} aria-hidden="true" />
                 </div>
@@ -261,8 +266,19 @@ export default function WorkspacePanel() {
                 )}
               </div>
               {data.workspaces.length > 0 && (
+                <div className={styles.projectSearchArea}>
+                  <div className={styles.projectSearch}>
+                    <Search size={16} aria-hidden="true" />
+                    <input ref={searchRef} type="search" aria-label="Search projects" placeholder="Search projects" value={projectSearch}
+                      onChange={event => setProjectSearch(event.target.value)} />
+                    {projectSearch && <button type="button" aria-label="Clear project search" onClick={() => { setProjectSearch(''); searchRef.current?.focus(); }}><X size={16} aria-hidden="true" /></button>}
+                  </div>
+                  <p role="status" className={styles.projectSearchStatus}>{visibleProjects.length === 0 ? 'No matching projects.' : visibleProjects.length + ' of ' + data.workspaces.length + ' projects'}</p>
+                </div>
+              )}
+              {visibleProjects.length > 0 && (
                 <ul className={styles.projectList}>
-                  {data.workspaces.map((item) => (
+                  {visibleProjects.map((item) => (
                     <li key={item.id}>
                       <button type="button" disabled={saving} onClick={() => open(item)} title={item.title}
                         aria-current={selected === item.id ? 'true' : undefined} className={styles.projectLink}>
