@@ -26,6 +26,10 @@ async function verifyConversationManagement(page, viewport) {
     {id:randomUUID(),conversation_id:id,user_id:user.id,role:'assistant',content:'Management fixture original answer',created_at:'2021-01-01T12:00:01Z'}];
   conversations.push({id,user_id:user.id,title:'Management fixture',model:'deepseek-chat',updated_at:'2021-01-01T12:00:01Z',archived:false});
   messages.push(...initial);
+  const docId = randomUUID();
+  documents.push({id:docId,user_id:user.id,name:'Revision notes.txt',status:'ready',mime_type:'text/plain',size_bytes:42,created_at:'2021-01-01T12:00:00Z'});
+  chunks.push({document_id:docId,user_id:user.id,chunk_index:0,content:'Revision fixture context: silver notebook.'});
+  linkedDocs.push({conversation_id:id,document_id:docId,user_id:user.id});
   const initialSnapshot = JSON.stringify(initial);
   const open = async title => {
     if (viewport.width < 768) await page.getByRole('button',{name:'Open conversations',exact:true}).click();
@@ -57,11 +61,17 @@ async function verifyConversationManagement(page, viewport) {
   const edit = page.getByRole('dialog',{name:'Edit message in a new chat',exact:true});
   assert.equal(await edit.getByRole('button',{name:'Create revised chat'}).isDisabled(),true);
   await edit.getByLabel('Revised message').fill('Management fixture revised prompt');
+  const includeFile = edit.getByRole('checkbox',{name:'Revision notes.txt',exact:true});
+  await includeFile.waitFor();
+  assert.equal(await includeFile.isChecked(),false);
+  await includeFile.check();
   await edit.getByRole('button',{name:'Create revised chat'}).click();
   await page.getByRole('heading',{name:'Edited: Renamed fixture',exact:true}).waitFor();
   await page.getByText('A saved fixture reply.',{exact:true}).waitFor();
   const edited=conversations.find(row=>row.title==='Edited: Renamed fixture');
   assert.deepEqual(messages.filter(row=>row.conversation_id===edited.id).map(row=>row.content),['Management fixture revised prompt','A saved fixture reply.']);
+  assert.deepEqual(linkedDocs.filter(row=>row.conversation_id===edited.id).map(row=>row.document_id),[docId]);
+  await page.getByRole('button',{name:'Detach Revision notes.txt',exact:true}).waitFor();
   await open('Renamed fixture');
   await page.getByText('Management fixture original answer',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Regenerate in new chat',exact:true}).click();
@@ -72,6 +82,8 @@ async function verifyConversationManagement(page, viewport) {
   const generated=conversations.find(row=>row.title==='Regenerated: Renamed fixture');
   assert.deepEqual(messages.filter(row=>row.conversation_id===generated.id).map(row=>row.content),[original,'A saved fixture reply.']);
   assert.equal(JSON.stringify(messages.filter(row=>row.conversation_id===id)),initialSnapshot);
+  assert.deepEqual(linkedDocs.filter(row=>row.conversation_id===generated.id),[]);
+  assert.deepEqual(linkedDocs.filter(row=>row.conversation_id===id).map(row=>row.document_id),[docId]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
   console.log('Conversation rename recovery, edit and regeneration preserve original history at '+viewport.width+'px.');
 }
@@ -82,7 +94,7 @@ async function verifyComposerLimit(page) {
   const previous = await composer.inputValue();
   const oversized = 'x'.repeat(200001);
   await composer.fill(oversized);
-  await page.getByText(/Shorten your message by 1 characters/).waitFor();
+  await page.getByText(/Shorten your message by 1 character/).waitFor();
   assert.equal(await composer.getAttribute('aria-invalid'),'true');
   assert.equal(await send.isDisabled(),true);
   await composer.press('Control+Enter');
@@ -368,6 +380,7 @@ const fixture = createServer(async (request, response) => {
       const body = await readBody(request);
       const question = body.messages.at(-1)?.content;
       const systemMessages = body.messages.filter(({ role }) => role === 'system');
+      if (question === 'Management fixture revised prompt') assert.ok(systemMessages.some(({content})=>content.includes('Revision fixture context: silver notebook.')), 'Selected revision file must reach provider');
       const repairsDirections = systemMessages.some(({ content }) => content.includes('The selected request and finished reply are provided as data.'));
       if (repairsDirections) {
         assert.notEqual(body.stream, true);

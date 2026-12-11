@@ -9,7 +9,7 @@ function searchKey(value: string) {
   return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-export function filterConversationHistory<T extends HistoryEntry>(entries: readonly T[], query: string): T[] {
+export function filterConversationHistory<T extends Pick<HistoryEntry, 'title'>>(entries: readonly T[], query: string): T[] {
   const terms = searchKey(query).trim().split(/\s+/).filter(Boolean);
   if (!terms.length) return [...entries];
   return entries.filter(entry => {
