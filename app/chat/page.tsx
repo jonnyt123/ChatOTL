@@ -2,6 +2,8 @@
 
 import { loadSavedFiles } from '@/lib/files/saved-file-load';
 import { filterConversationHistory, groupConversationHistory } from '@/lib/chat/conversation-history';
+import { composerLengthState } from '@/lib/chat/composer-limits';
+import { conversationDraftKey, readConversationDraft, writeConversationDraft, moveConversationDraft, type ConversationDrafts } from '@/lib/chat/conversation-drafts';
 import { normalizeConversationTitle, readRevisionDocumentIds, MAX_CONVERSATION_TITLE, MAX_REVISION_TEXT, type RevisionMode } from '@/lib/chat/conversation-management';
 
 import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -183,7 +185,13 @@ export default function ChatPage() {
   const [filesLoadError, setFilesLoadError] = useState(false);
   const [filesAttempt, setFilesAttempt] = useState(0);
   const [attachedDocumentIds, setAttachedDocumentIds] = useState<string[]>([]);
-  const [input, setInput] = useState('');
+  // Private drafts are scoped to this mounted tab and account, not browser storage.
+  const [drafts, setDrafts] = useState<ConversationDrafts>({});
+  const draftKey = conversationDraftKey(userId, selectedConversationId);
+  const input = readConversationDraft(drafts, draftKey);
+  function setInput(value: string) {
+    setDrafts(current => writeConversationDraft(current, draftKey, value));
+  }
   const [search, setSearch] = useState('');
   const historySearchRef = useRef<HTMLInputElement | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -205,6 +213,7 @@ export default function ChatPage() {
   const [deletingDocumentId, setDeletingDocumentId] = useState<string | null>(null);
   const [pendingMode, setPendingMode] = useState<ComposerMode | null>(null);
   const isLoading = pendingMode !== null;
+  const composerLength = composerLengthState(input, composerMode);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [failedReply, setFailedReply] = useState<ChatReplyRequest | null>(null);
@@ -579,7 +588,6 @@ export default function ChatPage() {
     setAwayFromLatest(false);
     setMessages([]);
     setAttachedDocumentIds([]);
-    setInput('');
     setError(null);
     setFailedReply(null);
     setReplyStopped(false);
@@ -1007,8 +1015,9 @@ export default function ChatPage() {
     const mode = composerMode;
     const content = originalInput.trim();
     if (!content || submitInProgress.current || historyLoading || !userId) return;
-    if (mode === 'team' && content.length > 4000) {
-      setError('Describe your project in up to 4,000 characters.');
+    const length = composerLengthState(originalInput, mode);
+    if (length.over) {
+      setError('Shorten your message to ' + length.limit.toLocaleString('en-US') + ' characters before sending.');
       return;
     }
     let referencePlugin: { id: ReferencePluginId; input: string } | undefined;
@@ -1022,6 +1031,7 @@ export default function ChatPage() {
 
     submitInProgress.current = true;
     let messageSaved = false;
+    let submissionDraftKey = draftKey;
     setPendingMode(mode);
     setError(null);
     setFailedReply(null);
@@ -1059,6 +1069,9 @@ export default function ChatPage() {
         }
 
         conversationId = conversation.id as string;
+        const createdDraftKey = conversationDraftKey(userId, conversationId);
+        setDrafts(current => moveConversationDraft(current, draftKey, createdDraftKey));
+        submissionDraftKey = createdDraftKey;
         setSelectedConversationId(conversationId);
         setConversations((current) => [conversation as Conversation, ...current]);
       }
@@ -1130,7 +1143,7 @@ export default function ChatPage() {
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
       if (caught instanceof WorkspaceLaunchError) setUpgradeRequired(caught.upgradeRequired);
-      if (!messageSaved) setInput((current) => current || originalInput);
+      if (!messageSaved) setDrafts(current => writeConversationDraft(current, submissionDraftKey, readConversationDraft(current, submissionDraftKey) || originalInput));
       setError(chatErrorText(caught));
     } finally {
       submitInProgress.current = false;
@@ -1231,6 +1244,7 @@ export default function ChatPage() {
                   )}
                   {!fusionMode && <MessageSquare size={15} className="shrink-0" aria-hidden="true" />}
                   <span className="block min-w-0 truncate" title={conversation.title}>{conversation.title}</span>
+                  {!fusionMode && readConversationDraft(drafts, conversationDraftKey(userId, conversation.id)).trim() && <span aria-hidden="true" title="Unsent draft" className="ml-auto shrink-0 rounded-full border border-white/20 px-1.5 text-[10px] text-slate-300">Draft</span>}
                 </button>
               );
                 })}
@@ -1680,13 +1694,16 @@ export default function ChatPage() {
               <textarea
                 ref={composerRef}
                 aria-label={composerMode === 'image' ? 'Image prompt' : composerMode === 'team' ? 'Project brief' : 'Chat message'}
-                maxLength={composerMode === 'team' ? 4000 : undefined}
+                aria-describedby={composerLength.near ? 'composer-limit-note composer-mode-note' : 'composer-mode-note'}
+                aria-invalid={composerLength.over || undefined}
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+                  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
                     event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
+                    if (!isLoading && !historyLoading && !composerLength.over && input.trim() && userId && (!reference || referenceInput.trim())) {
+                      event.currentTarget.form?.requestSubmit();
+                    }
                   }
                 }}
                 rows={1}
@@ -1703,15 +1720,19 @@ export default function ChatPage() {
                 key="send-reply"
                 type="submit"
                 aria-label={composerMode === 'image' ? 'Generate image' : composerMode === 'team' ? 'Start two-AI run' : 'Send message'}
-                disabled={isLoading || historyLoading || !input.trim() || (Boolean(reference) && !referenceInput.trim()) || !userId}
+                disabled={isLoading || historyLoading || composerLength.over || !input.trim() || (Boolean(reference) && !referenceInput.trim()) || !userId}
                 className={`chat-send grid h-11 w-11 flex-none place-items-center rounded-full text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
               >
                 {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
               </button>
               )}
             </div>
+            {composerLength.near && <p id="composer-limit-note" className={`mt-2 text-center text-xs ${composerLength.over ? 'text-red-200' : 'text-slate-400'}`}>
+              {composerLength.over ? 'Shorten your message by ' + (composerLength.count - composerLength.limit).toLocaleString('en-US') + ((composerLength.count - composerLength.limit) === 1 ? ' character. ' : ' characters. ') + 'Your draft is preserved. ' : ''}
+              {composerLength.count.toLocaleString('en-US')} / {composerLength.limit.toLocaleString('en-US')} characters
+            </p>}
             {uploadingFile && <p role="status" className="mt-2 text-center text-xs text-teal-200">Uploading and processing file…</p>}
-            <p className="mt-2 text-center text-[11px] text-slate-400">
+            <p id="composer-mode-note" className="mt-2 text-center text-[11px] text-slate-400">
               {composerMode === 'image'
                 ? 'Image generation uses FLUX.2 and requires Pro or Unlimited.'
                 : composerMode === 'team'

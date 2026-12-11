@@ -85,7 +85,54 @@ async function verifyConversationManagement(page, viewport) {
   assert.deepEqual(linkedDocs.filter(row=>row.conversation_id===generated.id),[]);
   assert.deepEqual(linkedDocs.filter(row=>row.conversation_id===id).map(row=>row.document_id),[docId]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
+  const draftComposer = page.getByRole('textbox',{name:'Chat message',exact:true});
+  await draftComposer.fill('Unsent regenerated draft');
+  await open('Renamed fixture');
+  assert.equal(await draftComposer.inputValue(),'');
+  await draftComposer.fill('Unsent original draft');
+  await open('Regenerated: Renamed fixture');
+  assert.equal(await draftComposer.inputValue(),'Unsent regenerated draft');
+  if (viewport.width < 768) await page.getByRole('button',{name:'Open conversations',exact:true}).click();
+  await page.getByRole('button',{name:'New chat',exact:true}).click();
+  assert.equal(await draftComposer.inputValue(),'');
+  await draftComposer.fill('Unsent new chat draft');
+  await open('Renamed fixture');
+  assert.equal(await draftComposer.inputValue(),'Unsent original draft');
+  if (viewport.width < 768) await page.getByRole('button',{name:'Open conversations',exact:true}).click();
+  await page.getByRole('button',{name:'New chat',exact:true}).click();
+  assert.equal(await draftComposer.inputValue(),'Unsent new chat draft');
+  await draftComposer.fill('');
+  assert.equal(JSON.stringify(messages.filter(row=>row.conversation_id===id)),initialSnapshot);
+  console.log('Per-conversation unsent draft isolation passed at '+viewport.width+'px.');
   console.log('Conversation rename recovery, edit and regeneration preserve original history at '+viewport.width+'px.');
+}
+
+async function verifyComposerLimit(page) {
+  const composer = page.getByRole('textbox',{name:'Chat message',exact:true});
+  const send = page.getByRole('button',{name:'Send message',exact:true});
+  const previous = await composer.inputValue();
+  const oversized = 'x'.repeat(200001);
+  await composer.fill(oversized);
+  await page.getByText(/Shorten your message by 1 character/).waitFor();
+  assert.equal(await composer.getAttribute('aria-invalid'),'true');
+  assert.equal(await send.isDisabled(),true);
+  await composer.press('Control+Enter');
+  assert.equal(await composer.inputValue(),oversized);
+  await composer.fill(previous);
+  assert.equal(await page.locator('#composer-limit-note').count(),0);
+}
+
+async function verifyProjectSearch(page) {
+  const search = page.getByRole('searchbox',{name:'Search projects',exact:true});
+  await search.waitFor();
+  const selection = page.getByLabel('Choose a project',{exact:true});
+  const current = await selection.inputValue();
+  await search.fill('not a matching project 917');
+  await page.getByText('No matching projects.',{exact:true}).waitFor();
+  assert.equal(await selection.inputValue(),current);
+  await page.getByRole('button',{name:'Clear project search',exact:true}).click();
+  assert.equal(await search.inputValue(),'');
+  assert.equal(await search.evaluate(el=>el===document.activeElement),true);
 }
 
 async function verifyWorkspaceDraftGuard(page) {
@@ -1127,6 +1174,7 @@ try {
       const retryWorkspaceLoad = page.getByRole('button', {name:'Retry loading workspaces',exact:true});
       await retryWorkspaceLoad.tap();
       await page.getByRole('heading', { name: 'WebKit comparison fixture', exact: true }).waitFor();
+      await verifyProjectSearch(page);
       await verifyWorkspaceDraftGuard(page);
       assert.equal(await retryWorkspaceLoad.count(), 0);
       console.log('WebKit initial workspace retry passed at ' + viewport.width + 'px.');
@@ -1302,6 +1350,7 @@ try {
       assert.equal(await messageArea.evaluate(el=>el===document.activeElement),true);
       console.log('WebKit grouped history search and transcript jump passed at '+viewport.width+'px.');
       await verifyConversationManagement(page, viewport);
+      await verifyComposerLimit(page);
       await verifySettingsLayout(page, viewport);
       await context.close();
       continue;
@@ -2145,8 +2194,19 @@ try {
     const rendered = page.frameLocator('iframe[title="Isolated project preview"]');
     await rendered.getByRole('heading',{name:'Preview fixture'}).waitFor();
     assert.equal(await rendered.getByRole('heading',{name:'Preview fixture'}).evaluate(el=>getComputedStyle(el).color),'rgb(17, 34, 51)');
-    await rendered.getByText('Open details',{exact:true}).click();
+    const previewSummary = rendered.locator('details > summary').filter({hasText:'Open details'});
+    const nativeDetails = rendered.locator('details');
+    await previewSummary.scrollIntoViewIfNeeded();
+    assert.equal(await nativeDetails.evaluate(el=>el.open),false);
+    // Pointer interaction must work; no script-driven toggle or fallback.
+    await previewSummary.click({position:{x:12,y:8}});
     await rendered.getByText('Native interaction',{exact:true}).waitFor();
+    assert.equal(await nativeDetails.evaluate(el=>el.open),true);
+    await previewSummary.focus();
+    await previewSummary.press('Enter');
+    assert.equal(await nativeDetails.evaluate(el=>el.open),false);
+    await previewSummary.press('Enter');
+    assert.equal(await nativeDetails.evaluate(el=>el.open),true);
     await rendered.getByRole('checkbox',{name:'Toggle'}).check();
     assert.equal(await rendered.getByRole('checkbox',{name:'Toggle'}).isChecked(),true);
     assert.equal(await rendered.locator('script, iframe, img, form, [href], [src], [onclick], meta[http-equiv="refresh"]').count(),0);
@@ -2561,11 +2621,14 @@ try {
     assert.equal(workspaceRuns.filter(({ workspace_id }) => workspace_id === studioProject.id).length, 1);
     assert.equal(teamLaunchRequests.at(-1), teamLaunchRequests.at(-2));
     assert.equal(await page.getByLabel('Completion criteria', { exact: true }).isVisible(), false);
+    // The billing fixture navigates away from the workspace studio.
+    await verifyProjectSearch(page);
     if (viewport.width === 1440) {
       subscription = null;
       await billing.verifyLifecycle(page, appOrigin, () => subscription);
     }
     await verifyConversationManagement(page, viewport);
+    await verifyComposerLimit(page);
     assert.deepEqual(errors, []);
     console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, previous idea navigation, chat launch and retry for two-AI runs, live two-AI progress in chat, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();

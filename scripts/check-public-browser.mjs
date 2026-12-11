@@ -123,6 +123,7 @@ async function checkHome(page, name) {
   assert.equal(await main.locator('.site-feature, .site-cta').count(), 0);
   const capabilities = page.getByRole('region', { name: 'What you can do with ChatOTL' });
   assert.doesNotMatch(await capabilities.innerText(), /Search the web|Create images/);
+  assert.match(await capabilities.innerText(), /without losing your original chat/);
   await page.getByRole('link', { name: 'Pricing', exact: true }).waitFor();
   await page.getByRole('link', { name: 'Sign in', exact: true }).waitFor();
   await page.getByRole('link', { name: 'Privacy', exact: true }).waitFor();
