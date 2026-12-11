@@ -76,6 +76,34 @@ async function verifyConversationManagement(page, viewport) {
   console.log('Conversation rename recovery, edit and regeneration preserve original history at '+viewport.width+'px.');
 }
 
+async function verifyComposerLimit(page) {
+  const composer = page.getByRole('textbox',{name:'Chat message',exact:true});
+  const send = page.getByRole('button',{name:'Send message',exact:true});
+  const previous = await composer.inputValue();
+  const oversized = 'x'.repeat(200001);
+  await composer.fill(oversized);
+  await page.getByText(/Shorten your message by 1 characters/).waitFor();
+  assert.equal(await composer.getAttribute('aria-invalid'),'true');
+  assert.equal(await send.isDisabled(),true);
+  await composer.press('Control+Enter');
+  assert.equal(await composer.inputValue(),oversized);
+  await composer.fill(previous);
+  assert.equal(await page.locator('#composer-limit-note').count(),0);
+}
+
+async function verifyProjectSearch(page) {
+  const search = page.getByRole('searchbox',{name:'Search projects',exact:true});
+  await search.waitFor();
+  const selection = page.getByLabel('Choose a project',{exact:true});
+  const current = await selection.inputValue();
+  await search.fill('not a matching project 917');
+  await page.getByText('No matching projects.',{exact:true}).waitFor();
+  assert.equal(await selection.inputValue(),current);
+  await page.getByRole('button',{name:'Clear project search',exact:true}).click();
+  assert.equal(await search.inputValue(),'');
+  assert.equal(await search.evaluate(el=>el===document.activeElement),true);
+}
+
 async function verifySettingsLayout(page, viewport) {
   await page.goto(appOrigin + '/settings');
   await page.locator('#personal-instructions:enabled').waitFor();
@@ -1089,6 +1117,7 @@ try {
       const retryWorkspaceLoad = page.getByRole('button', {name:'Retry loading workspaces',exact:true});
       await retryWorkspaceLoad.tap();
       await page.getByRole('heading', { name: 'WebKit comparison fixture', exact: true }).waitFor();
+      await verifyProjectSearch(page);
       assert.equal(await retryWorkspaceLoad.count(), 0);
       console.log('WebKit initial workspace retry passed at ' + viewport.width + 'px.');
       const fileScope = page.getByRole('combobox', { name: 'Project file search scope', exact: true });
@@ -1263,6 +1292,7 @@ try {
       assert.equal(await messageArea.evaluate(el=>el===document.activeElement),true);
       console.log('WebKit grouped history search and transcript jump passed at '+viewport.width+'px.');
       await verifyConversationManagement(page, viewport);
+      await verifyComposerLimit(page);
       await verifySettingsLayout(page, viewport);
       await context.close();
       continue;
@@ -2526,7 +2556,9 @@ try {
       subscription = null;
       await billing.verifyLifecycle(page, appOrigin, () => subscription);
     }
+    await verifyProjectSearch(page);
     await verifyConversationManagement(page, viewport);
+    await verifyComposerLimit(page);
     assert.deepEqual(errors, []);
     console.log(`Signed-in chat passed at ${viewport.width}px: instructions, exact reply formats, idea button preferences with and without the migration, interrupted reply retry, uncertain reply saves, plugins, Wikipedia, GitHub and currency lookups, saved run plugin defaults, search, sources, branch, fusion, file grounding, image generation, workspaces, manual workspace step, DeepSeek background runs, project file review, required file review gating, exact step ZIP export, draft approval, independent chat direction branches, repeated development choices, previous idea navigation, chat launch and retry for two-AI runs, live two-AI progress in chat, workspace creation directions, saved-step continuation, delayed DeepSeek retry, ending an active run, saved file sources, and recovery.`);
     await context.close();

@@ -2,6 +2,7 @@
 
 import { loadSavedFiles } from '@/lib/files/saved-file-load';
 import { filterConversationHistory, groupConversationHistory } from '@/lib/chat/conversation-history';
+import { composerLengthState } from '@/lib/chat/composer-limits';
 import { normalizeConversationTitle, MAX_CONVERSATION_TITLE, MAX_REVISION_TEXT, type RevisionMode } from '@/lib/chat/conversation-management';
 
 import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -205,6 +206,7 @@ export default function ChatPage() {
   const [deletingDocumentId, setDeletingDocumentId] = useState<string | null>(null);
   const [pendingMode, setPendingMode] = useState<ComposerMode | null>(null);
   const isLoading = pendingMode !== null;
+  const composerLength = composerLengthState(input, composerMode);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [failedReply, setFailedReply] = useState<ChatReplyRequest | null>(null);
@@ -1001,8 +1003,9 @@ export default function ChatPage() {
     const mode = composerMode;
     const content = originalInput.trim();
     if (!content || submitInProgress.current || historyLoading || !userId) return;
-    if (mode === 'team' && content.length > 4000) {
-      setError('Describe your project in up to 4,000 characters.');
+    const length = composerLengthState(originalInput, mode);
+    if (length.over) {
+      setError('Shorten your message to ' + length.limit.toLocaleString('en-US') + ' characters before sending.');
       return;
     }
     let referencePlugin: { id: ReferencePluginId; input: string } | undefined;
@@ -1659,13 +1662,16 @@ export default function ChatPage() {
               <textarea
                 ref={composerRef}
                 aria-label={composerMode === 'image' ? 'Image prompt' : composerMode === 'team' ? 'Project brief' : 'Chat message'}
-                maxLength={composerMode === 'team' ? 4000 : undefined}
+                aria-describedby={composerLength.near ? 'composer-limit-note composer-mode-note' : 'composer-mode-note'}
+                aria-invalid={composerLength.over || undefined}
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+                  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
                     event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
+                    if (!isLoading && !historyLoading && !composerLength.over && input.trim() && userId && (!reference || referenceInput.trim())) {
+                      event.currentTarget.form?.requestSubmit();
+                    }
                   }
                 }}
                 rows={1}
@@ -1682,15 +1688,19 @@ export default function ChatPage() {
                 key="send-reply"
                 type="submit"
                 aria-label={composerMode === 'image' ? 'Generate image' : composerMode === 'team' ? 'Start two-AI run' : 'Send message'}
-                disabled={isLoading || historyLoading || !input.trim() || (Boolean(reference) && !referenceInput.trim()) || !userId}
+                disabled={isLoading || historyLoading || composerLength.over || !input.trim() || (Boolean(reference) && !referenceInput.trim()) || !userId}
                 className={`chat-send grid h-11 w-11 flex-none place-items-center rounded-full text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${composerMode === 'image' ? 'bg-violet-300' : 'bg-teal-200'}`}
               >
                 {isLoading ? <Loader2 className="animate-spin" size={18} /> : <ArrowUp size={18} />}
               </button>
               )}
             </div>
+            {composerLength.near && <p id="composer-limit-note" className={`mt-2 text-center text-xs ${composerLength.over ? 'text-red-200' : 'text-slate-400'}`}>
+              {composerLength.over ? 'Shorten your message by ' + (composerLength.count - composerLength.limit).toLocaleString('en-US') + ' characters. Your draft is preserved. ' : ''}
+              {composerLength.count.toLocaleString('en-US')} / {composerLength.limit.toLocaleString('en-US')} characters
+            </p>}
             {uploadingFile && <p role="status" className="mt-2 text-center text-xs text-teal-200">Uploading and processing file…</p>}
-            <p className="mt-2 text-center text-[11px] text-slate-400">
+            <p id="composer-mode-note" className="mt-2 text-center text-[11px] text-slate-400">
               {composerMode === 'image'
                 ? 'Image generation uses FLUX.2 and requires Pro or Unlimited.'
                 : composerMode === 'team'
