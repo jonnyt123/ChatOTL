@@ -1,0 +1,44 @@
+name: Foundation11 corpus execution
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation11-quarantine.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quarantine:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Execute real offline corpus pipeline
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/otl-ai
+          w="$(mktemp -d)"
+          python foundation08/reassemble.py foundation08 "$w/source"
+          python foundation07/import_subset.py "$w/source" "$w/imported.jsonl"
+          python foundation09/quarantine_gate.py "$w/imported.jsonl" "$w/retained.jsonl"
+          wc -l "$w/imported.jsonl" "$w/retained.jsonl"
+          sha256sum "$w/imported.jsonl" "$w/retained.jsonl"
+          python - "$w/retained.jsonl" <<'PY'
+          import collections, json, sys
+          counts = collections.Counter()
+          with open(sys.argv[1], encoding='utf-8') as f:
+              for line in f:
+                  row = json.loads(line)
+                  assert row['split'] == 'quarantine'
+                  assert row['training_tokens'] is None
+                  assert row['upstream_id'] != 'tinystories/TinyStoriesV2-GPT4-train.txt:569570'
+                  counts[row['source_split']] += 1
+          assert dict(counts) == {'train': 12351, 'dev': 1235, 'test': 1276}, counts
+          print('Verified retained quarantine:', dict(counts))
+          PY
+          for phase in foundation07 foundation08 foundation09; do
+            python -m unittest discover -s "$phase" -v
+          done
