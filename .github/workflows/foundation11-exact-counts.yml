@@ -96,11 +96,11 @@ jobs:
           prov=root/'foundation08/data/provenance'
           pinned={'valid':{},'train':{}}
           for split in ('dev','test','train'):
-              for p in sorted(prov.glob(f'tinystories-{split}.jsonl.part*')):
-                  for line in p.read_bytes().splitlines():
-                      r=json.loads(line);target=pinned['train' if split=='train' else 'valid']
-                      assert r['document_index'] not in target
-                      target[r['document_index']]=r['text_sha256']
+              raw_provenance=b''.join(p.read_bytes() for p in sorted(prov.glob(f'tinystories-{split}.jsonl.part*')))
+              for line in raw_provenance.splitlines():
+                  r=json.loads(line);target=pinned['train' if split=='train' else 'valid']
+                  assert r['document_index'] not in target
+                  target[r['document_index']]=r['text_sha256']
           assert len(pinned['valid'])==2511 and len(pinned['train'])==12352
           marker=b'<|endoftext|>'
           specs={'valid':(22502601,'6874bae9a4c1a4e7edcf0e53b86c17817e9cf881fc75ff2368da457b80c0585d'),'train':(2227753162,'6418d412de72888f52b5142c761ac21a582f7d1166f0bfbdb5f03ccfdec90443')}
