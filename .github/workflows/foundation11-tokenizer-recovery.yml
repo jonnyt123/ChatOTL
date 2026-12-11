@@ -25,7 +25,7 @@ jobs:
               print('ARCHIVE_MEMBERS',json.dumps([{'name':m.name,'bytes':m.size} for m in t.getmembers()]))
               token=t.extractfile('tokenizer.json').read()
               j=json.loads(token)
-              print('TOKENIZER_INFO',json.dumps({'sha256':hashlib.sha256(token).hexdigest(),'bytes':len(token),'shape':{k:len(v) if isinstance(v,(list,dict,str)) else v for k,v in j.items()}}))
+              print('TOKENIZER_INFO',json.dumps({'sha256':hashlib.sha256(token).hexdigest(),'bytes':len(token),'format':type(j).__name__,'entries':len(j),'first_entries':j[:8] if isinstance(j,list) else list(j)[:8]}))
               for m in t.getmembers():
                   if m.isfile() and m.name.endswith('.py'):
                       s=t.extractfile(m).read().decode()
