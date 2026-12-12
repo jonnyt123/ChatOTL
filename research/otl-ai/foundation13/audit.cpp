@@ -72,4 +72,5 @@ int main(int argc,char**argv){
  ++tn;if(tn%100000==0)std::cerr<<"AUDIT_PROGRESS "<<tn<<" heldout_candidates "<<heldout.candidates<<" prefix_candidates "<<prefix_join.candidates<<"\n";}
  if(vn!=27630||tn!=expected_train)throw std::runtime_error("incomplete corpus");
  std::cout<<"AUDIT_RESULT {\"validation_documents\":"<<vn<<",\"training_documents\":"<<tn<<",\"validation_passage_pairs\":"<<vp<<",\"validation_near_pairs\":"<<vj<<",\"training_passage_documents\":"<<tp<<",\"training_passage_pairs\":"<<train_pass_pairs<<",\"training_near_documents\":"<<tj<<",\"training_near_pairs\":"<<train_near_pairs<<",\"prefix_cutoff\":"<<cutoff<<",\"prefix_documents\":"<<pn<<",\"prefix_within_near_pairs\":"<<within<<",\"prefix_rejected\":"<<pr<<",\"empty_shingle_documents\":"<<empty<<",\"heldout_candidates\":"<<heldout.candidates<<",\"prefix_candidates\":"<<prefix_join.candidates<<",\"admitted_training_tokens\":0}\n";
+ return 0;
 }
