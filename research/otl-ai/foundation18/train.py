@@ -7,8 +7,8 @@ from safetensors.torch import load_file,save_file
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT/'foundation16'));sys.path.insert(0,str(ROOT/'foundation15'))
 import depth,wideff
-from corpus17 import load
 sys.path.insert(0,str(ROOT/'foundation17'))
+from corpus17 import load
 from fresh18 import fresh
 from verify_models import checks,order_pairs,order_eval
 rc=depth.rc;tc=rc.tc;diag=depth.diag
