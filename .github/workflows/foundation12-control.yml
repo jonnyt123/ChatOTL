@@ -1,0 +1,53 @@
+name: Foundation12 independent research control
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation12-control.yml']
+permissions:
+  contents: write
+jobs:
+  control:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Compile native exact gate
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/foundation12
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror audit.cpp -o /tmp/otl-audit
+          /tmp/otl-audit
+          python -m py_compile control_corpus.py train_control.py tokenizer_mapping.py prepare.py
+      - name: Qualify isolated control corpus
+        run: |
+          cd research/otl-ai/foundation12
+          python control_corpus.py "$RUNNER_TEMP/otl-control" /tmp/otl-audit --cutoff 6000
+      - name: Install pinned CPU dependencies and run actual training
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0
+          cd research/otl-ai/foundation12
+          python train_control.py "$RUNNER_TEMP/otl-control" "$RUNNER_TEMP/otl-control-output"
+          cd "$RUNNER_TEMP/otl-control-output"
+          sha256sum -c SHA256SUMS
+      - name: Publish verified research binaries to separate immutable branch
+        run: |
+          set -euo pipefail
+          branch=research/foundation12-control
+          test -z "$(git ls-remote --heads origin "refs/heads/$branch")"
+          dest=research/otl-ai/foundation12/control-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-control-output/"* "$dest/"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git diff --cached --stat
+          git commit -m "research(foundation12): independent control weights and optimizer states [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git rev-parse HEAD
+          git ls-remote --heads origin "refs/heads/$branch"
