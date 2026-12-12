@@ -213,7 +213,8 @@
     {
       "id": 48945185752,
       "scope": "3000 diversified sufficiency updates",
-      "status": "in_progress"
+      "status": "completed",
+      "conclusion": "success"
     },
     {
       "id": 48945247983,
@@ -229,7 +230,8 @@
     {
       "id": 48945347729,
       "scope": "selective native INT8",
-      "status": "in_progress"
+      "status": "completed",
+      "conclusion": "success"
     },
     {
       "id": 48945441357,
@@ -244,6 +246,13 @@
     {
       "id": 48945624644,
       "scope": "6000 six-part causal control",
+      "status": "completed",
+      "conclusion": "failure",
+      "error": "legacy foundation13 corpus lacks top-level SHA256SUMS; per-shard checks still required"
+    },
+    {
+      "id": 48945842317,
+      "scope": "repaired six-part corpus causal control",
       "status": "in_progress"
     }
   ],
@@ -257,5 +266,337 @@
   "additional_paid_resources_requested": false,
   "production_changes": false,
   "scheduled_task_changes": false,
-  "promotion": "blocked"
+  "promotion": "blocked",
+  "completed_foundation22": {
+    "gate": {
+      "commit": "144791f9b50902e60e8981064aba9d8a2bef2cf9",
+      "run": 48945185752,
+      "updates": 3000,
+      "selected_step": 141640,
+      "stages": [
+        {
+          "updates": 1000,
+          "example_exposures": 16000,
+          "last400_loss": 0.32072332124225794
+        },
+        {
+          "updates": 1000,
+          "example_exposures": 16000,
+          "last400_loss": 0.10172876038981485
+        },
+        {
+          "updates": 1000,
+          "example_exposures": 16000,
+          "last400_loss": 0.03023812549376089
+        }
+      ],
+      "training_examples": 32000,
+      "test": {
+        "balanced_accuracy": 0.5244140625,
+        "answerable": 512,
+        "unanswerable": 512,
+        "accepted_answerable": 145,
+        "correct_abstentions": 392,
+        "exact_accepted_answers": 10,
+        "selective_accuracy": 0.03773584905660377,
+        "overflow_failures": 0,
+        "coverage": 0.2587890625,
+        "threshold": 0.01
+      },
+      "calibration": {
+        "balanced_accuracy": 0.828125,
+        "answerable": 256,
+        "unanswerable": 256,
+        "accepted_answerable": 230,
+        "correct_abstentions": 194,
+        "exact_accepted_answers": 82,
+        "selective_accuracy": 0.2808219178082192,
+        "overflow_failures": 0,
+        "coverage": 0.5703125,
+        "threshold": 0.01
+      },
+      "int8_test": {
+        "balanced_accuracy": 0.515625,
+        "answerable": 512,
+        "unanswerable": 512,
+        "accepted_answerable": 128,
+        "correct_abstentions": 400,
+        "exact_accepted_answers": 6,
+        "selective_accuracy": 0.025,
+        "overflow_failures": 0,
+        "coverage": 0.234375,
+        "threshold": 0.01
+      },
+      "recovery_bit_exact": true,
+      "checksums": "ea63507be4d0a87c217611a791525984a9dbe296a2757a3d373cb896b0d50ffa  benchmark.json\nfaad252b8a4d128ad1cdda33c6774aa8b38676ed40e8057cb6c740dc4191b473  config.json\n86a0344da29e0790180aa7b5de26f2406e80a55d884e50279a04d0217aa7af70  gate-fp32.safetensors\n4ac60d35e553b9a403ce4c65e5206f4a210b3475e4ecbc5e7adfb9174e881774  gate-int8.safetensors\nb3a9b21462d0353e197d0fe8787e02caea66b74d4f1e54581a4dc5c84ca2a244  gate-step139640.pt\n253d1976af68ecf55d896b263fdd93e800b0ae375cee69df21858522a8b17380  gate-step140640.pt\n64ecce2cc71516282be82c87e3d68c6e496de1c890486d0b1f123f7ab4dc9553  gate-step141640.pt\n98f79b0b1f62ecc7fa9a98edf23a2c5c67d87e5d4d6f2ed634aa06b5650c9e07  training.jsonl\n16ac69db893d6f41005f384d75913c261ae813ec92bd13490179330001eb9338  execution-source.txt\n"
+    },
+    "native-int8": {
+      "commit": "5ea9b19c5e507ba9b3b3daca5aa7c7f40bda9533",
+      "run": 48945347729,
+      "results": {
+        "wide-all": {
+          "step": 204640,
+          "quantization_scope": "all",
+          "fp32": {
+            "documents": 2048,
+            "targets": 964674,
+            "nll": 1106464.8770751953,
+            "perplexity": 3.1486796486385096,
+            "bits_per_utf8_byte": 1.054611358835515
+          },
+          "native_int8": {
+            "documents": 2048,
+            "targets": 964674,
+            "nll": 1118572.9522705078,
+            "perplexity": 3.1884492630691947,
+            "bits_per_utf8_byte": 1.0661519995726754
+          },
+          "int8_linear_layers": 32,
+          "int8_linear_weight_elements": 1474560,
+          "profiler_ops": [
+            "quantized::linear_dynamic"
+          ],
+          "native_state_reload_bit_exact": true,
+          "latency": {
+            "1": {
+              "fp32": {
+                "median_ms": 5.157180349999635,
+                "min_ms": 5.058095549999564,
+                "samples_ms": [
+                  5.074937199999852,
+                  5.11109080000125,
+                  5.157617949998894,
+                  5.058095549999564,
+                  5.175225150000529,
+                  5.157180349999635,
+                  5.1591526000009935
+                ]
+              },
+              "native_int8": {
+                "median_ms": 6.231741949999048,
+                "min_ms": 6.197543500000791,
+                "samples_ms": [
+                  6.219073699999456,
+                  6.218727649999778,
+                  6.2754159500002515,
+                  6.197543500000791,
+                  6.231741949999048,
+                  6.333424799998966,
+                  6.331300399999407
+                ]
+              }
+            },
+            "16": {
+              "fp32": {
+                "median_ms": 33.27593080000071,
+                "min_ms": 33.055922700000906,
+                "samples_ms": [
+                  33.22846500000054,
+                  33.656608100000085,
+                  33.461150299999076,
+                  33.07292125000032,
+                  33.27593080000071,
+                  33.312718150000364,
+                  33.055922700000906
+                ]
+              },
+              "native_int8": {
+                "median_ms": 34.135424000000114,
+                "min_ms": 32.88992825000037,
+                "samples_ms": [
+                  32.88992825000037,
+                  33.91627514999982,
+                  33.97971305000027,
+                  35.16440060000008,
+                  34.135424000000114,
+                  34.88203815000048,
+                  34.93784220000009
+                ]
+              }
+            }
+          },
+          "state_bytes": 2193497,
+          "fp32_storage_bytes": 6391256,
+          "scope": "native dynamic INT8 linear kernels; mixed precision model"
+        },
+        "wide-ff": {
+          "step": 204640,
+          "quantization_scope": "ff",
+          "fp32": {
+            "documents": 2048,
+            "targets": 964674,
+            "nll": 1106464.8770751953,
+            "perplexity": 3.1486796486385096,
+            "bits_per_utf8_byte": 1.054611358835515
+          },
+          "native_int8": {
+            "documents": 2048,
+            "targets": 964674,
+            "nll": 1110999.0909423828,
+            "perplexity": 3.1635140816451184,
+            "bits_per_utf8_byte": 1.058933080696552
+          },
+          "int8_linear_layers": 16,
+          "int8_linear_weight_elements": 1179648,
+          "profiler_ops": [
+            "quantized::linear_dynamic"
+          ],
+          "native_state_reload_bit_exact": true,
+          "latency": {
+            "1": {
+              "fp32": {
+                "median_ms": 5.320274399998937,
+                "min_ms": 5.277208549999557,
+                "samples_ms": [
+                  5.360484999999926,
+                  5.323121200000003,
+                  5.320274399998937,
+                  5.277208549999557,
+                  5.305080450000332,
+                  5.310764749999919,
+                  5.915820850000841
+                ]
+              },
+              "native_int8": {
+                "median_ms": 5.9582417500010365,
+                "min_ms": 5.940539350000051,
+                "samples_ms": [
+                  5.961536750000107,
+                  6.032313949999946,
+                  5.975437949999218,
+                  5.9582417500010365,
+                  5.940539350000051,
+                  5.948111850000259,
+                  5.950795850000645
+                ]
+              }
+            },
+            "16": {
+              "fp32": {
+                "median_ms": 32.672680550000166,
+                "min_ms": 32.192704499999536,
+                "samples_ms": [
+                  32.192704499999536,
+                  32.61237640000019,
+                  33.067645200000584,
+                  32.51596704999997,
+                  32.873338600001034,
+                  32.80013260000061,
+                  32.672680550000166
+                ]
+              },
+              "native_int8": {
+                "median_ms": 32.579774049999344,
+                "min_ms": 31.868876850001016,
+                "samples_ms": [
+                  32.579774049999344,
+                  32.56559744999947,
+                  32.3963554499997,
+                  33.063332499999376,
+                  34.3067453499998,
+                  31.868876850001016,
+                  33.49047430000098
+                ]
+              }
+            }
+          },
+          "state_bytes": 3008623,
+          "fp32_storage_bytes": 6391256,
+          "scope": "native dynamic INT8 linear kernels; mixed precision model"
+        },
+        "deep12-ff": {
+          "step": 168640,
+          "quantization_scope": "ff",
+          "fp32": {
+            "documents": 2048,
+            "targets": 964674,
+            "nll": 1112741.3895263672,
+            "perplexity": 3.16923287008943,
+            "bits_per_utf8_byte": 1.0605937279662694
+          },
+          "native_int8": {
+            "documents": 2048,
+            "targets": 964674,
+            "nll": 1117005.5361328125,
+            "perplexity": 3.183272831529216,
+            "bits_per_utf8_byte": 1.0646580390348541
+          },
+          "int8_linear_layers": 24,
+          "int8_linear_weight_elements": 1769472,
+          "profiler_ops": [
+            "quantized::linear_dynamic"
+          ],
+          "native_state_reload_bit_exact": true,
+          "latency": {
+            "1": {
+              "fp32": {
+                "median_ms": 8.04530530000136,
+                "min_ms": 7.811081250000029,
+                "samples_ms": [
+                  8.200934300000995,
+                  8.457029500002022,
+                  8.236961500000461,
+                  8.02526165000188,
+                  7.811081250000029,
+                  8.04530530000136,
+                  7.852194500000564
+                ]
+              },
+              "native_int8": {
+                "median_ms": 9.066519850000532,
+                "min_ms": 8.729878549999626,
+                "samples_ms": [
+                  9.352377449999949,
+                  8.994018650000157,
+                  8.729878549999626,
+                  9.198561950000794,
+                  9.066519850000532,
+                  9.325499450000052,
+                  8.96194370000103
+                ]
+              }
+            },
+            "16": {
+              "fp32": {
+                "median_ms": 48.23506564999889,
+                "min_ms": 47.62503949999939,
+                "samples_ms": [
+                  47.98787670000024,
+                  49.407026549999955,
+                  48.60740935000081,
+                  47.62503949999939,
+                  48.23506564999889,
+                  47.82730215000015,
+                  48.39384745000075
+                ]
+              },
+              "native_int8": {
+                "median_ms": 44.46075855000231,
+                "min_ms": 43.85499135000259,
+                "samples_ms": [
+                  44.72739279999871,
+                  45.163733949999596,
+                  46.196579400000815,
+                  43.99284714999965,
+                  44.077822599999195,
+                  43.85499135000259,
+                  44.46075855000231
+                ]
+              }
+            }
+          },
+          "state_bytes": 4296259,
+          "fp32_storage_bytes": 9370568,
+          "scope": "native dynamic INT8 linear kernels; mixed precision model"
+        }
+      },
+      "checksums": "5cd721aeb5ca1d634656528546d29105c3a37e0146ef73d5badce942ec023894  benchmark.json\ne04b50d55291a430db1e798569ffffd3cffbf07059d367bfa6c7278d6f9327f3  deep12-ff-native-int8.pt\n803126cd3e5d6a9a3be99e0e78473343e1401162843fa2b338ce9f4ce3aa1d21  wide-all-native-int8.pt\n88a9731591568bdaf7f9c96892ff52192b3adf3feb9e90820460d42d7fca3790  wide-ff-native-int8.pt\nf81ba195747a73a1d5d60f5b8df67bf893c2804f6221ae22f22fe5fa13b3d1a9  execution-source.txt\n"
+    }
+  },
+  "sixpart_fix": {
+    "source": "0aa5a964687f98c02a8d9673c08e68fbd8ced2df",
+    "workflow": "391c2c40c04ee2dcea011159b3cb72e957516e18",
+    "original": 48945624644,
+    "repaired": 48945842317
+  }
 }
