@@ -96,6 +96,24 @@ def assess(m,tok,rows):
     for row in rows:
         pred,eos=generate(m,tok,row['prompt']);result.append({**row,'prediction':pred,'exact':pred==row['answer'].strip(),'normalized_exact':t.norm(pred)==t.norm(row['answer']),'eos':eos})
     return {'total':len(result),'exact':sum(r['exact'] for r in result),'normalized_exact':sum(r['normalized_exact'] for r in result),'eos':sum(r['eos'] for r in result),'cases':result}
+def novel_facts():
+    rng=random.Random(220074);out=[];seen=set()
+    names=['Nell','Hugo','Vera','Cleo','Otis','Theo','Ada','Jade']
+    items=['comb','flute','bead','fork','lamp','glove','sock','map']
+    places=['dock','cave','beach','farm','gate','bridge']
+    while len(out)<256:
+        a,b=rng.sample(names,2);u,v=rng.sample(items,2);l,m=rng.sample(places,2)
+        k=(len(out)//2)%2
+        if k==0:
+            render=lambda x,y:f'{a} collected the {x}. Later {b} collected the {y}. Name the thing collected by {a}.\nAnswer:'
+            x,y=u,v
+        else:
+            render=lambda x,y:f'The {u} stayed near the {x}. The {v} stayed near the {y}. Give the location of the {u}.\nAnswer:'
+            x,y=l,m
+        p,q=render(x,y),render(y,x)
+        if p in seen or q in seen:continue
+        seen.update((p,q));out.extend([{'prompt':p,'answer':x,'kind':'novel_fact'},{'prompt':q,'answer':y,'kind':'novel_fact'}])
+    return out
 def main():
     a=argparse.ArgumentParser()
     for n in ('parent','out','source','contrast','spanparent'):a.add_argument(n,type=pathlib.Path)
@@ -111,6 +129,7 @@ def main():
     for phase in (14,16,17):
         path=ROOT/f'foundation{phase}'/('independent-cases.json' if phase==14 else 'authored-cases.json')
         tests[f'authored{phase}']=json.loads(path.read_text())['cases']
+    tests['fresh_fact_pairs']=novel_facts()
     blocked={t.norm(v['prompt']) for rr in tests.values() for v in rr}
     rows=[];training=[];seen=set()
     paired=t.read_jsonl(a.contrast/'paired-train.jsonl')
@@ -144,7 +163,7 @@ def main():
     assert tc.state_equal(x.state_dict(),y.state_dict()) and tc.state_equal(xo.state_dict(),yo.state_dict()) and xr.getstate()==yr.getstate()
     save_file({k:v.detach().cpu().contiguous() for k,v in m.state_dict().items()},str(a.out/'response-fp32.safetensors'))
     qm=tc.quantize(m,a.out/'response-int8.safetensors');rc.verify_quant(m,a.out/'response-int8.safetensors')
-    report={'scope':'dedicated neural autoregressive response decoder, not ordinary causal LM or rule-based extraction','parent_step':start,'selected_step':step,'updates':6000,'training_examples':len(rows),'arithmetic_examples':len(ar),'stages':stages,'fresh_holdout':meta,'fresh_fp32':base,'unchanged_span_exact':basespans['exact'],'baseline_tests':baseline,'paired_examples':len(cfpool),'tests':results,'int8_tests':{k:assess(qm,tok,v) for k,v in tests.items()},'frozen_span_lm_and_moments_exact':True,'recovery_bit_exact':True,'promotion':'blocked'}
+    report={'scope':'continued dedicated decoder; prior diagnostics reused and fresh templated fact pairs reported separately; not general reasoning','parent_step':start,'selected_step':step,'updates':6000,'training_examples':len(rows),'arithmetic_examples':len(ar),'stages':stages,'fresh_holdout':meta,'fresh_fp32':base,'unchanged_span_exact':basespans['exact'],'baseline_tests':baseline,'paired_examples':len(cfpool),'tests':results,'int8_tests':{k:assess(qm,tok,v) for k,v in tests.items()},'frozen_span_lm_and_moments_exact':True,'recovery_bit_exact':True,'promotion':'blocked'}
     (a.out/'training.jsonl').write_text(''.join(json.dumps(v)+'\n' for v in training))
     (a.out/'config.json').write_text(json.dumps({'vocab':1028,'context':96,'layers':8,'width':96,'ff':768,'decoder':'GRU attention and neural copy','max_response_tokens':MAX},indent=2)+'\n')
     (a.out/'benchmark.json').write_text(json.dumps(report,indent=2)+'\n')
