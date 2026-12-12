@@ -1,0 +1,347 @@
+{
+  "phase": "Foundation13",
+  "baseline": "05ccdaa782d6ec866ef1c29a7938d91d5a49c97d",
+  "immutable_commits": {
+    "parent": "0ffef933e5a915d4a44096fc50af046e2bd0d5d1",
+    "corpus": "ce1036993b9128aad66eb24d8e10fd6f5580fd66",
+    "trained": "f1669252faa1e67fa3abd294f8b52a2aea7565fc"
+  },
+  "training": {
+    "run": 48910356564,
+    "conclusion": "success",
+    "parent_run": 48909451520,
+    "prior_optimizer_updates": 640,
+    "actual_additional_updates": 12000,
+    "additional_target_exposures": 9215872,
+    "selected_optimizer_step": 12640,
+    "selected_checkpoint": "control1028-step12640.pt",
+    "baseline": {
+      "original128": {
+        "documents": 128,
+        "targets": 66658,
+        "nll": 165797.21325683594,
+        "perplexity": 12.028532615567254,
+        "bits_per_utf8_byte": 2.2958000667912537
+      },
+      "selection256": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 324280.9494628906,
+        "perplexity": 12.127163154423473,
+        "bits_per_utf8_byte": 2.303999003446736
+      },
+      "unseen256": {
+        "documents": 256,
+        "targets": 125458,
+        "nll": 309539.1013946533,
+        "perplexity": 11.790247702810102,
+        "bits_per_utf8_byte": 2.2728780145527354
+      }
+    },
+    "final_fp32": {
+      "original128": {
+        "documents": 128,
+        "targets": 66658,
+        "nll": 94363.84637451172,
+        "perplexity": 4.1191289826905075,
+        "bits_per_utf8_byte": 1.3066596268640924
+      },
+      "selection256": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 185981.79174804688,
+        "perplexity": 4.183677457936242,
+        "bits_per_utf8_byte": 1.3213907988010696
+      },
+      "unseen256": {
+        "documents": 256,
+        "targets": 125458,
+        "nll": 174442.5531616211,
+        "perplexity": 4.016640399748138,
+        "bits_per_utf8_byte": 1.2808935675560629
+      }
+    },
+    "final_int8_storage_dequantized": {
+      "original128": {
+        "documents": 128,
+        "targets": 66658,
+        "nll": 94358.54486083984,
+        "perplexity": 4.118801388849786,
+        "bits_per_utf8_byte": 1.3065862166106694
+      },
+      "selection256": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 185996.71728515625,
+        "perplexity": 4.184158009686005,
+        "bits_per_utf8_byte": 1.321496843953222
+      },
+      "unseen256": {
+        "documents": 256,
+        "targets": 125458,
+        "nll": 174456.85502624512,
+        "perplexity": 4.0170983117320365,
+        "bits_per_utf8_byte": 1.2809985830243014
+      }
+    },
+    "parent_migration_verified": {
+      "old_embedding_rows_exact": 772,
+      "new_embedding_rows_exact": 256,
+      "optimizer_states": 28,
+      "new_moments_zero": true
+    },
+    "recovery_bit_exact": true,
+    "greedy_trigram_repetition": {
+      "baseline": 0.4467878919860627,
+      "final": 0.16885975926412383
+    },
+    "sha256s": [
+      "83aaed6b0ae430d54daab228c4b21d6414a59a4fdecc8a4929a11c957d9d40dc  benchmark.json",
+      "34a239b56cd79fcb08171f576e044c594fc60b0abef0b0352bd704240c6799ae  control1028-fp32.safetensors",
+      "92d7c6e01e491f04c8b568317ad21adeaae642d4336e276df339a24ef7a6bd79  control1028-int8.safetensors",
+      "692bda82114c719d5866fb7e754a34a86d10361e3f0a3e8cf79dbf7f51d47cda  control1028-step12640.pt",
+      "f66e04fac2cbd547bb937858cc9d96a7b2b1ec3f5f28f00aacc7aa72fc47d425  control1028-step4640.pt",
+      "fa6d3e1f435258bf56d90ffefbac399f99809c38d16a0b22a3fd685e06ab56ce  control1028-step8640.pt"
+    ]
+  },
+  "corpus": {
+    "run": 48909752490,
+    "documents": 199859,
+    "tokens_772": 108732630,
+    "tokens_1028": 102777676,
+    "milestones": {
+      "772:20000000": {
+        "tokens": 20000370,
+        "documents": 36732,
+        "last_upstream_id": 36747
+      },
+      "1028:20000000": {
+        "tokens": 20000391,
+        "documents": 38882,
+        "last_upstream_id": 38897
+      },
+      "772:100000000": {
+        "tokens": 100000180,
+        "documents": 183758,
+        "last_upstream_id": 183890
+      },
+      "1028:100000000": {
+        "tokens": 100000228,
+        "documents": 194424,
+        "last_upstream_id": 194560
+      }
+    },
+    "shards": [
+      {
+        "file": "candidate-000.jsonl.gz",
+        "bytes": 5781988,
+        "sha256": "26a8d478149b95148e79375fe2f1b3cf8ca1404e73ad782d5126d99054097e47",
+        "documents": 18294,
+        "tokens_772": 10000003,
+        "tokens_1028": 9453257
+      },
+      {
+        "file": "candidate-001.jsonl.gz",
+        "bytes": 5790592,
+        "sha256": "c06f05bb3c64fc25a580a7e845031bdd97827cd34ee2ee0dd9b541e5b544fb20",
+        "documents": 18438,
+        "tokens_772": 10000367,
+        "tokens_1028": 9453936
+      },
+      {
+        "file": "candidate-002.jsonl.gz",
+        "bytes": 5791580,
+        "sha256": "5eb0c3311bd057b279c0570626d77e5aada025efcb35d30f7030a9e633d15d74",
+        "documents": 18389,
+        "tokens_772": 10000317,
+        "tokens_1028": 9452335
+      },
+      {
+        "file": "candidate-003.jsonl.gz",
+        "bytes": 5785610,
+        "sha256": "b43bc648fa09dee74a45fd62d9780ce01019b318383c3afe964714e8e5ca42eb",
+        "documents": 18326,
+        "tokens_772": 10000390,
+        "tokens_1028": 9453115
+      },
+      {
+        "file": "candidate-004.jsonl.gz",
+        "bytes": 5783352,
+        "sha256": "1e73bf55d9359230c5c07291d05826212bb778630ad56dc2d77782537b912f42",
+        "documents": 18281,
+        "tokens_772": 10000380,
+        "tokens_1028": 9452515
+      },
+      {
+        "file": "candidate-005.jsonl.gz",
+        "bytes": 5790071,
+        "sha256": "798387932439603f4c377e3d709b7ecc5a9963f3675317fd3992d49c6f3e9ff5",
+        "documents": 18466,
+        "tokens_772": 10000512,
+        "tokens_1028": 9451514
+      },
+      {
+        "file": "candidate-006.jsonl.gz",
+        "bytes": 5795044,
+        "sha256": "1da0efb34461473c389b535df47cd386f0f3f5cd0ef2f57b59f40ee72db57572",
+        "documents": 18527,
+        "tokens_772": 10000322,
+        "tokens_1028": 9451114
+      },
+      {
+        "file": "candidate-007.jsonl.gz",
+        "bytes": 5785555,
+        "sha256": "efd12f5372cb253c3e36363a8f4eafdb531ef20361bd583430d5d299bb13ef36",
+        "documents": 18298,
+        "tokens_772": 10000473,
+        "tokens_1028": 9454357
+      },
+      {
+        "file": "candidate-008.jsonl.gz",
+        "bytes": 5785866,
+        "sha256": "4e89a73d02b38b7589556a5fe9bb1b9bed3bddb6b3cf440c33b3ff2142db6dd4",
+        "documents": 18396,
+        "tokens_772": 10000490,
+        "tokens_1028": 9451564
+      },
+      {
+        "file": "candidate-009.jsonl.gz",
+        "bytes": 5782176,
+        "sha256": "de5004764178da8c40eca729c57e01b64cb6ff195cff152333cb6561f509f4ff",
+        "documents": 18350,
+        "tokens_772": 10000306,
+        "tokens_1028": 9453263
+      },
+      {
+        "file": "candidate-010.jsonl.gz",
+        "bytes": 5055459,
+        "sha256": "4fd8f467d91dcfbf35b95fb1f8fc59bde7e486d8a471ce980f269c9c47367276",
+        "documents": 16094,
+        "tokens_772": 8729070,
+        "tokens_1028": 8250706
+      }
+    ],
+    "qualification": {
+      "scope": "isolated fresh-initialization control only; no historical checkpoint or corpus admission",
+      "source": "roneneldan/TinyStories",
+      "revision": "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64",
+      "license": "CDLA-Sharing-1.0",
+      "license_url": "https://cdla.dev/sharing-1-0/",
+      "cutoff": 200000,
+      "corpus": {
+        "train": {
+          "documents": 199859,
+          "rejected_total": 135,
+          "sha256": "96f8c6e554650594170c7026246c0d83797bdaef3760d20a658cd542b1117ab7"
+        },
+        "valid": {
+          "documents": 1024,
+          "rejected_total": 15,
+          "sha256": "9690bae966cc751333ae0bc13ead0db1736413cf0d89c313ec3054f80402a413"
+        }
+      },
+      "audit": {
+        "validation_documents": 27630,
+        "training_documents": 199994,
+        "validation_passage_pairs": 16,
+        "validation_near_pairs": 0,
+        "training_passage_documents": 135,
+        "training_passage_pairs": 147,
+        "training_near_documents": 0,
+        "training_near_pairs": 0,
+        "prefix_cutoff": 200000,
+        "prefix_documents": 199994,
+        "prefix_within_near_pairs": 0,
+        "prefix_rejected": 135,
+        "empty_shingle_documents": 0,
+        "heldout_candidates": 37263,
+        "prefix_candidates": 125481,
+        "admitted_training_tokens": 0
+      },
+      "historical_corpus_checked": false,
+      "continuation_admitted_tokens": 0
+    },
+    "independent_candidate_only": true
+  },
+  "book_evidence": {
+    "run": 48910067790,
+    "records": 44,
+    "flags": 34,
+    "metadata_commit": "b16013b303984b5fd8c767055625811de0c2e532",
+    "rights_cleared": false
+  },
+  "cross_source": {
+    "run": 48910814069,
+    "conclusion": "success",
+    "books": 44,
+    "validation_documents": 27630,
+    "training_documents": 199859,
+    "book_book_matching_pairs": 0,
+    "validation_book_matching_pairs": 0,
+    "training_book_matching_pairs": 0,
+    "validation_matching_documents": 0,
+    "training_matching_documents": 0,
+    "historical_corpus_checked": false,
+    "admitted_training_tokens": 0
+  },
+  "full_corpus": {
+    "original_run": 48907658930,
+    "original_conclusion": "cancelled",
+    "original_normalized_documents": 2717493,
+    "replacement_run": 48910656339,
+    "status_at_snapshot": "in_progress",
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1
+      },
+      {
+        "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2
+      },
+      {
+        "name": "Compile both exact engines and verify external join fixtures",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 3
+      },
+      {
+        "name": "Verify full official sources and normalize exactly once",
+        "status": "in_progress",
+        "conclusion": null,
+        "number": 4
+      },
+      {
+        "name": "All 2.7M training documents against full official holdout",
+        "status": "pending",
+        "conclusion": null,
+        "number": 5
+      },
+      {
+        "name": "All within-training near duplicates using external partitioned exact join",
+        "status": "pending",
+        "conclusion": null,
+        "number": 6
+      },
+      {
+        "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "status": "pending",
+        "conclusion": null,
+        "number": 12
+      }
+    ],
+    "full_result_verified": false
+  },
+  "historical_checkpoint_recovered": false,
+  "historical_optimizer_recovered": false,
+  "historical_corpus_recovered": false,
+  "historical_continuation_admitted_tokens": 0,
+  "production_promotion": "blocked",
+  "production_changes": false,
+  "scheduled_task_changes": false,
+  "additional_paid_resources_requested": false
+}
