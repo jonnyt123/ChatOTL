@@ -1,0 +1,55 @@
+name: Foundation16 wide feed-forward expansion
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation16-wideff.yml']
+permissions:
+  contents: write
+jobs:
+  sustained:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Materialize immutable control weights and persisted corpus
+        run: |
+          set -euo pipefail
+          parent=60792d16b7b034efbc4fe292e304779989dfe1bc
+          corpus=ce1036993b9128aad66eb24d8e10fd6f5580fd66
+          extension=5f0f285cf49b3d83d9786ada063cefb5740e625a
+          ledger=53454f2f3b8ba207d53edac72719cc6ffc1ffdc4
+          git fetch --depth=1 origin "$parent" "$corpus" "$extension" "$ledger"
+          mkdir -p "$RUNNER_TEMP/otl-inputs"
+          git archive "$parent" research/otl-ai/foundation15/depth-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git archive "$corpus" research/otl-ai/foundation13/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git archive "$extension" research/otl-ai/foundation14/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git archive "$ledger" research/otl-ai/foundation14/ledger-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          cd "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation15/depth-output"
+          sha256sum -c SHA256SUMS
+      - name: Expand feed-forward layers and train 24,000 additional updates
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          python research/otl-ai/foundation16/wideff.py "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation15/depth-output" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation13/corpus-output" "$RUNNER_TEMP/otl-wideff" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation14/corpus-output" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation14/ledger-output"
+          cd "$RUNNER_TEMP/otl-wideff"
+          sha256sum -c SHA256SUMS
+      - name: Persist stronger independent candidates and optimizer states
+        run: |
+          set -euo pipefail
+          branch=research/foundation16-wideff
+          test -z "$(git ls-remote --heads origin "refs/heads/$branch")"
+          dest=research/otl-ai/foundation16/wideff-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-wideff/"* "$dest/"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation16): retain eight-layer model checkpoints [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
