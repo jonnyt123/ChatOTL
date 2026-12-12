@@ -1,0 +1,173 @@
+name: Foundation28 ten-part causal training
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/foundation28.yml]
+permissions:
+  contents: write
+jobs:
+  wide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch pinned inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          b9b9610d6eb9e86003c269f78caabe9a791fad7c research/otl-ai/foundation24/wide-output
+          ce1036993b9128aad66eb24d8e10fd6f5580fd66 research/otl-ai/foundation13/corpus-output
+          5f0f285cf49b3d83d9786ada063cefb5740e625a research/otl-ai/foundation14/corpus-output
+          53454f2f3b8ba207d53edac72719cc6ffc1ffdc4 research/otl-ai/foundation14/ledger-output
+          7bd77b27ec1fd837d419a7019730f5ad077bfdad research/otl-ai/foundation16/tail-output
+          01ea85a72a37d199a233b11360f8404f0fd89c14 research/otl-ai/foundation19/long-tail-output
+          aabb6452ddeedadd0f83e0489fd5d2b6d25ac176 research/otl-ai/foundation21/corpus-output
+          ac014c56c755644a3a024ecc93b3b98d97183ba5 research/otl-ai/foundation22/corpus-output
+          04861cc3da1dd7838e54ea06de694ea2ab5b80c6 research/otl-ai/foundation23/corpus-output
+          e1488162d30f0e9636a0af2ede1655d168035b07 research/otl-ai/foundation24/corpus-output
+          cb61a4e0dc324a3e8c33417d1f761555ae91e6a0 research/otl-ai/foundation25/corpus-output
+          f34808e28aeff4f4a05be8c9ed79b50bbb22d6aa research/otl-ai/foundation27/corpus-output
+          INPUTS
+      - name: Train and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation25/corpus28.py research/otl-ai/foundation25/train28.py research/otl-ai/foundation24/scale28.py
+          python research/otl-ai/foundation25/train28.py "$root/foundation24/wide-output" "$root/foundation13/corpus-output" "$RUNNER_TEMP/otl-result" "$root/foundation14/corpus-output" "$root/foundation14/ledger-output" "$root/foundation16/tail-output" "$root/foundation19/long-tail-output" "$root/foundation21/corpus-output" "$root/foundation22/corpus-output" "$root/foundation23/corpus-output" "$root/foundation24/corpus-output" "$root/foundation25/corpus-output" "$root/foundation27/corpus-output" --mode wide --steps 24000
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain qualified execution outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation28/wide-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation28): retain wide output [skip ci]"
+          branch=research/foundation28-wide-${GITHUB_RUN_ID}
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch pinned inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          63fc5d76f1ef8926c5cbcb753131807564da61da research/otl-ai/foundation27/scale-output
+          ce1036993b9128aad66eb24d8e10fd6f5580fd66 research/otl-ai/foundation13/corpus-output
+          5f0f285cf49b3d83d9786ada063cefb5740e625a research/otl-ai/foundation14/corpus-output
+          53454f2f3b8ba207d53edac72719cc6ffc1ffdc4 research/otl-ai/foundation14/ledger-output
+          7bd77b27ec1fd837d419a7019730f5ad077bfdad research/otl-ai/foundation16/tail-output
+          01ea85a72a37d199a233b11360f8404f0fd89c14 research/otl-ai/foundation19/long-tail-output
+          aabb6452ddeedadd0f83e0489fd5d2b6d25ac176 research/otl-ai/foundation21/corpus-output
+          ac014c56c755644a3a024ecc93b3b98d97183ba5 research/otl-ai/foundation22/corpus-output
+          04861cc3da1dd7838e54ea06de694ea2ab5b80c6 research/otl-ai/foundation23/corpus-output
+          e1488162d30f0e9636a0af2ede1655d168035b07 research/otl-ai/foundation24/corpus-output
+          cb61a4e0dc324a3e8c33417d1f761555ae91e6a0 research/otl-ai/foundation25/corpus-output
+          f34808e28aeff4f4a05be8c9ed79b50bbb22d6aa research/otl-ai/foundation27/corpus-output
+          INPUTS
+      - name: Train and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation25/corpus28.py research/otl-ai/foundation25/train28.py research/otl-ai/foundation24/scale28.py
+          python research/otl-ai/foundation24/scale28.py "$root/foundation27/scale-output" "$root/foundation13/corpus-output" "$RUNNER_TEMP/otl-result" "$root/foundation14/corpus-output" "$root/foundation14/ledger-output" "$root/foundation16/tail-output" "$root/foundation19/long-tail-output" "$root/foundation21/corpus-output" "$root/foundation22/corpus-output" "$root/foundation23/corpus-output" "$root/foundation24/corpus-output" "$root/foundation25/corpus-output" "$root/foundation27/corpus-output" --mode scale --steps 12000
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain qualified execution outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation28/scale-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation28): retain scale output [skip ci]"
+          branch=research/foundation28-scale-${GITHUB_RUN_ID}
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch pinned inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          b9b9610d6eb9e86003c269f78caabe9a791fad7c research/otl-ai/foundation24/wide-output
+          ce1036993b9128aad66eb24d8e10fd6f5580fd66 research/otl-ai/foundation13/corpus-output
+          5f0f285cf49b3d83d9786ada063cefb5740e625a research/otl-ai/foundation14/corpus-output
+          53454f2f3b8ba207d53edac72719cc6ffc1ffdc4 research/otl-ai/foundation14/ledger-output
+          7bd77b27ec1fd837d419a7019730f5ad077bfdad research/otl-ai/foundation16/tail-output
+          01ea85a72a37d199a233b11360f8404f0fd89c14 research/otl-ai/foundation19/long-tail-output
+          aabb6452ddeedadd0f83e0489fd5d2b6d25ac176 research/otl-ai/foundation21/corpus-output
+          ac014c56c755644a3a024ecc93b3b98d97183ba5 research/otl-ai/foundation22/corpus-output
+          04861cc3da1dd7838e54ea06de694ea2ab5b80c6 research/otl-ai/foundation23/corpus-output
+          e1488162d30f0e9636a0af2ede1655d168035b07 research/otl-ai/foundation24/corpus-output
+          cb61a4e0dc324a3e8c33417d1f761555ae91e6a0 research/otl-ai/foundation25/corpus-output
+          f34808e28aeff4f4a05be8c9ed79b50bbb22d6aa research/otl-ai/foundation27/corpus-output
+          INPUTS
+      - name: Train and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation25/corpus28.py research/otl-ai/foundation25/train28.py research/otl-ai/foundation24/scale28.py
+          python research/otl-ai/foundation25/train28.py "$root/foundation24/wide-output" "$root/foundation13/corpus-output" "$RUNNER_TEMP/otl-result" "$root/foundation14/corpus-output" "$root/foundation14/ledger-output" "$root/foundation16/tail-output" "$root/foundation19/long-tail-output" "$root/foundation21/corpus-output" "$root/foundation22/corpus-output" "$root/foundation23/corpus-output" "$root/foundation24/corpus-output" "$root/foundation25/corpus-output" "$root/foundation27/corpus-output" --mode deep-migrate --steps 12000
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain qualified execution outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation28/migrate-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation28): retain migrate output [skip ci]"
+          branch=research/foundation28-migrate-${GITHUB_RUN_ID}
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
