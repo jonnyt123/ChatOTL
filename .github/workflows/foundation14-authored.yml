@@ -1,4 +1,4 @@
-name: Foundation14 independent authored benchmark
+name: Foundation14 authored context comparison
 on:
   push:
     branches: [research/otl-models]
@@ -19,10 +19,12 @@ jobs:
           set -euo pipefail
           parent=f1669252faa1e67fa3abd294f8b52a2aea7565fc
           corpus=ce1036993b9128aad66eb24d8e10fd6f5580fd66
-          git fetch --depth=1 origin "$parent" "$corpus"
+          context=34de8d0a18427153d177a7297e0fa27adee95e09
+          git fetch --depth=1 origin "$parent" "$corpus" "$context"
           mkdir "$RUNNER_TEMP/otl-inputs"
           git archive "$parent" research/otl-ai/foundation13/trained-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
           git archive "$corpus" research/otl-ai/foundation13/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git archive "$context" research/otl-ai/foundation14/context-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
       - name: Execute authored baseline benchmark and exact prompt leakage audit
         run: |
           set -euo pipefail
@@ -30,7 +32,7 @@ jobs:
           source "$RUNNER_TEMP/otl-venv/bin/activate"
           python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
           python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
-          python research/otl-ai/foundation14/independent_eval.py "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation13/corpus-output" "$RUNNER_TEMP/authored.json" --model step12640 96 "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation13/trained-output"
+          python research/otl-ai/foundation14/independent_eval.py "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation13/corpus-output" "$RUNNER_TEMP/authored.json" --model step12640 96 "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation13/trained-output" --model context192-step24640 192 "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation14/context-output"
           sha256sum "$RUNNER_TEMP/authored.json"
           python - "$RUNNER_TEMP/authored.json" <<'PY'
           import json,sys
