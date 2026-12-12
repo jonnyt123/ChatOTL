@@ -1,0 +1,106 @@
+name: Foundation27 isolated research
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/foundation27.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch pinned inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          42460138b52a4dc63a2ea2ed0fbd61c98a90623a research/otl-ai/foundation22/scale-output
+          ce1036993b9128aad66eb24d8e10fd6f5580fd66 research/otl-ai/foundation13/corpus-output
+          5f0f285cf49b3d83d9786ada063cefb5740e625a research/otl-ai/foundation14/corpus-output
+          53454f2f3b8ba207d53edac72719cc6ffc1ffdc4 research/otl-ai/foundation14/ledger-output
+          7bd77b27ec1fd837d419a7019730f5ad077bfdad research/otl-ai/foundation16/tail-output
+          01ea85a72a37d199a233b11360f8404f0fd89c14 research/otl-ai/foundation19/long-tail-output
+          aabb6452ddeedadd0f83e0489fd5d2b6d25ac176 research/otl-ai/foundation21/corpus-output
+          ac014c56c755644a3a024ecc93b3b98d97183ba5 research/otl-ai/foundation22/corpus-output
+          04861cc3da1dd7838e54ea06de694ea2ab5b80c6 research/otl-ai/foundation23/corpus-output
+          e1488162d30f0e9636a0af2ede1655d168035b07 research/otl-ai/foundation24/corpus-output
+          INPUTS
+      - name: Train and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python research/otl-ai/foundation24/scale.py "$root/foundation22/scale-output" "$root/foundation13/corpus-output" "$RUNNER_TEMP/otl-result" "$root/foundation14/corpus-output" "$root/foundation14/ledger-output" "$root/foundation16/tail-output" "$root/foundation19/long-tail-output" "$root/foundation21/corpus-output" "$root/foundation22/corpus-output" "$root/foundation23/corpus-output" "$root/foundation24/corpus-output" --mode scale --steps 12000
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain qualified execution outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation27/scale-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation27): retain scale output [skip ci]"
+          branch=research/foundation27-scale-${GITHUB_RUN_ID}
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch pinned inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          0efea9da54f1370fff33a9a789aa9ce73fa53fff research/otl-ai/foundation22/response-output
+          INPUTS
+      - name: Train and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation25/facts_paired27.py
+          python -c "import sys,torch; sys.path.insert(0,'research/otl-ai/foundation25'); from facts_paired27 import pair_penalty; a=torch.tensor([2.,-1.,2.,2.],requires_grad=True); b=torch.zeros(4); loss=pair_penalty(a,b); loss.backward(); assert a.grad[1]<0 and a.grad[0]==0; assert pair_penalty(torch.tensor([2.,2.,2.,2.]),b)<loss"
+          python research/otl-ai/foundation25/facts_paired27.py "$root/foundation22/response-output" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain qualified execution outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation27/paired-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation27): retain paired output [skip ci]"
+          branch=research/foundation27-paired-${GITHUB_RUN_ID}
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
