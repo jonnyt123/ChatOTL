@@ -17,6 +17,7 @@ spec=importlib.util.spec_from_file_location('gate22_exact',ROOT/'foundation22/ga
 gate=importlib.util.module_from_spec(spec);spec.loader.exec_module(gate)
 assert gate.Gate(1028).suff_match[0].in_features==386
 from fresh24 import fresh
+sys.path.insert(0,str(ROOT/'foundation23'))
 from corpus23 import load
 from verify_models import checks,order_pairs,order_eval
 rc=scale.rc;tc=rc.tc
