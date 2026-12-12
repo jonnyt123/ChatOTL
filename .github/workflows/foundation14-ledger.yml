@@ -1,0 +1,40 @@
+name: Foundation14 recover full exclusion ledger
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation14-ledger.yml']
+permissions:
+  contents: write
+jobs:
+  ledger:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Recover checksum-pinned full rejection ledger
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin ce1036993b9128aad66eb24d8e10fd6f5580fd66
+          mkdir "$RUNNER_TEMP/otl-inputs"
+          git archive ce1036993b9128aad66eb24d8e10fd6f5580fd66 research/otl-ai/foundation13/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror research/otl-ai/foundation13/audit.cpp -o /tmp/otl-cross
+          python research/otl-ai/foundation12/prepare.py "$RUNNER_TEMP/otl-full"
+          /tmp/otl-cross "$RUNNER_TEMP/otl-full/valid.bin" "$RUNNER_TEMP/otl-full/train.bin" 0 "$RUNNER_TEMP/cross-rejected.tsv"
+          python research/otl-ai/foundation14/ledger.py "$RUNNER_TEMP/cross-rejected.tsv" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation13/corpus-output" "$RUNNER_TEMP/otl-ledger"
+          cd "$RUNNER_TEMP/otl-ledger"
+          sha256sum -c SHA256SUMS
+      - name: Persist the verified exclusion ledger
+        run: |
+          set -euo pipefail
+          branch=research/foundation14-ledger
+          test -z "$(git ls-remote --heads origin "refs/heads/$branch")"
+          dest=research/otl-ai/foundation14/ledger-output
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-ledger/"* "$dest/"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation14): retain full verified exclusion ledger [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
