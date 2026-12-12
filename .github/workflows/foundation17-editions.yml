@@ -1,0 +1,38 @@
+name: Foundation17 exact edition body qualification
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation17-editions.yml']
+permissions:
+  contents: write
+jobs:
+  editions:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify exact pinned edition bytes, original body boundaries and both tokenizers
+        run: |
+          set -euo pipefail
+          python research/otl-ai/foundation17/edition_bodies.py "$RUNNER_TEMP/otl-result"
+          cd "$RUNNER_TEMP/otl-result"
+          sha256sum -c SHA256SUMS
+      - name: Publish only derived book-body candidates and provenance
+        run: |
+          set -euo pipefail
+          branch=research/foundation17-editions
+          git fetch --depth=1 origin "refs/heads/$branch"
+          git checkout --detach FETCH_HEAD
+          dest=research/otl-ai/foundation17/editions-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation17): preserve audited original-edition candidates [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
