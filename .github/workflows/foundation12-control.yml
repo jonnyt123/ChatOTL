@@ -1,4 +1,4 @@
-name: Foundation12 independent research control
+name: Foundation13 repaired independent research control
 on:
   push:
     branches: [research/otl-models]
@@ -29,7 +29,9 @@ jobs:
           python -m venv "$RUNNER_TEMP/otl-venv"
           source "$RUNNER_TEMP/otl-venv/bin/activate"
           python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
-          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          python -c 'import torch, numpy, packaging; from safetensors.torch import save_file, load_file; print(torch.__version__, numpy.__version__)'
           cd research/otl-ai/foundation12
           python train_control.py "$RUNNER_TEMP/otl-control" "$RUNNER_TEMP/otl-control-output"
           cd "$RUNNER_TEMP/otl-control-output"
