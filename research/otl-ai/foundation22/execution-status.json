@@ -1,0 +1,261 @@
+{
+  "phase": "Foundation22",
+  "starting_revision": "c78f21a28dcb7b335ce563a404203ecd8c929bf8",
+  "causal_recovered": [
+    {
+      "model": "wide",
+      "commit": "2a7588ead09f6b319cf99033bd5a6f8d21187f8d",
+      "step": 204640,
+      "updates": 24000,
+      "target_exposures": 18432000,
+      "unseen_fp32": 3.13130430147989,
+      "unseen_int8_dequantized": 3.1355085518638335,
+      "fp32_sha256": "9d6b9e10919fa7a647c4457beccbb6134e2f2d2848dc5bab9db5a71e3d476afc",
+      "int8_sha256": "cd09f7ece43a34fea403e66c83119393118d156e6c151ea8b1538eb2f9de6000",
+      "recovery_bit_exact": true
+    },
+    {
+      "model": "deep12",
+      "commit": "b213d51a74529084d098be53614a8fa4f58702fd",
+      "step": 168640,
+      "updates": 24000,
+      "target_exposures": 18431867,
+      "unseen_fp32": 3.1535975492968187,
+      "unseen_int8_dequantized": 3.157505600334324,
+      "fp32_sha256": "f1051ca208c9b4f856519969f04a10d8f6f3d8dcef1abb44bc2be6ae3487d877",
+      "int8_sha256": "17bc83f9721ff82d1d40c37b503af81d74a5dd7345df274bf2fd1f7d38125636",
+      "recovery_bit_exact": true
+    },
+    {
+      "model": "scale",
+      "commit": "f25502338afea02e3b81874bef7dec6a31e2016a",
+      "step": 138640,
+      "updates": 12000,
+      "target_exposures": 9215972,
+      "unseen_fp32": 3.229880725289495,
+      "unseen_int8_dequantized": 3.233710145424791,
+      "fp32_sha256": "c1f1af4a695098a88afbd409dd129a07e41424e12ae572fce6135ca5ed87f633",
+      "int8_sha256": "f114fccb085c3fbad7c818d6973bd1947793ed555b9cfdc0c352204e8ee50907",
+      "recovery_bit_exact": true
+    }
+  ],
+  "response": {
+    "commit": "cc9b80b3eec9ca98fed9fb0e23efba4e5494ecc3",
+    "step": 144640,
+    "updates": 6000,
+    "response_targets": 383511,
+    "source_exact": 56,
+    "source_total": 128,
+    "nonce_exact": 9,
+    "nonce_total": 128,
+    "arithmetic_exact": 1,
+    "arithmetic_total": 96,
+    "counterfactual_exact": 7,
+    "counterfactual_total": 256,
+    "authored_exact": 1,
+    "authored_total": 72,
+    "span_source_exact": 94,
+    "fp32_sha256": "0228436d19cd4b28ae822c17e1d5b03fb819769615c06d6ee2a065c226cc005c",
+    "int8_sha256": "56133f7fd040a0dd5a43c7ba13db41180916c720a8b8fb9ee50f88fd3ac0f411",
+    "frozen_parent_exact": true,
+    "recovery_bit_exact": true
+  },
+  "gate": {
+    "commit": "2b61203fab0365b3a078d6277e174c74351017ff",
+    "step": 141640,
+    "updates": 3000,
+    "correct_abstentions": 495,
+    "unanswerable": 512,
+    "accepted_answerable": 30,
+    "answerable": 512,
+    "exact_accepted_answers": 0,
+    "fp32_sha256": "cda1474d758e65a562fe6e8c34ea80bd3f798461f5302d3301708488a2d91df8",
+    "int8_sha256": "be1bd1b88aa35051668bb2c00199260ecfee00ff91956e95bb85132ee4884099",
+    "frozen_parent_exact": true,
+    "recovery_bit_exact": true
+  },
+  "native": {
+    "commit": "dfe090fd1adc8a9d5af3fabbac247d0a9ff0adc1",
+    "run": 48940815516,
+    "wide": {
+      "step": 180640,
+      "fp32_ppl": 3.14682029665773,
+      "native_int8_ppl": 3.1868128935240656,
+      "fp32_bytes": 6391256,
+      "native_bytes": 2192561,
+      "fp32_single_ms": 3.0354028499999686,
+      "int8_single_ms": 3.7684413999997446,
+      "fp32_batch16_ms": 22.422229999999388,
+      "int8_batch16_ms": 22.34056789999954,
+      "sha256": "8e2145e3633c0f8bc09e2d691a212145a52990c0dcbf56e39066dbfae4464e9b"
+    },
+    "scale": {
+      "step": 126640,
+      "fp32_ppl": 3.23537210245614,
+      "native_int8_ppl": 3.2708242217766275,
+      "fp32_bytes": 16485496,
+      "native_bytes": 5025883,
+      "fp32_single_ms": 6.2537702000000195,
+      "int8_single_ms": 7.310399700000403,
+      "fp32_batch16_ms": 52.7384670999993,
+      "int8_batch16_ms": 47.7824626499995,
+      "sha256": "69ce1daff13ca71b52d3f5eeb280e3ffa79ae7966adfe6c5790d2573b8bed2cc"
+    },
+    "native_kernel": "quantized::linear_dynamic",
+    "reload_bit_exact": true
+  },
+  "independent_foundation21_audit": {
+    "commit": "9fb96ae26e4df41ae43ea168aa914d4014c65d1c",
+    "run": 48940602572,
+    "conclusion": "success",
+    "migration_expanded_tensors": 36,
+    "migration_logit_delta": 0,
+    "independent_recovery_bit_exact": true
+  },
+  "new_corpus": {
+    "commit": "ac014c56c755644a3a024ecc93b3b98d97183ba5",
+    "scope": "independent official TinyStories research; disjoint uniform tail sample, not historical admission",
+    "source_revision": "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64",
+    "full_documents_reconciled": 2715514,
+    "existing_prefix_documents": 399704,
+    "existing_total_documents": 630571,
+    "eligible_tail_documents": 2084943,
+    "sample_seed": 220042,
+    "documents": 150000,
+    "tokens_772": 79481964,
+    "tokens_1028": 75107184,
+    "combined_persisted_documents": 780571,
+    "combined_persisted_tokens_1028": 429241151,
+    "min_raw_id": 400027,
+    "max_raw_id": 2717694,
+    "excluded_ids": 1980,
+    "shards": [
+      {
+        "file": "tail-000.jsonl.gz",
+        "sha256": "fa4a2d8f68d944221574e6db8067e5bd6bdcc580cd9fe206d7b96f8730593842",
+        "bytes": 5949669,
+        "documents": 19655,
+        "tokens_772": 10000430,
+        "tokens_1028": 9446109
+      },
+      {
+        "file": "tail-001.jsonl.gz",
+        "sha256": "86cf931494a73e62d340e202f00a74d42c3f84a28433993ef3f4f80e1cde3f04",
+        "bytes": 5930556,
+        "documents": 19188,
+        "tokens_772": 10000559,
+        "tokens_1028": 9448716
+      },
+      {
+        "file": "tail-002.jsonl.gz",
+        "sha256": "c3e6664633c76fca0ee3e653e61068a923018fa04b61b32a164950d4110f21f5",
+        "bytes": 5912464,
+        "documents": 18651,
+        "tokens_772": 10000506,
+        "tokens_1028": 9452493
+      },
+      {
+        "file": "tail-003.jsonl.gz",
+        "sha256": "c67c9e2a989decb9e830e7f0ccc64ac700f7525e79b4fe17d547601219d64279",
+        "bytes": 5918387,
+        "documents": 18721,
+        "tokens_772": 10000356,
+        "tokens_1028": 9450735
+      },
+      {
+        "file": "tail-004.jsonl.gz",
+        "sha256": "563a15f18a8789014f4b4f6026c7f0185c7503e0b26c18670a815b28326da262",
+        "bytes": 5918540,
+        "documents": 18626,
+        "tokens_772": 10000231,
+        "tokens_1028": 9451349
+      },
+      {
+        "file": "tail-005.jsonl.gz",
+        "sha256": "99554fde4b2653f1604e2d3b05471e1595c32b53ba00a4882cf12b083d175b87",
+        "bytes": 5916048,
+        "documents": 18693,
+        "tokens_772": 10000636,
+        "tokens_1028": 9449744
+      },
+      {
+        "file": "tail-006.jsonl.gz",
+        "sha256": "df6729f45f6b7ce0f8302ba67a58b7afaadd481543c20b13cb4f1cf887e8804b",
+        "bytes": 5916627,
+        "documents": 18737,
+        "tokens_772": 10000321,
+        "tokens_1028": 9450440
+      },
+      {
+        "file": "tail-007.jsonl.gz",
+        "sha256": "ec16d337d8f76ffb220b92baca1dddffe053f37660e4c3970291bedf0337b934",
+        "bytes": 5608063,
+        "documents": 17729,
+        "tokens_772": 9478925,
+        "tokens_1028": 8957598
+      }
+    ],
+    "license": "CDLA-Sharing-1.0",
+    "historical_continuation_admitted_tokens": 0,
+    "combined_persisted_tokens_772": 453721560
+  },
+  "execution_snapshot": [
+    {
+      "id": 48944976810,
+      "scope": "48000 wide/deep updates",
+      "status": "in_progress"
+    },
+    {
+      "id": 48945113808,
+      "scope": "6000 response decoder updates",
+      "status": "in_progress"
+    },
+    {
+      "id": 48945185752,
+      "scope": "3000 diversified sufficiency updates",
+      "status": "in_progress"
+    },
+    {
+      "id": 48945247983,
+      "scope": "150000 new documents",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48945289736,
+      "scope": "6000 rebased 4.118M updates",
+      "status": "in_progress"
+    },
+    {
+      "id": 48945347729,
+      "scope": "selective native INT8",
+      "status": "in_progress"
+    },
+    {
+      "id": 48945441357,
+      "scope": "independent six-model audit",
+      "status": "in_progress"
+    },
+    {
+      "id": 48945510624,
+      "scope": "3000 wide memory updates",
+      "status": "in_progress"
+    },
+    {
+      "id": 48945624644,
+      "scope": "6000 six-part causal control",
+      "status": "in_progress"
+    }
+  ],
+  "decisions": {
+    "causal": "preserve wide204640 and deep168640; reject scale138640 replacement; rebase scale from deep168640",
+    "gate": "reject low coverage and zero correct accepted answers; diversify matched evidence training",
+    "response": "continue dedicated decoder with paired fact supervision; retain frozen span parent",
+    "native": "native dynamic CPU INT8 passes kernel and reload; no single-input speedup; evaluate feed-forward-only quantization",
+    "historical": "no new authorized raw-byte path; quarantine retained"
+  },
+  "additional_paid_resources_requested": false,
+  "production_changes": false,
+  "scheduled_task_changes": false,
+  "promotion": "blocked"
+}
