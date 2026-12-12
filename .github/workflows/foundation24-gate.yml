@@ -1,0 +1,56 @@
+name: Foundation24 paired evidence ranking
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation24-gate.yml']
+permissions:
+  contents: write
+jobs:
+  train:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Materialize immutable model and all three verified corpus parts
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          144791f9b50902e60e8981064aba9d8a2bef2cf9 research/otl-ai/foundation22/gate-output
+          0e198bf6bed7bdae308338ef7098d50de42fb2a4 research/otl-ai/foundation16/sft-copy-output
+          INPUTS
+      - name: Train repaired matched-evidence gate and qualify all test denominators
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs"
+          python research/otl-ai/foundation24/gate.py "$root/research/otl-ai/foundation22/gate-output" "$RUNNER_TEMP/otl-result" "$root/research/otl-ai/foundation16/sft-copy-output"
+          cd "$RUNNER_TEMP/otl-result"
+          sha256sum -c SHA256SUMS
+      - name: Publish artifacts only on precreated research output branch
+        run: |
+          set -euo pipefail
+          branch="research/foundation24-gate"
+          git fetch --depth=1 origin "refs/heads/$branch"
+          git checkout --detach FETCH_HEAD
+          dest="research/otl-ai/foundation24/gate-output"
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation24): retain qualified tagged experiment [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
