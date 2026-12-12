@@ -1,0 +1,6039 @@
+{
+  "scope": "original synthetic response-only instruction experiment with story replay; independent lineage",
+  "parent_step": 60640,
+  "actual_updates": 12000,
+  "selected_step": 72640,
+  "selected_checkpoint": "instruction-step72640.pt",
+  "corpus": {
+    "documents": 399704,
+    "tokens_1028": 205391972,
+    "tokens_772": 217289717,
+    "parts": [
+      {
+        "documents": 199859,
+        "tokens_1028": 102777676,
+        "tokens_772": 108732630
+      },
+      {
+        "documents": 199845,
+        "tokens_1028": 102614296,
+        "tokens_772": 108557087
+      }
+    ],
+    "excluded_ids": 1980
+  },
+  "instruction_train_examples": 32000,
+  "instruction_test_examples": 96,
+  "stages": [
+    {
+      "checkpoint": "instruction-step64640.pt",
+      "step": 64640,
+      "training": {
+        "updates": 4000,
+        "story_targets": 1535958,
+        "response_targets": 79685,
+        "mean_story_loss": 1.427412924900651,
+        "mean_response_loss": 0.7918993222843855
+      },
+      "selection_story": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 189301.53771972656,
+        "perplexity": 4.29193278434598,
+        "bits_per_utf8_byte": 1.3449774184378842
+      }
+    },
+    {
+      "checkpoint": "instruction-step68640.pt",
+      "step": 68640,
+      "training": {
+        "updates": 4000,
+        "story_targets": 1536000,
+        "response_targets": 79785,
+        "mean_story_loss": 1.393622603699565,
+        "mean_response_loss": 0.2799765299807768
+      },
+      "selection_story": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 182736.7264404297,
+        "perplexity": 4.080497008948818,
+        "bits_per_utf8_byte": 1.2983347813345698
+      }
+    },
+    {
+      "checkpoint": "instruction-step72640.pt",
+      "step": 72640,
+      "training": {
+        "updates": 4000,
+        "story_targets": 1536000,
+        "response_targets": 79813,
+        "mean_story_loss": 1.3481223539412022,
+        "mean_response_loss": 0.15347744307012182
+      },
+      "selection_story": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 177317.87170410156,
+        "perplexity": 3.9138398063722044,
+        "bits_per_utf8_byte": 1.2598341048902653
+      }
+    }
+  ],
+  "baseline_story": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 84923.9574584961,
+      "perplexity": 3.5752138234960626,
+      "bits_per_utf8_byte": 1.1759451403044268
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 167026.0281982422,
+      "perplexity": 3.615824266150593,
+      "bits_per_utf8_byte": 1.186711100839596
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 156025.24522399902,
+      "perplexity": 3.4682330112815496,
+      "bits_per_utf8_byte": 1.1456592979272378
+    }
+  },
+  "final_story": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 90575.32983398438,
+      "perplexity": 3.891546328386621,
+      "bits_per_utf8_byte": 1.2541998999728514
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 177317.87170410156,
+      "perplexity": 3.9138398063722044,
+      "bits_per_utf8_byte": 1.2598341048902653
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 165944.93315124512,
+      "perplexity": 3.7535912358702546,
+      "bits_per_utf8_byte": 1.2184973998002417
+    }
+  },
+  "int8_story": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 90681.21551513672,
+      "perplexity": 3.8977329298937113,
+      "bits_per_utf8_byte": 1.2556661028666551
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 177498.2227783203,
+      "perplexity": 3.919275440823229,
+      "bits_per_utf8_byte": 1.2611154897386776
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 166151.52271270752,
+      "perplexity": 3.759777302764214,
+      "bits_per_utf8_byte": 1.2200143418284648
+    }
+  },
+  "baseline_heldout": {
+    "metrics": {
+      "copy": {
+        "n": 24,
+        "exact": 0
+      },
+      "position": {
+        "n": 24,
+        "exact": 0
+      },
+      "mapping": {
+        "n": 24,
+        "exact": 0
+      },
+      "before": {
+        "n": 24,
+        "exact": 0
+      }
+    },
+    "total": 96,
+    "exact": 0,
+    "cases": [
+      {
+        "kind": "copy",
+        "prompt": "The required reply is invited. Give it alone.\nAnswer:",
+        "answer": "invited",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is dangerous. Give it alone.\nAnswer:",
+        "answer": "dangerous",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: kept.\nAnswer:",
+        "answer": "kept",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is buzz. Give it alone.\nAnswer:",
+        "answer": "buzz",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is yoga. Give it alone.\nAnswer:",
+        "answer": "yoga",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is held. Give it alone.\nAnswer:",
+        "answer": "held",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is fruits. Give it alone.\nAnswer:",
+        "answer": "fruits",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: understood.\nAnswer:",
+        "answer": "understood",
+        "generated": "\"Hello, I am a big sis",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: woman.\nAnswer:",
+        "answer": "woman",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is promise. Give it alone.\nAnswer:",
+        "answer": "promise",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is fine. Give it alone.\nAnswer:",
+        "answer": "fine",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: balloons.\nAnswer:",
+        "answer": "balloons",
+        "generated": "\"Hello, I am a big sur",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: veil.\nAnswer:",
+        "answer": "veil",
+        "generated": "\"Hello, I am a big sur",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is avocado. Give it alone.\nAnswer:",
+        "answer": "avocado",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is bang. Give it alone.\nAnswer:",
+        "answer": "bang",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is wants. Give it alone.\nAnswer:",
+        "answer": "wants",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: wiped.\nAnswer:",
+        "answer": "wiped",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is hope. Give it alone.\nAnswer:",
+        "answer": "hope",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is upstairs. Give it alone.\nAnswer:",
+        "answer": "upstairs",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is noisy. Give it alone.\nAnswer:",
+        "answer": "noisy",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: collect.\nAnswer:",
+        "answer": "collect",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is wheat. Give it alone.\nAnswer:",
+        "answer": "wheat",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: loves.\nAnswer:",
+        "answer": "loves",
+        "generated": "\"Hello, I am a big box",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is pass. Give it alone.\nAnswer:",
+        "answer": "pass",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: standing buzz feet.\nAnswer:",
+        "answer": "feet",
+        "generated": "\"Hello, little bird!\" L",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"bathroom world ghost\". Provide its first term.\nAnswer:",
+        "answer": "bathroom",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the second entry in this sequence: flew woman held.\nAnswer:",
+        "answer": "woman",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the first entry in this sequence: theater raced hurts.\nAnswer:",
+        "answer": "theater",
+        "generated": "\"Hello, little bird!\" L",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"lonely moms fast\". Provide its third term.\nAnswer:",
+        "answer": "fast",
+        "generated": "\"That was a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: hope dove treasure.\nAnswer:",
+        "answer": "treasure",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"father treasure shape\". Provide its third term.\nAnswer:",
+        "answer": "shape",
+        "generated": "\"That's a big tree!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: taught held balloons.\nAnswer:",
+        "answer": "balloons",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"garden spicy basket\". Provide its second term.\nAnswer:",
+        "answer": "spicy",
+        "generated": "\"That's a big ball!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the first entry in this sequence: hero mark theater.\nAnswer:",
+        "answer": "hero",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"dangerous large buzz\". Provide its first term.\nAnswer:",
+        "answer": "dangerous",
+        "generated": "\"That was a big box!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"shut spicy again\". Provide its third term.\nAnswer:",
+        "answer": "again",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"flew rubbed tina\". Provide its second term.\nAnswer:",
+        "answer": "rubbed",
+        "generated": "\"That's a big tree!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"such king large\". Provide its third term.\nAnswer:",
+        "answer": "large",
+        "generated": "\"That's a big tree!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"bags standing again\". Provide its first term.\nAnswer:",
+        "answer": "bags",
+        "generated": "\"That was a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"tent sunglasses worry\". Provide its third term.\nAnswer:",
+        "answer": "worry",
+        "generated": "\"That was a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"garden bags worry\". Provide its first term.\nAnswer:",
+        "answer": "garden",
+        "generated": "\"That was a big bowl!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the second entry in this sequence: respect earthquake purple.\nAnswer:",
+        "answer": "earthquake",
+        "generated": "\"Hello, little bird!\" L",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: buzz fine blocks.\nAnswer:",
+        "answer": "blocks",
+        "generated": "\"Hello, little bird!\" L",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"basket bush standing\". Provide its first term.\nAnswer:",
+        "answer": "basket",
+        "generated": "\"That's a big bag,\" s",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"beak path pull\". Provide its third term.\nAnswer:",
+        "answer": "pull",
+        "generated": "\"That was a big bowl!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: whale invited butter.\nAnswer:",
+        "answer": "butter",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: cows promise found.\nAnswer:",
+        "answer": "found",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"wrong flew patient\". Provide its first term.\nAnswer:",
+        "answer": "wrong",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:always, B:theater, C:puts. Return B only.\nAnswer:",
+        "answer": "theater",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:father, B:figure, C:picture. Return A only.\nAnswer:",
+        "answer": "father",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=pepper, B=order, C=salt. Retrieve the value for B.\nAnswer:",
+        "answer": "order",
+        "generated": "Ben and Ben said, \"I am",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=ghost, B=wrong, C=cows. Retrieve the value for B.\nAnswer:",
+        "answer": "wrong",
+        "generated": "Ben and Ben said, \"I am",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=wrong, B=deer, C=dangerous. Retrieve the value for C.\nAnswer:",
+        "answer": "dangerous",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:taste, B:counting, C:umbrella. Return C only.\nAnswer:",
+        "answer": "umbrella",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=else, B=oats, C=promise. Retrieve the value for A.\nAnswer:",
+        "answer": "else",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=thing, B=feet, C=world. Retrieve the value for C.\nAnswer:",
+        "answer": "world",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:cried, B:king, C:magical. Return C only.\nAnswer:",
+        "answer": "magical",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=animal, B=butter, C=such. Retrieve the value for C.\nAnswer:",
+        "answer": "such",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=become, B=large, C=stubborn. Retrieve the value for A.\nAnswer:",
+        "answer": "become",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:shrimp, B:father, C:bang. Return A only.\nAnswer:",
+        "answer": "shrimp",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=laughed, B=else, C=taste. Retrieve the value for C.\nAnswer:",
+        "answer": "taste",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:avocado, B:nodded, C:father. Return B only.\nAnswer:",
+        "answer": "nodded",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:figure, B:hurts, C:understood. Return C only.\nAnswer:",
+        "answer": "understood",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:puts, B:moms, C:fast. Return A only.\nAnswer:",
+        "answer": "puts",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:wants, B:path, C:cried. Return A only.\nAnswer:",
+        "answer": "wants",
+        "generated": "\"Do you want to be friends",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:tiny, B:world, C:against. Return A only.\nAnswer:",
+        "answer": "tiny",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:deep, B:pass, C:rubber. Return C only.\nAnswer:",
+        "answer": "rubber",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:wall, B:taught, C:cried. Return C only.\nAnswer:",
+        "answer": "cried",
+        "generated": "\"Do you want to play with me",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=statue, B=grateful, C=timmy. Retrieve the value for C.\nAnswer:",
+        "answer": "timmy",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=started, B=higher, C=bone. Retrieve the value for A.\nAnswer:",
+        "answer": "started",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=loves, B=umbrella, C=anxious. Retrieve the value for B.\nAnswer:",
+        "answer": "umbrella",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:veil, B:billboard, C:kept. Return B only.\nAnswer:",
+        "answer": "billboard",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"started shape sunflower\", which term precedes sunflower?\nAnswer:",
+        "answer": "shape",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"fast salt high\", which term precedes high?\nAnswer:",
+        "answer": "salt",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"gear taste bang\", which term precedes bang?\nAnswer:",
+        "answer": "taste",
+        "generated": "you can help you find something to",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"luna father tiny\", which term precedes tiny?\nAnswer:",
+        "answer": "father",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"statue salt balloons\", which term precedes balloons?\nAnswer:",
+        "answer": "salt",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"laughed rope sunglasses\", which term precedes sunglasses?\nAnswer:",
+        "answer": "rope",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"else song rubbed\", which term precedes rubbed?\nAnswer:",
+        "answer": "song",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"bathroom rubber invited\", which term precedes invited?\nAnswer:",
+        "answer": "rubber",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"wiped journey billboard\", which term precedes billboard?\nAnswer:",
+        "answer": "journey",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"boot bark luna\", which term precedes luna?\nAnswer:",
+        "answer": "bark",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"gear dove bathroom\", which term precedes bathroom?\nAnswer:",
+        "answer": "dove",
+        "generated": "Spot and Lily were surpris",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"deer picture laughed\", which term precedes laughed?\nAnswer:",
+        "answer": "picture",
+        "generated": "\"You are a good friend.\"",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"fragile invited baseball\", which term precedes baseball?\nAnswer:",
+        "answer": "invited",
+        "generated": "\"You can help you find something",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"thank solve magical\", which term precedes magical?\nAnswer:",
+        "answer": "solve",
+        "generated": "you can help you find something speci",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"moms grateful world\", which term precedes world?\nAnswer:",
+        "answer": "grateful",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"upstairs thunder thing\", which term precedes thing?\nAnswer:",
+        "answer": "thunder",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"such world boot\", which term precedes boot?\nAnswer:",
+        "answer": "world",
+        "generated": "Spot and Lily were so happ",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"flew higher bathroom\", which term precedes bathroom?\nAnswer:",
+        "answer": "higher",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"fine held avocado\", which term precedes avocado?\nAnswer:",
+        "answer": "held",
+        "generated": "\"I am sorry, Ben. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"father path amazing\", which term precedes amazing?\nAnswer:",
+        "answer": "path",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"explore fast hope\", which term precedes hope?\nAnswer:",
+        "answer": "fast",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"nodded luna wheat\", which term precedes wheat?\nAnswer:",
+        "answer": "luna",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"blocks fast balloons\", which term precedes balloons?\nAnswer:",
+        "answer": "fast",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"earthquake amazing tiny\", which term precedes tiny?\nAnswer:",
+        "answer": "amazing",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      }
+    ]
+  },
+  "final_heldout": {
+    "metrics": {
+      "copy": {
+        "n": 24,
+        "exact": 6
+      },
+      "position": {
+        "n": 24,
+        "exact": 3
+      },
+      "mapping": {
+        "n": 24,
+        "exact": 3
+      },
+      "before": {
+        "n": 24,
+        "exact": 4
+      }
+    },
+    "total": 96,
+    "exact": 16,
+    "cases": [
+      {
+        "kind": "copy",
+        "prompt": "The required reply is invited. Give it alone.\nAnswer:",
+        "answer": "invited",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is dangerous. Give it alone.\nAnswer:",
+        "answer": "dangerous",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: kept.\nAnswer:",
+        "answer": "kept",
+        "generated": "kept",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is buzz. Give it alone.\nAnswer:",
+        "answer": "buzz",
+        "generated": "replizy",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is yoga. Give it alone.\nAnswer:",
+        "answer": "yoga",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is held. Give it alone.\nAnswer:",
+        "answer": "held",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is fruits. Give it alone.\nAnswer:",
+        "answer": "fruits",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: understood.\nAnswer:",
+        "answer": "understood",
+        "generated": "under",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: woman.\nAnswer:",
+        "answer": "woman",
+        "generated": "woman",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is promise. Give it alone.\nAnswer:",
+        "answer": "promise",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is fine. Give it alone.\nAnswer:",
+        "answer": "fine",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: balloons.\nAnswer:",
+        "answer": "balloons",
+        "generated": "balloon",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: veil.\nAnswer:",
+        "answer": "veil",
+        "generated": "veil",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is avocado. Give it alone.\nAnswer:",
+        "answer": "avocado",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is bang. Give it alone.\nAnswer:",
+        "answer": "bang",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is wants. Give it alone.\nAnswer:",
+        "answer": "wants",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: wiped.\nAnswer:",
+        "answer": "wiped",
+        "generated": "wiped",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is hope. Give it alone.\nAnswer:",
+        "answer": "hope",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is upstairs. Give it alone.\nAnswer:",
+        "answer": "upstairs",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is noisy. Give it alone.\nAnswer:",
+        "answer": "noisy",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: collect.\nAnswer:",
+        "answer": "collect",
+        "generated": "collect",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is wheat. Give it alone.\nAnswer:",
+        "answer": "wheat",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: loves.\nAnswer:",
+        "answer": "loves",
+        "generated": "loves",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is pass. Give it alone.\nAnswer:",
+        "answer": "pass",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: standing buzz feet.\nAnswer:",
+        "answer": "feet",
+        "generated": "stand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"bathroom world ghost\". Provide its first term.\nAnswer:",
+        "answer": "bathroom",
+        "generated": "strange",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the second entry in this sequence: flew woman held.\nAnswer:",
+        "answer": "woman",
+        "generated": "woman",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the first entry in this sequence: theater raced hurts.\nAnswer:",
+        "answer": "theater",
+        "generated": "vine",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"lonely moms fast\". Provide its third term.\nAnswer:",
+        "answer": "fast",
+        "generated": "fast",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: hope dove treasure.\nAnswer:",
+        "answer": "treasure",
+        "generated": "hope",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"father treasure shape\". Provide its third term.\nAnswer:",
+        "answer": "shape",
+        "generated": "treasure",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: taught held balloons.\nAnswer:",
+        "answer": "balloons",
+        "generated": "held",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"garden spicy basket\". Provide its second term.\nAnswer:",
+        "answer": "spicy",
+        "generated": "spicy",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the first entry in this sequence: hero mark theater.\nAnswer:",
+        "answer": "hero",
+        "generated": "mark",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"dangerous large buzz\". Provide its first term.\nAnswer:",
+        "answer": "dangerous",
+        "generated": "bleter",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"shut spicy again\". Provide its third term.\nAnswer:",
+        "answer": "again",
+        "generated": "spicy",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"flew rubbed tina\". Provide its second term.\nAnswer:",
+        "answer": "rubbed",
+        "generated": "hand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"such king large\". Provide its third term.\nAnswer:",
+        "answer": "large",
+        "generated": "library",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"bags standing again\". Provide its first term.\nAnswer:",
+        "answer": "bags",
+        "generated": "train",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"tent sunglasses worry\". Provide its third term.\nAnswer:",
+        "answer": "worry",
+        "generated": "sunglass",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"garden bags worry\". Provide its first term.\nAnswer:",
+        "answer": "garden",
+        "generated": "bag",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the second entry in this sequence: respect earthquake purple.\nAnswer:",
+        "answer": "earthquake",
+        "generated": "resthard",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: buzz fine blocks.\nAnswer:",
+        "answer": "blocks",
+        "generated": "find",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"basket bush standing\". Provide its first term.\nAnswer:",
+        "answer": "basket",
+        "generated": "black",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"beak path pull\". Provide its third term.\nAnswer:",
+        "answer": "pull",
+        "generated": "ventually",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: whale invited butter.\nAnswer:",
+        "answer": "butter",
+        "generated": "whale",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: cows promise found.\nAnswer:",
+        "answer": "found",
+        "generated": "cows",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"wrong flew patient\". Provide its first term.\nAnswer:",
+        "answer": "wrong",
+        "generated": "strong",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:always, B:theater, C:puts. Return B only.\nAnswer:",
+        "answer": "theater",
+        "generated": "mand",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:father, B:figure, C:picture. Return A only.\nAnswer:",
+        "answer": "father",
+        "generated": "father",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=pepper, B=order, C=salt. Retrieve the value for B.\nAnswer:",
+        "answer": "order",
+        "generated": "forgive",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=ghost, B=wrong, C=cows. Retrieve the value for B.\nAnswer:",
+        "answer": "wrong",
+        "generated": "forgave",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=wrong, B=deer, C=dangerous. Retrieve the value for C.\nAnswer:",
+        "answer": "dangerous",
+        "generated": "value",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:taste, B:counting, C:umbrella. Return C only.\nAnswer:",
+        "answer": "umbrella",
+        "generated": "taste",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=else, B=oats, C=promise. Retrieve the value for A.\nAnswer:",
+        "answer": "else",
+        "generated": "first",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=thing, B=feet, C=world. Retrieve the value for C.\nAnswer:",
+        "answer": "world",
+        "generated": "forgive",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:cried, B:king, C:magical. Return C only.\nAnswer:",
+        "answer": "magical",
+        "generated": "family",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=animal, B=butter, C=such. Retrieve the value for C.\nAnswer:",
+        "answer": "such",
+        "generated": "with",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=become, B=large, C=stubborn. Retrieve the value for A.\nAnswer:",
+        "answer": "become",
+        "generated": "first",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:shrimp, B:father, C:bang. Return A only.\nAnswer:",
+        "answer": "shrimp",
+        "generated": "shrimp",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=laughed, B=else, C=taste. Retrieve the value for C.\nAnswer:",
+        "answer": "taste",
+        "generated": "with",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:avocado, B:nodded, C:father. Return B only.\nAnswer:",
+        "answer": "nodded",
+        "generated": "ocenea",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:figure, B:hurts, C:understood. Return C only.\nAnswer:",
+        "answer": "understood",
+        "generated": "different",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:puts, B:moms, C:fast. Return A only.\nAnswer:",
+        "answer": "puts",
+        "generated": "also",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:wants, B:path, C:cried. Return A only.\nAnswer:",
+        "answer": "wants",
+        "generated": "want",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:tiny, B:world, C:against. Return A only.\nAnswer:",
+        "answer": "tiny",
+        "generated": "tiny",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:deep, B:pass, C:rubber. Return C only.\nAnswer:",
+        "answer": "rubber",
+        "generated": "face",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:wall, B:taught, C:cried. Return C only.\nAnswer:",
+        "answer": "cried",
+        "generated": "wall",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=statue, B=grateful, C=timmy. Retrieve the value for C.\nAnswer:",
+        "answer": "timmy",
+        "generated": "forgrab",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=started, B=higher, C=bone. Retrieve the value for A.\nAnswer:",
+        "answer": "started",
+        "generated": "first",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=loves, B=umbrella, C=anxious. Retrieve the value for B.\nAnswer:",
+        "answer": "umbrella",
+        "generated": "forgive",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:veil, B:billboard, C:kept. Return B only.\nAnswer:",
+        "answer": "billboard",
+        "generated": "veilped",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"started shape sunflower\", which term precedes sunflower?\nAnswer:",
+        "answer": "shape",
+        "generated": "started",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"fast salt high\", which term precedes high?\nAnswer:",
+        "answer": "salt",
+        "generated": "salad",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"gear taste bang\", which term precedes bang?\nAnswer:",
+        "answer": "taste",
+        "generated": "taste",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"luna father tiny\", which term precedes tiny?\nAnswer:",
+        "answer": "father",
+        "generated": "tiny",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"statue salt balloons\", which term precedes balloons?\nAnswer:",
+        "answer": "salt",
+        "generated": "balloons",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"laughed rope sunglasses\", which term precedes sunglasses?\nAnswer:",
+        "answer": "rope",
+        "generated": "laughed",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"else song rubbed\", which term precedes rubbed?\nAnswer:",
+        "answer": "song",
+        "generated": "popular",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"bathroom rubber invited\", which term precedes invited?\nAnswer:",
+        "answer": "rubber",
+        "generated": "rub",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"wiped journey billboard\", which term precedes billboard?\nAnswer:",
+        "answer": "journey",
+        "generated": "billbo",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"boot bark luna\", which term precedes luna?\nAnswer:",
+        "answer": "bark",
+        "generated": "lunch",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"gear dove bathroom\", which term precedes bathroom?\nAnswer:",
+        "answer": "dove",
+        "generated": "dove",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"deer picture laughed\", which term precedes laughed?\nAnswer:",
+        "answer": "picture",
+        "generated": "picture",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"fragile invited baseball\", which term precedes baseball?\nAnswer:",
+        "answer": "invited",
+        "generated": "ball",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"thank solve magical\", which term precedes magical?\nAnswer:",
+        "answer": "solve",
+        "generated": "magine",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"moms grateful world\", which term precedes world?\nAnswer:",
+        "answer": "grateful",
+        "generated": "graceful",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"upstairs thunder thing\", which term precedes thing?\nAnswer:",
+        "answer": "thunder",
+        "generated": "upstairs",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"such world boot\", which term precedes boot?\nAnswer:",
+        "answer": "world",
+        "generated": "boot",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"flew higher bathroom\", which term precedes bathroom?\nAnswer:",
+        "answer": "higher",
+        "generated": "bath",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"fine held avocado\", which term precedes avocado?\nAnswer:",
+        "answer": "held",
+        "generated": "avocoe",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"father path amazing\", which term precedes amazing?\nAnswer:",
+        "answer": "path",
+        "generated": "vine",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"explore fast hope\", which term precedes hope?\nAnswer:",
+        "answer": "fast",
+        "generated": "fast",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"nodded luna wheat\", which term precedes wheat?\nAnswer:",
+        "answer": "luna",
+        "generated": "lunch",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"blocks fast balloons\", which term precedes balloons?\nAnswer:",
+        "answer": "fast",
+        "generated": "ffast",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"earthquake amazing tiny\", which term precedes tiny?\nAnswer:",
+        "answer": "amazing",
+        "generated": "earth",
+        "exact": false
+      }
+    ]
+  },
+  "int8_heldout": {
+    "metrics": {
+      "copy": {
+        "n": 24,
+        "exact": 6
+      },
+      "position": {
+        "n": 24,
+        "exact": 4
+      },
+      "mapping": {
+        "n": 24,
+        "exact": 3
+      },
+      "before": {
+        "n": 24,
+        "exact": 4
+      }
+    },
+    "total": 96,
+    "exact": 17,
+    "cases": [
+      {
+        "kind": "copy",
+        "prompt": "The required reply is invited. Give it alone.\nAnswer:",
+        "answer": "invited",
+        "generated": "replited",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is dangerous. Give it alone.\nAnswer:",
+        "answer": "dangerous",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: kept.\nAnswer:",
+        "answer": "kept",
+        "generated": "kept",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is buzz. Give it alone.\nAnswer:",
+        "answer": "buzz",
+        "generated": "replizy",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is yoga. Give it alone.\nAnswer:",
+        "answer": "yoga",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is held. Give it alone.\nAnswer:",
+        "answer": "held",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is fruits. Give it alone.\nAnswer:",
+        "answer": "fruits",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: understood.\nAnswer:",
+        "answer": "understood",
+        "generated": "under",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: woman.\nAnswer:",
+        "answer": "woman",
+        "generated": "woman",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is promise. Give it alone.\nAnswer:",
+        "answer": "promise",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is fine. Give it alone.\nAnswer:",
+        "answer": "fine",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: balloons.\nAnswer:",
+        "answer": "balloons",
+        "generated": "balloon",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: veil.\nAnswer:",
+        "answer": "veil",
+        "generated": "veil",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is avocado. Give it alone.\nAnswer:",
+        "answer": "avocado",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is bang. Give it alone.\nAnswer:",
+        "answer": "bang",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is wants. Give it alone.\nAnswer:",
+        "answer": "wants",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: wiped.\nAnswer:",
+        "answer": "wiped",
+        "generated": "wiped",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is hope. Give it alone.\nAnswer:",
+        "answer": "hope",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is upstairs. Give it alone.\nAnswer:",
+        "answer": "upstairs",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is noisy. Give it alone.\nAnswer:",
+        "answer": "noisy",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: collect.\nAnswer:",
+        "answer": "collect",
+        "generated": "collect",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is wheat. Give it alone.\nAnswer:",
+        "answer": "wheat",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Return this term without commentary: loves.\nAnswer:",
+        "answer": "loves",
+        "generated": "loves",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "The required reply is pass. Give it alone.\nAnswer:",
+        "answer": "pass",
+        "generated": "replied",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: standing buzz feet.\nAnswer:",
+        "answer": "feet",
+        "generated": "stand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"bathroom world ghost\". Provide its first term.\nAnswer:",
+        "answer": "bathroom",
+        "generated": "strange",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the second entry in this sequence: flew woman held.\nAnswer:",
+        "answer": "woman",
+        "generated": "woman",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the first entry in this sequence: theater raced hurts.\nAnswer:",
+        "answer": "theater",
+        "generated": "vine",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"lonely moms fast\". Provide its third term.\nAnswer:",
+        "answer": "fast",
+        "generated": "fast",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: hope dove treasure.\nAnswer:",
+        "answer": "treasure",
+        "generated": "hope",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"father treasure shape\". Provide its third term.\nAnswer:",
+        "answer": "shape",
+        "generated": "treasure",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: taught held balloons.\nAnswer:",
+        "answer": "balloons",
+        "generated": "held",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"garden spicy basket\". Provide its second term.\nAnswer:",
+        "answer": "spicy",
+        "generated": "spicy",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the first entry in this sequence: hero mark theater.\nAnswer:",
+        "answer": "hero",
+        "generated": "mark",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"dangerous large buzz\". Provide its first term.\nAnswer:",
+        "answer": "dangerous",
+        "generated": "bleter",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"shut spicy again\". Provide its third term.\nAnswer:",
+        "answer": "again",
+        "generated": "spicy",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"flew rubbed tina\". Provide its second term.\nAnswer:",
+        "answer": "rubbed",
+        "generated": "rubbed",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"such king large\". Provide its third term.\nAnswer:",
+        "answer": "large",
+        "generated": "libll",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"bags standing again\". Provide its first term.\nAnswer:",
+        "answer": "bags",
+        "generated": "stand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"tent sunglasses worry\". Provide its third term.\nAnswer:",
+        "answer": "worry",
+        "generated": "sunglass",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"garden bags worry\". Provide its first term.\nAnswer:",
+        "answer": "garden",
+        "generated": "bag",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the second entry in this sequence: respect earthquake purple.\nAnswer:",
+        "answer": "earthquake",
+        "generated": "resthard",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: buzz fine blocks.\nAnswer:",
+        "answer": "blocks",
+        "generated": "find",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"basket bush standing\". Provide its first term.\nAnswer:",
+        "answer": "basket",
+        "generated": "bask",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"beak path pull\". Provide its third term.\nAnswer:",
+        "answer": "pull",
+        "generated": "ventually",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: whale invited butter.\nAnswer:",
+        "answer": "butter",
+        "generated": "whale",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Identify the third entry in this sequence: cows promise found.\nAnswer:",
+        "answer": "found",
+        "generated": "cows",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Read \"wrong flew patient\". Provide its first term.\nAnswer:",
+        "answer": "wrong",
+        "generated": "strong",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:always, B:theater, C:puts. Return B only.\nAnswer:",
+        "answer": "theater",
+        "generated": "mand",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:father, B:figure, C:picture. Return A only.\nAnswer:",
+        "answer": "father",
+        "generated": "father",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=pepper, B=order, C=salt. Retrieve the value for B.\nAnswer:",
+        "answer": "order",
+        "generated": "forgive",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=ghost, B=wrong, C=cows. Retrieve the value for B.\nAnswer:",
+        "answer": "wrong",
+        "generated": "forgave",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=wrong, B=deer, C=dangerous. Retrieve the value for C.\nAnswer:",
+        "answer": "dangerous",
+        "generated": "value",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:taste, B:counting, C:umbrella. Return C only.\nAnswer:",
+        "answer": "umbrella",
+        "generated": "taste",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=else, B=oats, C=promise. Retrieve the value for A.\nAnswer:",
+        "answer": "else",
+        "generated": "first",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=thing, B=feet, C=world. Retrieve the value for C.\nAnswer:",
+        "answer": "world",
+        "generated": "forgive",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:cried, B:king, C:magical. Return C only.\nAnswer:",
+        "answer": "magical",
+        "generated": "sound",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=animal, B=butter, C=such. Retrieve the value for C.\nAnswer:",
+        "answer": "such",
+        "generated": "with",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=become, B=large, C=stubborn. Retrieve the value for A.\nAnswer:",
+        "answer": "become",
+        "generated": "first",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:shrimp, B:father, C:bang. Return A only.\nAnswer:",
+        "answer": "shrimp",
+        "generated": "shrimp",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=laughed, B=else, C=taste. Retrieve the value for C.\nAnswer:",
+        "answer": "taste",
+        "generated": "with",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:avocado, B:nodded, C:father. Return B only.\nAnswer:",
+        "answer": "nodded",
+        "generated": "ocen",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:figure, B:hurts, C:understood. Return C only.\nAnswer:",
+        "answer": "understood",
+        "generated": "different",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:puts, B:moms, C:fast. Return A only.\nAnswer:",
+        "answer": "puts",
+        "generated": "also",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:wants, B:path, C:cried. Return A only.\nAnswer:",
+        "answer": "wants",
+        "generated": "want",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:tiny, B:world, C:against. Return A only.\nAnswer:",
+        "answer": "tiny",
+        "generated": "tiny",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:deep, B:pass, C:rubber. Return C only.\nAnswer:",
+        "answer": "rubber",
+        "generated": "face",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:wall, B:taught, C:cried. Return C only.\nAnswer:",
+        "answer": "cried",
+        "generated": "wall",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=statue, B=grateful, C=timmy. Retrieve the value for C.\nAnswer:",
+        "answer": "timmy",
+        "generated": "forgrab",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=started, B=higher, C=bone. Retrieve the value for A.\nAnswer:",
+        "answer": "started",
+        "generated": "first",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Entries: A=loves, B=umbrella, C=anxious. Retrieve the value for B.\nAnswer:",
+        "answer": "umbrella",
+        "generated": "forgive",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Read the assignments A:veil, B:billboard, C:kept. Return B only.\nAnswer:",
+        "answer": "billboard",
+        "generated": "veilped",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"started shape sunflower\", which term precedes sunflower?\nAnswer:",
+        "answer": "shape",
+        "generated": "started",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"fast salt high\", which term precedes high?\nAnswer:",
+        "answer": "salt",
+        "generated": "salad",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"gear taste bang\", which term precedes bang?\nAnswer:",
+        "answer": "taste",
+        "generated": "taste",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"luna father tiny\", which term precedes tiny?\nAnswer:",
+        "answer": "father",
+        "generated": "tiny",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"statue salt balloons\", which term precedes balloons?\nAnswer:",
+        "answer": "salt",
+        "generated": "balloons",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"laughed rope sunglasses\", which term precedes sunglasses?\nAnswer:",
+        "answer": "rope",
+        "generated": "laughed",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"else song rubbed\", which term precedes rubbed?\nAnswer:",
+        "answer": "song",
+        "generated": "popular",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"bathroom rubber invited\", which term precedes invited?\nAnswer:",
+        "answer": "rubber",
+        "generated": "rub",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"wiped journey billboard\", which term precedes billboard?\nAnswer:",
+        "answer": "journey",
+        "generated": "machine",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"boot bark luna\", which term precedes luna?\nAnswer:",
+        "answer": "bark",
+        "generated": "lunch",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"gear dove bathroom\", which term precedes bathroom?\nAnswer:",
+        "answer": "dove",
+        "generated": "dove",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"deer picture laughed\", which term precedes laughed?\nAnswer:",
+        "answer": "picture",
+        "generated": "picture",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"fragile invited baseball\", which term precedes baseball?\nAnswer:",
+        "answer": "invited",
+        "generated": "ball",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"thank solve magical\", which term precedes magical?\nAnswer:",
+        "answer": "solve",
+        "generated": "magine",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"moms grateful world\", which term precedes world?\nAnswer:",
+        "answer": "grateful",
+        "generated": "graceful",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"upstairs thunder thing\", which term precedes thing?\nAnswer:",
+        "answer": "thunder",
+        "generated": "upstairs",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"such world boot\", which term precedes boot?\nAnswer:",
+        "answer": "world",
+        "generated": "boot",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"flew higher bathroom\", which term precedes bathroom?\nAnswer:",
+        "answer": "higher",
+        "generated": "bath",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"fine held avocado\", which term precedes avocado?\nAnswer:",
+        "answer": "held",
+        "generated": "avoco",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"father path amazing\", which term precedes amazing?\nAnswer:",
+        "answer": "path",
+        "generated": "vine",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"explore fast hope\", which term precedes hope?\nAnswer:",
+        "answer": "fast",
+        "generated": "fast",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"nodded luna wheat\", which term precedes wheat?\nAnswer:",
+        "answer": "luna",
+        "generated": "lunch",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"blocks fast balloons\", which term precedes balloons?\nAnswer:",
+        "answer": "fast",
+        "generated": "ffast",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "In \"earthquake amazing tiny\", which term precedes tiny?\nAnswer:",
+        "answer": "amazing",
+        "generated": "earth",
+        "exact": false
+      }
+    ]
+  },
+  "baseline_authored": {
+    "metrics": {
+      "narrative": {
+        "n": 12,
+        "exact": 0
+      },
+      "instruction": {
+        "n": 12,
+        "exact": 0
+      }
+    },
+    "total": 24,
+    "exact": 0,
+    "cases": [
+      {
+        "id": 1,
+        "kind": "narrative",
+        "prompt": "Ada left the silver bell in the shed. Later, she carried a paper kite to the porch. When she needed the bell again, she walked to the",
+        "answer": " shed",
+        "foil": " porch",
+        "generated": "sharp and saw her friend.",
+        "exact": false
+      },
+      {
+        "id": 2,
+        "kind": "narrative",
+        "prompt": "Milo fed the little goat before he visited the baker. The baker gave him a warm roll. On his way home, Milo ate the",
+        "answer": " roll",
+        "foil": " goat",
+        "generated": "bak and the bak was very",
+        "exact": false
+      },
+      {
+        "id": 3,
+        "kind": "narrative",
+        "prompt": "The blue boat had a hole. The red boat was safe. When Ruth wanted to cross the lake, she chose the",
+        "answer": " red boat",
+        "foil": " blue boat",
+        "generated": "big boat and went to the boat",
+        "exact": false
+      },
+      {
+        "id": 4,
+        "kind": "narrative",
+        "prompt": "Ben promised to give his sister the last apple. He had already eaten his own pear. He kept the promise by handing her the",
+        "answer": " apple",
+        "foil": " pear",
+        "generated": "little girl and her friends",
+        "exact": false
+      },
+      {
+        "id": 5,
+        "kind": "narrative",
+        "prompt": "The rabbit hid under the bench because the dog was barking. When the dog went away, the animal that came out from under the bench was the",
+        "answer": " rabbit",
+        "foil": " dog",
+        "generated": "tree. The dog was very sad.",
+        "exact": false
+      },
+      {
+        "id": 6,
+        "kind": "narrative",
+        "prompt": "Lucy borrowed a book from Sam. Sam borrowed a pencil from Lucy. Before dinner Lucy returned the",
+        "answer": " book",
+        "foil": " pencil",
+        "generated": "book and started to feel very",
+        "exact": false
+      },
+      {
+        "id": 7,
+        "kind": "narrative",
+        "prompt": "A storm knocked the bird's nest from the tree. Jo picked it up and put it back on a high branch. Jo had helped the",
+        "answer": " bird",
+        "foil": " storm",
+        "generated": "bird fell and said, \"Th",
+        "exact": false
+      },
+      {
+        "id": 8,
+        "kind": "narrative",
+        "prompt": "The baker put the bread on the top shelf and the cakes on the bottom shelf. To reach the bread, Lina looked at the",
+        "answer": " top shelf",
+        "foil": " bottom shelf",
+        "generated": "top of the bottom. He was",
+        "exact": false
+      },
+      {
+        "id": 9,
+        "kind": "narrative",
+        "prompt": "Owen wore a thick coat because it was cold outside. At home he sat by a warm fire and took off his",
+        "answer": " coat",
+        "foil": " fire",
+        "generated": "ball. He was very happy and",
+        "exact": false
+      },
+      {
+        "id": 10,
+        "kind": "narrative",
+        "prompt": "Eli put two stones in a jar. His friend took both stones out and left the jar open. The jar was now",
+        "answer": " empty",
+        "foil": " full",
+        "generated": "and had a lot of fun. The",
+        "exact": false
+      },
+      {
+        "id": 11,
+        "kind": "narrative",
+        "prompt": "Bea watered the dry plant. She did not water the plant whose soil was already wet. The plant that received water had",
+        "answer": " dry soil",
+        "foil": " wet soil",
+        "generated": "a fun day and went to the",
+        "exact": false
+      },
+      {
+        "id": 12,
+        "kind": "narrative",
+        "prompt": "A cat slipped into the barn and a fox ran into the woods. The farmer searched the barn and found the",
+        "answer": " cat",
+        "foil": " fox",
+        "generated": "barn. The barn was so happ",
+        "exact": false
+      },
+      {
+        "id": 13,
+        "kind": "instruction",
+        "prompt": "Repeat exactly this single word: velvet\nAnswer:",
+        "answer": " velvet",
+        "foil": " ribbon",
+        "generated": "\"That is a big surprise!\"",
+        "exact": false
+      },
+      {
+        "id": 14,
+        "kind": "instruction",
+        "prompt": "The code word is maple. Reply with the code word only.\nAnswer:",
+        "answer": " maple",
+        "foil": " pine",
+        "generated": "\"Hello, I am a big box",
+        "exact": false
+      },
+      {
+        "id": 15,
+        "kind": "instruction",
+        "prompt": "Choose the animal from these two words: chair, horse.\nAnswer:",
+        "answer": " horse",
+        "foil": " chair",
+        "generated": "\"That is a big surprise!\"",
+        "exact": false
+      },
+      {
+        "id": 16,
+        "kind": "instruction",
+        "prompt": "What is the opposite of cold? Give one word.\nAnswer:",
+        "answer": " hot",
+        "foil": " cold",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "id": 17,
+        "kind": "instruction",
+        "prompt": "The box contains a green cup. What color is the cup? Answer in one word.\nAnswer:",
+        "answer": " green",
+        "foil": " blue",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "id": 18,
+        "kind": "instruction",
+        "prompt": "Which comes first in the alphabet: B or D? Answer with one letter.\nAnswer:",
+        "answer": " B",
+        "foil": " D",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "id": 19,
+        "kind": "instruction",
+        "prompt": "Write the number after seven as a word.\nAnswer:",
+        "answer": " eight",
+        "foil": " six",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "id": 20,
+        "kind": "instruction",
+        "prompt": "There are three apples. One is taken away. How many remain? Answer in one word.\nAnswer:",
+        "answer": " two",
+        "foil": " four",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "id": 21,
+        "kind": "instruction",
+        "prompt": "Read this: Nina owns a dog and Paul owns a fish. Who owns the fish?\nAnswer:",
+        "answer": " Paul",
+        "foil": " Nina",
+        "generated": "\"I am here to you with my f",
+        "exact": false
+      },
+      {
+        "id": 22,
+        "kind": "instruction",
+        "prompt": "Fill in the missing word: The sun rises in the ___.\nAnswer:",
+        "answer": " east",
+        "foil": " west",
+        "generated": "\"Hello, I am a big sur",
+        "exact": false
+      },
+      {
+        "id": 23,
+        "kind": "instruction",
+        "prompt": "Return only the first word of this phrase: quiet little river.\nAnswer:",
+        "answer": " quiet",
+        "foil": " river",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "id": 24,
+        "kind": "instruction",
+        "prompt": "Do not repeat the word 'rain'. Say the word 'snow'.\nAnswer:",
+        "answer": " snow",
+        "foil": " rain",
+        "generated": "\"Do you want to play with me",
+        "exact": false
+      }
+    ]
+  },
+  "final_authored": {
+    "metrics": {
+      "narrative": {
+        "n": 12,
+        "exact": 0
+      },
+      "instruction": {
+        "n": 12,
+        "exact": 0
+      }
+    },
+    "total": 24,
+    "exact": 0,
+    "cases": [
+      {
+        "id": 1,
+        "kind": "narrative",
+        "prompt": "Ada left the silver bell in the shed. Later, she carried a paper kite to the porch. When she needed the bell again, she walked to the",
+        "answer": " shed",
+        "foil": " porch",
+        "generated": "paper and saw the shiny p",
+        "exact": false
+      },
+      {
+        "id": 2,
+        "kind": "narrative",
+        "prompt": "Milo fed the little goat before he visited the baker. The baker gave him a warm roll. On his way home, Milo ate the",
+        "answer": " roll",
+        "foil": " goat",
+        "generated": "big bake and the baked the",
+        "exact": false
+      },
+      {
+        "id": 3,
+        "kind": "narrative",
+        "prompt": "The blue boat had a hole. The red boat was safe. When Ruth wanted to cross the lake, she chose the",
+        "answer": " red boat",
+        "foil": " blue boat",
+        "generated": "big boat and the boat went to",
+        "exact": false
+      },
+      {
+        "id": 4,
+        "kind": "narrative",
+        "prompt": "Ben promised to give his sister the last apple. He had already eaten his own pear. He kept the promise by handing her the",
+        "answer": " apple",
+        "foil": " pear",
+        "generated": "big bird and said, \"I",
+        "exact": false
+      },
+      {
+        "id": 5,
+        "kind": "narrative",
+        "prompt": "The rabbit hid under the bench because the dog was barking. When the dog went away, the animal that came out from under the bench was the",
+        "answer": " rabbit",
+        "foil": " dog",
+        "generated": "bench. The bird was very h",
+        "exact": false
+      },
+      {
+        "id": 6,
+        "kind": "narrative",
+        "prompt": "Lucy borrowed a book from Sam. Sam borrowed a pencil from Lucy. Before dinner Lucy returned the",
+        "answer": " book",
+        "foil": " pencil",
+        "generated": "borrowed and said, \"Thank",
+        "exact": false
+      },
+      {
+        "id": 7,
+        "kind": "narrative",
+        "prompt": "A storm knocked the bird's nest from the tree. Jo picked it up and put it back on a high branch. Jo had helped the",
+        "answer": " bird",
+        "foil": " storm",
+        "generated": "storm to go home. He was",
+        "exact": false
+      },
+      {
+        "id": 8,
+        "kind": "narrative",
+        "prompt": "The baker put the bread on the top shelf and the cakes on the bottom shelf. To reach the bread, Lina looked at the",
+        "answer": " top shelf",
+        "foil": " bottom shelf",
+        "generated": "bread and said, \"You can pl",
+        "exact": false
+      },
+      {
+        "id": 9,
+        "kind": "narrative",
+        "prompt": "Owen wore a thick coat because it was cold outside. At home he sat by a warm fire and took off his",
+        "answer": " coat",
+        "foil": " fire",
+        "generated": "friends to the bird. They",
+        "exact": false
+      },
+      {
+        "id": 10,
+        "kind": "narrative",
+        "prompt": "Eli put two stones in a jar. His friend took both stones out and left the jar open. The jar was now",
+        "answer": " empty",
+        "foil": " full",
+        "generated": "a big cat and a big cat",
+        "exact": false
+      },
+      {
+        "id": 11,
+        "kind": "narrative",
+        "prompt": "Bea watered the dry plant. She did not water the plant whose soil was already wet. The plant that received water had",
+        "answer": " dry soil",
+        "foil": " wet soil",
+        "generated": "a big tree and a big sti",
+        "exact": false
+      },
+      {
+        "id": 12,
+        "kind": "narrative",
+        "prompt": "A cat slipped into the barn and a fox ran into the woods. The farmer searched the barn and found the",
+        "answer": " cat",
+        "foil": " fox",
+        "generated": "cat in the slide. The cat",
+        "exact": false
+      },
+      {
+        "id": 13,
+        "kind": "instruction",
+        "prompt": "Repeat exactly this single word: velvet\nAnswer:",
+        "answer": " velvet",
+        "foil": " ribbon",
+        "generated": "extrust",
+        "exact": false
+      },
+      {
+        "id": 14,
+        "kind": "instruction",
+        "prompt": "The code word is maple. Reply with the code word only.\nAnswer:",
+        "answer": " maple",
+        "foil": " pine",
+        "generated": "myant",
+        "exact": false
+      },
+      {
+        "id": 15,
+        "kind": "instruction",
+        "prompt": "Choose the animal from these two words: chair, horse.\nAnswer:",
+        "answer": " horse",
+        "foil": " chair",
+        "generated": "chair",
+        "exact": false
+      },
+      {
+        "id": 16,
+        "kind": "instruction",
+        "prompt": "What is the opposite of cold? Give one word.\nAnswer:",
+        "answer": " hot",
+        "foil": " cold",
+        "generated": "mind",
+        "exact": false
+      },
+      {
+        "id": 17,
+        "kind": "instruction",
+        "prompt": "The box contains a green cup. What color is the cup? Answer in one word.\nAnswer:",
+        "answer": " green",
+        "foil": " blue",
+        "generated": "cupboard",
+        "exact": false
+      },
+      {
+        "id": 18,
+        "kind": "instruction",
+        "prompt": "Which comes first in the alphabet: B or D? Answer with one letter.\nAnswer:",
+        "answer": " B",
+        "foil": " D",
+        "generated": "orange",
+        "exact": false
+      },
+      {
+        "id": 19,
+        "kind": "instruction",
+        "prompt": "Write the number after seven as a word.\nAnswer:",
+        "answer": " eight",
+        "foil": " six",
+        "generated": "number",
+        "exact": false
+      },
+      {
+        "id": 20,
+        "kind": "instruction",
+        "prompt": "There are three apples. One is taken away. How many remain? Answer in one word.\nAnswer:",
+        "answer": " two",
+        "foil": " four",
+        "generated": "mama",
+        "exact": false
+      },
+      {
+        "id": 21,
+        "kind": "instruction",
+        "prompt": "Read this: Nina owns a dog and Paul owns a fish. Who owns the fish?\nAnswer:",
+        "answer": " Paul",
+        "foil": " Nina",
+        "generated": "own",
+        "exact": false
+      },
+      {
+        "id": 22,
+        "kind": "instruction",
+        "prompt": "Fill in the missing word: The sun rises in the ___.\nAnswer:",
+        "answer": " east",
+        "foil": " west",
+        "generated": "invite",
+        "exact": false
+      },
+      {
+        "id": 23,
+        "kind": "instruction",
+        "prompt": "Return only the first word of this phrase: quiet little river.\nAnswer:",
+        "answer": " quiet",
+        "foil": " river",
+        "generated": "little",
+        "exact": false
+      },
+      {
+        "id": 24,
+        "kind": "instruction",
+        "prompt": "Do not repeat the word 'rain'. Say the word 'snow'.\nAnswer:",
+        "answer": " snow",
+        "foil": " rain",
+        "generated": "repeat",
+        "exact": false
+      }
+    ]
+  },
+  "int8_authored": {
+    "metrics": {
+      "narrative": {
+        "n": 12,
+        "exact": 0
+      },
+      "instruction": {
+        "n": 12,
+        "exact": 0
+      }
+    },
+    "total": 24,
+    "exact": 0,
+    "cases": [
+      {
+        "id": 1,
+        "kind": "narrative",
+        "prompt": "Ada left the silver bell in the shed. Later, she carried a paper kite to the porch. When she needed the bell again, she walked to the",
+        "answer": " shed",
+        "foil": " porch",
+        "generated": "paper and saw the shiny th",
+        "exact": false
+      },
+      {
+        "id": 2,
+        "kind": "narrative",
+        "prompt": "Milo fed the little goat before he visited the baker. The baker gave him a warm roll. On his way home, Milo ate the",
+        "answer": " roll",
+        "foil": " goat",
+        "generated": "big bake and the baked the",
+        "exact": false
+      },
+      {
+        "id": 3,
+        "kind": "narrative",
+        "prompt": "The blue boat had a hole. The red boat was safe. When Ruth wanted to cross the lake, she chose the",
+        "answer": " red boat",
+        "foil": " blue boat",
+        "generated": "big boat and the boat went to",
+        "exact": false
+      },
+      {
+        "id": 4,
+        "kind": "narrative",
+        "prompt": "Ben promised to give his sister the last apple. He had already eaten his own pear. He kept the promise by handing her the",
+        "answer": " apple",
+        "foil": " pear",
+        "generated": "big bird and had a big",
+        "exact": false
+      },
+      {
+        "id": 5,
+        "kind": "narrative",
+        "prompt": "The rabbit hid under the bench because the dog was barking. When the dog went away, the animal that came out from under the bench was the",
+        "answer": " rabbit",
+        "foil": " dog",
+        "generated": "bench and said, \"I want",
+        "exact": false
+      },
+      {
+        "id": 6,
+        "kind": "narrative",
+        "prompt": "Lucy borrowed a book from Sam. Sam borrowed a pencil from Lucy. Before dinner Lucy returned the",
+        "answer": " book",
+        "foil": " pencil",
+        "generated": "borrowed and said, \"Thank",
+        "exact": false
+      },
+      {
+        "id": 7,
+        "kind": "narrative",
+        "prompt": "A storm knocked the bird's nest from the tree. Jo picked it up and put it back on a high branch. Jo had helped the",
+        "answer": " bird",
+        "foil": " storm",
+        "generated": "storm to go home. He was",
+        "exact": false
+      },
+      {
+        "id": 8,
+        "kind": "narrative",
+        "prompt": "The baker put the bread on the top shelf and the cakes on the bottom shelf. To reach the bread, Lina looked at the",
+        "answer": " top shelf",
+        "foil": " bottom shelf",
+        "generated": "bread and said, \"You can pl",
+        "exact": false
+      },
+      {
+        "id": 9,
+        "kind": "narrative",
+        "prompt": "Owen wore a thick coat because it was cold outside. At home he sat by a warm fire and took off his",
+        "answer": " coat",
+        "foil": " fire",
+        "generated": "friends to the bird. They",
+        "exact": false
+      },
+      {
+        "id": 10,
+        "kind": "narrative",
+        "prompt": "Eli put two stones in a jar. His friend took both stones out and left the jar open. The jar was now",
+        "answer": " empty",
+        "foil": " full",
+        "generated": "a big cat in the yard. The",
+        "exact": false
+      },
+      {
+        "id": 11,
+        "kind": "narrative",
+        "prompt": "Bea watered the dry plant. She did not water the plant whose soil was already wet. The plant that received water had",
+        "answer": " dry soil",
+        "foil": " wet soil",
+        "generated": "a big tree and a big sti",
+        "exact": false
+      },
+      {
+        "id": 12,
+        "kind": "narrative",
+        "prompt": "A cat slipped into the barn and a fox ran into the woods. The farmer searched the barn and found the",
+        "answer": " cat",
+        "foil": " fox",
+        "generated": "cat in the slide. The cat",
+        "exact": false
+      },
+      {
+        "id": 13,
+        "kind": "instruction",
+        "prompt": "Repeat exactly this single word: velvet\nAnswer:",
+        "answer": " velvet",
+        "foil": " ribbon",
+        "generated": "extra",
+        "exact": false
+      },
+      {
+        "id": 14,
+        "kind": "instruction",
+        "prompt": "The code word is maple. Reply with the code word only.\nAnswer:",
+        "answer": " maple",
+        "foil": " pine",
+        "generated": "myant",
+        "exact": false
+      },
+      {
+        "id": 15,
+        "kind": "instruction",
+        "prompt": "Choose the animal from these two words: chair, horse.\nAnswer:",
+        "answer": " horse",
+        "foil": " chair",
+        "generated": "chair",
+        "exact": false
+      },
+      {
+        "id": 16,
+        "kind": "instruction",
+        "prompt": "What is the opposite of cold? Give one word.\nAnswer:",
+        "answer": " hot",
+        "foil": " cold",
+        "generated": "mind",
+        "exact": false
+      },
+      {
+        "id": 17,
+        "kind": "instruction",
+        "prompt": "The box contains a green cup. What color is the cup? Answer in one word.\nAnswer:",
+        "answer": " green",
+        "foil": " blue",
+        "generated": "cupboard",
+        "exact": false
+      },
+      {
+        "id": 18,
+        "kind": "instruction",
+        "prompt": "Which comes first in the alphabet: B or D? Answer with one letter.\nAnswer:",
+        "answer": " B",
+        "foil": " D",
+        "generated": "orange",
+        "exact": false
+      },
+      {
+        "id": 19,
+        "kind": "instruction",
+        "prompt": "Write the number after seven as a word.\nAnswer:",
+        "answer": " eight",
+        "foil": " six",
+        "generated": "number",
+        "exact": false
+      },
+      {
+        "id": 20,
+        "kind": "instruction",
+        "prompt": "There are three apples. One is taken away. How many remain? Answer in one word.\nAnswer:",
+        "answer": " two",
+        "foil": " four",
+        "generated": "mama",
+        "exact": false
+      },
+      {
+        "id": 21,
+        "kind": "instruction",
+        "prompt": "Read this: Nina owns a dog and Paul owns a fish. Who owns the fish?\nAnswer:",
+        "answer": " Paul",
+        "foil": " Nina",
+        "generated": "own",
+        "exact": false
+      },
+      {
+        "id": 22,
+        "kind": "instruction",
+        "prompt": "Fill in the missing word: The sun rises in the ___.\nAnswer:",
+        "answer": " east",
+        "foil": " west",
+        "generated": "invite",
+        "exact": false
+      },
+      {
+        "id": 23,
+        "kind": "instruction",
+        "prompt": "Return only the first word of this phrase: quiet little river.\nAnswer:",
+        "answer": " quiet",
+        "foil": " river",
+        "generated": "little",
+        "exact": false
+      },
+      {
+        "id": 24,
+        "kind": "instruction",
+        "prompt": "Do not repeat the word 'rain'. Say the word 'snow'.\nAnswer:",
+        "answer": " snow",
+        "foil": " rain",
+        "generated": "repeat",
+        "exact": false
+      }
+    ]
+  },
+  "baseline_shared": {
+    "metrics": {
+      "copy": {
+        "n": 24,
+        "exact": 0
+      },
+      "position": {
+        "n": 40,
+        "exact": 0
+      },
+      "mapping": {
+        "n": 40,
+        "exact": 0
+      },
+      "before": {
+        "n": 40,
+        "exact": 0
+      }
+    },
+    "total": 144,
+    "exact": 0,
+    "cases": [
+      {
+        "kind": "copy",
+        "prompt": "Type the word display.\nAnswer:",
+        "answer": "display",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"cloth catch mind\".\nAnswer:",
+        "answer": "mind",
+        "generated": "\"Hello, little bird!\" B",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "scare is assigned to A, jerry to B, worried to C. Find C.\nAnswer:",
+        "answer": "worried",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before ones: farm zero ones.\nAnswer:",
+        "answer": "zero",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Respond with the following word: favorite.\nAnswer:",
+        "answer": "favorite",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "send | fill | queen. Which word is second?\nAnswer:",
+        "answer": "fill",
+        "generated": "you can help you find something speci",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "mirror is assigned to A, became to B, they to C. Find A.\nAnswer:",
+        "answer": "mirror",
+        "generated": "\"That is a big bird, S",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before flea in \"brilliant automobile flea\"?\nAnswer:",
+        "answer": "automobile",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Say only shake.\nAnswer:",
+        "answer": "shake",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the second item in \"sunrise mail pizza\".\nAnswer:",
+        "answer": "mail",
+        "generated": "\"That's a big tree!\" B",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: replied. B: road. C: copper. What is B?\nAnswer:",
+        "answer": "road",
+        "generated": "Bob and Bob wanted to hel",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "guess means trust. What word follows guess?\nAnswer:",
+        "answer": "means",
+        "generated": "\"You are a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Say only eager.\nAnswer:",
+        "answer": "eager",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "been | hall | waved. Which word is second?\nAnswer:",
+        "answer": "hall",
+        "generated": "you can help you find the bird",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match A to its value. A=onion B=sure C=ancient\nAnswer:",
+        "answer": "onion",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "fish glove towers. What word follows fish?\nAnswer:",
+        "answer": "glove",
+        "generated": "\"You are a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "seal | reached | eventually. Which word is third?\nAnswer:",
+        "answer": "eventually",
+        "generated": "you can help you find the bird",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "sign is assigned to A, hugged to B, helpful to C. Find A.\nAnswer:",
+        "answer": "sign",
+        "generated": "\"That was a big box!\" B",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before watching: power late watching.\nAnswer:",
+        "answer": "late",
+        "generated": "\"That's a big tree!\" An",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"zero trick want\".\nAnswer:",
+        "answer": "zero",
+        "generated": "\"Don't worry, Spot, I",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: shouts. B: wondered. C: glowing. What is B?\nAnswer:",
+        "answer": "wondered",
+        "generated": "Bob and Bob were very s",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before words: train lamp words.\nAnswer:",
+        "answer": "lamp",
+        "generated": "\"That is a big box!\" An",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat belt once.\nAnswer:",
+        "answer": "belt",
+        "generated": "\"That was a big box!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: curious talking squirrels.\nAnswer:",
+        "answer": "squirrels",
+        "generated": "\"Hello, Sam, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: amazed. B: games. C: kite. What is B?\nAnswer:",
+        "answer": "games",
+        "generated": "you are a good friend to pl",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "jellyfish surprise course. What word follows jellyfish?\nAnswer:",
+        "answer": "surprise",
+        "generated": "\"I am sorry, Tom. I am",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: vest poke being.\nAnswer:",
+        "answer": "vest",
+        "generated": "\"Hello, I am a big box",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "trick is assigned to A, spider to B, radio to C. Find C.\nAnswer:",
+        "answer": "radio",
+        "generated": "\"That was a big box!\" An",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before swim in \"pointing load swim\"?\nAnswer:",
+        "answer": "load",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: games excited monkeys.\nAnswer:",
+        "answer": "games",
+        "generated": "\"Hello, I am a big box",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds ducks. Key B holds shrink. Key C holds reading. Give C.\nAnswer:",
+        "answer": "reading",
+        "generated": "\"That was a big box!\" D",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "blow angry angel. What word follows blow?\nAnswer:",
+        "answer": "angry",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the second word of: complete into frustrated.\nAnswer:",
+        "answer": "into",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=machine B=crawled C=candy\nAnswer:",
+        "answer": "crawled",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "festival over repair. What word follows festival?\nAnswer:",
+        "answer": "over",
+        "generated": "Spot and Spot were very s",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Output hose and nothing else.\nAnswer:",
+        "answer": "hose",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "shaking | golf | glad. Which word is third?\nAnswer:",
+        "answer": "glad",
+        "generated": "you can help you find the bird",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "colors is assigned to A, feathers to B, spent to C. Find A.\nAnswer:",
+        "answer": "colors",
+        "generated": "Bob was very sad. He w",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before bobo in \"school forgive bobo\"?\nAnswer:",
+        "answer": "forgive",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your word is fill. Repeat it.\nAnswer:",
+        "answer": "fill",
+        "generated": "\"That is a big surprise!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "flute | about | pictures. Which word is first?\nAnswer:",
+        "answer": "flute",
+        "generated": "you are not scared. She is",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "organized is assigned to A, through to B, medal to C. Find A.\nAnswer:",
+        "answer": "organized",
+        "generated": "\"Hello, Bob! I am a",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before onion: sunshine determined onion.\nAnswer:",
+        "answer": "determined",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"circle like unique\".\nAnswer:",
+        "answer": "unique",
+        "generated": "you can help you find the bird",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "learn is assigned to A, automobile to B, stopped to C. Find B.\nAnswer:",
+        "answer": "automobile",
+        "generated": "Bob was very sad. He w",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "fixed crab determined. What word follows fixed?\nAnswer:",
+        "answer": "crab",
+        "generated": "\"I am sorry, Mom, I am",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "animals | raven | opened. Which word is first?\nAnswer:",
+        "answer": "animals",
+        "generated": "you can help you find the bird",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: zoomy. B: sweet. C: blanket. What is C?\nAnswer:",
+        "answer": "blanket",
+        "generated": "you can help you find the big",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "ship juice pictures. What word follows ship?\nAnswer:",
+        "answer": "juice",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"getting gifted neighbor\".\nAnswer:",
+        "answer": "getting",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=write B=stand C=fixed\nAnswer:",
+        "answer": "stand",
+        "generated": "he said, \"I am sorry,",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "over cars grew. What word follows over?\nAnswer:",
+        "answer": "cars",
+        "generated": "\"You are a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word came.\nAnswer:",
+        "answer": "came",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "soap | bought | cleaning. Which word is first?\nAnswer:",
+        "answer": "soap",
+        "generated": "you can help you find the bird",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: cabin. B: threw. C: first. What is A?\nAnswer:",
+        "answer": "cabin",
+        "generated": "you have to go to the park with",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before iron: ahead whenever iron.\nAnswer:",
+        "answer": "whenever",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 2: mouth engine trade.\nAnswer:",
+        "answer": "engine",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: then. B: drop. C: wisdom. What is B?\nAnswer:",
+        "answer": "drop",
+        "generated": "you are not a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "steps escape open. What word follows steps?\nAnswer:",
+        "answer": "escape",
+        "generated": "\"I am a big surprise!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write painting.\nAnswer:",
+        "answer": "painting",
+        "generated": "\"That was a big cat!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: pocket soldier tape.\nAnswer:",
+        "answer": "pocket",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: sword. B: enjoyed. C: knocked. What is B?\nAnswer:",
+        "answer": "enjoyed",
+        "generated": "you are not a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "zoom want navy. What word follows zoom?\nAnswer:",
+        "answer": "want",
+        "generated": "\"I am sorry, Ben. I will",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write vroom.\nAnswer:",
+        "answer": "vroom",
+        "generated": "\"That was a big box!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the first word of: band blackboard unexpected.\nAnswer:",
+        "answer": "band",
+        "generated": "\"Let's go on the ground!",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "original is assigned to A, really to B, return to C. Find A.\nAnswer:",
+        "answer": "original",
+        "generated": "\"Hello, Ben! I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before remember in \"junk woods remember\"?\nAnswer:",
+        "answer": "woods",
+        "generated": "you can help you find something speci",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write meal.\nAnswer:",
+        "answer": "meal",
+        "generated": "\"Oh no, I am a big s",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: trouble track pistol.\nAnswer:",
+        "answer": "pistol",
+        "generated": "Fluffy was so excited to",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=friendship B=harry C=cleaned\nAnswer:",
+        "answer": "harry",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "guess tricks junk. What word follows guess?\nAnswer:",
+        "answer": "tricks",
+        "generated": "\"You are a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat could once.\nAnswer:",
+        "answer": "could",
+        "generated": "\"That was a big box!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the second word of: slide sunset faster.\nAnswer:",
+        "answer": "sunset",
+        "generated": "\"That was a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds appeared. Key B holds question. Key C holds letter. Give C.\nAnswer:",
+        "answer": "letter",
+        "generated": "\"That was a big box!\" D",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before track in \"valuable understand track\"?\nAnswer:",
+        "answer": "understand",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Copy this word: pointing.\nAnswer:",
+        "answer": "pointing",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "needs | honest | whole. Which word is first?\nAnswer:",
+        "answer": "needs",
+        "generated": "Spot and Spot were sad.",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "enjoy is assigned to A, thick to B, university to C. Find B.\nAnswer:",
+        "answer": "thick",
+        "generated": "Ben and Ben said, \"I am",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before matter in \"meant seek matter\"?\nAnswer:",
+        "answer": "seek",
+        "generated": "you can help you find the man.",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word penny.\nAnswer:",
+        "answer": "penny",
+        "generated": "\"That's a big tree!\" s",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "return | reef | snowman. Which word is third?\nAnswer:",
+        "answer": "snowman",
+        "generated": "you can help you find something to",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match A to its value. A=danced B=food C=giant\nAnswer:",
+        "answer": "danced",
+        "generated": "he said, \"I am sorry,",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before sticks: crane jeep sticks.\nAnswer:",
+        "answer": "jeep",
+        "generated": "\"That's a big cat!\" An",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Output slow and nothing else.\nAnswer:",
+        "answer": "slow",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"wonderful takes what\".\nAnswer:",
+        "answer": "what",
+        "generated": "\"That's a big bowl!\"",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=joined B=spring C=family\nAnswer:",
+        "answer": "family",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before wore: looks volcano wore.\nAnswer:",
+        "answer": "volcano",
+        "generated": "\"That is a big surprise!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word chance.\nAnswer:",
+        "answer": "chance",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "house | fall | jungle. Which word is third?\nAnswer:",
+        "answer": "jungle",
+        "generated": "you can help you find something to",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds temple. Key B holds smoke. Key C holds nest. Give A.\nAnswer:",
+        "answer": "temple",
+        "generated": "\"That was a big box!\" D",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before things: taken ladder things.\nAnswer:",
+        "answer": "ladder",
+        "generated": "\"That is a big surprise!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write sack.\nAnswer:",
+        "answer": "sack",
+        "generated": "\"That was a big smile!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: think part ruined.\nAnswer:",
+        "answer": "ruined",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=friendship B=came C=slowly\nAnswer:",
+        "answer": "slowly",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before building: tasty breath building.\nAnswer:",
+        "answer": "breath",
+        "generated": "\"That's a big bug!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat teach once.\nAnswer:",
+        "answer": "teach",
+        "generated": "\"That was a big box!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: nose sunny bookcase.\nAnswer:",
+        "answer": "nose",
+        "generated": "Fred and Bob said, \"I",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds play. Key B holds bounced. Key C holds peace. Give A.\nAnswer:",
+        "answer": "play",
+        "generated": "\"That was a big box!\" D",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "dishwasher chain sailed. What word follows dishwasher?\nAnswer:",
+        "answer": "chain",
+        "generated": "\"I am sorry, Lily. I",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "talk | scary | kite. Which word is third?\nAnswer:",
+        "answer": "kite",
+        "generated": "Spot and Spot were scared",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "ants is assigned to A, slept to B, front to C. Find A.\nAnswer:",
+        "answer": "ants",
+        "generated": "Bob was very sad. He w",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before suit in \"clean mine suit\"?\nAnswer:",
+        "answer": "mine",
+        "generated": "you can help you find the bird",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"swim pocket ancient\".\nAnswer:",
+        "answer": "swim",
+        "generated": "\"Hello, little bird!\" B",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=wolf B=wonderful C=happen\nAnswer:",
+        "answer": "happen",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "which farm molly. What word follows which?\nAnswer:",
+        "answer": "farm",
+        "generated": "Joe said to him, \"I",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: harry lively shared.\nAnswer:",
+        "answer": "shared",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds park. Key B holds field. Key C holds passed. Give B.\nAnswer:",
+        "answer": "field",
+        "generated": "\"That was a big box!\" D",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "quick free race. What word follows quick?\nAnswer:",
+        "answer": "free",
+        "generated": "\"You are a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your word is bubbles. Repeat it.\nAnswer:",
+        "answer": "bubbles",
+        "generated": "\"That was a big box!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "water | trouble | here. Which word is second?\nAnswer:",
+        "answer": "trouble",
+        "generated": "you can help you find it. He",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match A to its value. A=space B=party C=piece\nAnswer:",
+        "answer": "space",
+        "generated": "he saw the bird and said",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "appeared soon gray. What word follows appeared?\nAnswer:",
+        "answer": "soon",
+        "generated": "\"You are a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the first word of: hammer school gate.\nAnswer:",
+        "answer": "hammer",
+        "generated": "\"That was a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=itself B=sour C=happening\nAnswer:",
+        "answer": "sour",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "bring cards apples. What word follows bring?\nAnswer:",
+        "answer": "cards",
+        "generated": "\"You are a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 2: uncle candle birds.\nAnswer:",
+        "answer": "candle",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: lion. B: scary. C: hoped. What is C?\nAnswer:",
+        "answer": "hoped",
+        "generated": "you can help me find something speci",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before soldier: games maybe soldier.\nAnswer:",
+        "answer": "maybe",
+        "generated": "\"Do you want to play with me",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat harder once.\nAnswer:",
+        "answer": "harder",
+        "generated": "\"That was a big box!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 2: johnny forever shadow.\nAnswer:",
+        "answer": "forever",
+        "generated": "\"Hello, little girl, I",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: attractive. B: behave. C: drink. What is B?\nAnswer:",
+        "answer": "behave",
+        "generated": "Bobo, I am a big bird",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before those in \"subway once those\"?\nAnswer:",
+        "answer": "once",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your word is poured. Repeat it.\nAnswer:",
+        "answer": "poured",
+        "generated": "\"That was a big box!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"came flowers mole\".\nAnswer:",
+        "answer": "came",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=because B=bessie C=grandpa\nAnswer:",
+        "answer": "grandpa",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before lift: frightened cave lift.\nAnswer:",
+        "answer": "cave",
+        "generated": "\"That's a big cake!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat their once.\nAnswer:",
+        "answer": "their",
+        "generated": "\"That was a big box!\" B",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"navy incredible hats\".\nAnswer:",
+        "answer": "hats",
+        "generated": "\"That's a big tree!\" B",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=knew B=finished C=reached\nAnswer:",
+        "answer": "reached",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "flea walk brave. What word follows flea?\nAnswer:",
+        "answer": "walk",
+        "generated": "\"You are a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word wake.\nAnswer:",
+        "answer": "wake",
+        "generated": "\"Hello, little bird!\" s",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the second word of: moment slept agreed.\nAnswer:",
+        "answer": "slept",
+        "generated": "\"That was a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: dinosaur. B: waiting. C: bike. What is A?\nAnswer:",
+        "answer": "dinosaur",
+        "generated": "you are not a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "count loud stuff. What word follows count?\nAnswer:",
+        "answer": "loud",
+        "generated": "\"You are a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat tricks once.\nAnswer:",
+        "answer": "tricks",
+        "generated": "\"That was a big bowl!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"brush subway wonder\".\nAnswer:",
+        "answer": "brush",
+        "generated": "\"Hello, little bird!\" B",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: fighting. B: knew. C: sugar. What is B?\nAnswer:",
+        "answer": "knew",
+        "generated": "you are a good friend to pl",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before perfect in \"bookcase thirsty perfect\"?\nAnswer:",
+        "answer": "thirsty",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: ignorant shirt happen.\nAnswer:",
+        "answer": "ignorant",
+        "generated": "\"Hello, I am a big box",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: shadow. B: balls. C: waited. What is B?\nAnswer:",
+        "answer": "balls",
+        "generated": "Bob and Bob were very s",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before named in \"lazy dolphin named\"?\nAnswer:",
+        "answer": "dolphin",
+        "generated": "\"You are a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: swam miss available.\nAnswer:",
+        "answer": "available",
+        "generated": "\"Hello, I am a big box",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=shrink B=afraid C=pushed\nAnswer:",
+        "answer": "afraid",
+        "generated": "\"Hello, Ben, I am a b",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before armchair: hugged hate armchair.\nAnswer:",
+        "answer": "hate",
+        "generated": "\"That is a big surprise!\"",
+        "exact": false
+      }
+    ]
+  },
+  "final_shared": {
+    "metrics": {
+      "copy": {
+        "n": 24,
+        "exact": 24
+      },
+      "position": {
+        "n": 40,
+        "exact": 32
+      },
+      "mapping": {
+        "n": 40,
+        "exact": 30
+      },
+      "before": {
+        "n": 40,
+        "exact": 33
+      }
+    },
+    "total": 144,
+    "exact": 119,
+    "cases": [
+      {
+        "kind": "copy",
+        "prompt": "Type the word display.\nAnswer:",
+        "answer": "display",
+        "generated": "display",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"cloth catch mind\".\nAnswer:",
+        "answer": "mind",
+        "generated": "mind",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "scare is assigned to A, jerry to B, worried to C. Find C.\nAnswer:",
+        "answer": "worried",
+        "generated": "worried",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before ones: farm zero ones.\nAnswer:",
+        "answer": "zero",
+        "generated": "zero",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Respond with the following word: favorite.\nAnswer:",
+        "answer": "favorite",
+        "generated": "favorite",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "send | fill | queen. Which word is second?\nAnswer:",
+        "answer": "fill",
+        "generated": "fill",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "mirror is assigned to A, became to B, they to C. Find A.\nAnswer:",
+        "answer": "mirror",
+        "generated": "mirror",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before flea in \"brilliant automobile flea\"?\nAnswer:",
+        "answer": "automobile",
+        "generated": "brilliant",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Say only shake.\nAnswer:",
+        "answer": "shake",
+        "generated": "shake",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the second item in \"sunrise mail pizza\".\nAnswer:",
+        "answer": "mail",
+        "generated": "mail",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: replied. B: road. C: copper. What is B?\nAnswer:",
+        "answer": "road",
+        "generated": "road",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "guess means trust. What word follows guess?\nAnswer:",
+        "answer": "means",
+        "generated": "means",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Say only eager.\nAnswer:",
+        "answer": "eager",
+        "generated": "eager",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "been | hall | waved. Which word is second?\nAnswer:",
+        "answer": "hall",
+        "generated": "hall",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match A to its value. A=onion B=sure C=ancient\nAnswer:",
+        "answer": "onion",
+        "generated": "beach",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "fish glove towers. What word follows fish?\nAnswer:",
+        "answer": "glove",
+        "generated": "glove",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "seal | reached | eventually. Which word is third?\nAnswer:",
+        "answer": "eventually",
+        "generated": "eventually",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "sign is assigned to A, hugged to B, helpful to C. Find A.\nAnswer:",
+        "answer": "sign",
+        "generated": "sign",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before watching: power late watching.\nAnswer:",
+        "answer": "late",
+        "generated": "late",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"zero trick want\".\nAnswer:",
+        "answer": "zero",
+        "generated": "zero",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: shouts. B: wondered. C: glowing. What is B?\nAnswer:",
+        "answer": "wondered",
+        "generated": "wondered",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before words: train lamp words.\nAnswer:",
+        "answer": "lamp",
+        "generated": "lamp",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat belt once.\nAnswer:",
+        "answer": "belt",
+        "generated": "belt",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: curious talking squirrels.\nAnswer:",
+        "answer": "squirrels",
+        "generated": "squirrels",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: amazed. B: games. C: kite. What is B?\nAnswer:",
+        "answer": "games",
+        "generated": "games",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "jellyfish surprise course. What word follows jellyfish?\nAnswer:",
+        "answer": "surprise",
+        "generated": "surse",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: vest poke being.\nAnswer:",
+        "answer": "vest",
+        "generated": "vest",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "trick is assigned to A, spider to B, radio to C. Find C.\nAnswer:",
+        "answer": "radio",
+        "generated": "radio",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before swim in \"pointing load swim\"?\nAnswer:",
+        "answer": "load",
+        "generated": "load",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: games excited monkeys.\nAnswer:",
+        "answer": "games",
+        "generated": "games",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds ducks. Key B holds shrink. Key C holds reading. Give C.\nAnswer:",
+        "answer": "reading",
+        "generated": "reading",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "blow angry angel. What word follows blow?\nAnswer:",
+        "answer": "angry",
+        "generated": "angry",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the second word of: complete into frustrated.\nAnswer:",
+        "answer": "into",
+        "generated": "intofel",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=machine B=crawled C=candy\nAnswer:",
+        "answer": "crawled",
+        "generated": "crawled",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "festival over repair. What word follows festival?\nAnswer:",
+        "answer": "over",
+        "generated": "over",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Output hose and nothing else.\nAnswer:",
+        "answer": "hose",
+        "generated": "hose",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "shaking | golf | glad. Which word is third?\nAnswer:",
+        "answer": "glad",
+        "generated": "glad",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "colors is assigned to A, feathers to B, spent to C. Find A.\nAnswer:",
+        "answer": "colors",
+        "generated": "colors",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before bobo in \"school forgive bobo\"?\nAnswer:",
+        "answer": "forgive",
+        "generated": "forgive",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your word is fill. Repeat it.\nAnswer:",
+        "answer": "fill",
+        "generated": "fill",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "flute | about | pictures. Which word is first?\nAnswer:",
+        "answer": "flute",
+        "generated": "flute",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "organized is assigned to A, through to B, medal to C. Find A.\nAnswer:",
+        "answer": "organized",
+        "generated": "organized",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before onion: sunshine determined onion.\nAnswer:",
+        "answer": "determined",
+        "generated": "determined",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"circle like unique\".\nAnswer:",
+        "answer": "unique",
+        "generated": "=",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "learn is assigned to A, automobile to B, stopped to C. Find B.\nAnswer:",
+        "answer": "automobile",
+        "generated": "automobile",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "fixed crab determined. What word follows fixed?\nAnswer:",
+        "answer": "crab",
+        "generated": "crab",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "animals | raven | opened. Which word is first?\nAnswer:",
+        "answer": "animals",
+        "generated": "another",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: zoomy. B: sweet. C: blanket. What is C?\nAnswer:",
+        "answer": "blanket",
+        "generated": "sweet",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "ship juice pictures. What word follows ship?\nAnswer:",
+        "answer": "juice",
+        "generated": "juice",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"getting gifted neighbor\".\nAnswer:",
+        "answer": "getting",
+        "generated": "getting",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=write B=stand C=fixed\nAnswer:",
+        "answer": "stand",
+        "generated": "stand",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "over cars grew. What word follows over?\nAnswer:",
+        "answer": "cars",
+        "generated": "cars",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word came.\nAnswer:",
+        "answer": "came",
+        "generated": "came",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "soap | bought | cleaning. Which word is first?\nAnswer:",
+        "answer": "soap",
+        "generated": "soaping",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: cabin. B: threw. C: first. What is A?\nAnswer:",
+        "answer": "cabin",
+        "generated": "cabin",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before iron: ahead whenever iron.\nAnswer:",
+        "answer": "whenever",
+        "generated": "away",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 2: mouth engine trade.\nAnswer:",
+        "answer": "engine",
+        "generated": "engine",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: then. B: drop. C: wisdom. What is B?\nAnswer:",
+        "answer": "drop",
+        "generated": "drop",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "steps escape open. What word follows steps?\nAnswer:",
+        "answer": "escape",
+        "generated": "escape",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write painting.\nAnswer:",
+        "answer": "painting",
+        "generated": "painting",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: pocket soldier tape.\nAnswer:",
+        "answer": "pocket",
+        "generated": "pocket",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: sword. B: enjoyed. C: knocked. What is B?\nAnswer:",
+        "answer": "enjoyed",
+        "generated": "enjoyed",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "zoom want navy. What word follows zoom?\nAnswer:",
+        "answer": "want",
+        "generated": "want",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write vroom.\nAnswer:",
+        "answer": "vroom",
+        "generated": "vroom",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the first word of: band blackboard unexpected.\nAnswer:",
+        "answer": "band",
+        "generated": "band",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "original is assigned to A, really to B, return to C. Find A.\nAnswer:",
+        "answer": "original",
+        "generated": "original",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before remember in \"junk woods remember\"?\nAnswer:",
+        "answer": "woods",
+        "generated": "woods",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write meal.\nAnswer:",
+        "answer": "meal",
+        "generated": "meal",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: trouble track pistol.\nAnswer:",
+        "answer": "pistol",
+        "generated": "pistol",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=friendship B=harry C=cleaned\nAnswer:",
+        "answer": "harry",
+        "generated": "harry",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "guess tricks junk. What word follows guess?\nAnswer:",
+        "answer": "tricks",
+        "generated": "tricks",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat could once.\nAnswer:",
+        "answer": "could",
+        "generated": "could",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the second word of: slide sunset faster.\nAnswer:",
+        "answer": "sunset",
+        "generated": "sunset",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds appeared. Key B holds question. Key C holds letter. Give C.\nAnswer:",
+        "answer": "letter",
+        "generated": "letter",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before track in \"valuable understand track\"?\nAnswer:",
+        "answer": "understand",
+        "generated": "understand",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Copy this word: pointing.\nAnswer:",
+        "answer": "pointing",
+        "generated": "pointing",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "needs | honest | whole. Which word is first?\nAnswer:",
+        "answer": "needs",
+        "generated": "needs",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "enjoy is assigned to A, thick to B, university to C. Find B.\nAnswer:",
+        "answer": "thick",
+        "generated": "thick",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before matter in \"meant seek matter\"?\nAnswer:",
+        "answer": "seek",
+        "generated": "seek",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word penny.\nAnswer:",
+        "answer": "penny",
+        "generated": "penny",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "return | reef | snowman. Which word is third?\nAnswer:",
+        "answer": "snowman",
+        "generated": "reef",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match A to its value. A=danced B=food C=giant\nAnswer:",
+        "answer": "danced",
+        "generated": "food",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before sticks: crane jeep sticks.\nAnswer:",
+        "answer": "jeep",
+        "generated": "jeep",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Output slow and nothing else.\nAnswer:",
+        "answer": "slow",
+        "generated": "slow",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"wonderful takes what\".\nAnswer:",
+        "answer": "what",
+        "generated": "takes",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=joined B=spring C=family\nAnswer:",
+        "answer": "family",
+        "generated": "spring",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before wore: looks volcano wore.\nAnswer:",
+        "answer": "volcano",
+        "generated": "volcano",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word chance.\nAnswer:",
+        "answer": "chance",
+        "generated": "chance",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "house | fall | jungle. Which word is third?\nAnswer:",
+        "answer": "jungle",
+        "generated": "jungle",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds temple. Key B holds smoke. Key C holds nest. Give A.\nAnswer:",
+        "answer": "temple",
+        "generated": "temple",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before things: taken ladder things.\nAnswer:",
+        "answer": "ladder",
+        "generated": "ladder",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write sack.\nAnswer:",
+        "answer": "sack",
+        "generated": "sack",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: think part ruined.\nAnswer:",
+        "answer": "ruined",
+        "generated": "ruined",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=friendship B=came C=slowly\nAnswer:",
+        "answer": "slowly",
+        "generated": "friendship",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before building: tasty breath building.\nAnswer:",
+        "answer": "breath",
+        "generated": "breath",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat teach once.\nAnswer:",
+        "answer": "teach",
+        "generated": "teach",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: nose sunny bookcase.\nAnswer:",
+        "answer": "nose",
+        "generated": "nose",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds play. Key B holds bounced. Key C holds peace. Give A.\nAnswer:",
+        "answer": "play",
+        "generated": "played",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "dishwasher chain sailed. What word follows dishwasher?\nAnswer:",
+        "answer": "chain",
+        "generated": "chain",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "talk | scary | kite. Which word is third?\nAnswer:",
+        "answer": "kite",
+        "generated": "kite",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "ants is assigned to A, slept to B, front to C. Find A.\nAnswer:",
+        "answer": "ants",
+        "generated": "ants",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before suit in \"clean mine suit\"?\nAnswer:",
+        "answer": "mine",
+        "generated": "mine",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"swim pocket ancient\".\nAnswer:",
+        "answer": "swim",
+        "generated": "swim",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=wolf B=wonderful C=happen\nAnswer:",
+        "answer": "happen",
+        "generated": "wonderful",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "which farm molly. What word follows which?\nAnswer:",
+        "answer": "farm",
+        "generated": "farm",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: harry lively shared.\nAnswer:",
+        "answer": "shared",
+        "generated": "shared",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds park. Key B holds field. Key C holds passed. Give B.\nAnswer:",
+        "answer": "field",
+        "generated": "park",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "quick free race. What word follows quick?\nAnswer:",
+        "answer": "free",
+        "generated": "free",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your word is bubbles. Repeat it.\nAnswer:",
+        "answer": "bubbles",
+        "generated": "bubbles",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "water | trouble | here. Which word is second?\nAnswer:",
+        "answer": "trouble",
+        "generated": "tape",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match A to its value. A=space B=party C=piece\nAnswer:",
+        "answer": "space",
+        "generated": "space",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "appeared soon gray. What word follows appeared?\nAnswer:",
+        "answer": "soon",
+        "generated": "soond",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the first word of: hammer school gate.\nAnswer:",
+        "answer": "hammer",
+        "generated": "hammer",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=itself B=sour C=happening\nAnswer:",
+        "answer": "sour",
+        "generated": "happening",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "bring cards apples. What word follows bring?\nAnswer:",
+        "answer": "cards",
+        "generated": "cards",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 2: uncle candle birds.\nAnswer:",
+        "answer": "candle",
+        "generated": "candle",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: lion. B: scary. C: hoped. What is C?\nAnswer:",
+        "answer": "hoped",
+        "generated": "hoped",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before soldier: games maybe soldier.\nAnswer:",
+        "answer": "maybe",
+        "generated": "mildier",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat harder once.\nAnswer:",
+        "answer": "harder",
+        "generated": "harder",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 2: johnny forever shadow.\nAnswer:",
+        "answer": "forever",
+        "generated": "fooselfny",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: attractive. B: behave. C: drink. What is B?\nAnswer:",
+        "answer": "behave",
+        "generated": "behave",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before those in \"subway once those\"?\nAnswer:",
+        "answer": "once",
+        "generated": "once",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your word is poured. Repeat it.\nAnswer:",
+        "answer": "poured",
+        "generated": "poured",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"came flowers mole\".\nAnswer:",
+        "answer": "came",
+        "generated": "came",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=because B=bessie C=grandpa\nAnswer:",
+        "answer": "grandpa",
+        "generated": "bessie",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before lift: frightened cave lift.\nAnswer:",
+        "answer": "cave",
+        "generated": "lift",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat their once.\nAnswer:",
+        "answer": "their",
+        "generated": "their",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"navy incredible hats\".\nAnswer:",
+        "answer": "hats",
+        "generated": "hats",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=knew B=finished C=reached\nAnswer:",
+        "answer": "reached",
+        "generated": "reached",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "flea walk brave. What word follows flea?\nAnswer:",
+        "answer": "walk",
+        "generated": "walk",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word wake.\nAnswer:",
+        "answer": "wake",
+        "generated": "wake",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the second word of: moment slept agreed.\nAnswer:",
+        "answer": "slept",
+        "generated": "slept",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: dinosaur. B: waiting. C: bike. What is A?\nAnswer:",
+        "answer": "dinosaur",
+        "generated": "dinosaur",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "count loud stuff. What word follows count?\nAnswer:",
+        "answer": "loud",
+        "generated": "loud",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat tricks once.\nAnswer:",
+        "answer": "tricks",
+        "generated": "tricks",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"brush subway wonder\".\nAnswer:",
+        "answer": "brush",
+        "generated": "brush",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: fighting. B: knew. C: sugar. What is B?\nAnswer:",
+        "answer": "knew",
+        "generated": "knew",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before perfect in \"bookcase thirsty perfect\"?\nAnswer:",
+        "answer": "thirsty",
+        "generated": "thirsty",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: ignorant shirt happen.\nAnswer:",
+        "answer": "ignorant",
+        "generated": "ignorant",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: shadow. B: balls. C: waited. What is B?\nAnswer:",
+        "answer": "balls",
+        "generated": "balls",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before named in \"lazy dolphin named\"?\nAnswer:",
+        "answer": "dolphin",
+        "generated": "dolphin",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: swam miss available.\nAnswer:",
+        "answer": "available",
+        "generated": "available",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=shrink B=afraid C=pushed\nAnswer:",
+        "answer": "afraid",
+        "generated": "afraid",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before armchair: hugged hate armchair.\nAnswer:",
+        "answer": "hate",
+        "generated": "hugged",
+        "exact": false
+      }
+    ]
+  },
+  "int8_shared": {
+    "metrics": {
+      "copy": {
+        "n": 24,
+        "exact": 24
+      },
+      "position": {
+        "n": 40,
+        "exact": 32
+      },
+      "mapping": {
+        "n": 40,
+        "exact": 30
+      },
+      "before": {
+        "n": 40,
+        "exact": 33
+      }
+    },
+    "total": 144,
+    "exact": 119,
+    "cases": [
+      {
+        "kind": "copy",
+        "prompt": "Type the word display.\nAnswer:",
+        "answer": "display",
+        "generated": "display",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"cloth catch mind\".\nAnswer:",
+        "answer": "mind",
+        "generated": "mind",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "scare is assigned to A, jerry to B, worried to C. Find C.\nAnswer:",
+        "answer": "worried",
+        "generated": "worried",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before ones: farm zero ones.\nAnswer:",
+        "answer": "zero",
+        "generated": "zero",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Respond with the following word: favorite.\nAnswer:",
+        "answer": "favorite",
+        "generated": "favorite",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "send | fill | queen. Which word is second?\nAnswer:",
+        "answer": "fill",
+        "generated": "fill",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "mirror is assigned to A, became to B, they to C. Find A.\nAnswer:",
+        "answer": "mirror",
+        "generated": "mirror",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before flea in \"brilliant automobile flea\"?\nAnswer:",
+        "answer": "automobile",
+        "generated": "brilliant",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Say only shake.\nAnswer:",
+        "answer": "shake",
+        "generated": "shake",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the second item in \"sunrise mail pizza\".\nAnswer:",
+        "answer": "mail",
+        "generated": "mail",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: replied. B: road. C: copper. What is B?\nAnswer:",
+        "answer": "road",
+        "generated": "road",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "guess means trust. What word follows guess?\nAnswer:",
+        "answer": "means",
+        "generated": "means",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Say only eager.\nAnswer:",
+        "answer": "eager",
+        "generated": "eager",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "been | hall | waved. Which word is second?\nAnswer:",
+        "answer": "hall",
+        "generated": "hall",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match A to its value. A=onion B=sure C=ancient\nAnswer:",
+        "answer": "onion",
+        "generated": "beach",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "fish glove towers. What word follows fish?\nAnswer:",
+        "answer": "glove",
+        "generated": "glove",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "seal | reached | eventually. Which word is third?\nAnswer:",
+        "answer": "eventually",
+        "generated": "eventually",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "sign is assigned to A, hugged to B, helpful to C. Find A.\nAnswer:",
+        "answer": "sign",
+        "generated": "sign",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before watching: power late watching.\nAnswer:",
+        "answer": "late",
+        "generated": "late",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"zero trick want\".\nAnswer:",
+        "answer": "zero",
+        "generated": "zero",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: shouts. B: wondered. C: glowing. What is B?\nAnswer:",
+        "answer": "wondered",
+        "generated": "wondered",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before words: train lamp words.\nAnswer:",
+        "answer": "lamp",
+        "generated": "lamp",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat belt once.\nAnswer:",
+        "answer": "belt",
+        "generated": "belt",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: curious talking squirrels.\nAnswer:",
+        "answer": "squirrels",
+        "generated": "squirrels",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: amazed. B: games. C: kite. What is B?\nAnswer:",
+        "answer": "games",
+        "generated": "games",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "jellyfish surprise course. What word follows jellyfish?\nAnswer:",
+        "answer": "surprise",
+        "generated": "surse",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: vest poke being.\nAnswer:",
+        "answer": "vest",
+        "generated": "vest",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "trick is assigned to A, spider to B, radio to C. Find C.\nAnswer:",
+        "answer": "radio",
+        "generated": "radio",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before swim in \"pointing load swim\"?\nAnswer:",
+        "answer": "load",
+        "generated": "load",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: games excited monkeys.\nAnswer:",
+        "answer": "games",
+        "generated": "games",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds ducks. Key B holds shrink. Key C holds reading. Give C.\nAnswer:",
+        "answer": "reading",
+        "generated": "reading",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "blow angry angel. What word follows blow?\nAnswer:",
+        "answer": "angry",
+        "generated": "angry",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the second word of: complete into frustrated.\nAnswer:",
+        "answer": "into",
+        "generated": "intofel",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=machine B=crawled C=candy\nAnswer:",
+        "answer": "crawled",
+        "generated": "crawled",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "festival over repair. What word follows festival?\nAnswer:",
+        "answer": "over",
+        "generated": "over",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Output hose and nothing else.\nAnswer:",
+        "answer": "hose",
+        "generated": "hose",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "shaking | golf | glad. Which word is third?\nAnswer:",
+        "answer": "glad",
+        "generated": "glad",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "colors is assigned to A, feathers to B, spent to C. Find A.\nAnswer:",
+        "answer": "colors",
+        "generated": "colors",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before bobo in \"school forgive bobo\"?\nAnswer:",
+        "answer": "forgive",
+        "generated": "forgive",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your word is fill. Repeat it.\nAnswer:",
+        "answer": "fill",
+        "generated": "fill",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "flute | about | pictures. Which word is first?\nAnswer:",
+        "answer": "flute",
+        "generated": "flute",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "organized is assigned to A, through to B, medal to C. Find A.\nAnswer:",
+        "answer": "organized",
+        "generated": "organized",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before onion: sunshine determined onion.\nAnswer:",
+        "answer": "determined",
+        "generated": "determined",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"circle like unique\".\nAnswer:",
+        "answer": "unique",
+        "generated": "=",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "learn is assigned to A, automobile to B, stopped to C. Find B.\nAnswer:",
+        "answer": "automobile",
+        "generated": "automobile",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "fixed crab determined. What word follows fixed?\nAnswer:",
+        "answer": "crab",
+        "generated": "crab",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "animals | raven | opened. Which word is first?\nAnswer:",
+        "answer": "animals",
+        "generated": "another",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: zoomy. B: sweet. C: blanket. What is C?\nAnswer:",
+        "answer": "blanket",
+        "generated": "sweet",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "ship juice pictures. What word follows ship?\nAnswer:",
+        "answer": "juice",
+        "generated": "juice",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"getting gifted neighbor\".\nAnswer:",
+        "answer": "getting",
+        "generated": "getting",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=write B=stand C=fixed\nAnswer:",
+        "answer": "stand",
+        "generated": "stand",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "over cars grew. What word follows over?\nAnswer:",
+        "answer": "cars",
+        "generated": "cars",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word came.\nAnswer:",
+        "answer": "came",
+        "generated": "came",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "soap | bought | cleaning. Which word is first?\nAnswer:",
+        "answer": "soap",
+        "generated": "soaping",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: cabin. B: threw. C: first. What is A?\nAnswer:",
+        "answer": "cabin",
+        "generated": "cabin",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before iron: ahead whenever iron.\nAnswer:",
+        "answer": "whenever",
+        "generated": "away",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 2: mouth engine trade.\nAnswer:",
+        "answer": "engine",
+        "generated": "engine",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: then. B: drop. C: wisdom. What is B?\nAnswer:",
+        "answer": "drop",
+        "generated": "drop",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "steps escape open. What word follows steps?\nAnswer:",
+        "answer": "escape",
+        "generated": "escape",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write painting.\nAnswer:",
+        "answer": "painting",
+        "generated": "painting",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: pocket soldier tape.\nAnswer:",
+        "answer": "pocket",
+        "generated": "pocket",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: sword. B: enjoyed. C: knocked. What is B?\nAnswer:",
+        "answer": "enjoyed",
+        "generated": "enjoyed",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "zoom want navy. What word follows zoom?\nAnswer:",
+        "answer": "want",
+        "generated": "want",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write vroom.\nAnswer:",
+        "answer": "vroom",
+        "generated": "vroom",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the first word of: band blackboard unexpected.\nAnswer:",
+        "answer": "band",
+        "generated": "band",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "original is assigned to A, really to B, return to C. Find A.\nAnswer:",
+        "answer": "original",
+        "generated": "original",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before remember in \"junk woods remember\"?\nAnswer:",
+        "answer": "woods",
+        "generated": "woods",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write meal.\nAnswer:",
+        "answer": "meal",
+        "generated": "meal",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: trouble track pistol.\nAnswer:",
+        "answer": "pistol",
+        "generated": "pistol",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=friendship B=harry C=cleaned\nAnswer:",
+        "answer": "harry",
+        "generated": "harry",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "guess tricks junk. What word follows guess?\nAnswer:",
+        "answer": "tricks",
+        "generated": "tricks",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat could once.\nAnswer:",
+        "answer": "could",
+        "generated": "could",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the second word of: slide sunset faster.\nAnswer:",
+        "answer": "sunset",
+        "generated": "sunset",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds appeared. Key B holds question. Key C holds letter. Give C.\nAnswer:",
+        "answer": "letter",
+        "generated": "letter",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before track in \"valuable understand track\"?\nAnswer:",
+        "answer": "understand",
+        "generated": "understand",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Copy this word: pointing.\nAnswer:",
+        "answer": "pointing",
+        "generated": "pointing",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "needs | honest | whole. Which word is first?\nAnswer:",
+        "answer": "needs",
+        "generated": "needs",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "enjoy is assigned to A, thick to B, university to C. Find B.\nAnswer:",
+        "answer": "thick",
+        "generated": "thick",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before matter in \"meant seek matter\"?\nAnswer:",
+        "answer": "seek",
+        "generated": "seek",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word penny.\nAnswer:",
+        "answer": "penny",
+        "generated": "penny",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "return | reef | snowman. Which word is third?\nAnswer:",
+        "answer": "snowman",
+        "generated": "reef",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match A to its value. A=danced B=food C=giant\nAnswer:",
+        "answer": "danced",
+        "generated": "food",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before sticks: crane jeep sticks.\nAnswer:",
+        "answer": "jeep",
+        "generated": "jeep",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Output slow and nothing else.\nAnswer:",
+        "answer": "slow",
+        "generated": "slow",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"wonderful takes what\".\nAnswer:",
+        "answer": "what",
+        "generated": "takes",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=joined B=spring C=family\nAnswer:",
+        "answer": "family",
+        "generated": "spring",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before wore: looks volcano wore.\nAnswer:",
+        "answer": "volcano",
+        "generated": "volcano",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word chance.\nAnswer:",
+        "answer": "chance",
+        "generated": "chance",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "house | fall | jungle. Which word is third?\nAnswer:",
+        "answer": "jungle",
+        "generated": "jungle",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds temple. Key B holds smoke. Key C holds nest. Give A.\nAnswer:",
+        "answer": "temple",
+        "generated": "temple",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before things: taken ladder things.\nAnswer:",
+        "answer": "ladder",
+        "generated": "ladder",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please write sack.\nAnswer:",
+        "answer": "sack",
+        "generated": "sack",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: think part ruined.\nAnswer:",
+        "answer": "ruined",
+        "generated": "ruined",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=friendship B=came C=slowly\nAnswer:",
+        "answer": "slowly",
+        "generated": "came",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before building: tasty breath building.\nAnswer:",
+        "answer": "breath",
+        "generated": "breath",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat teach once.\nAnswer:",
+        "answer": "teach",
+        "generated": "teach",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: nose sunny bookcase.\nAnswer:",
+        "answer": "nose",
+        "generated": "nose",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds play. Key B holds bounced. Key C holds peace. Give A.\nAnswer:",
+        "answer": "play",
+        "generated": "played",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "dishwasher chain sailed. What word follows dishwasher?\nAnswer:",
+        "answer": "chain",
+        "generated": "chain",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "talk | scary | kite. Which word is third?\nAnswer:",
+        "answer": "kite",
+        "generated": "kite",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "ants is assigned to A, slept to B, front to C. Find A.\nAnswer:",
+        "answer": "ants",
+        "generated": "ants",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before suit in \"clean mine suit\"?\nAnswer:",
+        "answer": "mine",
+        "generated": "mine",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"swim pocket ancient\".\nAnswer:",
+        "answer": "swim",
+        "generated": "swim",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=wolf B=wonderful C=happen\nAnswer:",
+        "answer": "happen",
+        "generated": "wonderful",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "which farm molly. What word follows which?\nAnswer:",
+        "answer": "farm",
+        "generated": "farm",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: harry lively shared.\nAnswer:",
+        "answer": "shared",
+        "generated": "shared",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Key A holds park. Key B holds field. Key C holds passed. Give B.\nAnswer:",
+        "answer": "field",
+        "generated": "park",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "quick free race. What word follows quick?\nAnswer:",
+        "answer": "free",
+        "generated": "free",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your word is bubbles. Repeat it.\nAnswer:",
+        "answer": "bubbles",
+        "generated": "bubbles",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "water | trouble | here. Which word is second?\nAnswer:",
+        "answer": "trouble",
+        "generated": "turtle",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match A to its value. A=space B=party C=piece\nAnswer:",
+        "answer": "space",
+        "generated": "space",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "appeared soon gray. What word follows appeared?\nAnswer:",
+        "answer": "soon",
+        "generated": "soond",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the first word of: hammer school gate.\nAnswer:",
+        "answer": "hammer",
+        "generated": "hammer",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=itself B=sour C=happening\nAnswer:",
+        "answer": "sour",
+        "generated": "happening",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "bring cards apples. What word follows bring?\nAnswer:",
+        "answer": "cards",
+        "generated": "cards",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 2: uncle candle birds.\nAnswer:",
+        "answer": "candle",
+        "generated": "candle",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: lion. B: scary. C: hoped. What is C?\nAnswer:",
+        "answer": "hoped",
+        "generated": "hoped",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before soldier: games maybe soldier.\nAnswer:",
+        "answer": "maybe",
+        "generated": "mildier",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat harder once.\nAnswer:",
+        "answer": "harder",
+        "generated": "harder",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 2: johnny forever shadow.\nAnswer:",
+        "answer": "forever",
+        "generated": "fooselfny",
+        "exact": false
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: attractive. B: behave. C: drink. What is B?\nAnswer:",
+        "answer": "behave",
+        "generated": "behave",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before those in \"subway once those\"?\nAnswer:",
+        "answer": "once",
+        "generated": "once",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your word is poured. Repeat it.\nAnswer:",
+        "answer": "poured",
+        "generated": "poured",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"came flowers mole\".\nAnswer:",
+        "answer": "came",
+        "generated": "came",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=because B=bessie C=grandpa\nAnswer:",
+        "answer": "grandpa",
+        "generated": "bessie",
+        "exact": false
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before lift: frightened cave lift.\nAnswer:",
+        "answer": "cave",
+        "generated": "lift",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat their once.\nAnswer:",
+        "answer": "their",
+        "generated": "their",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the third item in \"navy incredible hats\".\nAnswer:",
+        "answer": "hats",
+        "generated": "hats",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match C to its value. A=knew B=finished C=reached\nAnswer:",
+        "answer": "reached",
+        "generated": "reached",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "flea walk brave. What word follows flea?\nAnswer:",
+        "answer": "walk",
+        "generated": "walk",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Type the word wake.\nAnswer:",
+        "answer": "wake",
+        "generated": "wake",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the second word of: moment slept agreed.\nAnswer:",
+        "answer": "slept",
+        "generated": "slept",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: dinosaur. B: waiting. C: bike. What is A?\nAnswer:",
+        "answer": "dinosaur",
+        "generated": "dinosaur",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "count loud stuff. What word follows count?\nAnswer:",
+        "answer": "loud",
+        "generated": "loud",
+        "exact": true
+      },
+      {
+        "kind": "copy",
+        "prompt": "Repeat tricks once.\nAnswer:",
+        "answer": "tricks",
+        "generated": "tricks",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "Select the first item in \"brush subway wonder\".\nAnswer:",
+        "answer": "brush",
+        "generated": "brush",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: fighting. B: knew. C: sugar. What is B?\nAnswer:",
+        "answer": "knew",
+        "generated": "knew",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before perfect in \"bookcase thirsty perfect\"?\nAnswer:",
+        "answer": "thirsty",
+        "generated": "thirsty",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 1: ignorant shirt happen.\nAnswer:",
+        "answer": "ignorant",
+        "generated": "ignorant",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "A: shadow. B: balls. C: waited. What is B?\nAnswer:",
+        "answer": "balls",
+        "generated": "balls",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Which word comes before named in \"lazy dolphin named\"?\nAnswer:",
+        "answer": "dolphin",
+        "generated": "dolphin",
+        "exact": true
+      },
+      {
+        "kind": "position",
+        "prompt": "From this list, pick item 3: swam miss available.\nAnswer:",
+        "answer": "available",
+        "generated": "available",
+        "exact": true
+      },
+      {
+        "kind": "mapping",
+        "prompt": "Match B to its value. A=shrink B=afraid C=pushed\nAnswer:",
+        "answer": "afraid",
+        "generated": "afraid",
+        "exact": true
+      },
+      {
+        "kind": "before",
+        "prompt": "Find the word immediately before armchair: hugged hate armchair.\nAnswer:",
+        "answer": "hate",
+        "generated": "hugged",
+        "exact": false
+      }
+    ]
+  },
+  "lexical_pool": {
+    "train": 1640,
+    "heldout": 160
+  },
+  "recovery_bit_exact": true,
+  "promotion": "blocked",
+  "historical_continuation_admitted_tokens": 0
+}
