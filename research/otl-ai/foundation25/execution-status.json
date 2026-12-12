@@ -1,0 +1,919 @@
+{
+  "phase": "Foundation25",
+  "starting_revision": "67ab4c9c3bbf5e6d0389b61d7969583a25c0b4ad",
+  "recovered": {
+    "ending": {
+      "commit": "d6b3215cf2f352b8eba4c2a60af6793a6542b945",
+      "step": 222640,
+      "updates": 6000,
+      "exposures": 4608000,
+      "stages": [
+        {
+          "step": 218640,
+          "lr": 0.000025,
+          "training": {
+            "steps": 2000,
+            "target_exposures": 1536000,
+            "first_40_loss": 1.144633661210537,
+            "last_40_loss": 1.1815146684646607,
+            "seconds": 92.99126759700002
+          },
+          "selection": {
+            "documents": 256,
+            "targets": 129949,
+            "nll": 151691.5805053711,
+            "perplexity": 3.2133572366797605,
+            "bits_per_utf8_byte": 1.0777606606077559
+          },
+          "checkpoint": "model-step218640.pt"
+        },
+        {
+          "step": 220640,
+          "lr": 0.000012,
+          "training": {
+            "steps": 2000,
+            "target_exposures": 1536000,
+            "first_40_loss": 1.147707761824131,
+            "last_40_loss": 1.175009550154209,
+            "seconds": 93.44720473399997
+          },
+          "selection": {
+            "documents": 256,
+            "targets": 129949,
+            "nll": 151276.02478027344,
+            "perplexity": 3.2030978565514876,
+            "bits_per_utf8_byte": 1.074808159148489
+          },
+          "checkpoint": "model-step220640.pt"
+        },
+        {
+          "step": 222640,
+          "lr": 0.000006,
+          "training": {
+            "steps": 2000,
+            "target_exposures": 1536000,
+            "first_40_loss": 1.1653668001294135,
+            "last_40_loss": 1.1645326301455499,
+            "seconds": 92.90118862500003
+          },
+          "selection": {
+            "documents": 256,
+            "targets": 129949,
+            "nll": 151038.44262695312,
+            "perplexity": 3.1972470716033103,
+            "bits_per_utf8_byte": 1.0731201505084706
+          },
+          "checkpoint": "model-step222640.pt"
+        }
+      ],
+      "corpus": {
+        "documents": 930571,
+        "tokens_1028": 504250469,
+        "tokens_772": 533100648,
+        "parts": [
+          {
+            "documents": 199859,
+            "tokens_1028": 102777676,
+            "tokens_772": 108732630
+          },
+          {
+            "documents": 199845,
+            "tokens_1028": 102614296,
+            "tokens_772": 108557087
+          },
+          {
+            "documents": 100000,
+            "tokens_1028": 51487424,
+            "tokens_772": 54469460
+          },
+          {
+            "documents": 30867,
+            "tokens_1028": 47251325,
+            "tokens_772": 49561895
+          },
+          {
+            "documents": 100000,
+            "tokens_1028": 50003246,
+            "tokens_772": 52918524
+          },
+          {
+            "documents": 150000,
+            "tokens_1028": 75107184,
+            "tokens_772": 79481964
+          },
+          {
+            "documents": 150000,
+            "tokens_1028": 75009318,
+            "tokens_772": 79379088
+          }
+        ],
+        "excluded_ids": 1980
+      },
+      "final_fp32": {
+        "original128": {
+          "documents": 128,
+          "targets": 66658,
+          "nll": 76732.94177246094,
+          "perplexity": 3.1618072392584526,
+          "bits_per_utf8_byte": 1.0625238469684704
+        },
+        "selection256": {
+          "documents": 256,
+          "targets": 129949,
+          "nll": 151038.44262695312,
+          "perplexity": 3.1972470716033103,
+          "bits_per_utf8_byte": 1.0731201505084706
+        },
+        "unseen256": {
+          "documents": 256,
+          "targets": 125458,
+          "nll": 140233.09329986572,
+          "perplexity": 3.0580248689712928,
+          "bits_per_utf8_byte": 1.0297009755404452
+        }
+      },
+      "final_int8": {
+        "original128": {
+          "documents": 128,
+          "targets": 66658,
+          "nll": 76830.79913330078,
+          "perplexity": 3.166452343148645,
+          "bits_per_utf8_byte": 1.0638788814177171
+        },
+        "selection256": {
+          "documents": 256,
+          "targets": 129949,
+          "nll": 151206.27838134766,
+          "perplexity": 3.201379146914354,
+          "bits_per_utf8_byte": 1.0743126146711304
+        },
+        "unseen256": {
+          "documents": 256,
+          "targets": 125458,
+          "nll": 140403.26512145996,
+          "perplexity": 3.062175602695349,
+          "bits_per_utf8_byte": 1.03095051005888
+        }
+      },
+      "baseline_fresh": {
+        "documents": 2048,
+        "targets": 958640,
+        "nll": 1085346.8389282227,
+        "perplexity": 3.1023923398339237,
+        "bits_per_utf8_byte": 1.0417557362307897
+      },
+      "final_fresh": {
+        "documents": 2048,
+        "targets": 958640,
+        "nll": 1079347.509399414,
+        "perplexity": 3.0830376749831174,
+        "bits_per_utf8_byte": 1.0359973595294332
+      },
+      "baseline_end": {
+        "documents": 2048,
+        "true_eos_nll": 0.07353304326835541,
+        "mean_eos_probability_at_end": 0.9580392168639489,
+        "mean_eos_probability_internal": 0.02004766159020527,
+        "matched_pair_order_correct": 2038,
+        "premature_eos_probability_over_half": 40
+      },
+      "final_end": {
+        "documents": 2048,
+        "true_eos_nll": 0.14770726024289615,
+        "mean_eos_probability_at_end": 0.9071173688684651,
+        "mean_eos_probability_internal": 0.013703777141437036,
+        "matched_pair_order_correct": 2039,
+        "premature_eos_probability_over_half": 29
+      },
+      "int8_end": {
+        "documents": 2048,
+        "true_eos_nll": 0.15852821038112097,
+        "mean_eos_probability_at_end": 0.8994906338760652,
+        "mean_eos_probability_internal": 0.013150017288252954,
+        "matched_pair_order_correct": 2039,
+        "premature_eos_probability_over_half": 27
+      },
+      "tests": null,
+      "int8_tests": null,
+      "checksums": "0b183fdc6e38b812065d2dee2ac7ce3f987ceff5d9671aa12e730b942d78baf0  benchmark.json\n40f2db383b4e39725ebbad1c983f65733ca17ccde63629a7ed996f02eff7f489  config.json\n2d5d91ef68c4a4e9e0185e7fe92e731b0238c1b57880a3088a8dd80917cbcc03  model-fp32.safetensors\n3da439dfb746d5b10475cd1efc26977a0c54600fd0c3e3360753736bc760a5ab  model-int8.safetensors\n4d5f141adbe10e431ed4d85f87ea6ba4457d4dcf7cab18664c607a1ae562ecab  model-step218640.pt\n26b864c12f104fb5d48343b9b9e04f381927062f48b6034aad7ded8881363aef  model-step220640.pt\ne3114198e2c2d881c08687988ceae79ae6d3f2a5f308d1a30639018782306cf5  model-step222640.pt\n2c847d53cc987d1fbbfa4260f6523437809351a739d6ab562864304934f9ce34  execution-source.txt\n",
+      "recovery_bit_exact": true
+    },
+    "native-int8": {
+      "commit": "9da85668df2412f97680d7c59972158ac122ce01",
+      "tests": null,
+      "int8_tests": null,
+      "results": {
+        "ordinary-wide-ff": {
+          "step": 228640,
+          "quantization_scope": "ff",
+          "fp32": {
+            "documents": 2048,
+            "targets": 958640,
+            "nll": 1089223.9584960938,
+            "perplexity": 3.114965049681936,
+            "bits_per_utf8_byte": 1.045477137910893
+          },
+          "native_int8": {
+            "documents": 2048,
+            "targets": 958640,
+            "nll": 1094258.497619629,
+            "perplexity": 3.1313671043266367,
+            "bits_per_utf8_byte": 1.05030947336635
+          },
+          "int8_linear_layers": 16,
+          "int8_linear_weight_elements": 1179648,
+          "profiler_ops": [
+            "quantized::linear_dynamic"
+          ],
+          "native_state_reload_bit_exact": true,
+          "latency": {
+            "1": {
+              "fp32": {
+                "median_ms": 3.5791118000005895,
+                "min_ms": 3.532108750000873,
+                "samples_ms": [
+                  3.561031700000683,
+                  3.9231717999996363,
+                  3.552529799999604,
+                  3.847444299999836,
+                  3.532108750000873,
+                  3.5992437999993854,
+                  3.5791118000005895
+                ]
+              },
+              "native_int8": {
+                "median_ms": 4.161698599999397,
+                "min_ms": 4.1319264999998495,
+                "samples_ms": [
+                  4.161698599999397,
+                  4.233295999999598,
+                  4.13373299999904,
+                  4.1379214500011585,
+                  4.195684049999215,
+                  4.201185200000168,
+                  4.1319264999998495
+                ]
+              }
+            },
+            "16": {
+              "fp32": {
+                "median_ms": 26.74368554999944,
+                "min_ms": 26.35785405000064,
+                "samples_ms": [
+                  26.35785405000064,
+                  27.509934649999934,
+                  26.471338550000212,
+                  26.9462517000008,
+                  26.678577849999385,
+                  27.11491869999918,
+                  26.74368554999944
+                ]
+              },
+              "native_int8": {
+                "median_ms": 25.83629674999912,
+                "min_ms": 25.335063699999694,
+                "samples_ms": [
+                  25.533189899999797,
+                  26.137688650000257,
+                  25.88962224999989,
+                  25.83629674999912,
+                  25.639789599999574,
+                  25.93935520000059,
+                  25.335063699999694
+                ]
+              }
+            }
+          },
+          "state_bytes": 3010217,
+          "fp32_storage_bytes": 6391256,
+          "scope": "native dynamic INT8 linear kernels; mixed precision model"
+        },
+        "ending-wide-ff": {
+          "step": 216640,
+          "quantization_scope": "ff",
+          "fp32": {
+            "documents": 2048,
+            "targets": 958640,
+            "nll": 1085346.8389282227,
+            "perplexity": 3.1023923398339237,
+            "bits_per_utf8_byte": 1.0417557362307897
+          },
+          "native_int8": {
+            "documents": 2048,
+            "targets": 958640,
+            "nll": 1090258.3934326172,
+            "perplexity": 3.1183281138104175,
+            "bits_per_utf8_byte": 1.0464700265343536
+          },
+          "int8_linear_layers": 16,
+          "int8_linear_weight_elements": 1179648,
+          "profiler_ops": [
+            "quantized::linear_dynamic"
+          ],
+          "native_state_reload_bit_exact": true,
+          "latency": {
+            "1": {
+              "fp32": {
+                "median_ms": 3.4718507999997428,
+                "min_ms": 3.4196913000002382,
+                "samples_ms": [
+                  3.876814550000063,
+                  3.4718507999997428,
+                  3.4444743999998195,
+                  3.4338604500007364,
+                  3.4196913000002382,
+                  3.5363643500005537,
+                  3.5345771999999442
+                ]
+              },
+              "native_int8": {
+                "median_ms": 4.213858149999794,
+                "min_ms": 4.082420049999769,
+                "samples_ms": [
+                  4.213858149999794,
+                  4.186892999999259,
+                  4.29649825000098,
+                  4.21769675000121,
+                  4.082420049999769,
+                  4.087595500000418,
+                  4.491609599999435
+                ]
+              }
+            },
+            "16": {
+              "fp32": {
+                "median_ms": 26.4878365499996,
+                "min_ms": 26.210103600000423,
+                "samples_ms": [
+                  26.32734465000084,
+                  26.4878365499996,
+                  26.62497110000004,
+                  26.7094573499989,
+                  26.210103600000423,
+                  28.10377840000058,
+                  26.26913805000015
+                ]
+              },
+              "native_int8": {
+                "median_ms": 25.770943800000623,
+                "min_ms": 25.321733250000023,
+                "samples_ms": [
+                  25.770943800000623,
+                  25.79032364999989,
+                  25.321733250000023,
+                  25.800343349999366,
+                  25.494602349999695,
+                  26.073837900000285,
+                  25.526617900000304
+                ]
+              }
+            }
+          },
+          "state_bytes": 3009877,
+          "fp32_storage_bytes": 6391256,
+          "scope": "native dynamic INT8 linear kernels; mixed precision model"
+        },
+        "deep12-ff": {
+          "step": 192640,
+          "quantization_scope": "ff",
+          "fp32": {
+            "documents": 2048,
+            "targets": 958640,
+            "nll": 1095021.6796875,
+            "perplexity": 3.133861006882892,
+            "bits_per_utf8_byte": 1.051042003529499
+          },
+          "native_int8": {
+            "documents": 2048,
+            "targets": 958640,
+            "nll": 1100120.8906860352,
+            "perplexity": 3.1505750967084825,
+            "bits_per_utf8_byte": 1.0559364134245153
+          },
+          "int8_linear_layers": 24,
+          "int8_linear_weight_elements": 1769472,
+          "profiler_ops": [
+            "quantized::linear_dynamic"
+          ],
+          "native_state_reload_bit_exact": true,
+          "latency": {
+            "1": {
+              "fp32": {
+                "median_ms": 5.275196700000606,
+                "min_ms": 5.0944743999991715,
+                "samples_ms": [
+                  5.683531399999708,
+                  5.0944743999991715,
+                  6.169192400000156,
+                  5.924500499999397,
+                  5.187748950000071,
+                  5.214007150000555,
+                  5.275196700000606
+                ]
+              },
+              "native_int8": {
+                "median_ms": 6.147590950000392,
+                "min_ms": 6.0420245499997804,
+                "samples_ms": [
+                  6.157641100000433,
+                  6.147590950000392,
+                  6.260343399999613,
+                  6.132983499999511,
+                  6.200248499999361,
+                  6.0420245499997804,
+                  6.076725949999684
+                ]
+              }
+            },
+            "16": {
+              "fp32": {
+                "median_ms": 39.602396600000134,
+                "min_ms": 38.92441495000014,
+                "samples_ms": [
+                  39.36883069999908,
+                  39.789768750000576,
+                  40.1289276,
+                  39.602396600000134,
+                  39.338632300001564,
+                  38.92441495000014,
+                  39.80176235000101
+                ]
+              },
+              "native_int8": {
+                "median_ms": 37.985513699999274,
+                "min_ms": 37.88566210000113,
+                "samples_ms": [
+                  37.90101154999945,
+                  37.985513699999274,
+                  38.28796564999948,
+                  37.934464349999075,
+                  38.60733669999945,
+                  38.10484785000199,
+                  37.88566210000113
+                ]
+              }
+            }
+          },
+          "state_bytes": 4296259,
+          "fp32_storage_bytes": 9370568,
+          "scope": "native dynamic INT8 linear kernels; mixed precision model"
+        },
+        "scale-ff": {
+          "step": 174640,
+          "quantization_scope": "ff",
+          "fp32": {
+            "documents": 2048,
+            "targets": 958640,
+            "nll": 1104542.6483154297,
+            "perplexity": 3.1651407915478225,
+            "bits_per_utf8_byte": 1.0601805787082994
+          },
+          "native_int8": {
+            "documents": 2048,
+            "targets": 958640,
+            "nll": 1108911.3914794922,
+            "perplexity": 3.1795979841236233,
+            "bits_per_utf8_byte": 1.0643738587622364
+          },
+          "int8_linear_layers": 24,
+          "int8_linear_weight_elements": 3538944,
+          "profiler_ops": [
+            "quantized::linear_dynamic"
+          ],
+          "native_state_reload_bit_exact": true,
+          "latency": {
+            "1": {
+              "fp32": {
+                "median_ms": 7.279125150000709,
+                "min_ms": 7.056425049998438,
+                "samples_ms": [
+                  7.397158200001286,
+                  7.0655628999986675,
+                  7.056425049998438,
+                  7.279125150000709,
+                  8.069099499999766,
+                  7.223050300001432,
+                  7.594481500001393
+                ]
+              },
+              "native_int8": {
+                "median_ms": 7.8770980999991025,
+                "min_ms": 7.822336550000841,
+                "samples_ms": [
+                  7.8453988500001515,
+                  7.822336550000841,
+                  7.947593500000494,
+                  8.242484300001252,
+                  7.8770980999991025,
+                  7.958218699999975,
+                  7.87071989999788
+                ]
+              }
+            },
+            "16": {
+              "fp32": {
+                "median_ms": 63.80390539999894,
+                "min_ms": 63.54172239999798,
+                "samples_ms": [
+                  64.14112974999853,
+                  63.956296349999775,
+                  63.806563950001305,
+                  63.67697244999988,
+                  63.80390539999894,
+                  63.54172239999798,
+                  63.61900254999853
+                ]
+              },
+              "native_int8": {
+                "median_ms": 56.338596500000904,
+                "min_ms": 55.93448900000055,
+                "samples_ms": [
+                  56.56705109999791,
+                  55.93448900000055,
+                  55.97172040000089,
+                  60.142796949998,
+                  56.15594905000023,
+                  56.77765460000046,
+                  56.338596500000904
+                ]
+              }
+            }
+          },
+          "state_bytes": 6249801,
+          "fp32_storage_bytes": 16485496,
+          "scope": "native dynamic INT8 linear kernels; mixed precision model"
+        }
+      },
+      "checksums": "e8cbe2f051b9c29f0267eb7179ed8f674bcee31e9b50f6e60943c8c2d8179072  benchmark.json\n880b27f1606c00995b145e6e0d46f20e0005497ca70a872f26e8d9af7068d31d  deep12-ff-native-int8.pt\n445537a489dc756a22ccba60bb42d3e37c9fd670d7620bd58e1e506c63813bd0  ending-wide-ff-native-int8.pt\nc2eb5f4eac7c78d143ee38465539ad6db5ed976a5e16938c66dd983a343a3d85  ordinary-wide-ff-native-int8.pt\nc903df3a59f68988786da788df17d6856ed8fd8f4ccab03b567448b0fbcef0a3  scale-ff-native-int8.pt\ne683dc8013570724414d712dcd04fb39d9c6cb2575e43ef515b2ba266be0da76  execution-source.txt\n"
+    },
+    "gate": {
+      "commit": "4dca0ae078b111fcc4ada968578b1a03d9d9fa02",
+      "step": 144640,
+      "updates": 3000,
+      "stages": [
+        {
+          "updates": 1000,
+          "example_exposures": 16000,
+          "last400_loss": 0.034927188244881224
+        },
+        {
+          "updates": 1000,
+          "example_exposures": 16000,
+          "last400_loss": 0.01616541439575883
+        },
+        {
+          "updates": 1000,
+          "example_exposures": 16000,
+          "last400_loss": 0.0024045687628940016
+        }
+      ],
+      "baseline_test": {
+        "balanced_accuracy": 0.5244140625,
+        "answerable": 512,
+        "unanswerable": 512,
+        "accepted_answerable": 145,
+        "correct_abstentions": 392,
+        "exact_accepted_answers": 10,
+        "selective_accuracy": 0.03773584905660377,
+        "overflow_failures": 0,
+        "coverage": 0.2587890625,
+        "threshold": 0.01
+      },
+      "test": {
+        "balanced_accuracy": 0.5361328125,
+        "answerable": 512,
+        "unanswerable": 512,
+        "accepted_answerable": 91,
+        "correct_abstentions": 458,
+        "exact_accepted_answers": 0,
+        "selective_accuracy": 0,
+        "overflow_failures": 0,
+        "coverage": 0.1416015625,
+        "threshold": 0.01
+      },
+      "fresh_test": {
+        "balanced_accuracy": 0.5518590998043053,
+        "answerable": 511,
+        "unanswerable": 511,
+        "accepted_answerable": 97,
+        "correct_abstentions": 467,
+        "exact_accepted_answers": 1,
+        "selective_accuracy": 0.0070921985815602835,
+        "overflow_failures": 0,
+        "coverage": 0.1379647749510763,
+        "threshold": 0.01
+      },
+      "calibration": {
+        "balanced_accuracy": 0.828125,
+        "answerable": 256,
+        "unanswerable": 256,
+        "accepted_answerable": 184,
+        "correct_abstentions": 240,
+        "exact_accepted_answers": 65,
+        "selective_accuracy": 0.325,
+        "overflow_failures": 0,
+        "coverage": 0.390625,
+        "threshold": 0.01
+      },
+      "tests": null,
+      "int8_tests": null,
+      "checksums": "fb209e1853669cfe043f971129cc641e496b6c62f95d8c42fed35c0c42fde40f  benchmark.json\nfaad252b8a4d128ad1cdda33c6774aa8b38676ed40e8057cb6c740dc4191b473  config.json\n754f15cd6b3144e927db23c6987dd39b38f500292d71438cedd87c6aeeccc05c  gate-fp32.safetensors\n853e3c4c3ae86b78a415a43ab663ecafde5bdb52d60f7e6425e2839d289362bd  gate-int8.safetensors\naa42cfaea3f039df918d60936bf59b28963ffc2b5e5567b431c928d3c97e9449  gate-step142640.pt\nf28ecbd0eef543146354e980655d1c5230cd574f32765edef8a94392835ad7f9  gate-step143640.pt\n5337933fc5dd397f9f33312951fda33a0af2e6ddaaa3ca5283985c298e104fcf  gate-step144640.pt\nd1c3b8f56ba809373ebb03fc165385dfd87fe8a26774986cb07918fc54edc8fc  training.jsonl\n7ed6225a20090efca6fa1c1ff97bfc878df12ba9d1461cb2b85639816b9d346f  execution-source.txt\n",
+      "recovery_bit_exact": true
+    },
+    "byte": {
+      "commit": "03ea2898b58647b156628d81ce325be6b127dc0e",
+      "step": 156640,
+      "updates": 6000,
+      "stages": [
+        {
+          "updates": 2000,
+          "example_exposures": 32000,
+          "byte_targets": 230453,
+          "aligned_byte_targets": 197760,
+          "last400_loss": 0.10303788352874108
+        },
+        {
+          "updates": 2000,
+          "example_exposures": 32000,
+          "byte_targets": 230389,
+          "aligned_byte_targets": 197727,
+          "last400_loss": 0.05397031450716895
+        },
+        {
+          "updates": 2000,
+          "example_exposures": 32000,
+          "byte_targets": 230571,
+          "aligned_byte_targets": 197879,
+          "last400_loss": 0.035308116205924306
+        }
+      ],
+      "tests": {
+        "nonce": {
+          "total": 128,
+          "exact": 30,
+          "eos": 128,
+          "overflow": 0
+        },
+        "novel_nonce": {
+          "total": 512,
+          "exact": 143,
+          "eos": 512,
+          "overflow": 0
+        },
+        "fresh_byte": {
+          "total": 512,
+          "exact": 145,
+          "eos": 512,
+          "overflow": 0
+        }
+      },
+      "int8_tests": {
+        "nonce": {
+          "total": 128,
+          "exact": 30,
+          "eos": 128,
+          "overflow": 0
+        },
+        "novel_nonce": {
+          "total": 512,
+          "exact": 143,
+          "eos": 512,
+          "overflow": 0
+        },
+        "fresh_byte": {
+          "total": 512,
+          "exact": 145,
+          "eos": 512,
+          "overflow": 0
+        }
+      },
+      "checksums": "9b9668e69b60ae63c0a46aff977b2c8940e1d4fdc2d770ec94d057f06696164c  benchmark.json\ndccc50466957a914da8e6ac0477d68438ed540bd7dc24cb37cda740dab7a4b4f  byte-fp32.safetensors\n8b91ac91d99a354024c81f65641ceefcf7bbb0daa95c6845638f3464ba0fd6d9  byte-int8.safetensors\n617bddadf7e2f5accfc101ad65f93e51994fe98eada8e565910a50d76f777216  byte-step152640.pt\nf814ed4ab27df729466353bda068bacb5a0b6b5393dac3cbf772ff29ca8f19e4  byte-step154640.pt\n289f564fb423048439cb55fe810d49370eccef67d71b73af233b6c6e4af9f754  byte-step156640.pt\nd0012c45f57aafaa59f356884c7dc541d341b8e42e38c36fd3e332f8604dd921  config.json\ne883744b8864aefd973483e5e9c3f4bac53f3ee3de81c0820a99c6092c10c8d3  training.jsonl\n5ae795e9843771018c644d25fc109624e67087472adedefc145affb28d1dee56  execution-source.txt\n",
+      "recovery_bit_exact": true,
+      "frozen_parent_and_moments_exact": true
+    }
+  },
+  "new_corpus": {
+    "commit": "cb61a4e0dc324a3e8c33417d1f761555ae91e6a0",
+    "scope": "independent official TinyStories research; disjoint uniform tail sample, not historical admission",
+    "source_revision": "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64",
+    "full_documents_reconciled": 2715514,
+    "existing_prefix_documents": 399704,
+    "existing_total_documents": 1130571,
+    "eligible_tail_documents": 1584943,
+    "sample_seed": 250042,
+    "documents": 250000,
+    "tokens_772": 132175486,
+    "tokens_1028": 124897351,
+    "combined_persisted_documents": 1380571,
+    "combined_persisted_tokens_1028": 729194672,
+    "min_raw_id": 400008,
+    "max_raw_id": 2717687,
+    "excluded_ids": 1980,
+    "shards": [
+      {
+        "file": "tail-000.jsonl.gz",
+        "sha256": "70db66c8dcc602b99adc169bf8c72aa66bdd34fae3d5fad3a3ec75f4c27fbc56",
+        "bytes": 5941892,
+        "documents": 19678,
+        "tokens_772": 10000163,
+        "tokens_1028": 9442778
+      },
+      {
+        "file": "tail-001.jsonl.gz",
+        "sha256": "a455230b8b2516c16284f17b2070900d93614977f287e2235a3d18efbaa2594c",
+        "bytes": 5937794,
+        "documents": 19637,
+        "tokens_772": 10000175,
+        "tokens_1028": 9444448
+      },
+      {
+        "file": "tail-002.jsonl.gz",
+        "sha256": "f94f067638af19a0accddbac21ae941afcc36e3c927fddd8f7de8e55f195df26",
+        "bytes": 5924981,
+        "documents": 19218,
+        "tokens_772": 10000147,
+        "tokens_1028": 9449125
+      },
+      {
+        "file": "tail-003.jsonl.gz",
+        "sha256": "2a4cf26c8f6d930e6cf6b566110e45b14af8f15c5a3bce362c9c22dd3e82a9ae",
+        "bytes": 5913886,
+        "documents": 18762,
+        "tokens_772": 10000043,
+        "tokens_1028": 9449778
+      },
+      {
+        "file": "tail-004.jsonl.gz",
+        "sha256": "822b6c9e428af9224c4a3c7b0292df346d3b170897346ff363552ffd29311463",
+        "bytes": 5910593,
+        "documents": 18729,
+        "tokens_772": 10000023,
+        "tokens_1028": 9450249
+      },
+      {
+        "file": "tail-005.jsonl.gz",
+        "sha256": "b38381efaa16e1db67d23321eef83ce47cc2d3e89f600bdae3182ef8115fa656",
+        "bytes": 5909370,
+        "documents": 18673,
+        "tokens_772": 10000174,
+        "tokens_1028": 9450377
+      },
+      {
+        "file": "tail-006.jsonl.gz",
+        "sha256": "16dfefb843f989642fadd64eb536a95e3f0078696a4e3a91cc8350fc2dd665c0",
+        "bytes": 5911869,
+        "documents": 18736,
+        "tokens_772": 10000066,
+        "tokens_1028": 9451096
+      },
+      {
+        "file": "tail-007.jsonl.gz",
+        "sha256": "a7bea9b4e9fb5ac6337301a423c103a21813ae767c6fc051b6056194ea0fe6b5",
+        "bytes": 5916183,
+        "documents": 18742,
+        "tokens_772": 10000043,
+        "tokens_1028": 9448531
+      },
+      {
+        "file": "tail-008.jsonl.gz",
+        "sha256": "34488b162cca28c4449e198df01cf058a96d3972cffd5af2c4006eb2f70d12ee",
+        "bytes": 5923578,
+        "documents": 18780,
+        "tokens_772": 10000796,
+        "tokens_1028": 9451256
+      },
+      {
+        "file": "tail-009.jsonl.gz",
+        "sha256": "04232eeb1c37b2ee40b81a254ee99c1897b5ec95e3c4934ebff6a6d68b982c42",
+        "bytes": 5909644,
+        "documents": 18640,
+        "tokens_772": 10000032,
+        "tokens_1028": 9453474
+      },
+      {
+        "file": "tail-010.jsonl.gz",
+        "sha256": "4ac99d5e599b586a65a21a01feb9e02e912c7b3fcb17be43d439c10b5a4a158d",
+        "bytes": 5913619,
+        "documents": 18751,
+        "tokens_772": 10000252,
+        "tokens_1028": 9451787
+      },
+      {
+        "file": "tail-011.jsonl.gz",
+        "sha256": "be9d24f9e648892dc4a2666db971384e213b242a70d49e2aebf88449305bcf5b",
+        "bytes": 5907928,
+        "documents": 18799,
+        "tokens_772": 10000257,
+        "tokens_1028": 9449744
+      },
+      {
+        "file": "tail-012.jsonl.gz",
+        "sha256": "d2eaabb41b2405036cb56a6cafa39ca2654dc23ca054d7c2cbcc83700fb972d3",
+        "bytes": 5913142,
+        "documents": 18768,
+        "tokens_772": 10000022,
+        "tokens_1028": 9450969
+      },
+      {
+        "file": "tail-013.jsonl.gz",
+        "sha256": "69a7be4eac8a9f472c05acbdc2363563a654c2a1150c7e76b0b62cc196f15bf0",
+        "bytes": 1286493,
+        "documents": 4087,
+        "tokens_772": 2173293,
+        "tokens_1028": 2053739
+      }
+    ],
+    "license": "CDLA-Sharing-1.0",
+    "historical_continuation_admitted_tokens": 0,
+    "combined_persisted_tokens_772": 771155914
+  },
+  "execution_snapshot": [
+    {
+      "id": 48959111703,
+      "scope": "F24 48000 wide/deep updates",
+      "status": "in_progress"
+    },
+    {
+      "id": 48959388270,
+      "scope": "F24 repaired independent audit",
+      "status": "in_progress"
+    },
+    {
+      "id": 48959496492,
+      "scope": "F24 12000 scale updates",
+      "status": "in_progress"
+    },
+    {
+      "id": 48959635055,
+      "scope": "F24 3000 wide1536 updates",
+      "status": "in_progress"
+    },
+    {
+      "id": 48959208241,
+      "scope": "F24 6000 ending updates",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48959549290,
+      "scope": "F24 native INT8",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48959748143,
+      "scope": "F24 3000 paired gate updates",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48959345603,
+      "scope": "F24 6000 byte updates",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48960227021,
+      "scope": "250000 additional audited documents",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 48960261293,
+      "scope": "18000 calibrated ending updates",
+      "status": "in_progress"
+    },
+    {
+      "id": 48960407385,
+      "scope": "6000 factual contrastive sequence updates",
+      "status": "in_progress"
+    },
+    {
+      "id": 48960563979,
+      "scope": "EOS calibration and actual autoregressive CPU latency",
+      "status": "in_progress"
+    },
+    {
+      "id": 48960659490,
+      "scope": "6000 nine-part causal control",
+      "status": "in_progress"
+    },
+    {
+      "id": 48960806702,
+      "scope": "6000 delimiter-diverse byte continuation",
+      "status": "in_progress"
+    }
+  ],
+  "decisions": {
+    "causal": "ending222640 best recovered unseen loss; continue separate lineage; avoid duplicate ordinary training while F24 active",
+    "byte": "preserve specialized byte156640 and factual150640; address direct-copy delimiter errors with new diverse fixtures",
+    "gate": "reject paired ranking classifier replacement; original exact accepted answers fell from10 to0",
+    "native": "all four F24 selective configs passed; benchmark actual autoregressive latency and EOS calibration",
+    "corpus": "nine pinned parts; original prefix individual shard hashes; enforce 1980 exclusions",
+    "historical": "no new authorized raw-byte path; quarantine retained"
+  },
+  "additional_paid_resources_requested": false,
+  "production_changes": false,
+  "scheduled_task_changes": false,
+  "promotion": "blocked"
+}
