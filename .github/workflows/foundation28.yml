@@ -171,3 +171,49 @@ jobs:
           branch=research/foundation28-migrate-${GITHUB_RUN_ID}
           git push origin "HEAD:refs/heads/$branch"
           git ls-remote --heads origin "refs/heads/$branch"
+  independent-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch pinned retained outputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          359fadf87d30e150dd65a3d0e286f48446cc7f86 research/otl-ai/foundation27/paired-output
+          63fc5d76f1ef8926c5cbcb753131807564da61da research/otl-ai/foundation27/scale-output
+          58e7d8dadc4e32422ab0471b1df5dcd832f7111d research/otl-ai/foundation27/ending-output
+          be4e36be0818eb208a7f2982e4583c51b6908dd3 research/otl-ai/foundation27/byte-output
+          INPUTS
+      - name: Independently deserialize and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          python -m py_compile research/otl-ai/foundation25/audit27_outputs.py
+          python research/otl-ai/foundation25/audit27_outputs.py "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation27" "$RUNNER_TEMP/otl-audit"
+          (cd "$RUNNER_TEMP/otl-audit"; sha256sum -c SHA256SUMS)
+      - name: Retain audit
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation28/audit-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-audit/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation28): retain independent audit [skip ci]"
+          branch=research/foundation28-audit-${GITHUB_RUN_ID}
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
