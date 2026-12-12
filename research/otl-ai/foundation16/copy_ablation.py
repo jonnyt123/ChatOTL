@@ -9,7 +9,7 @@ from safetensors.torch import load_file,save_file
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT/'foundation15'));import depth,instruction
 from corpus import load as load_corpus
-from fresh_eval import fresh
+from fresh_eval import fresh,segments
 from independent_eval import free_answer,norm
 rc=depth.rc;tc=rc.tc;Deep=depth.DeepModel
 class CopyModel(Deep):
@@ -67,7 +67,7 @@ def source_cases(stories,tok,limit,held=False):
                 if counts[kind]>=limit//4:continue
                 if kind=='neighbor':
                     w=re.findall(r"[A-Za-z]{2,}",sentence)
-                    choices=[i for i in range(1,len(w)) if w.count(w[i-1])==1 and w[i].lower()!=w[i-1].lower()]
+                    choices=[i for i in range(1,len(w)) if sum(x.lower()==w[i-1].lower() for x in w)==1 and w[i].lower()!=w[i-1].lower()]
                     if not choices:continue
                     i=rng.choice(choices);answer=w[i]
                     q=(f'Which term immediately follows "{w[i-1]}"?' if held else rng.choice([f'Find the word after {w[i-1]}.',f'What comes next after "{w[i-1]}" in the text?',f'Give the following word: {w[i-1]}.']))
@@ -80,7 +80,7 @@ def source_cases(stories,tok,limit,held=False):
                     elif kind=='destination':
                         answer=m[2];q=f'Identify the destination reached by {name}.' if held else rng.choice([f'Where did {name} go?',f'Name the place {name} went to.',f'What place is the destination for {name}?'])
                     else:
-                        answer=m[3];verb=m[2];q=f'Identify the object involved when {name} {verb} something.' if held else rng.choice([f'What did {name} {verb}?',f'Give the object in the action: {name} {verb}.',f'Name the thing that {name} {verb}.'])
+                        answer=m[3];verb=m[2];base={'found':'find','lost':'lose','opened':'open','closed':'close','picked up':'pick up','dropped':'drop','held':'hold'}[verb];q=f'Identify the object involved when {name} {verb} something.' if held else rng.choice([f'What did {name} {base}?',f'Give the object in the action: {name} {verb}.',f'Name the thing that {name} {verb}.'])
                 prompt=(f'Passage: {sentence}\nQuestion: {q}\nAnswer:' if held else rng.choice([f'Read: {sentence}\n{q}\nAnswer:',f'Text: {sentence}\nQuestion: {q}\nAnswer:',f'{sentence}\n{q}\nAnswer:']))
                 key=norm(prompt)
                 if key in seen or len(tok.encode(prompt))+len(tok.encode(' '+answer))+2>97:continue
@@ -115,7 +115,13 @@ def main():
     docs,manifest=load_corpus(a.prefix,a.extension,a.ledger,tok)
     sets=rc.validation(a.out.parent/'copy-valid','9690bae966cc751333ae0bc13ead0db1736413cf0d89c313ec3054f80402a413',tok)
     fset,meta=fresh(a.out.parent/'copy-fresh',tok)
-    storytrain=source_cases(docs,tok,12000);storytest=source_cases(fset[1],tok,128,True)
+    reject=set(meta['validation_reject_ids'])|set(meta['selected_ids'])
+    pool=[{'id':i,'text':part.decode('utf-8').strip()} for i,part in segments(a.out.parent/'copy-fresh'/'valid.txt') if i>=1024 and i not in reject and part.strip()]
+    pool=random.Random(160057).sample(pool,4096)
+    (a.out/'source-heldout-pool-ids.txt').write_text(''.join(f"{r['id']}\n" for r in sorted(pool,key=lambda r:r['id'])))
+    storytrain=source_cases(docs,tok,12000);storytest=source_cases(pool,tok,128,True)
+    assert len(storytest)==128 and len({r['kind'] for r in storytest})==4
+    print('SOURCE_QA_COUNTS',len(storytrain),len(storytest),flush=True)
     prior=read_jsonl(a.instructions/'instruction-train.jsonl')
     authored=json.loads((ROOT/'foundation16/authored-cases.json').read_text())['cases']+json.loads((ROOT/'foundation14/independent-cases.json').read_text())['cases']
     tests={'new_lexical':read_jsonl(a.instructions/'instruction-heldout.jsonl'),'shared_lexical':read_jsonl(a.instructions/'instruction-shared-vocab-heldout.jsonl'),'authored':authored,'source_heldout':storytest}
