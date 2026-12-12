@@ -44,22 +44,22 @@ def make(n,seed,group):
     places=['garden','house','school','shop','room','park','kitchen','yard','bedroom','table','shelf','door'] if group==0 else ['attic','porch','cellar','barn','shed','hall'] if group==1 else ['dock','cave','beach','farm','gate','bridge']
     while len(out)<2*n:
         a,b,c=rng.sample(names,3);u,v=rng.sample(items,2);l,m=rng.sample(places,2);k=(len(out)//2)%4
+        verb,other=rng.sample(('carried','washed','found','bought'),2)
         if group==0:
-            passage=f'{a} carried the {u} to the {l}. {b} carried the {v} to the {m}.'
-            q=f'What did {a} carry?' if k%2==0 else f'Where did {a} go?'
-            neg=q.replace(a,c) if k<2 else (f'What did {a} buy?' if k==2 else f'Where did {a} sleep?')
+            q=f'Which item was {verb} by {a}?'
+            passage=f'{a} {verb} the {u}. {b} {other} the {v}.'
+            negpass=f'{c} {verb} the {u}. {b} {other} the {v}.' if k<2 else f'{a} {other} the {u}. {b} {verb} the {v}.'
         elif group==1:
-            passage=f'{a} left the {u} near the {l}. {b} left the {v} near the {m}.'
-            q=f'Which object was left by {a}?' if k%2==0 else f'Identify the location of the {u}.'
-            neg=q.replace(a,c).replace(u,rng.choice([x for x in items if x not in (u,v)])) if k<2 else (f'Which object did {a} repair?' if k==2 else f'Identify the purchase price of the {u}.')
+            q=f'Identify the item {a} {verb}.'
+            passage=f'First, {a} {verb} a {u}. Then {b} {other} a {v}.'
+            negpass=f'First, {c} {verb} a {u}. Then {b} {other} a {v}.' if k<2 else f'First, {a} {other} a {u}. Then {b} {verb} a {v}.'
         else:
-            passage=f'The {u} was brought to the {l} by {a}. The {v} was brought to the {m} by {b}.'
-            q=f'Name the person who brought the {u}.' if k%2==0 else f'Give the destination of the {v}.'
-            neg=q.replace(u,rng.choice([x for x in items if x not in (u,v)])).replace(v,rng.choice([x for x in items if x not in (u,v)])) if k<2 else (f'Name the person who broke the {u}.' if k==2 else f'Give the origin of the {v}.')
-        answer=(u if k%2==0 else l) if group==0 else (u if k%2==0 else l) if group==1 else (a if k%2==0 else m)
-        keys={(passage,q),(passage,neg)}
+            q=f'Name the object that {a} {verb}.'
+            passage=f'At the {l}, {a} {verb} the {u}; {b} {other} the {v}.'
+            negpass=f'At the {l}, {c} {verb} the {u}; {b} {other} the {v}.' if k<2 else f'At the {l}, {a} {other} the {u}; {b} {verb} the {v}.'
+        keys={(passage,q),(negpass,q)}
         if len(keys)!=2 or keys&seen:continue
-        seen|=keys;out.extend([{'passage':passage,'question':q,'answer':answer,'sufficient':1,'kind':k},{'passage':passage,'question':neg,'answer':'','sufficient':0,'kind':k}])
+        seen|=keys;out.extend([{'passage':passage,'question':q,'answer':u,'sufficient':1,'kind':k},{'passage':negpass,'question':q,'answer':'','sufficient':0,'kind':k}])
     return out
 def encode(tok,r):
     a=[tc.BOS]+tok.encode('Passage: '+r['passage']+'\n')
@@ -79,15 +79,17 @@ def train(m,o,rows,rng,steps):
 def evaluate(m,tok,rows):
     m.eval();result=[]
     for row in rows:
-        r=encode(tok,row);assert r
+        r=encode(tok,row)
+        if r is None:
+            result.append({**row,'score':None,'predicted_answer':'','overflow':True});continue
         x,sp,y=r;score=float(m.sufficient(torch.tensor([x]),torch.tensor([sp])).sigmoid()[0])
         z=m.spans(torch.tensor([x])).flatten();z[0]=-torch.inf;j=int(z.argmax());a,b=divmod(j,96)
-        result.append({**row,'score':score,'predicted_answer':tok.decode(x[a:b+1]).strip()})
+        result.append({**row,'overflow':False,'score':score,'predicted_answer':tok.decode(x[a:b+1]).strip()})
     return result
 def metrics(rows,th):
     pos=[r for r in rows if r['sufficient']];neg=[r for r in rows if not r['sufficient']]
-    accepted=[r for r in rows if r['score']>=th];correct=sum(r['sufficient'] and r['predicted_answer']==r['answer'] for r in accepted)
-    return {'answerable':len(pos),'unanswerable':len(neg),'accepted_answerable':sum(r['score']>=th for r in pos),'correct_abstentions':sum(r['score']<th for r in neg),'exact_accepted_answers':correct,'selective_accuracy':correct/max(1,len(accepted)),'coverage':len(accepted)/len(rows),'threshold':th}
+    accepted=[r for r in rows if not r['overflow'] and r['score']>=th];correct=sum(r['sufficient'] and r['predicted_answer']==r['answer'] for r in accepted)
+    return {'answerable':len(pos),'unanswerable':len(neg),'accepted_answerable':sum(r['score']>=th for r in pos),'correct_abstentions':sum(not r['overflow'] and r['score']<th for r in neg),'exact_accepted_answers':correct,'selective_accuracy':correct/max(1,len(accepted)),'overflow_failures':sum(r['overflow'] for r in rows),'coverage':len(accepted)/len(rows),'threshold':th}
 def main():
     p1=argparse.ArgumentParser()
     for n in ('parent','out','source'):p1.add_argument(n,type=pathlib.Path)
@@ -98,7 +100,7 @@ def main():
     old,oo,r,start=tc.load_checkpoint(a.parent/'span-step138640.pt');assert start==138640
     assert tc.state_equal(old.state_dict(),load_file(str(a.parent/'span-fp32.safetensors')));rc.verify_quant(old,a.parent/'span-int8.safetensors')
     tok=tc.bpe_class()(rc.read(ROOT/'foundation12/tokenizer-extension.json',rc.NEW_SHA))
-    training=make(12000,210056,0);cal=make(256,210057,1);test=make(512,210058,2)
+    training=make(12000,210156,0);cal=make(256,210157,1);test=make(512,210158,2)
     assert not {(v['passage'],v['question']) for v in training}&{(v['passage'],v['question']) for v in cal+test}
     rows={k:[z for v in training if v['sufficient']==k and (z:=encode(tok,v))] for k in (0,1)}
     assert min(map(len,rows.values()))>=11000
