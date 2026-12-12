@@ -891,7 +891,8 @@
     {
       "id": 48960563979,
       "scope": "EOS calibration and actual autoregressive CPU latency",
-      "status": "in_progress"
+      "status": "completed",
+      "conclusion": "success"
     },
     {
       "id": 48960659490,
@@ -915,5 +916,211 @@
   "additional_paid_resources_requested": false,
   "production_changes": false,
   "scheduled_task_changes": false,
-  "promotion": "blocked"
+  "promotion": "blocked",
+  "completed_foundation25": {
+    "eos_native": {
+      "commit": "b2b340e31b1ea14c6ea922353a240b43273ab685",
+      "run": 48960563979,
+      "step": 222640,
+      "scope": "EOS logit offset chosen only on selection256; matched held-out natural boundaries; autoregressive CPU timing with EOS disabled only for timing",
+      "bias": 1.5,
+      "calibration_baseline": {
+        "end": {
+          "count": 256,
+          "mean_probability": 0.9050262395332177,
+          "positive_over_half": 246,
+          "mean_nll": 0.20158157552861586
+        },
+        "internal": {
+          "count": 256,
+          "mean_probability": 0.00822040933549869,
+          "positive_over_half": 2,
+          "mean_nll": 0.01690252986541066
+        },
+        "near_end": {
+          "count": 256,
+          "mean_probability": 0.0035273294435794237,
+          "positive_over_half": 1,
+          "mean_nll": 0.004975140830146009
+        },
+        "balanced_accuracy": 0.9775390625
+      },
+      "calibration_adjusted": {
+        "end": {
+          "count": 256,
+          "mean_probability": 0.9623243343230128,
+          "positive_over_half": 253,
+          "mean_nll": 0.10856297943816244
+        },
+        "internal": {
+          "count": 256,
+          "mean_probability": 0.013239089234819687,
+          "positive_over_half": 3,
+          "mean_nll": 0.03274874486811474
+        },
+        "near_end": {
+          "count": 256,
+          "mean_probability": 0.0071775984930860974,
+          "positive_over_half": 1,
+          "mean_nll": 0.012782387301418268
+        },
+        "balanced_accuracy": 0.990234375
+      },
+      "test_baseline": {
+        "end": {
+          "count": 2047,
+          "mean_probability": 0.9107649451549369,
+          "positive_over_half": 1964,
+          "mean_nll": 0.13727336079143945
+        },
+        "internal": {
+          "count": 2047,
+          "mean_probability": 0.01612040497239036,
+          "positive_over_half": 31,
+          "mean_nll": 0.04010693126774963
+        },
+        "near_end": {
+          "count": 2047,
+          "mean_probability": 0.01463744994691193,
+          "positive_over_half": 28,
+          "mean_nll": 0.03806114564501147
+        },
+        "balanced_accuracy": 0.9725207620908647
+      },
+      "test_adjusted": {
+        "end": {
+          "count": 2047,
+          "mean_probability": 0.9681484584228237,
+          "positive_over_half": 2029,
+          "mean_nll": 0.05280930334197896
+        },
+        "internal": {
+          "count": 2047,
+          "mean_probability": 0.02260128943218578,
+          "positive_over_half": 47,
+          "mean_nll": 0.06909715137931279
+        },
+        "near_end": {
+          "count": 2047,
+          "mean_probability": 0.019793388986682908,
+          "positive_over_half": 39,
+          "mean_nll": 0.06384300810614188
+        },
+        "balanced_accuracy": 0.9851001465559356
+      },
+      "native_test_adjusted": {
+        "end": {
+          "count": 2047,
+          "mean_probability": 0.9662293010691001,
+          "positive_over_half": 2029,
+          "mean_nll": 0.05524672582000632
+        },
+        "internal": {
+          "count": 2047,
+          "mean_probability": 0.022820970550122395,
+          "positive_over_half": 47,
+          "mean_nll": 0.06890460824681197
+        },
+        "near_end": {
+          "count": 2047,
+          "mean_probability": 0.019650797535975473,
+          "positive_over_half": 39,
+          "mean_nll": 0.06285513637706296
+        },
+        "balanced_accuracy": 0.9851001465559356
+      },
+      "native_reload_exact": true,
+      "native_perplexity": {
+        "documents": 2048,
+        "targets": 971387,
+        "nll": 1107646.9627685547,
+        "perplexity": 3.1276240023877606,
+        "bits_per_utf8_byte": 1.0492352190771546
+      },
+      "fp32_perplexity": {
+        "documents": 2048,
+        "targets": 971387,
+        "nll": 1102447.2274169922,
+        "perplexity": 3.110926879559046,
+        "bits_per_utf8_byte": 1.0443096916806787
+      },
+      "native_bytes": 3008453,
+      "generation_summary": {
+        "base_eos": 13,
+        "adjusted_eos": 17,
+        "native_eos": 25,
+        "native_exact_sequence": 8
+      },
+      "latency": {
+        "1": {
+          "fp32": {
+            "median_ms_per_token": 3.5080636562501155,
+            "samples": [
+              3.516124031250456,
+              3.5080636562501155,
+              3.516890500000258,
+              3.506787500000108,
+              3.503379156249764
+            ]
+          },
+          "native_int8": {
+            "median_ms_per_token": 3.518546343750373,
+            "samples": [
+              3.5218234375005153,
+              3.518546343750373,
+              3.514229062499652,
+              3.5259703750005755,
+              3.5159109687503687
+            ]
+          }
+        },
+        "2": {
+          "fp32": {
+            "median_ms_per_token": 2.737264562500563,
+            "samples": [
+              2.7830822812493494,
+              2.739247968750469,
+              2.7345695625005106,
+              2.737264562500563,
+              2.7364484687497637
+            ]
+          },
+          "native_int8": {
+            "median_ms_per_token": 3.1891687187499684,
+            "samples": [
+              3.188218624999628,
+              3.203355750000192,
+              3.1891687187499684,
+              3.2079104062505692,
+              3.181176500000049
+            ]
+          }
+        },
+        "4": {
+          "fp32": {
+            "median_ms_per_token": 2.8577622812502312,
+            "samples": [
+              2.836967781250088,
+              2.853855906249869,
+              2.8577622812502312,
+              2.8631622812502755,
+              2.8811481562502905
+            ]
+          },
+          "native_int8": {
+            "median_ms_per_token": 3.496189843749775,
+            "samples": [
+              3.491569562499741,
+              3.5157861875001473,
+              3.496189843749775,
+              3.4881634062502442,
+              3.5062874687499246
+            ]
+          }
+        }
+      },
+      "promotion": "blocked",
+      "checksums": "e162503079e7b7be5af498e25ec7d7f6d87e85e8c7fd2627060c3f92b2c05a4e  benchmark.json\n0921bfa219714a334aaba3b9941169d115260ef816a9d0ed79a2644bbb3c653d  ending-native-int8.pt\nf4c0b766ded4e6f7cbfe5010a76bbbb0c7d32e90f71428b81007d0b28d5aa3db  execution-source.txt\n"
+    }
+  }
 }
