@@ -1,0 +1,61 @@
+name: Foundation13 audited corpus milestones
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation13-corpus.yml']
+permissions:
+  contents: write
+jobs:
+  prefix:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Compile exact rare-first gate and run independent brute-force checks
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/foundation13
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror audit.cpp -o /tmp/otl-audit13
+          /tmp/otl-audit13
+          python -m py_compile count_and_shard.py
+      - name: Qualify bounded candidate prefix against all official validation
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/foundation12
+          python control_corpus.py "$RUNNER_TEMP/otl-prefix" /tmp/otl-audit13 --cutoff 200000
+      - name: Count exact tokens and build immutable compressed corpus
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/foundation13
+          python count_and_shard.py "$RUNNER_TEMP/otl-prefix" "$RUNNER_TEMP/otl-shards"
+          python - "$RUNNER_TEMP/otl-shards" <<'PY'
+          import gzip,hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);m=json.loads((root/'manifest.json').read_text());last=-1;docs=0;totals=[0,0]
+          for s in m['shards']:
+              p=root/s['file'];assert p.stat().st_size<40_000_000
+              with p.open('rb') as f:assert hashlib.file_digest(f,'sha256').hexdigest()==s['sha256']
+              with gzip.open(p,'rt',encoding='utf-8') as f:
+                  for line in f:
+                      r=json.loads(line);assert last<r['upstream_id']!=569570;last=r['upstream_id']
+                      assert hashlib.sha256(r['text'].encode()).hexdigest()==r['text_sha256']
+                      docs+=1;totals[0]+=r['tokens_772'];totals[1]+=r['tokens_1028']
+          assert docs==m['documents'] and totals==[m['tokens_772'],m['tokens_1028']]
+          assert m['historical_continuation_admitted_tokens']==0
+          print('PERSISTENCE_VERIFIED',docs,totals)
+          PY
+      - name: Persist independent candidate shards on separate research branch
+        run: |
+          set -euo pipefail
+          branch=research/foundation13-corpus
+          test -z "$(git ls-remote --heads origin "refs/heads/$branch")"
+          dest=research/otl-ai/foundation13/corpus-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-shards/"* "$dest/"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation13): persist verified independent corpus candidates [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
