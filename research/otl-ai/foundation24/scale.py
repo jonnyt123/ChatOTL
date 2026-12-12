@@ -65,7 +65,7 @@ def main():
         lr=(.00004,.000025,.000012,.000008,.000005,.000003)[min(i,5)] if a.mode=='small' else (.000055,.000025,.000015,.000009,.000005,.000003)[min(i,5)]
         for g in o.param_groups:g['lr']=lr
         tr=tc.train(m,o,docs,r,block,'foundation24-'+a.mode+'-'+str(i+1));exposures+=tr['target_exposures'];step=start+(i+1)*block
-        cp=a.out/f'model-step{step}.pt';tc.save_checkpoint(cp,m,o,r,step)
+        cp=a.out/f'{stem}-step{step}.pt';tc.save_checkpoint(cp,m,o,r,step)
         ev=tc.evaluate(m,*sets[1]);stages.append({'step':step,'lr':lr,'training':tr,'selection':ev,'checkpoint':cp.name})
         print('F24_SCALE_STAGE',json.dumps(stages[-1]),flush=True)
     best=min(stages,key=lambda x:x['selection']['bits_per_utf8_byte'])
@@ -75,8 +75,8 @@ def main():
     tc.train(x,xo,docs,xr,8,'uninterrupted');tc.train(y,yo,docs,yr,4,'interrupted-a')
     temp=a.out/'recovery.pt';tc.save_checkpoint(temp,y,yo,yr,step+4);y,yo,yr,_=tc.load_checkpoint(temp);tc.train(y,yo,docs,yr,4,'interrupted-b');temp.unlink()
     assert tc.state_equal(x.state_dict(),y.state_dict()) and tc.state_equal(xo.state_dict(),yo.state_dict()) and xr.getstate()==yr.getstate()
-    save_file({k:v.detach().cpu().contiguous() for k,v in m.state_dict().items()},str(a.out/'model-fp32.safetensors'))
-    qm=tc.quantize(m,a.out/'model-int8.safetensors');rc.verify_quant(m,a.out/'model-int8.safetensors')
+    save_file({k:v.detach().cpu().contiguous() for k,v in m.state_dict().items()},str(a.out/'wideff-fp32.safetensors'))
+    qm=tc.quantize(m,a.out/'wideff-int8.safetensors');rc.verify_quant(m,a.out/'model-int8.safetensors')
     quant=rc.evaluate(qm,sets);qfresh=tc.evaluate(qm,*freshset)
     config={'vocab':1028,'context':96,'layers':12,'width':96,'heads':4,'ff':1536,'tied_embedding':True}
     report={'mode':a.mode,'config':config,'parent_step':start,'parent_checks':parent_checks,'final_checks':finalchecks,'migration':migration,'actual_updates':a.steps,'additional_target_exposures':exposures,'selected_step':step,'selected_checkpoint':best['checkpoint'],'corpus':manifest,'stages':stages,'baseline':base,'final_fp32':final,'final_int8_dequantized':quant,'fresh_holdout':meta,'baseline_fresh':basefresh,'final_fresh':finalfresh,'int8_fresh':qfresh,'baseline_order':baseorder,'final_order':finalorder,'baseline_generation':basegen,'final_generation':diag.generations(m,tok,96),'final_diagnostics':diag.evaluate(m,tok,96),'recovery_bit_exact':True,'promotion':'blocked','historical_admission':0}
