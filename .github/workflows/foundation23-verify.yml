@@ -1,0 +1,68 @@
+name: Foundation23 independent corpus and native checkpoint verification
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation23-verify.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Materialize all verified source and model revisions
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          d0ce4d4b26c8424077bcc21368e7d804ee7727c5 research/otl-ai/foundation22/small-output
+          2a7588ead09f6b319cf99033bd5a6f8d21187f8d research/otl-ai/foundation21/wide-output
+          0efea9da54f1370fff33a9a789aa9ce73fa53fff research/otl-ai/foundation22/response-output
+          144791f9b50902e60e8981064aba9d8a2bef2cf9 research/otl-ai/foundation22/gate-output
+          4c31be0756b7c9fe5897471c3edac41f183cb623 research/otl-ai/foundation22/wide-memory-output
+          d3024058aa6d3b5418513cc5fc79b756765d7ef8 research/otl-ai/foundation19/span-output
+          5ea9b19c5e507ba9b3b3daca5aa7c7f40bda9533 research/otl-ai/foundation22/native-int8-output
+          ce1036993b9128aad66eb24d8e10fd6f5580fd66 research/otl-ai/foundation13/corpus-output
+          5f0f285cf49b3d83d9786ada063cefb5740e625a research/otl-ai/foundation14/corpus-output
+          53454f2f3b8ba207d53edac72719cc6ffc1ffdc4 research/otl-ai/foundation14/ledger-output
+          7bd77b27ec1fd837d419a7019730f5ad077bfdad research/otl-ai/foundation16/tail-output
+          01ea85a72a37d199a233b11360f8404f0fd89c14 research/otl-ai/foundation19/long-tail-output
+          aabb6452ddeedadd0f83e0489fd5d2b6d25ac176 research/otl-ai/foundation21/corpus-output
+          ac014c56c755644a3a024ecc93b3b98d97183ba5 research/otl-ai/foundation22/corpus-output
+          04861cc3da1dd7838e54ea06de694ea2ab5b80c6 research/otl-ai/foundation23/corpus-output
+          INPUTS
+      - name: Reverify binary checkpoints, fresh generation, corpus and matched controls
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          python research/otl-ai/foundation23/verify.py "$RUNNER_TEMP/otl-inputs/research/otl-ai" "$RUNNER_TEMP/otl-result"
+          cd "$RUNNER_TEMP/otl-result"
+          sha256sum -c SHA256SUMS
+      - name: Publish independently verified results
+        run: |
+          set -euo pipefail
+          branch=research/foundation23-verification
+          git fetch --depth=1 origin "refs/heads/$branch"
+          git checkout --detach FETCH_HEAD
+          dest=research/otl-ai/foundation23/verification-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation23): retain independent checkpoint verification [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
