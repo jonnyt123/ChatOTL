@@ -48,7 +48,7 @@ void tests(){
  Passage p;p.add(1,a);assert(p.query(b).count(1));W c=a;for(U i=0;i<c.size();i+=20)c[i]=900+i;assert(p.query(c).empty());
  Join j;j.add(1,shingles(a));assert(j.query(shingles(b))==std::vector<U>{1});assert(j.query(shingles(W{1,2,3,4,5})).empty());
  H seed=123;auto rnd=[&](){seed=seed*6364136223846793005ULL+1;return seed>>32;};
- for(int trial=0;trial<300;++trial){Join x;std::vector<SS> all;for(U i=0;i<40;++i){SS s;for(U z=0;z<1+rnd()%25;++z)s.push_back(S{U(rnd()%30),2,3,4,5});std::sort(s.begin(),s.end(),Order{});s.erase(std::unique(s.begin(),s.end()),s.end());std::vector<U> expected;for(U q=0;q<all.size();++q)if(near(s,all[q]))expected.push_back(q);assert(x.query(s)==expected);all.push_back(s);x.add(i,std::move(s));}}
+ for(int trial=0;trial<300;++trial){Join x;std::vector<SS> all;for(U i=0;i<40;++i){SS s;for(U z=0;z<1+rnd()%25;++z)s.push_back(S{U(rnd()%30),2,3,4,5});std::sort(s.begin(),s.end(),Order{});s.erase(std::unique(s.begin(),s.end()),s.end());std::vector<U> expected;for(U q=0;q<all.size();++q){size_t intersection=0;for(const S &a:s)if(std::find(all[q].begin(),all[q].end(),a)!=all[q].end())++intersection;bool brute=!s.empty()&&!all[q].empty()&&5*intersection>=4*(s.size()+all[q].size()-intersection);assert(near(s,all[q])==brute);if(brute)expected.push_back(q);}assert(x.query(s)==expected);all.push_back(s);x.add(i,std::move(s));}}
  std::cout<<"NATIVE_TESTS passed 300 randomized joins and exact passage fixtures\n";
 }
 int main(int argc,char**argv){
