@@ -46,10 +46,10 @@ void tests(){
  std::cout<<"NATIVE_TESTS passed 300 randomized joins and exact passage fixtures\n";
 }
 int main(int argc,char**argv){
- tests();if(argc==1)return 0;if(argc!=5)throw std::runtime_error("valid.bin train.bin prefix_last_raw_index rejected.tsv");
- U cutoff=std::stoul(argv[3]);std::ifstream v(argv[1],std::ios::binary),t(argv[2],std::ios::binary);std::ofstream rejects(argv[4]);if(!v||!t||!rejects)throw std::runtime_error("file open failed");
+ tests();if(argc==1)return 0;if(argc!=5&&argc!=7)throw std::runtime_error("valid.bin train.bin prefix_last_raw_index rejected.tsv [expected_train valid_rejected.tsv]");
+ H expected_train=argc==7?std::stoull(argv[5]):2717493;std::ofstream vrejects;if(argc==7){vrejects.open(argv[6]);if(!vrejects)throw std::runtime_error("validation ledger open failed");}U cutoff=std::stoul(argv[3]);std::ifstream v(argv[1],std::ios::binary),t(argv[2],std::ios::binary);std::ofstream rejects(argv[4]);if(!v||!t||!rejects)throw std::runtime_error("file open failed");
  Passage passages;Join heldout,prefix_join;U id;W w;H vn=0,tn=0,vp=0,vj=0,tp=0,tj=0,within=0,pn=0,pr=0,empty=0,train_pass_pairs=0,train_near_pairs=0;
- while(read(v,id,w)){auto a=passages.query(w);auto s=shingles(w);auto b=heldout.query(s);vp+=a.size();vj+=b.size();if(s.empty())++empty;passages.add(id,w);heldout.add(id,std::move(s));++vn;}
+ while(read(v,id,w)){auto a=passages.query(w);auto s=shingles(w);auto b=heldout.query(s);vp+=a.size();vj+=b.size();if(argc==7&&(!a.empty()||!b.empty()||s.empty()))vrejects<<id<<'\n';if(s.empty())++empty;passages.add(id,w);heldout.add(id,std::move(s));++vn;}
  while(read(t,id,w)){if(id==569570)throw std::runtime_error("excluded upstream ID present");auto p=passages.query(w);auto s=shingles(w);auto q=heldout.query(s);bool bad=!p.empty()||!q.empty()||s.empty();tp+=!p.empty();tj+=!q.empty();train_pass_pairs+=p.size();train_near_pairs+=q.size();if(s.empty())++empty;
  if(id<=cutoff){++pn;auto r=prefix_join.query(s);within+=r.size();if(!r.empty())bad=true; // holdout and earlier-prefix precedence
  if(bad)++pr;
@@ -58,6 +58,6 @@ int main(int argc,char**argv){
  }
  if(bad)rejects<<id<<'\t'<<p.size()<<'\t'<<q.size()<<'\n';
  ++tn;}
- if(vn!=27630||tn!=2717493)throw std::runtime_error("incomplete corpus");
+ if(vn!=27630||tn!=expected_train)throw std::runtime_error("incomplete corpus");
  std::cout<<"AUDIT_RESULT {\"validation_documents\":"<<vn<<",\"training_documents\":"<<tn<<",\"validation_passage_pairs\":"<<vp<<",\"validation_near_pairs\":"<<vj<<",\"training_passage_documents\":"<<tp<<",\"training_passage_pairs\":"<<train_pass_pairs<<",\"training_near_documents\":"<<tj<<",\"training_near_pairs\":"<<train_near_pairs<<",\"prefix_cutoff\":"<<cutoff<<",\"prefix_documents\":"<<pn<<",\"prefix_within_near_pairs\":"<<within<<",\"prefix_rejected\":"<<pr<<",\"empty_shingle_documents\":"<<empty<<",\"heldout_candidates\":"<<heldout.candidates<<",\"prefix_candidates\":"<<prefix_join.candidates<<",\"admitted_training_tokens\":0}\n";
 }
