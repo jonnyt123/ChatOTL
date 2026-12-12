@@ -1,0 +1,29 @@
+name: Foundation13 edition rights evidence
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation13-editions.yml']
+permissions:
+  contents: read
+jobs:
+  evidence:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/rights-venv"
+          source "$RUNNER_TEMP/rights-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir PyYAML==6.0.3
+          python research/otl-ai/foundation13/edition_evidence.py "$RUNNER_TEMP/edition-evidence.json"
+          sha256sum "$RUNNER_TEMP/edition-evidence.json"
+          python - "$RUNNER_TEMP/edition-evidence.json" <<'PY'
+          import sys,json
+          d=json.load(open(sys.argv[1]))
+          for r in d['records']:print('EDITION_RECORD',json.dumps(r,ensure_ascii=False,separators=(',',':')))
+          assert d['metadata_retrieved']==44
+          PY
