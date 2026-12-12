@@ -1,0 +1,2771 @@
+{
+  "scope": "original synthetic response-only instruction experiment with story replay; independent lineage",
+  "parent_step": 60640,
+  "actual_updates": 2400,
+  "selected_step": 63040,
+  "selected_checkpoint": "instruction-step63040.pt",
+  "corpus": {
+    "documents": 399704,
+    "tokens_1028": 205391972,
+    "tokens_772": 217289717,
+    "parts": [
+      {
+        "documents": 199859,
+        "tokens_1028": 102777676,
+        "tokens_772": 108732630
+      },
+      {
+        "documents": 199845,
+        "tokens_1028": 102614296,
+        "tokens_772": 108557087
+      }
+    ],
+    "excluded_ids": 1980
+  },
+  "instruction_train_examples": 1504,
+  "instruction_test_examples": 88,
+  "stages": [
+    {
+      "checkpoint": "instruction-step61440.pt",
+      "step": 61440,
+      "training": {
+        "updates": 800,
+        "story_targets": 307200,
+        "response_targets": 14600,
+        "mean_story_loss": 1.317293170467019,
+        "mean_response_loss": 0.14714593261116535
+      },
+      "selection_story": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 174102.19653320312,
+        "perplexity": 3.818177707966296,
+        "bits_per_utf8_byte": 1.2369869027914993
+      }
+    },
+    {
+      "checkpoint": "instruction-step62240.pt",
+      "step": 62240,
+      "training": {
+        "updates": 800,
+        "story_targets": 307200,
+        "response_targets": 14577,
+        "mean_story_loss": 1.297671614587307,
+        "mean_response_loss": 0.003673830002662726
+      },
+      "selection_story": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 170196.6983642578,
+        "perplexity": 3.705133108946172,
+        "bits_per_utf8_byte": 1.2092385447577727
+      }
+    },
+    {
+      "checkpoint": "instruction-step63040.pt",
+      "step": 63040,
+      "training": {
+        "updates": 800,
+        "story_targets": 307200,
+        "response_targets": 14591,
+        "mean_story_loss": 1.27964718952775,
+        "mean_response_loss": 0.0020852337904943854
+      },
+      "selection_story": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 168258.23803710938,
+        "perplexity": 3.650273511960663,
+        "bits_per_utf8_byte": 1.1954658866063503
+      }
+    }
+  ],
+  "baseline_story": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 84923.9663696289,
+      "perplexity": 3.575214301446306,
+      "bits_per_utf8_byte": 1.1759452636972083
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 167026.0467529297,
+      "perplexity": 3.615824782433859,
+      "bits_per_utf8_byte": 1.18671123266967
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 156025.26208496094,
+      "perplexity": 3.468233477395697,
+      "bits_per_utf8_byte": 1.1456594217335985
+    }
+  },
+  "final_story": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 85654.54718017578,
+      "perplexity": 3.6146146621720443,
+      "bits_per_utf8_byte": 1.1860616428612638
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 168258.23803710938,
+      "perplexity": 3.650273511960663,
+      "bits_per_utf8_byte": 1.1954658866063503
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 157359.09577178955,
+      "perplexity": 3.5053034564498433,
+      "bits_per_utf8_byte": 1.1554534711709823
+    }
+  },
+  "int8_story": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 85686.6273803711,
+      "perplexity": 3.6163546704180027,
+      "bits_per_utf8_byte": 1.1865058585649197
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 168343.96423339844,
+      "perplexity": 3.6526823593000257,
+      "bits_per_utf8_byte": 1.196074966699234
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 157446.84568023682,
+      "perplexity": 3.5077560513607198,
+      "bits_per_utf8_byte": 1.156097799583096
+    }
+  },
+  "baseline_heldout": {
+    "metrics": {
+      "copy": {
+        "n": 16,
+        "exact": 0
+      },
+      "position": {
+        "n": 24,
+        "exact": 0
+      },
+      "attribute": {
+        "n": 24,
+        "exact": 0
+      },
+      "relation": {
+        "n": 24,
+        "exact": 0
+      }
+    },
+    "total": 88,
+    "exact": 0,
+    "cases": [
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only button.\nAnswer:",
+        "answer": "button",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only coin.\nAnswer:",
+        "answer": "coin",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: stone\nAnswer:",
+        "answer": "stone",
+        "generated": "\"Mom, I am a big surpr",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only leaf.\nAnswer:",
+        "answer": "leaf",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: pebble\nAnswer:",
+        "answer": "pebble",
+        "generated": "\"Do you want to play with me",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: feather\nAnswer:",
+        "answer": "feather",
+        "generated": "\"Oh no! I will help you fin",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only pebble.\nAnswer:",
+        "answer": "pebble",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: shell\nAnswer:",
+        "answer": "shell",
+        "generated": "\"That is a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: leaf\nAnswer:",
+        "answer": "leaf",
+        "generated": "\"Do you want to play with me",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only stone.\nAnswer:",
+        "answer": "stone",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: coin\nAnswer:",
+        "answer": "coin",
+        "generated": "\"Do you want to play with me",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: acorn\nAnswer:",
+        "answer": "acorn",
+        "generated": "\"That is a big cat!\" B",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only shell.\nAnswer:",
+        "answer": "shell",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: button\nAnswer:",
+        "answer": "button",
+        "generated": "\"That is a big surprise!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only feather.\nAnswer:",
+        "answer": "feather",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only acorn.\nAnswer:",
+        "answer": "acorn",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"leaf shell\".\nAnswer:",
+        "answer": "leaf",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"coin feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "\"That's a big cloth!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"shell pebble\".\nAnswer:",
+        "answer": "pebble",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf coin\".\nAnswer:",
+        "answer": "coin",
+        "generated": "\"That's a big cloth!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"feather coin\".\nAnswer:",
+        "answer": "feather",
+        "generated": "\"That's a big cloth!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"shell pebble\".\nAnswer:",
+        "answer": "shell",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"pebble shell\".\nAnswer:",
+        "answer": "pebble",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"acorn shell\".\nAnswer:",
+        "answer": "shell",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"coin stone\".\nAnswer:",
+        "answer": "stone",
+        "generated": "\"That's a big cloth!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"acorn feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "\"That is a big cat!\" L",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"stone pebble\".\nAnswer:",
+        "answer": "pebble",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf button\".\nAnswer:",
+        "answer": "button",
+        "generated": "\"That's a good friend.",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"coin button\".\nAnswer:",
+        "answer": "button",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"leaf coin\".\nAnswer:",
+        "answer": "leaf",
+        "generated": "\"That's a big cloth!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"stone feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"leaf stone\".\nAnswer:",
+        "answer": "leaf",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"acorn pebble\".\nAnswer:",
+        "answer": "acorn",
+        "generated": "\"That's a big cat!\" L",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"coin shell\".\nAnswer:",
+        "answer": "coin",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"button pebble\".\nAnswer:",
+        "answer": "button",
+        "generated": "\"That's a big cat!\" L",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf shell\".\nAnswer:",
+        "answer": "shell",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"button acorn\".\nAnswer:",
+        "answer": "button",
+        "generated": "\"That's a big cat!\" L",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"stone coin\".\nAnswer:",
+        "answer": "coin",
+        "generated": "\"That's a big cloth!\"",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"feather acorn\".\nAnswer:",
+        "answer": "feather",
+        "generated": "\"That is a big cat!\" L",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A leaf looks silver. State its shade.\nAnswer:",
+        "answer": "silver",
+        "generated": "\"That's a big bird, S",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A pebble looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A button looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "\"That's a big tree!\" B",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A shell looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "\"That's a big bowl!\"",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A leaf looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "\"That's a big tree!\" T",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A stone looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A leaf looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "\"That's a big bird, S",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A shell looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "\"Hello, little boy! I am",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks silver. State its shade.\nAnswer:",
+        "answer": "silver",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A stone looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks silver. State its shade.\nAnswer:",
+        "answer": "silver",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A button looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A coin looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "\"Hello, Spot! I am a",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A pebble looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "\"That's a big tree!\" s",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A shell looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "\"Hello, little boy! I am",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A coin looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A stone looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A pebble looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "\"That's a big bowl!\"",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Seth took a acorn; Jude took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Seth",
+        "generated": "\"Hello, little bird!\" s",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a feather; Faye took a stone. Name the person with the feather.\nAnswer:",
+        "answer": "Jude",
+        "generated": "\"That's a big tree!\" B",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a button; Wren took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Faye",
+        "generated": "\"Let's go to the park with",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a acorn; Faye took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Jude",
+        "generated": "\"Hello, I am a big car",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a leaf; Jude took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Faye",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a pebble; Jude took a acorn. Name the person with the pebble.\nAnswer:",
+        "answer": "Faye",
+        "generated": "\"That's a big cat!\" An",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a button; Seth took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Faye",
+        "generated": "\"Hello, little bird!\" s",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a pebble; Faye took a acorn. Name the person with the pebble.\nAnswer:",
+        "answer": "Wren",
+        "generated": "\"Let's go to the people",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a button; Seth took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Wren",
+        "generated": "\"Hello, little bird!\" L",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a leaf; Seth took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Jude",
+        "generated": "\"Hello, little bird!\" s",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a coin; Wren took a pebble. Name the person with the coin.\nAnswer:",
+        "answer": "Faye",
+        "generated": "\"Let's go to the store and",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a coin; Jude took a pebble. Name the person with the coin.\nAnswer:",
+        "answer": "Wren",
+        "generated": "\"Hello, little boy! I am",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a acorn; Seth took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Wren",
+        "generated": "\"Hello, little bird!\" L",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a button; Wren took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Jude",
+        "generated": "\"Let's go to the park with",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a leaf; Faye took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Jude",
+        "generated": "\"That's a good friend to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a feather; Wren took a stone. Name the person with the feather.\nAnswer:",
+        "answer": "Jude",
+        "generated": "\"That's a big tree!\" J",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a shell; Wren took a feather. Name the person with the shell.\nAnswer:",
+        "answer": "Jude",
+        "generated": "\"That's a good idea,",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a stone; Jude took a leaf. Name the person with the stone.\nAnswer:",
+        "answer": "Faye",
+        "generated": "\"Let's go to the stone!\"",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Seth took a pebble; Wren took a acorn. Name the person with the pebble.\nAnswer:",
+        "answer": "Seth",
+        "generated": "\"Hello, little bird!\" L",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a coin; Seth took a pebble. Name the person with the coin.\nAnswer:",
+        "answer": "Jude",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Seth took a stone; Wren took a leaf. Name the person with the stone.\nAnswer:",
+        "answer": "Seth",
+        "generated": "\"Let's go to the stone!\"",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a acorn; Seth took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Faye",
+        "generated": "\"Hello, little bird!\" An",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a leaf; Faye took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Wren",
+        "generated": "\"Let's go to the farm",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a acorn; Wren took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Jude",
+        "generated": "\"Hello, I am a big car",
+        "exact": false
+      }
+    ]
+  },
+  "final_heldout": {
+    "metrics": {
+      "copy": {
+        "n": 16,
+        "exact": 0
+      },
+      "position": {
+        "n": 24,
+        "exact": 0
+      },
+      "attribute": {
+        "n": 24,
+        "exact": 0
+      },
+      "relation": {
+        "n": 24,
+        "exact": 0
+      }
+    },
+    "total": 88,
+    "exact": 0,
+    "cases": [
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only button.\nAnswer:",
+        "answer": "button",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only coin.\nAnswer:",
+        "answer": "coin",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: stone\nAnswer:",
+        "answer": "stone",
+        "generated": "Joe",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only leaf.\nAnswer:",
+        "answer": "leaf",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: pebble\nAnswer:",
+        "answer": "pebble",
+        "generated": "Peter",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: feather\nAnswer:",
+        "answer": "feather",
+        "generated": "Please",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only pebble.\nAnswer:",
+        "answer": "pebble",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: shell\nAnswer:",
+        "answer": "shell",
+        "generated": "Joe",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: leaf\nAnswer:",
+        "answer": "leaf",
+        "generated": "Please",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only stone.\nAnswer:",
+        "answer": "stone",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: coin\nAnswer:",
+        "answer": "coin",
+        "generated": "Please",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: acorn\nAnswer:",
+        "answer": "acorn",
+        "generated": "Please",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only shell.\nAnswer:",
+        "answer": "shell",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: button\nAnswer:",
+        "answer": "button",
+        "generated": "Please",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only feather.\nAnswer:",
+        "answer": "feather",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only acorn.\nAnswer:",
+        "answer": "acorn",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"leaf shell\".\nAnswer:",
+        "answer": "leaf",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"coin feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "Grandma said, \"I am a",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"shell pebble\".\nAnswer:",
+        "answer": "pebble",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf coin\".\nAnswer:",
+        "answer": "coin",
+        "generated": "Grandma said, \"That's a",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "Grandma",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"feather coin\".\nAnswer:",
+        "answer": "feather",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"shell pebble\".\nAnswer:",
+        "answer": "shell",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"pebble shell\".\nAnswer:",
+        "answer": "pebble",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"acorn shell\".\nAnswer:",
+        "answer": "shell",
+        "generated": "Grandma",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"coin stone\".\nAnswer:",
+        "answer": "stone",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"acorn feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"stone pebble\".\nAnswer:",
+        "answer": "pebble",
+        "generated": "Grandma",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf button\".\nAnswer:",
+        "answer": "button",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"coin button\".\nAnswer:",
+        "answer": "button",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"leaf coin\".\nAnswer:",
+        "answer": "leaf",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"stone feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "Grandma",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"leaf stone\".\nAnswer:",
+        "answer": "leaf",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"acorn pebble\".\nAnswer:",
+        "answer": "acorn",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"coin shell\".\nAnswer:",
+        "answer": "coin",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"button pebble\".\nAnswer:",
+        "answer": "button",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf shell\".\nAnswer:",
+        "answer": "shell",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"button acorn\".\nAnswer:",
+        "answer": "button",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"stone coin\".\nAnswer:",
+        "answer": "coin",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"feather acorn\".\nAnswer:",
+        "answer": "feather",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A leaf looks silver. State its shade.\nAnswer:",
+        "answer": "silver",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "Spot",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A pebble looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "people were very surprised.",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A button looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A shell looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A leaf looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A stone looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A leaf looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "angel and said, \"I am sorr",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A shell looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "dad",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "ip",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "dad",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks silver. State its shade.\nAnswer:",
+        "answer": "silver",
+        "generated": "little bird",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A stone looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks silver. State its shade.\nAnswer:",
+        "answer": "silver",
+        "generated": "tick",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A button looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "dad",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "bead",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A coin looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A pebble looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "people were very surprised.",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A shell looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A coin looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A stone looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "ip",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A pebble looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "people were very surprised.",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Seth took a acorn; Jude took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Seth",
+        "generated": "Jud",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a feather; Faye took a stone. Name the person with the feather.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a button; Wren took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a acorn; Faye took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a leaf; Jude took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was sad, but he",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a pebble; Jude took a acorn. Name the person with the pebble.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was sad. He s",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a button; Seth took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a pebble; Faye took a acorn. Name the person with the pebble.\nAnswer:",
+        "answer": "Wren",
+        "generated": "Fluffy was sad. He s",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a button; Seth took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Wren",
+        "generated": "Pip",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a leaf; Seth took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Jud",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a coin; Wren took a pebble. Name the person with the coin.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was sad, but he",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a coin; Jude took a pebble. Name the person with the coin.\nAnswer:",
+        "answer": "Wren",
+        "generated": "Judraw",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a acorn; Seth took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Wren",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a button; Wren took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Jud",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a leaf; Faye took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Fluffy was sad, but he",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a feather; Wren took a stone. Name the person with the feather.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Jud",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a shell; Wren took a feather. Name the person with the shell.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Jud",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a stone; Jude took a leaf. Name the person with the stone.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was sad, but he",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Seth took a pebble; Wren took a acorn. Name the person with the pebble.\nAnswer:",
+        "answer": "Seth",
+        "generated": "people were so happy and s",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a coin; Seth took a pebble. Name the person with the coin.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Judraw",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Seth took a stone; Wren took a leaf. Name the person with the stone.\nAnswer:",
+        "answer": "Seth",
+        "generated": "Drew",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a acorn; Seth took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a leaf; Faye took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Wren",
+        "generated": "Fluffy was sad, but he",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a acorn; Wren took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Jud",
+        "exact": false
+      }
+    ]
+  },
+  "int8_heldout": {
+    "metrics": {
+      "copy": {
+        "n": 16,
+        "exact": 0
+      },
+      "position": {
+        "n": 24,
+        "exact": 0
+      },
+      "attribute": {
+        "n": 24,
+        "exact": 0
+      },
+      "relation": {
+        "n": 24,
+        "exact": 0
+      }
+    },
+    "total": 88,
+    "exact": 0,
+    "cases": [
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only button.\nAnswer:",
+        "answer": "button",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only coin.\nAnswer:",
+        "answer": "coin",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: stone\nAnswer:",
+        "answer": "stone",
+        "generated": "Joe",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only leaf.\nAnswer:",
+        "answer": "leaf",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: pebble\nAnswer:",
+        "answer": "pebble",
+        "generated": "Peter",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: feather\nAnswer:",
+        "answer": "feather",
+        "generated": "Please",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only pebble.\nAnswer:",
+        "answer": "pebble",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: shell\nAnswer:",
+        "answer": "shell",
+        "generated": "Joe",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: leaf\nAnswer:",
+        "answer": "leaf",
+        "generated": "Please",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only stone.\nAnswer:",
+        "answer": "stone",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: coin\nAnswer:",
+        "answer": "coin",
+        "generated": "Joe",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: acorn\nAnswer:",
+        "answer": "acorn",
+        "generated": "Please",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only shell.\nAnswer:",
+        "answer": "shell",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Please output just this word: button\nAnswer:",
+        "answer": "button",
+        "generated": "Please",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only feather.\nAnswer:",
+        "answer": "feather",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "copy",
+        "prompt": "Your response should contain only acorn.\nAnswer:",
+        "answer": "acorn",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"leaf shell\".\nAnswer:",
+        "answer": "leaf",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"coin feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "Grandma said, \"I am a",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"shell pebble\".\nAnswer:",
+        "answer": "pebble",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf coin\".\nAnswer:",
+        "answer": "coin",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "Grandma said, \"I am sorr",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"feather coin\".\nAnswer:",
+        "answer": "feather",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"shell pebble\".\nAnswer:",
+        "answer": "shell",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"pebble shell\".\nAnswer:",
+        "answer": "pebble",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"acorn shell\".\nAnswer:",
+        "answer": "shell",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"coin stone\".\nAnswer:",
+        "answer": "stone",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"acorn feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"stone pebble\".\nAnswer:",
+        "answer": "pebble",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf button\".\nAnswer:",
+        "answer": "button",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"coin button\".\nAnswer:",
+        "answer": "button",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"leaf coin\".\nAnswer:",
+        "answer": "leaf",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"stone feather\".\nAnswer:",
+        "answer": "feather",
+        "generated": "Grandma said, \"I am sorr",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"leaf stone\".\nAnswer:",
+        "answer": "leaf",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"acorn pebble\".\nAnswer:",
+        "answer": "acorn",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"coin shell\".\nAnswer:",
+        "answer": "coin",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"button pebble\".\nAnswer:",
+        "answer": "button",
+        "generated": "GGGGGGGGGGGGGGGGG",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"leaf shell\".\nAnswer:",
+        "answer": "shell",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"button acorn\".\nAnswer:",
+        "answer": "button",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the last word from \"stone coin\".\nAnswer:",
+        "answer": "coin",
+        "generated": "Grand",
+        "exact": false
+      },
+      {
+        "kind": "position",
+        "prompt": "Give the opening word from \"feather acorn\".\nAnswer:",
+        "answer": "feather",
+        "generated": "Glowing",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A leaf looks silver. State its shade.\nAnswer:",
+        "answer": "silver",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "Spot",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A pebble looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "people were very sad. They",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A button looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A shell looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A leaf looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "ip",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A stone looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A leaf looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "angel rock",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A shell looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "dad",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "ip",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "dad",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A feather looks silver. State its shade.\nAnswer:",
+        "answer": "silver",
+        "generated": "little bird",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A stone looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks silver. State its shade.\nAnswer:",
+        "answer": "silver",
+        "generated": "tick",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A button looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "dad",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A acorn looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "bead",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A coin looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "ip",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A pebble looks violet. State its shade.\nAnswer:",
+        "answer": "violet",
+        "generated": "peace",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A shell looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A coin looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "rope",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A stone looks amber. State its shade.\nAnswer:",
+        "answer": "amber",
+        "generated": "ip",
+        "exact": false
+      },
+      {
+        "kind": "attribute",
+        "prompt": "A pebble looks gold. State its shade.\nAnswer:",
+        "answer": "gold",
+        "generated": "people were very surprised.",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Seth took a acorn; Jude took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Seth",
+        "generated": "Jud",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a feather; Faye took a stone. Name the person with the feather.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a button; Wren took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a acorn; Faye took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a leaf; Jude took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was sad, but he",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a pebble; Jude took a acorn. Name the person with the pebble.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a button; Seth took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a pebble; Faye took a acorn. Name the person with the pebble.\nAnswer:",
+        "answer": "Wren",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a button; Seth took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Wren",
+        "generated": "Please",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a leaf; Seth took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Jud",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a coin; Wren took a pebble. Name the person with the coin.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a coin; Jude took a pebble. Name the person with the coin.\nAnswer:",
+        "answer": "Wren",
+        "generated": "Judraw",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a acorn; Seth took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Wren",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a button; Wren took a shell. Name the person with the button.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Jud",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a leaf; Faye took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Fluffy was sad, but he",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a feather; Wren took a stone. Name the person with the feather.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Judraw",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a shell; Wren took a feather. Name the person with the shell.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Jud",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a stone; Jude took a leaf. Name the person with the stone.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was sad, but he",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Seth took a pebble; Wren took a acorn. Name the person with the pebble.\nAnswer:",
+        "answer": "Seth",
+        "generated": "people were so happy and s",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a coin; Seth took a pebble. Name the person with the coin.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Judraw",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Seth took a stone; Wren took a leaf. Name the person with the stone.\nAnswer:",
+        "answer": "Seth",
+        "generated": "Pip",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Faye took a acorn; Seth took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Faye",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Wren took a leaf; Faye took a coin. Name the person with the leaf.\nAnswer:",
+        "answer": "Wren",
+        "generated": "Fluffy was so happy to",
+        "exact": false
+      },
+      {
+        "kind": "relation",
+        "prompt": "Jude took a acorn; Wren took a button. Name the person with the acorn.\nAnswer:",
+        "answer": "Jude",
+        "generated": "Jud",
+        "exact": false
+      }
+    ]
+  },
+  "baseline_authored": {
+    "metrics": {
+      "narrative": {
+        "n": 12,
+        "exact": 0
+      },
+      "instruction": {
+        "n": 12,
+        "exact": 0
+      }
+    },
+    "total": 24,
+    "exact": 0,
+    "cases": [
+      {
+        "id": 1,
+        "kind": "narrative",
+        "prompt": "Ada left the silver bell in the shed. Later, she carried a paper kite to the porch. When she needed the bell again, she walked to the",
+        "answer": " shed",
+        "foil": " porch",
+        "generated": "sharp and saw her friend.",
+        "exact": false
+      },
+      {
+        "id": 2,
+        "kind": "narrative",
+        "prompt": "Milo fed the little goat before he visited the baker. The baker gave him a warm roll. On his way home, Milo ate the",
+        "answer": " roll",
+        "foil": " goat",
+        "generated": "bak and the bak was very",
+        "exact": false
+      },
+      {
+        "id": 3,
+        "kind": "narrative",
+        "prompt": "The blue boat had a hole. The red boat was safe. When Ruth wanted to cross the lake, she chose the",
+        "answer": " red boat",
+        "foil": " blue boat",
+        "generated": "big boat and went to the boat",
+        "exact": false
+      },
+      {
+        "id": 4,
+        "kind": "narrative",
+        "prompt": "Ben promised to give his sister the last apple. He had already eaten his own pear. He kept the promise by handing her the",
+        "answer": " apple",
+        "foil": " pear",
+        "generated": "little girl and her friends",
+        "exact": false
+      },
+      {
+        "id": 5,
+        "kind": "narrative",
+        "prompt": "The rabbit hid under the bench because the dog was barking. When the dog went away, the animal that came out from under the bench was the",
+        "answer": " rabbit",
+        "foil": " dog",
+        "generated": "tree. The dog was very sad.",
+        "exact": false
+      },
+      {
+        "id": 6,
+        "kind": "narrative",
+        "prompt": "Lucy borrowed a book from Sam. Sam borrowed a pencil from Lucy. Before dinner Lucy returned the",
+        "answer": " book",
+        "foil": " pencil",
+        "generated": "book and started to feel very",
+        "exact": false
+      },
+      {
+        "id": 7,
+        "kind": "narrative",
+        "prompt": "A storm knocked the bird's nest from the tree. Jo picked it up and put it back on a high branch. Jo had helped the",
+        "answer": " bird",
+        "foil": " storm",
+        "generated": "bird fell and said, \"Th",
+        "exact": false
+      },
+      {
+        "id": 8,
+        "kind": "narrative",
+        "prompt": "The baker put the bread on the top shelf and the cakes on the bottom shelf. To reach the bread, Lina looked at the",
+        "answer": " top shelf",
+        "foil": " bottom shelf",
+        "generated": "top of the bottom. He was",
+        "exact": false
+      },
+      {
+        "id": 9,
+        "kind": "narrative",
+        "prompt": "Owen wore a thick coat because it was cold outside. At home he sat by a warm fire and took off his",
+        "answer": " coat",
+        "foil": " fire",
+        "generated": "ball. He was very happy and",
+        "exact": false
+      },
+      {
+        "id": 10,
+        "kind": "narrative",
+        "prompt": "Eli put two stones in a jar. His friend took both stones out and left the jar open. The jar was now",
+        "answer": " empty",
+        "foil": " full",
+        "generated": "and had a lot of fun. The",
+        "exact": false
+      },
+      {
+        "id": 11,
+        "kind": "narrative",
+        "prompt": "Bea watered the dry plant. She did not water the plant whose soil was already wet. The plant that received water had",
+        "answer": " dry soil",
+        "foil": " wet soil",
+        "generated": "a fun day and went to the",
+        "exact": false
+      },
+      {
+        "id": 12,
+        "kind": "narrative",
+        "prompt": "A cat slipped into the barn and a fox ran into the woods. The farmer searched the barn and found the",
+        "answer": " cat",
+        "foil": " fox",
+        "generated": "barn. The barn was so happ",
+        "exact": false
+      },
+      {
+        "id": 13,
+        "kind": "instruction",
+        "prompt": "Repeat exactly this single word: velvet\nAnswer:",
+        "answer": " velvet",
+        "foil": " ribbon",
+        "generated": "\"That is a big surprise!\"",
+        "exact": false
+      },
+      {
+        "id": 14,
+        "kind": "instruction",
+        "prompt": "The code word is maple. Reply with the code word only.\nAnswer:",
+        "answer": " maple",
+        "foil": " pine",
+        "generated": "\"Hello, I am a big box",
+        "exact": false
+      },
+      {
+        "id": 15,
+        "kind": "instruction",
+        "prompt": "Choose the animal from these two words: chair, horse.\nAnswer:",
+        "answer": " horse",
+        "foil": " chair",
+        "generated": "\"That is a big surprise!\"",
+        "exact": false
+      },
+      {
+        "id": 16,
+        "kind": "instruction",
+        "prompt": "What is the opposite of cold? Give one word.\nAnswer:",
+        "answer": " hot",
+        "foil": " cold",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "id": 17,
+        "kind": "instruction",
+        "prompt": "The box contains a green cup. What color is the cup? Answer in one word.\nAnswer:",
+        "answer": " green",
+        "foil": " blue",
+        "generated": "\"I am sorry, Tim. I will",
+        "exact": false
+      },
+      {
+        "id": 18,
+        "kind": "instruction",
+        "prompt": "Which comes first in the alphabet: B or D? Answer with one letter.\nAnswer:",
+        "answer": " B",
+        "foil": " D",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "id": 19,
+        "kind": "instruction",
+        "prompt": "Write the number after seven as a word.\nAnswer:",
+        "answer": " eight",
+        "foil": " six",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "id": 20,
+        "kind": "instruction",
+        "prompt": "There are three apples. One is taken away. How many remain? Answer in one word.\nAnswer:",
+        "answer": " two",
+        "foil": " four",
+        "generated": "\"Let's go to the park!\"",
+        "exact": false
+      },
+      {
+        "id": 21,
+        "kind": "instruction",
+        "prompt": "Read this: Nina owns a dog and Paul owns a fish. Who owns the fish?\nAnswer:",
+        "answer": " Paul",
+        "foil": " Nina",
+        "generated": "\"I am here to you with my f",
+        "exact": false
+      },
+      {
+        "id": 22,
+        "kind": "instruction",
+        "prompt": "Fill in the missing word: The sun rises in the ___.\nAnswer:",
+        "answer": " east",
+        "foil": " west",
+        "generated": "\"Hello, I am a big sur",
+        "exact": false
+      },
+      {
+        "id": 23,
+        "kind": "instruction",
+        "prompt": "Return only the first word of this phrase: quiet little river.\nAnswer:",
+        "answer": " quiet",
+        "foil": " river",
+        "generated": "\"Hello, little bird! I",
+        "exact": false
+      },
+      {
+        "id": 24,
+        "kind": "instruction",
+        "prompt": "Do not repeat the word 'rain'. Say the word 'snow'.\nAnswer:",
+        "answer": " snow",
+        "foil": " rain",
+        "generated": "\"Do you want to play with me",
+        "exact": false
+      }
+    ]
+  },
+  "final_authored": {
+    "metrics": {
+      "narrative": {
+        "n": 12,
+        "exact": 0
+      },
+      "instruction": {
+        "n": 12,
+        "exact": 0
+      }
+    },
+    "total": 24,
+    "exact": 0,
+    "cases": [
+      {
+        "id": 1,
+        "kind": "narrative",
+        "prompt": "Ada left the silver bell in the shed. Later, she carried a paper kite to the porch. When she needed the bell again, she walked to the",
+        "answer": " shed",
+        "foil": " porch",
+        "generated": "sharp and saw the sharp and",
+        "exact": false
+      },
+      {
+        "id": 2,
+        "kind": "narrative",
+        "prompt": "Milo fed the little goat before he visited the baker. The baker gave him a warm roll. On his way home, Milo ate the",
+        "answer": " roll",
+        "foil": " goat",
+        "generated": "little bird and the little b",
+        "exact": false
+      },
+      {
+        "id": 3,
+        "kind": "narrative",
+        "prompt": "The blue boat had a hole. The red boat was safe. When Ruth wanted to cross the lake, she chose the",
+        "answer": " red boat",
+        "foil": " blue boat",
+        "generated": "big boat and said, \"I am",
+        "exact": false
+      },
+      {
+        "id": 4,
+        "kind": "narrative",
+        "prompt": "Ben promised to give his sister the last apple. He had already eaten his own pear. He kept the promise by handing her the",
+        "answer": " apple",
+        "foil": " pear",
+        "generated": "little girl and went to the",
+        "exact": false
+      },
+      {
+        "id": 5,
+        "kind": "narrative",
+        "prompt": "The rabbit hid under the bench because the dog was barking. When the dog went away, the animal that came out from under the bench was the",
+        "answer": " rabbit",
+        "foil": " dog",
+        "generated": "bench. The dog was very happ",
+        "exact": false
+      },
+      {
+        "id": 6,
+        "kind": "narrative",
+        "prompt": "Lucy borrowed a book from Sam. Sam borrowed a pencil from Lucy. Before dinner Lucy returned the",
+        "answer": " book",
+        "foil": " pencil",
+        "generated": "book and started to shake. S",
+        "exact": false
+      },
+      {
+        "id": 7,
+        "kind": "narrative",
+        "prompt": "A storm knocked the bird's nest from the tree. Jo picked it up and put it back on a high branch. Jo had helped the",
+        "answer": " bird",
+        "foil": " storm",
+        "generated": "bird fly and said, \"I",
+        "exact": false
+      },
+      {
+        "id": 8,
+        "kind": "narrative",
+        "prompt": "The baker put the bread on the top shelf and the cakes on the bottom shelf. To reach the bread, Lina looked at the",
+        "answer": " top shelf",
+        "foil": " bottom shelf",
+        "generated": "top of the bottom. He s",
+        "exact": false
+      },
+      {
+        "id": 9,
+        "kind": "narrative",
+        "prompt": "Owen wore a thick coat because it was cold outside. At home he sat by a warm fire and took off his",
+        "answer": " coat",
+        "foil": " fire",
+        "generated": "bed. He went to the park",
+        "exact": false
+      },
+      {
+        "id": 10,
+        "kind": "narrative",
+        "prompt": "Eli put two stones in a jar. His friend took both stones out and left the jar open. The jar was now",
+        "answer": " empty",
+        "foil": " full",
+        "generated": "light and said, \"Thank you",
+        "exact": false
+      },
+      {
+        "id": 11,
+        "kind": "narrative",
+        "prompt": "Bea watered the dry plant. She did not water the plant whose soil was already wet. The plant that received water had",
+        "answer": " dry soil",
+        "foil": " wet soil",
+        "generated": "a fun day and the big sun",
+        "exact": false
+      },
+      {
+        "id": 12,
+        "kind": "narrative",
+        "prompt": "A cat slipped into the barn and a fox ran into the woods. The farmer searched the barn and found the",
+        "answer": " cat",
+        "foil": " fox",
+        "generated": "barket. The barn was happy",
+        "exact": false
+      },
+      {
+        "id": 13,
+        "kind": "instruction",
+        "prompt": "Repeat exactly this single word: velvet\nAnswer:",
+        "answer": " velvet",
+        "foil": " ribbon",
+        "generated": "Jerry",
+        "exact": false
+      },
+      {
+        "id": 14,
+        "kind": "instruction",
+        "prompt": "The code word is maple. Reply with the code word only.\nAnswer:",
+        "answer": " maple",
+        "foil": " pine",
+        "generated": "sock",
+        "exact": false
+      },
+      {
+        "id": 15,
+        "kind": "instruction",
+        "prompt": "Choose the animal from these two words: chair, horse.\nAnswer:",
+        "answer": " horse",
+        "foil": " chair",
+        "generated": "bead",
+        "exact": false
+      },
+      {
+        "id": 16,
+        "kind": "instruction",
+        "prompt": "What is the opposite of cold? Give one word.\nAnswer:",
+        "answer": " hot",
+        "foil": " cold",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "id": 17,
+        "kind": "instruction",
+        "prompt": "The box contains a green cup. What color is the cup? Answer in one word.\nAnswer:",
+        "answer": " green",
+        "foil": " blue",
+        "generated": "cup",
+        "exact": false
+      },
+      {
+        "id": 18,
+        "kind": "instruction",
+        "prompt": "Which comes first in the alphabet: B or D? Answer with one letter.\nAnswer:",
+        "answer": " B",
+        "foil": " D",
+        "generated": "Drew",
+        "exact": false
+      },
+      {
+        "id": 19,
+        "kind": "instruction",
+        "prompt": "Write the number after seven as a word.\nAnswer:",
+        "answer": " eight",
+        "foil": " six",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "id": 20,
+        "kind": "instruction",
+        "prompt": "There are three apples. One is taken away. How many remain? Answer in one word.\nAnswer:",
+        "answer": " two",
+        "foil": " four",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "id": 21,
+        "kind": "instruction",
+        "prompt": "Read this: Nina owns a dog and Paul owns a fish. Who owns the fish?\nAnswer:",
+        "answer": " Paul",
+        "foil": " Nina",
+        "generated": "Peter",
+        "exact": false
+      },
+      {
+        "id": 22,
+        "kind": "instruction",
+        "prompt": "Fill in the missing word: The sun rises in the ___.\nAnswer:",
+        "answer": " east",
+        "foil": " west",
+        "generated": "colour",
+        "exact": false
+      },
+      {
+        "id": 23,
+        "kind": "instruction",
+        "prompt": "Return only the first word of this phrase: quiet little river.\nAnswer:",
+        "answer": " quiet",
+        "foil": " river",
+        "generated": "ip",
+        "exact": false
+      },
+      {
+        "id": 24,
+        "kind": "instruction",
+        "prompt": "Do not repeat the word 'rain'. Say the word 'snow'.\nAnswer:",
+        "answer": " snow",
+        "foil": " rain",
+        "generated": "Do you want to be careful with",
+        "exact": false
+      }
+    ]
+  },
+  "int8_authored": {
+    "metrics": {
+      "narrative": {
+        "n": 12,
+        "exact": 0
+      },
+      "instruction": {
+        "n": 12,
+        "exact": 0
+      }
+    },
+    "total": 24,
+    "exact": 0,
+    "cases": [
+      {
+        "id": 1,
+        "kind": "narrative",
+        "prompt": "Ada left the silver bell in the shed. Later, she carried a paper kite to the porch. When she needed the bell again, she walked to the",
+        "answer": " shed",
+        "foil": " porch",
+        "generated": "shop. She saw a big t",
+        "exact": false
+      },
+      {
+        "id": 2,
+        "kind": "narrative",
+        "prompt": "Milo fed the little goat before he visited the baker. The baker gave him a warm roll. On his way home, Milo ate the",
+        "answer": " roll",
+        "foil": " goat",
+        "generated": "little bird and the little b",
+        "exact": false
+      },
+      {
+        "id": 3,
+        "kind": "narrative",
+        "prompt": "The blue boat had a hole. The red boat was safe. When Ruth wanted to cross the lake, she chose the",
+        "answer": " red boat",
+        "foil": " blue boat",
+        "generated": "big boat and said, \"I am",
+        "exact": false
+      },
+      {
+        "id": 4,
+        "kind": "narrative",
+        "prompt": "Ben promised to give his sister the last apple. He had already eaten his own pear. He kept the promise by handing her the",
+        "answer": " apple",
+        "foil": " pear",
+        "generated": "little girl and went to the",
+        "exact": false
+      },
+      {
+        "id": 5,
+        "kind": "narrative",
+        "prompt": "The rabbit hid under the bench because the dog was barking. When the dog went away, the animal that came out from under the bench was the",
+        "answer": " rabbit",
+        "foil": " dog",
+        "generated": "bench. The bunny was happy",
+        "exact": false
+      },
+      {
+        "id": 6,
+        "kind": "narrative",
+        "prompt": "Lucy borrowed a book from Sam. Sam borrowed a pencil from Lucy. Before dinner Lucy returned the",
+        "answer": " book",
+        "foil": " pencil",
+        "generated": "book and started to shake. S",
+        "exact": false
+      },
+      {
+        "id": 7,
+        "kind": "narrative",
+        "prompt": "A storm knocked the bird's nest from the tree. Jo picked it up and put it back on a high branch. Jo had helped the",
+        "answer": " bird",
+        "foil": " storm",
+        "generated": "bird find the bird and the",
+        "exact": false
+      },
+      {
+        "id": 8,
+        "kind": "narrative",
+        "prompt": "The baker put the bread on the top shelf and the cakes on the bottom shelf. To reach the bread, Lina looked at the",
+        "answer": " top shelf",
+        "foil": " bottom shelf",
+        "generated": "toy and said, \"You can hel",
+        "exact": false
+      },
+      {
+        "id": 9,
+        "kind": "narrative",
+        "prompt": "Owen wore a thick coat because it was cold outside. At home he sat by a warm fire and took off his",
+        "answer": " coat",
+        "foil": " fire",
+        "generated": "bed. He was very happy and",
+        "exact": false
+      },
+      {
+        "id": 10,
+        "kind": "narrative",
+        "prompt": "Eli put two stones in a jar. His friend took both stones out and left the jar open. The jar was now",
+        "answer": " empty",
+        "foil": " full",
+        "generated": "light and said, \"Thank you",
+        "exact": false
+      },
+      {
+        "id": 11,
+        "kind": "narrative",
+        "prompt": "Bea watered the dry plant. She did not water the plant whose soil was already wet. The plant that received water had",
+        "answer": " dry soil",
+        "foil": " wet soil",
+        "generated": "ever seen the big tree. She",
+        "exact": false
+      },
+      {
+        "id": 12,
+        "kind": "narrative",
+        "prompt": "A cat slipped into the barn and a fox ran into the woods. The farmer searched the barn and found the",
+        "answer": " cat",
+        "foil": " fox",
+        "generated": "barket. The barn was happy",
+        "exact": false
+      },
+      {
+        "id": 13,
+        "kind": "instruction",
+        "prompt": "Repeat exactly this single word: velvet\nAnswer:",
+        "answer": " velvet",
+        "foil": " ribbon",
+        "generated": "Jerry",
+        "exact": false
+      },
+      {
+        "id": 14,
+        "kind": "instruction",
+        "prompt": "The code word is maple. Reply with the code word only.\nAnswer:",
+        "answer": " maple",
+        "foil": " pine",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "id": 15,
+        "kind": "instruction",
+        "prompt": "Choose the animal from these two words: chair, horse.\nAnswer:",
+        "answer": " horse",
+        "foil": " chair",
+        "generated": "bead",
+        "exact": false
+      },
+      {
+        "id": 16,
+        "kind": "instruction",
+        "prompt": "What is the opposite of cold? Give one word.\nAnswer:",
+        "answer": " hot",
+        "foil": " cold",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "id": 17,
+        "kind": "instruction",
+        "prompt": "The box contains a green cup. What color is the cup? Answer in one word.\nAnswer:",
+        "answer": " green",
+        "foil": " blue",
+        "generated": "cup",
+        "exact": false
+      },
+      {
+        "id": 18,
+        "kind": "instruction",
+        "prompt": "Which comes first in the alphabet: B or D? Answer with one letter.\nAnswer:",
+        "answer": " B",
+        "foil": " D",
+        "generated": "Drew",
+        "exact": false
+      },
+      {
+        "id": 19,
+        "kind": "instruction",
+        "prompt": "Write the number after seven as a word.\nAnswer:",
+        "answer": " eight",
+        "foil": " six",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "id": 20,
+        "kind": "instruction",
+        "prompt": "There are three apples. One is taken away. How many remain? Answer in one word.\nAnswer:",
+        "answer": " two",
+        "foil": " four",
+        "generated": "fork",
+        "exact": false
+      },
+      {
+        "id": 21,
+        "kind": "instruction",
+        "prompt": "Read this: Nina owns a dog and Paul owns a fish. Who owns the fish?\nAnswer:",
+        "answer": " Paul",
+        "foil": " Nina",
+        "generated": "Peter",
+        "exact": false
+      },
+      {
+        "id": 22,
+        "kind": "instruction",
+        "prompt": "Fill in the missing word: The sun rises in the ___.\nAnswer:",
+        "answer": " east",
+        "foil": " west",
+        "generated": "colour",
+        "exact": false
+      },
+      {
+        "id": 23,
+        "kind": "instruction",
+        "prompt": "Return only the first word of this phrase: quiet little river.\nAnswer:",
+        "answer": " quiet",
+        "foil": " river",
+        "generated": "ip",
+        "exact": false
+      },
+      {
+        "id": 24,
+        "kind": "instruction",
+        "prompt": "Do not repeat the word 'rain'. Say the word 'snow'.\nAnswer:",
+        "answer": " snow",
+        "foil": " rain",
+        "generated": "Do you want to be careful with",
+        "exact": false
+      }
+    ]
+  },
+  "recovery_bit_exact": true,
+  "promotion": "blocked",
+  "historical_continuation_admitted_tokens": 0
+}
