@@ -41,7 +41,8 @@ def load(prefix,extension,ledger,tok,tail,longtail,newtail,tail22,tail23,tail24,
             assert (n,t,o)==(sh['documents'],sh['tokens_1028'],sh['tokens_772'])
             total+=t;oldtotal+=o
         assert len(docs)-before==expected
-        assert (expected,total-start,oldtotal-start_old)==(m['documents'],m['tokens_1028'],m['tokens_772'])
+        keys=('extension_documents','extension_tokens_1028','extension_tokens_772') if root==extension else ('documents','tokens_1028','tokens_772')
+        assert (expected,total-start,oldtotal-start_old)==tuple(m[k] for k in keys)
         counts.append({'documents':expected,'tokens_1028':total-start,'tokens_772':oldtotal-start_old})
         print('CORPUS_RECONCILED',json.dumps(counts[-1]),flush=True)
     assert len(docs)==len(seen)==len(text_hashes)==1930571 and total==1004377884 and oldtotal==1062365493
