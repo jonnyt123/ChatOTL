@@ -1,0 +1,52 @@
+name: Foundation23 disjoint uniform corpus expansion
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation23-corpus.yml']
+permissions:
+  contents: write
+jobs:
+  sample:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Materialize audited exclusion ledger
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 53454f2f3b8ba207d53edac72719cc6ffc1ffdc4
+          git fetch --depth=1 origin 7bd77b27ec1fd837d419a7019730f5ad077bfdad
+          git fetch --depth=1 origin 01ea85a72a37d199a233b11360f8404f0fd89c14
+          git fetch --depth=1 origin aabb6452ddeedadd0f83e0489fd5d2b6d25ac176
+          git fetch --depth=1 origin ac014c56c755644a3a024ecc93b3b98d97183ba5
+          mkdir "$RUNNER_TEMP/otl-inputs"
+          git archive ac014c56c755644a3a024ecc93b3b98d97183ba5 research/otl-ai/foundation22/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git archive aabb6452ddeedadd0f83e0489fd5d2b6d25ac176 research/otl-ai/foundation21/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git archive 01ea85a72a37d199a233b11360f8404f0fd89c14 research/otl-ai/foundation19/long-tail-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git archive 7bd77b27ec1fd837d419a7019730f5ad077bfdad research/otl-ai/foundation16/tail-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git archive 53454f2f3b8ba207d53edac72719cc6ffc1ffdc4 research/otl-ai/foundation14/ledger-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+      - name: Reconcile official corpus and persist disjoint naturally long stories
+        run: |
+          set -euo pipefail
+          python research/otl-ai/foundation23/expand_corpus.py "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation14/ledger-output" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation16/tail-output" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation19/long-tail-output" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation21/corpus-output" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation22/corpus-output" "$RUNNER_TEMP/otl-source" "$RUNNER_TEMP/otl-tail"
+          cd "$RUNNER_TEMP/otl-tail"
+          sha256sum -c SHA256SUMS
+      - name: Persist exact sample with manifest and attribution
+        run: |
+          set -euo pipefail
+          branch=research/foundation23-corpus
+          git fetch --depth=1 origin "refs/heads/$branch"
+          git checkout --detach FETCH_HEAD
+          dest=research/otl-ai/foundation23/corpus-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-tail/"* "$dest/"
+          printf "%s\n" "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation23): retain disjoint naturally long corpus [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
