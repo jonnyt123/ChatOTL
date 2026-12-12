@@ -1,0 +1,60 @@
+name: Foundation20 2048-token memory
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation20-memory2048.yml']
+permissions:
+  contents: write
+jobs:
+  train:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Materialize immutable model and all three verified corpus parts
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          e0ed26b4616811929c18810484373ee58e1a0c8c research/otl-ai/foundation19/long-output
+          ce1036993b9128aad66eb24d8e10fd6f5580fd66 research/otl-ai/foundation13/corpus-output
+          5f0f285cf49b3d83d9786ada063cefb5740e625a research/otl-ai/foundation14/corpus-output
+          53454f2f3b8ba207d53edac72719cc6ffc1ffdc4 research/otl-ai/foundation14/ledger-output
+          7bd77b27ec1fd837d419a7019730f5ad077bfdad research/otl-ai/foundation16/tail-output
+          01ea85a72a37d199a233b11360f8404f0fd89c14 research/otl-ai/foundation19/long-tail-output
+          INPUTS
+      - name: Train actual model and qualify tensors, quantization and recovery
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs"
+          python research/otl-ai/foundation20/memory2048.py "$root/research/otl-ai/foundation19/long-output" "$root/research/otl-ai/foundation13/corpus-output" "$RUNNER_TEMP/otl-result" "$root/research/otl-ai/foundation14/corpus-output" "$root/research/otl-ai/foundation14/ledger-output" "$root/research/otl-ai/foundation16/tail-output" "$root/research/otl-ai/foundation19/long-tail-output"
+          cd "$RUNNER_TEMP/otl-result"
+          sha256sum -c SHA256SUMS
+      - name: Publish artifacts only on precreated research output branch
+        run: |
+          set -euo pipefail
+          branch="research/foundation20-memory2048"
+          git fetch --depth=1 origin "refs/heads/$branch"
+          git checkout --detach FETCH_HEAD
+          dest="research/otl-ai/foundation20/memory2048-output"
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation20): retain qualified memory experiment [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
