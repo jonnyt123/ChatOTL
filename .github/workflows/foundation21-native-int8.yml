@@ -1,0 +1,55 @@
+name: Foundation21 native INT8 CPU inference
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation21-native-int8.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Materialize all verified source and model revisions
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          23f75b6c6a938084d0d3b2719376011392333513 research/otl-ai/foundation18/wide-output
+          9faef2f035e636c9d0ace8db40f8a9564023f64d research/otl-ai/foundation20/scale-output
+          INPUTS
+      - name: Reverify binary checkpoints, fresh generation, corpus and matched controls
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          python research/otl-ai/foundation21/native_int8.py "$RUNNER_TEMP/otl-inputs/research/otl-ai" "$RUNNER_TEMP/otl-result"
+          cd "$RUNNER_TEMP/otl-result"
+          sha256sum -c SHA256SUMS
+      - name: Publish independently verified results
+        run: |
+          set -euo pipefail
+          branch=research/foundation21-native-int8
+          git fetch --depth=1 origin "refs/heads/$branch"
+          git checkout --detach FETCH_HEAD
+          dest=research/otl-ai/foundation21/native-int8-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation21): retain independent checkpoint verification [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
