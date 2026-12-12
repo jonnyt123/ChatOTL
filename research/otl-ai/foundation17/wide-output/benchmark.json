@@ -1,0 +1,4430 @@
+{
+  "mode": "wide",
+  "config": {
+    "vocab": 1028,
+    "context": 96,
+    "layers": 8,
+    "width": 96,
+    "heads": 4,
+    "ff": 768,
+    "tied_embedding": true
+  },
+  "parent_step": 96640,
+  "parent_checks": {
+    "parameter_tensors": 100,
+    "optimizer_states": 100,
+    "parameters": 1595712,
+    "finite": true
+  },
+  "final_checks": {
+    "parameter_tensors": 100,
+    "optimizer_states": 100,
+    "parameters": 1595712,
+    "finite": true
+  },
+  "migration": null,
+  "actual_updates": 36000,
+  "additional_target_exposures": 27648000,
+  "selected_step": 132640,
+  "selected_checkpoint": "model-step132640.pt",
+  "corpus": {
+    "documents": 499704,
+    "tokens_1028": 256879396,
+    "tokens_772": 271759177,
+    "parts": [
+      {
+        "documents": 199859,
+        "tokens_1028": 102777676,
+        "tokens_772": 108732630
+      },
+      {
+        "documents": 199845,
+        "tokens_1028": 102614296,
+        "tokens_772": 108557087
+      },
+      {
+        "documents": 100000,
+        "tokens_1028": 51487424,
+        "tokens_772": 54469460
+      }
+    ],
+    "excluded_ids": 1980
+  },
+  "stages": [
+    {
+      "step": 102640,
+      "lr": 0.0002,
+      "training": {
+        "steps": 6000,
+        "target_exposures": 4608000,
+        "first_40_loss": 1.2273994088172913,
+        "last_40_loss": 1.2531322807073593,
+        "seconds": 318.054770697
+      },
+      "selection": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 164569.39697265625,
+        "perplexity": 3.548110693128643,
+        "bits_per_utf8_byte": 1.169256865846881
+      },
+      "checkpoint": "model-step102640.pt"
+    },
+    {
+      "step": 108640,
+      "lr": 0.00015,
+      "training": {
+        "steps": 6000,
+        "target_exposures": 4608000,
+        "first_40_loss": 1.2131707787513732,
+        "last_40_loss": 1.2413968443870544,
+        "seconds": 322.64842854899996
+      },
+      "selection": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 162329.57189941406,
+        "perplexity": 3.4874788310244744,
+        "bits_per_utf8_byte": 1.1533430271055287
+      },
+      "checkpoint": "model-step108640.pt"
+    },
+    {
+      "step": 114640,
+      "lr": 0.00012,
+      "training": {
+        "steps": 6000,
+        "target_exposures": 4608000,
+        "first_40_loss": 1.2316314071416854,
+        "last_40_loss": 1.1767075017094613,
+        "seconds": 336.0240293900001
+      },
+      "selection": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 160775.42553710938,
+        "perplexity": 3.4460181783193153,
+        "bits_per_utf8_byte": 1.1423008993583046
+      },
+      "checkpoint": "model-step114640.pt"
+    },
+    {
+      "step": 120640,
+      "lr": 9e-05,
+      "training": {
+        "steps": 6000,
+        "target_exposures": 4608000,
+        "first_40_loss": 1.2168452173471451,
+        "last_40_loss": 1.1870774060487748,
+        "seconds": 326.43434236400003
+      },
+      "selection": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 159330.51049804688,
+        "perplexity": 3.407913816666752,
+        "bits_per_utf8_byte": 1.132034854388413
+      },
+      "checkpoint": "model-step120640.pt"
+    },
+    {
+      "step": 126640,
+      "lr": 6e-05,
+      "training": {
+        "steps": 6000,
+        "target_exposures": 4608000,
+        "first_40_loss": 1.176189023256302,
+        "last_40_loss": 1.1671105340123176,
+        "seconds": 329.73714905099996
+      },
+      "selection": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 158109.53875732422,
+        "perplexity": 3.376043776971231,
+        "bits_per_utf8_byte": 1.1233599147148952
+      },
+      "checkpoint": "model-step126640.pt"
+    },
+    {
+      "step": 132640,
+      "lr": 4e-05,
+      "training": {
+        "steps": 6000,
+        "target_exposures": 4608000,
+        "first_40_loss": 1.1831989377737044,
+        "last_40_loss": 1.169523946940899,
+        "seconds": 335.72683617300004
+      },
+      "selection": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 157084.47283935547,
+        "perplexity": 3.349517570657716,
+        "bits_per_utf8_byte": 1.1160768755558603
+      },
+      "checkpoint": "model-step132640.pt"
+    }
+  ],
+  "baseline": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 81945.81042480469,
+      "perplexity": 3.4189961051498954,
+      "bits_per_utf8_byte": 1.1347066295685957
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 160544.02185058594,
+      "perplexity": 3.439887221276715,
+      "bits_per_utf8_byte": 1.1406567883982652
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 149855.08919525146,
+      "perplexity": 3.301788187612081,
+      "bits_per_utf8_byte": 1.100353189842947
+    }
+  },
+  "final_fp32": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 80069.78204345703,
+      "perplexity": 3.3241130512753347,
+      "bits_per_utf8_byte": 1.108729196060541
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 157084.47283935547,
+      "perplexity": 3.349517570657716,
+      "bits_per_utf8_byte": 1.1160768755558603
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 146373.87544250488,
+      "perplexity": 3.211429469266862,
+      "bits_per_utf8_byte": 1.0747913975946448
+    }
+  },
+  "final_int8_dequantized": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 80165.16552734375,
+      "perplexity": 3.3288730567131624,
+      "bits_per_utf8_byte": 1.1100499746452732
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 157262.01458740234,
+      "perplexity": 3.3540969489326846,
+      "bits_per_utf8_byte": 1.1173383002903312
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 146502.27403259277,
+      "perplexity": 3.2147178533631444,
+      "bits_per_utf8_byte": 1.0757342003978947
+    }
+  },
+  "fresh_holdout": {
+    "documents": 768,
+    "source_sha256": "6874bae9a4c1a4e7edcf0e53b86c17817e9cf881fc75ff2368da457b80c0585d",
+    "validation_reject_ids": [
+      2107,
+      9627,
+      9736,
+      12854,
+      12986,
+      19474,
+      20339,
+      20462,
+      21503,
+      22639,
+      23091,
+      23153,
+      23466,
+      24164,
+      26272
+    ],
+    "selected_ids": [
+      1132,
+      1142,
+      1191,
+      1205,
+      1287,
+      1307,
+      1319,
+      1347,
+      1378,
+      1388,
+      1401,
+      1403,
+      1419,
+      1467,
+      1512,
+      1525,
+      1543,
+      1570,
+      1587,
+      1597,
+      1636,
+      1644,
+      1699,
+      1844,
+      1972,
+      1994,
+      2059,
+      2116,
+      2156,
+      2172,
+      2198,
+      2216,
+      2262,
+      2305,
+      2334,
+      2339,
+      2375,
+      2396,
+      2412,
+      2417,
+      2419,
+      2490,
+      2559,
+      2565,
+      2651,
+      2674,
+      2749,
+      2823,
+      2834,
+      2846,
+      2899,
+      2912,
+      2914,
+      2951,
+      2990,
+      2995,
+      3006,
+      3009,
+      3025,
+      3087,
+      3097,
+      3105,
+      3157,
+      3161,
+      3180,
+      3221,
+      3521,
+      3532,
+      3561,
+      3597,
+      3631,
+      3635,
+      3734,
+      3739,
+      3752,
+      3772,
+      3773,
+      3836,
+      3857,
+      3883,
+      3959,
+      3960,
+      4032,
+      4094,
+      4117,
+      4119,
+      4249,
+      4324,
+      4339,
+      4386,
+      4443,
+      4445,
+      4478,
+      4486,
+      4506,
+      4513,
+      4538,
+      4569,
+      4574,
+      4603,
+      4682,
+      4813,
+      4961,
+      4991,
+      5007,
+      5042,
+      5071,
+      5083,
+      5107,
+      5246,
+      5291,
+      5296,
+      5334,
+      5382,
+      5407,
+      5438,
+      5457,
+      5468,
+      5481,
+      5526,
+      5530,
+      5544,
+      5575,
+      5624,
+      5663,
+      5729,
+      5737,
+      5813,
+      5828,
+      5834,
+      5836,
+      5895,
+      5907,
+      5912,
+      5932,
+      5971,
+      5994,
+      6027,
+      6094,
+      6117,
+      6214,
+      6221,
+      6227,
+      6240,
+      6305,
+      6309,
+      6359,
+      6398,
+      6436,
+      6438,
+      6486,
+      6524,
+      6573,
+      6659,
+      6673,
+      6909,
+      6924,
+      6956,
+      6969,
+      6974,
+      6979,
+      6984,
+      7032,
+      7076,
+      7127,
+      7183,
+      7184,
+      7187,
+      7195,
+      7249,
+      7309,
+      7356,
+      7359,
+      7379,
+      7397,
+      7431,
+      7436,
+      7453,
+      7463,
+      7485,
+      7520,
+      7540,
+      7551,
+      7576,
+      7709,
+      7739,
+      7744,
+      7796,
+      7830,
+      7831,
+      7844,
+      7868,
+      8057,
+      8069,
+      8085,
+      8109,
+      8127,
+      8132,
+      8172,
+      8235,
+      8306,
+      8383,
+      8411,
+      8476,
+      8530,
+      8591,
+      8666,
+      8692,
+      8709,
+      8713,
+      8725,
+      8761,
+      8804,
+      8810,
+      8823,
+      8829,
+      8840,
+      8870,
+      8871,
+      8887,
+      8908,
+      8933,
+      8965,
+      8997,
+      9049,
+      9077,
+      9078,
+      9199,
+      9213,
+      9217,
+      9263,
+      9266,
+      9334,
+      9354,
+      9433,
+      9457,
+      9613,
+      9623,
+      9625,
+      9640,
+      9649,
+      9716,
+      9788,
+      9814,
+      9849,
+      9872,
+      9902,
+      9925,
+      9931,
+      9944,
+      9947,
+      9952,
+      9975,
+      10023,
+      10097,
+      10227,
+      10252,
+      10285,
+      10301,
+      10306,
+      10313,
+      10326,
+      10366,
+      10549,
+      10572,
+      10585,
+      10621,
+      10634,
+      10697,
+      10726,
+      10748,
+      10788,
+      10798,
+      10800,
+      10837,
+      10839,
+      10934,
+      10993,
+      11032,
+      11042,
+      11070,
+      11133,
+      11155,
+      11157,
+      11187,
+      11260,
+      11297,
+      11322,
+      11335,
+      11336,
+      11350,
+      11395,
+      11448,
+      11568,
+      11574,
+      11587,
+      11748,
+      11899,
+      11906,
+      11915,
+      11935,
+      11951,
+      11975,
+      12021,
+      12031,
+      12041,
+      12058,
+      12063,
+      12068,
+      12083,
+      12146,
+      12157,
+      12173,
+      12184,
+      12188,
+      12213,
+      12253,
+      12259,
+      12285,
+      12286,
+      12295,
+      12313,
+      12328,
+      12337,
+      12376,
+      12399,
+      12428,
+      12433,
+      12461,
+      12479,
+      12496,
+      12512,
+      12526,
+      12544,
+      12558,
+      12584,
+      12596,
+      12636,
+      12653,
+      12660,
+      12670,
+      12767,
+      12770,
+      12792,
+      12793,
+      12799,
+      12808,
+      12856,
+      12930,
+      12938,
+      12962,
+      13052,
+      13072,
+      13076,
+      13077,
+      13100,
+      13120,
+      13125,
+      13138,
+      13175,
+      13222,
+      13239,
+      13240,
+      13244,
+      13277,
+      13292,
+      13303,
+      13333,
+      13357,
+      13376,
+      13378,
+      13383,
+      13407,
+      13432,
+      13465,
+      13510,
+      13524,
+      13535,
+      13541,
+      13604,
+      13718,
+      13737,
+      13749,
+      13882,
+      13896,
+      13897,
+      13900,
+      13908,
+      13970,
+      14013,
+      14022,
+      14042,
+      14085,
+      14092,
+      14117,
+      14121,
+      14222,
+      14319,
+      14360,
+      14377,
+      14388,
+      14391,
+      14456,
+      14482,
+      14501,
+      14536,
+      14578,
+      14594,
+      14741,
+      14808,
+      14820,
+      14831,
+      14836,
+      14842,
+      14892,
+      14999,
+      15016,
+      15022,
+      15040,
+      15227,
+      15267,
+      15273,
+      15338,
+      15366,
+      15517,
+      15530,
+      15537,
+      15550,
+      15551,
+      15615,
+      15618,
+      15648,
+      15654,
+      15666,
+      15675,
+      15719,
+      15735,
+      15738,
+      15744,
+      15789,
+      15848,
+      15955,
+      15981,
+      16102,
+      16112,
+      16152,
+      16206,
+      16208,
+      16209,
+      16231,
+      16283,
+      16328,
+      16330,
+      16332,
+      16363,
+      16410,
+      16459,
+      16469,
+      16482,
+      16573,
+      16600,
+      16699,
+      16723,
+      16727,
+      16750,
+      16766,
+      16781,
+      16784,
+      16814,
+      16854,
+      16928,
+      16929,
+      16972,
+      17009,
+      17011,
+      17063,
+      17066,
+      17131,
+      17203,
+      17217,
+      17235,
+      17271,
+      17273,
+      17275,
+      17301,
+      17304,
+      17362,
+      17363,
+      17384,
+      17443,
+      17474,
+      17491,
+      17507,
+      17531,
+      17532,
+      17562,
+      17594,
+      17618,
+      17622,
+      17692,
+      17699,
+      17728,
+      17740,
+      17747,
+      17770,
+      17844,
+      17872,
+      17878,
+      17902,
+      17935,
+      17987,
+      18016,
+      18062,
+      18097,
+      18162,
+      18195,
+      18254,
+      18273,
+      18278,
+      18293,
+      18320,
+      18328,
+      18370,
+      18408,
+      18415,
+      18458,
+      18570,
+      18592,
+      18604,
+      18607,
+      18617,
+      18672,
+      18694,
+      18711,
+      18743,
+      18748,
+      18768,
+      18770,
+      18792,
+      18924,
+      18929,
+      18956,
+      18965,
+      18986,
+      18990,
+      19003,
+      19009,
+      19208,
+      19232,
+      19259,
+      19303,
+      19517,
+      19519,
+      19590,
+      19645,
+      19676,
+      19692,
+      19704,
+      19835,
+      19846,
+      19860,
+      19864,
+      19896,
+      19905,
+      19906,
+      19957,
+      19959,
+      19969,
+      20062,
+      20081,
+      20132,
+      20155,
+      20230,
+      20342,
+      20350,
+      20368,
+      20397,
+      20485,
+      20524,
+      20529,
+      20554,
+      20578,
+      20592,
+      20593,
+      20607,
+      20640,
+      20703,
+      20761,
+      20838,
+      20914,
+      20972,
+      21034,
+      21051,
+      21072,
+      21087,
+      21100,
+      21152,
+      21157,
+      21170,
+      21183,
+      21185,
+      21337,
+      21343,
+      21347,
+      21359,
+      21420,
+      21502,
+      21504,
+      21544,
+      21552,
+      21720,
+      21759,
+      21844,
+      21878,
+      21981,
+      21993,
+      22004,
+      22008,
+      22041,
+      22047,
+      22060,
+      22150,
+      22275,
+      22285,
+      22310,
+      22322,
+      22474,
+      22575,
+      22707,
+      22771,
+      22827,
+      22848,
+      22851,
+      22915,
+      23120,
+      23136,
+      23161,
+      23231,
+      23240,
+      23263,
+      23347,
+      23383,
+      23384,
+      23417,
+      23419,
+      23422,
+      23457,
+      23481,
+      23495,
+      23510,
+      23533,
+      23587,
+      23636,
+      23643,
+      23695,
+      23717,
+      23749,
+      23764,
+      23769,
+      23812,
+      23857,
+      23898,
+      23963,
+      23988,
+      24007,
+      24031,
+      24179,
+      24209,
+      24240,
+      24279,
+      24322,
+      24336,
+      24371,
+      24374,
+      24438,
+      24472,
+      24485,
+      24545,
+      24561,
+      24599,
+      24603,
+      24622,
+      24658,
+      24679,
+      24714,
+      24738,
+      24761,
+      24785,
+      24861,
+      24921,
+      25016,
+      25024,
+      25103,
+      25127,
+      25129,
+      25145,
+      25157,
+      25162,
+      25212,
+      25239,
+      25259,
+      25290,
+      25292,
+      25368,
+      25388,
+      25391,
+      25399,
+      25452,
+      25465,
+      25472,
+      25505,
+      25514,
+      25529,
+      25536,
+      25538,
+      25551,
+      25599,
+      25605,
+      25614,
+      25622,
+      25634,
+      25804,
+      25827,
+      25833,
+      25890,
+      25914,
+      25946,
+      25956,
+      25976,
+      26014,
+      26102,
+      26142,
+      26208,
+      26211,
+      26213,
+      26263,
+      26269,
+      26290,
+      26316,
+      26410,
+      26501,
+      26505,
+      26542,
+      26640,
+      26649,
+      26659,
+      26703,
+      26712,
+      26742,
+      26824,
+      26879,
+      26888,
+      26927,
+      26951,
+      27066,
+      27127,
+      27157,
+      27172,
+      27177,
+      27199,
+      27272,
+      27283,
+      27408,
+      27409,
+      27415,
+      27492,
+      27507,
+      27605
+    ],
+    "jsonl_sha256": "c0b78ad1cdd61e861a4bcff02fae2e34181bce17a5781208a10d51078fae91a4",
+    "scope": "disjoint from first-1024, Foundation16 512-story holdout and 4096-story source QA pool; not historical corpus clearance"
+  },
+  "baseline_fresh": {
+    "documents": 768,
+    "targets": 397193,
+    "nll": 487656.37939453125,
+    "perplexity": 3.4135634011367184,
+    "bits_per_utf8_byte": 1.1331345402411053
+  },
+  "final_fresh": {
+    "documents": 768,
+    "targets": 397193,
+    "nll": 477274.97595214844,
+    "perplexity": 3.325499228925644,
+    "bits_per_utf8_byte": 1.1090119668189193
+  },
+  "int8_fresh": {
+    "documents": 768,
+    "targets": 397193,
+    "nll": 477801.4580078125,
+    "perplexity": 3.3299101237352797,
+    "bits_per_utf8_byte": 1.110235317988509
+  },
+  "baseline_order": {
+    "correct": 55,
+    "total": 64,
+    "cases": [
+      {
+        "id": 1132,
+        "ordered_nll_per_token": 0.8891252216539884,
+        "swapped_nll_per_token": 0.9806901028281764,
+        "correct": true
+      },
+      {
+        "id": 1142,
+        "ordered_nll_per_token": 1.1604637993706597,
+        "swapped_nll_per_token": 1.2191996256510416,
+        "correct": true
+      },
+      {
+        "id": 1191,
+        "ordered_nll_per_token": 0.9027174631754558,
+        "swapped_nll_per_token": 0.949498176574707,
+        "correct": true
+      },
+      {
+        "id": 1205,
+        "ordered_nll_per_token": 0.9194165547688802,
+        "swapped_nll_per_token": 0.9208646986219619,
+        "correct": true
+      },
+      {
+        "id": 1287,
+        "ordered_nll_per_token": 0.7394609451293945,
+        "swapped_nll_per_token": 0.8290542255748402,
+        "correct": true
+      },
+      {
+        "id": 1307,
+        "ordered_nll_per_token": 1.635601380292107,
+        "swapped_nll_per_token": 1.6361704433665556,
+        "correct": true
+      },
+      {
+        "id": 1319,
+        "ordered_nll_per_token": 1.1608413995481004,
+        "swapped_nll_per_token": 1.1308115042892157,
+        "correct": false
+      },
+      {
+        "id": 1347,
+        "ordered_nll_per_token": 0.7611634996202257,
+        "swapped_nll_per_token": 0.8382196577768477,
+        "correct": true
+      },
+      {
+        "id": 1378,
+        "ordered_nll_per_token": 1.204155174461571,
+        "swapped_nll_per_token": 1.2292560886692356,
+        "correct": true
+      },
+      {
+        "id": 1388,
+        "ordered_nll_per_token": 1.325131057599269,
+        "swapped_nll_per_token": 1.4335244554992115,
+        "correct": true
+      },
+      {
+        "id": 1401,
+        "ordered_nll_per_token": 0.9031343392446531,
+        "swapped_nll_per_token": 0.9299386748185394,
+        "correct": true
+      },
+      {
+        "id": 1403,
+        "ordered_nll_per_token": 1.1241620265015768,
+        "swapped_nll_per_token": 1.1515736711134605,
+        "correct": true
+      },
+      {
+        "id": 1419,
+        "ordered_nll_per_token": 1.2872896356097723,
+        "swapped_nll_per_token": 1.328750351728019,
+        "correct": true
+      },
+      {
+        "id": 1467,
+        "ordered_nll_per_token": 0.47022624851502093,
+        "swapped_nll_per_token": 0.5706072935124034,
+        "correct": true
+      },
+      {
+        "id": 1512,
+        "ordered_nll_per_token": 0.9970090172507546,
+        "swapped_nll_per_token": 1.069909009066495,
+        "correct": true
+      },
+      {
+        "id": 1525,
+        "ordered_nll_per_token": 0.8421016845703125,
+        "swapped_nll_per_token": 0.888781982421875,
+        "correct": true
+      },
+      {
+        "id": 1543,
+        "ordered_nll_per_token": 1.0797192566376879,
+        "swapped_nll_per_token": 1.0904583464887805,
+        "correct": true
+      },
+      {
+        "id": 1570,
+        "ordered_nll_per_token": 0.8906618849675458,
+        "swapped_nll_per_token": 1.081220469080416,
+        "correct": true
+      },
+      {
+        "id": 1587,
+        "ordered_nll_per_token": 0.9071985060168851,
+        "swapped_nll_per_token": 0.9330025949785786,
+        "correct": true
+      },
+      {
+        "id": 1597,
+        "ordered_nll_per_token": 0.8265821495834662,
+        "swapped_nll_per_token": 0.9116856321996573,
+        "correct": true
+      },
+      {
+        "id": 1636,
+        "ordered_nll_per_token": 1.1482095053029615,
+        "swapped_nll_per_token": 1.151172726653343,
+        "correct": true
+      },
+      {
+        "id": 1644,
+        "ordered_nll_per_token": 1.4643919897861168,
+        "swapped_nll_per_token": 1.4810872312451973,
+        "correct": true
+      },
+      {
+        "id": 1699,
+        "ordered_nll_per_token": 1.6953530311584473,
+        "swapped_nll_per_token": 1.6851177215576172,
+        "correct": false
+      },
+      {
+        "id": 1844,
+        "ordered_nll_per_token": 1.3315776701896422,
+        "swapped_nll_per_token": 1.3602198939169607,
+        "correct": true
+      },
+      {
+        "id": 1972,
+        "ordered_nll_per_token": 0.80564496408101,
+        "swapped_nll_per_token": 0.7872749278747958,
+        "correct": false
+      },
+      {
+        "id": 1994,
+        "ordered_nll_per_token": 1.2556003736413044,
+        "swapped_nll_per_token": 1.2549942680027173,
+        "correct": false
+      },
+      {
+        "id": 2059,
+        "ordered_nll_per_token": 0.932536945008395,
+        "swapped_nll_per_token": 0.98976188793517,
+        "correct": true
+      },
+      {
+        "id": 2116,
+        "ordered_nll_per_token": 1.46945520349451,
+        "swapped_nll_per_token": 1.5132426700076542,
+        "correct": true
+      },
+      {
+        "id": 2156,
+        "ordered_nll_per_token": 0.888208980053927,
+        "swapped_nll_per_token": 0.9752333649491842,
+        "correct": true
+      },
+      {
+        "id": 2172,
+        "ordered_nll_per_token": 1.6604049240333447,
+        "swapped_nll_per_token": 1.7045819932135984,
+        "correct": true
+      },
+      {
+        "id": 2198,
+        "ordered_nll_per_token": 1.1652530246310764,
+        "swapped_nll_per_token": 1.1644241898148149,
+        "correct": false
+      },
+      {
+        "id": 2216,
+        "ordered_nll_per_token": 1.0776755946457006,
+        "swapped_nll_per_token": 1.1554552795021398,
+        "correct": true
+      },
+      {
+        "id": 2262,
+        "ordered_nll_per_token": 1.0977403669792989,
+        "swapped_nll_per_token": 1.1298600405000794,
+        "correct": true
+      },
+      {
+        "id": 2305,
+        "ordered_nll_per_token": 1.154513199363599,
+        "swapped_nll_per_token": 1.180130369925613,
+        "correct": true
+      },
+      {
+        "id": 2334,
+        "ordered_nll_per_token": 1.712766240558353,
+        "swapped_nll_per_token": 1.673913313879221,
+        "correct": false
+      },
+      {
+        "id": 2339,
+        "ordered_nll_per_token": 0.8640991659725413,
+        "swapped_nll_per_token": 0.8533197290757123,
+        "correct": false
+      },
+      {
+        "id": 2375,
+        "ordered_nll_per_token": 1.3136857059023797,
+        "swapped_nll_per_token": 1.342323233228211,
+        "correct": true
+      },
+      {
+        "id": 2396,
+        "ordered_nll_per_token": 0.793790709297612,
+        "swapped_nll_per_token": 0.8248681122401975,
+        "correct": true
+      },
+      {
+        "id": 2412,
+        "ordered_nll_per_token": 1.0796339511871338,
+        "swapped_nll_per_token": 1.1059670448303223,
+        "correct": true
+      },
+      {
+        "id": 2417,
+        "ordered_nll_per_token": 1.0975100925990513,
+        "swapped_nll_per_token": 1.1801232474190848,
+        "correct": true
+      },
+      {
+        "id": 2419,
+        "ordered_nll_per_token": 1.4010592090840241,
+        "swapped_nll_per_token": 1.422883533296131,
+        "correct": true
+      },
+      {
+        "id": 2490,
+        "ordered_nll_per_token": 1.597417449951172,
+        "swapped_nll_per_token": 1.5582895914713542,
+        "correct": false
+      },
+      {
+        "id": 2559,
+        "ordered_nll_per_token": 0.9869890302141137,
+        "swapped_nll_per_token": 1.0506905528986565,
+        "correct": true
+      },
+      {
+        "id": 2565,
+        "ordered_nll_per_token": 1.8292398071289062,
+        "swapped_nll_per_token": 1.8532557678222656,
+        "correct": true
+      },
+      {
+        "id": 2651,
+        "ordered_nll_per_token": 0.9158025799375592,
+        "swapped_nll_per_token": 0.9768837437485204,
+        "correct": true
+      },
+      {
+        "id": 2674,
+        "ordered_nll_per_token": 1.201765203151573,
+        "swapped_nll_per_token": 1.261304894272162,
+        "correct": true
+      },
+      {
+        "id": 2749,
+        "ordered_nll_per_token": 1.1983102651742787,
+        "swapped_nll_per_token": 1.242408378974541,
+        "correct": true
+      },
+      {
+        "id": 2823,
+        "ordered_nll_per_token": 1.230189208984375,
+        "swapped_nll_per_token": 1.1905437360491071,
+        "correct": false
+      },
+      {
+        "id": 2834,
+        "ordered_nll_per_token": 1.1915846199824893,
+        "swapped_nll_per_token": 1.211926032756937,
+        "correct": true
+      },
+      {
+        "id": 2846,
+        "ordered_nll_per_token": 0.7724094737659801,
+        "swapped_nll_per_token": 0.8495690779252486,
+        "correct": true
+      },
+      {
+        "id": 2899,
+        "ordered_nll_per_token": 0.8589512218128551,
+        "swapped_nll_per_token": 0.9253096917662957,
+        "correct": true
+      },
+      {
+        "id": 2912,
+        "ordered_nll_per_token": 1.077847601140587,
+        "swapped_nll_per_token": 1.118520051530264,
+        "correct": true
+      },
+      {
+        "id": 2914,
+        "ordered_nll_per_token": 1.0166170634920635,
+        "swapped_nll_per_token": 1.0540664915054563,
+        "correct": true
+      },
+      {
+        "id": 2951,
+        "ordered_nll_per_token": 0.499306148952908,
+        "swapped_nll_per_token": 0.5684618268694196,
+        "correct": true
+      },
+      {
+        "id": 2990,
+        "ordered_nll_per_token": 1.2284185509932668,
+        "swapped_nll_per_token": 1.238585823460629,
+        "correct": true
+      },
+      {
+        "id": 2995,
+        "ordered_nll_per_token": 1.173758704383094,
+        "swapped_nll_per_token": 1.2112620585673564,
+        "correct": true
+      },
+      {
+        "id": 3006,
+        "ordered_nll_per_token": 1.1024349665237685,
+        "swapped_nll_per_token": 1.1681748729641155,
+        "correct": true
+      },
+      {
+        "id": 3009,
+        "ordered_nll_per_token": 0.9577437691066576,
+        "swapped_nll_per_token": 1.1076656839121943,
+        "correct": true
+      },
+      {
+        "id": 3025,
+        "ordered_nll_per_token": 1.3016801950882892,
+        "swapped_nll_per_token": 1.3494683090521364,
+        "correct": true
+      },
+      {
+        "id": 3087,
+        "ordered_nll_per_token": 0.9679091796875,
+        "swapped_nll_per_token": 1.06134033203125,
+        "correct": true
+      },
+      {
+        "id": 3097,
+        "ordered_nll_per_token": 0.8455013699001737,
+        "swapped_nll_per_token": 0.8504445393880208,
+        "correct": true
+      },
+      {
+        "id": 3105,
+        "ordered_nll_per_token": 0.9460713313176081,
+        "swapped_nll_per_token": 1.0428564365093524,
+        "correct": true
+      },
+      {
+        "id": 3157,
+        "ordered_nll_per_token": 0.7002687372713008,
+        "swapped_nll_per_token": 0.8430321848290598,
+        "correct": true
+      },
+      {
+        "id": 3161,
+        "ordered_nll_per_token": 0.8453033447265625,
+        "swapped_nll_per_token": 0.9177040793678978,
+        "correct": true
+      }
+    ]
+  },
+  "final_order": {
+    "correct": 54,
+    "total": 64,
+    "cases": [
+      {
+        "id": 1132,
+        "ordered_nll_per_token": 0.8915384192215768,
+        "swapped_nll_per_token": 0.9562261481034128,
+        "correct": true
+      },
+      {
+        "id": 1142,
+        "ordered_nll_per_token": 1.1746917724609376,
+        "swapped_nll_per_token": 1.2473802354600694,
+        "correct": true
+      },
+      {
+        "id": 1191,
+        "ordered_nll_per_token": 0.9324016571044922,
+        "swapped_nll_per_token": 0.9753918965657552,
+        "correct": true
+      },
+      {
+        "id": 1205,
+        "ordered_nll_per_token": 0.9683117336697049,
+        "swapped_nll_per_token": 0.9912097507052952,
+        "correct": true
+      },
+      {
+        "id": 1287,
+        "ordered_nll_per_token": 0.6830804564736106,
+        "swapped_nll_per_token": 0.7747745513916016,
+        "correct": true
+      },
+      {
+        "id": 1307,
+        "ordered_nll_per_token": 1.6425207923440373,
+        "swapped_nll_per_token": 1.6387884476605583,
+        "correct": false
+      },
+      {
+        "id": 1319,
+        "ordered_nll_per_token": 1.1155579510857077,
+        "swapped_nll_per_token": 1.1007902855966605,
+        "correct": false
+      },
+      {
+        "id": 1347,
+        "ordered_nll_per_token": 0.7610535394577753,
+        "swapped_nll_per_token": 0.8408880082387773,
+        "correct": true
+      },
+      {
+        "id": 1378,
+        "ordered_nll_per_token": 1.1996642447806694,
+        "swapped_nll_per_token": 1.21275164629962,
+        "correct": true
+      },
+      {
+        "id": 1388,
+        "ordered_nll_per_token": 1.2592875629390052,
+        "swapped_nll_per_token": 1.356585721357153,
+        "correct": true
+      },
+      {
+        "id": 1401,
+        "ordered_nll_per_token": 0.8765683546133921,
+        "swapped_nll_per_token": 0.900146430265819,
+        "correct": true
+      },
+      {
+        "id": 1403,
+        "ordered_nll_per_token": 1.0793668414474626,
+        "swapped_nll_per_token": 1.0927935259057842,
+        "correct": true
+      },
+      {
+        "id": 1419,
+        "ordered_nll_per_token": 1.2569713269249867,
+        "swapped_nll_per_token": 1.301749148611295,
+        "correct": true
+      },
+      {
+        "id": 1467,
+        "ordered_nll_per_token": 0.4607307591389135,
+        "swapped_nll_per_token": 0.5849554710781452,
+        "correct": true
+      },
+      {
+        "id": 1512,
+        "ordered_nll_per_token": 0.983741586858576,
+        "swapped_nll_per_token": 1.0310488614169033,
+        "correct": true
+      },
+      {
+        "id": 1525,
+        "ordered_nll_per_token": 0.8313438110351562,
+        "swapped_nll_per_token": 0.88820458984375,
+        "correct": true
+      },
+      {
+        "id": 1543,
+        "ordered_nll_per_token": 1.0415745785361843,
+        "swapped_nll_per_token": 1.0567464039738017,
+        "correct": true
+      },
+      {
+        "id": 1570,
+        "ordered_nll_per_token": 0.8704414654495125,
+        "swapped_nll_per_token": 1.1079025842193375,
+        "correct": true
+      },
+      {
+        "id": 1587,
+        "ordered_nll_per_token": 0.8467635493124684,
+        "swapped_nll_per_token": 0.8657366844915575,
+        "correct": true
+      },
+      {
+        "id": 1597,
+        "ordered_nll_per_token": 0.819842124471859,
+        "swapped_nll_per_token": 0.8889836681132414,
+        "correct": true
+      },
+      {
+        "id": 1636,
+        "ordered_nll_per_token": 1.0987180665481922,
+        "swapped_nll_per_token": 1.0965849410655886,
+        "correct": false
+      },
+      {
+        "id": 1644,
+        "ordered_nll_per_token": 1.4519572023485527,
+        "swapped_nll_per_token": 1.460494870045146,
+        "correct": true
+      },
+      {
+        "id": 1699,
+        "ordered_nll_per_token": 1.6965904235839844,
+        "swapped_nll_per_token": 1.7007484436035156,
+        "correct": true
+      },
+      {
+        "id": 1844,
+        "ordered_nll_per_token": 1.3249012116462953,
+        "swapped_nll_per_token": 1.333526611328125,
+        "correct": true
+      },
+      {
+        "id": 1972,
+        "ordered_nll_per_token": 0.7328762976951848,
+        "swapped_nll_per_token": 0.7434098985460069,
+        "correct": true
+      },
+      {
+        "id": 1994,
+        "ordered_nll_per_token": 1.257222316576087,
+        "swapped_nll_per_token": 1.2660468060037364,
+        "correct": true
+      },
+      {
+        "id": 2059,
+        "ordered_nll_per_token": 0.9120387696383292,
+        "swapped_nll_per_token": 0.9712600038762678,
+        "correct": true
+      },
+      {
+        "id": 2116,
+        "ordered_nll_per_token": 1.441112621410473,
+        "swapped_nll_per_token": 1.4859076835013725,
+        "correct": true
+      },
+      {
+        "id": 2156,
+        "ordered_nll_per_token": 0.8651677359521917,
+        "swapped_nll_per_token": 0.9657112729232923,
+        "correct": true
+      },
+      {
+        "id": 2172,
+        "ordered_nll_per_token": 1.6367419698963994,
+        "swapped_nll_per_token": 1.6446624977001245,
+        "correct": true
+      },
+      {
+        "id": 2198,
+        "ordered_nll_per_token": 1.1759785970052083,
+        "swapped_nll_per_token": 1.1672519259982639,
+        "correct": false
+      },
+      {
+        "id": 2216,
+        "ordered_nll_per_token": 1.0757851570275179,
+        "swapped_nll_per_token": 1.1624410835800656,
+        "correct": true
+      },
+      {
+        "id": 2262,
+        "ordered_nll_per_token": 1.0935258429667671,
+        "swapped_nll_per_token": 1.095658510469543,
+        "correct": true
+      },
+      {
+        "id": 2305,
+        "ordered_nll_per_token": 1.087845870752654,
+        "swapped_nll_per_token": 1.1235291695480711,
+        "correct": true
+      },
+      {
+        "id": 2334,
+        "ordered_nll_per_token": 1.6916697714566054,
+        "swapped_nll_per_token": 1.645495952588122,
+        "correct": false
+      },
+      {
+        "id": 2339,
+        "ordered_nll_per_token": 0.8345714456894818,
+        "swapped_nll_per_token": 0.8206882476806641,
+        "correct": false
+      },
+      {
+        "id": 2375,
+        "ordered_nll_per_token": 1.2850073018205275,
+        "swapped_nll_per_token": 1.3126511880017202,
+        "correct": true
+      },
+      {
+        "id": 2396,
+        "ordered_nll_per_token": 0.7561423103764372,
+        "swapped_nll_per_token": 0.7873583379781471,
+        "correct": true
+      },
+      {
+        "id": 2412,
+        "ordered_nll_per_token": 1.0779753923416138,
+        "swapped_nll_per_token": 1.1089513301849365,
+        "correct": true
+      },
+      {
+        "id": 2417,
+        "ordered_nll_per_token": 1.0701847621372769,
+        "swapped_nll_per_token": 1.1975240434919086,
+        "correct": true
+      },
+      {
+        "id": 2419,
+        "ordered_nll_per_token": 1.4233678700972576,
+        "swapped_nll_per_token": 1.4432874407087053,
+        "correct": true
+      },
+      {
+        "id": 2490,
+        "ordered_nll_per_token": 1.5615465799967447,
+        "swapped_nll_per_token": 1.5107022603352864,
+        "correct": false
+      },
+      {
+        "id": 2559,
+        "ordered_nll_per_token": 0.9805794831748321,
+        "swapped_nll_per_token": 1.059791422335901,
+        "correct": true
+      },
+      {
+        "id": 2565,
+        "ordered_nll_per_token": 1.8378717041015624,
+        "swapped_nll_per_token": 1.8328521728515625,
+        "correct": false
+      },
+      {
+        "id": 2651,
+        "ordered_nll_per_token": 0.9376223015062737,
+        "swapped_nll_per_token": 0.9913133563417377,
+        "correct": true
+      },
+      {
+        "id": 2674,
+        "ordered_nll_per_token": 1.1809592733577805,
+        "swapped_nll_per_token": 1.2250852000956634,
+        "correct": true
+      },
+      {
+        "id": 2749,
+        "ordered_nll_per_token": 1.1623268394203452,
+        "swapped_nll_per_token": 1.2181335662628388,
+        "correct": true
+      },
+      {
+        "id": 2823,
+        "ordered_nll_per_token": 1.225015869140625,
+        "swapped_nll_per_token": 1.1848407854352678,
+        "correct": false
+      },
+      {
+        "id": 2834,
+        "ordered_nll_per_token": 1.127172930487271,
+        "swapped_nll_per_token": 1.124523689006937,
+        "correct": false
+      },
+      {
+        "id": 2846,
+        "ordered_nll_per_token": 0.7876623673872514,
+        "swapped_nll_per_token": 0.8592513344504616,
+        "correct": true
+      },
+      {
+        "id": 2899,
+        "ordered_nll_per_token": 0.8062575369170217,
+        "swapped_nll_per_token": 0.8886243261472143,
+        "correct": true
+      },
+      {
+        "id": 2912,
+        "ordered_nll_per_token": 1.0859315742566749,
+        "swapped_nll_per_token": 1.1263515139089046,
+        "correct": true
+      },
+      {
+        "id": 2914,
+        "ordered_nll_per_token": 1.0384852091471355,
+        "swapped_nll_per_token": 1.0539601643880208,
+        "correct": true
+      },
+      {
+        "id": 2951,
+        "ordered_nll_per_token": 0.4940110766698444,
+        "swapped_nll_per_token": 0.562392825172061,
+        "correct": true
+      },
+      {
+        "id": 2990,
+        "ordered_nll_per_token": 1.1641604774876644,
+        "swapped_nll_per_token": 1.185565848099558,
+        "correct": true
+      },
+      {
+        "id": 2995,
+        "ordered_nll_per_token": 1.1428048073708474,
+        "swapped_nll_per_token": 1.1840671848606419,
+        "correct": true
+      },
+      {
+        "id": 3006,
+        "ordered_nll_per_token": 1.06036829544326,
+        "swapped_nll_per_token": 1.1369100021103682,
+        "correct": true
+      },
+      {
+        "id": 3009,
+        "ordered_nll_per_token": 0.89158392643583,
+        "swapped_nll_per_token": 1.0480058089546536,
+        "correct": true
+      },
+      {
+        "id": 3025,
+        "ordered_nll_per_token": 1.2861435559331154,
+        "swapped_nll_per_token": 1.3314539072464924,
+        "correct": true
+      },
+      {
+        "id": 3087,
+        "ordered_nll_per_token": 0.9561829223632813,
+        "swapped_nll_per_token": 1.049586669921875,
+        "correct": true
+      },
+      {
+        "id": 3097,
+        "ordered_nll_per_token": 0.8139400058322482,
+        "swapped_nll_per_token": 0.8277305603027344,
+        "correct": true
+      },
+      {
+        "id": 3105,
+        "ordered_nll_per_token": 0.9089336395263672,
+        "swapped_nll_per_token": 1.0307146952702448,
+        "correct": true
+      },
+      {
+        "id": 3157,
+        "ordered_nll_per_token": 0.6732990232288328,
+        "swapped_nll_per_token": 0.8149913559612046,
+        "correct": true
+      },
+      {
+        "id": 3161,
+        "ordered_nll_per_token": 0.8291666204279119,
+        "swapped_nll_per_token": 0.9054159684614702,
+        "correct": true
+      }
+    ]
+  },
+  "baseline_generation": {
+    "metrics": {
+      "greedy": {
+        "mean_trigram_repetition": 0.17534432405249817,
+        "eos_rate": 0.125,
+        "mean_words": 56.625
+      },
+      "top40": {
+        "mean_trigram_repetition": 0.022035867786518407,
+        "eos_rate": 0.125,
+        "mean_words": 55.125
+      },
+      "top40-repeat": {
+        "mean_trigram_repetition": 0.0,
+        "eos_rate": 0.0,
+        "mean_words": 53.5
+      }
+    },
+    "samples": [
+      {
+        "prompt": "Nora took a small lantern into the garden.",
+        "mode": "greedy",
+        "seed": 14000,
+        "completion": " The little girl was so happy that she could play with her toys and play with her toys. They played with the little girl and had a great time. They had so much fun that she had a great day.\nOne day, Lily and her mom went to the park. They saw a big ball in the park. The ball wanted to",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.06666666666666665,
+        "words": 62
+      },
+      {
+        "prompt": "Nora took a small lantern into the garden.",
+        "mode": "top40",
+        "seed": 14000,
+        "completion": " He said \"We're the little bird!\" Anna looked at the little bird and said, \"Yes, Mom! I am very sorry. I am a big house for you.\"\nThe little bird said, \"Ok you, Mom! I will get your food and not yours. Let's give the bird, but I love you. I will help you.\" They ",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.036363636363636376,
+        "words": 57
+      },
+      {
+        "prompt": "Nora took a small lantern into the garden.",
+        "mode": "top40-repeat",
+        "seed": 14000,
+        "completion": " He said, \"Thank you, Milly! I want to grow.\"\nLily and her friends wagsed their playrove together. They had a great time. When they arrived, they'd turned placed and, Lill smiled.\n\"That's away,\" Lisa say sorry.\nHis mom swing closer to. She snown one started too hard, andand ",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 50
+      },
+      {
+        "prompt": "Felix promised to return the lost basket to Mira.",
+        "mode": "greedy",
+        "seed": 14001,
+        "completion": " They were very happy and played with the ball. From that day on, Mia and Tom played together in the park. They had a lot of fun and had a lot of fun.",
+        "tokens": 96,
+        "eos": true,
+        "trigram_repetition": 0.09677419354838712,
+        "words": 33
+      },
+      {
+        "prompt": "Felix promised to return the lost basket to Mira.",
+        "mode": "top40",
+        "seed": 14001,
+        "completion": " His friends was so happy. He put his ball under a tree. From that day on, Tim and Mia played in the park all day. They played and laughed, having lots of fun together.",
+        "tokens": 107,
+        "eos": true,
+        "trigram_repetition": 0.0,
+        "words": 34
+      },
+      {
+        "prompt": "Felix promised to return the lost basket to Mira.",
+        "mode": "top40-repeat",
+        "seed": 14001,
+        "completion": " His friends was so happy.\nOne day, Fluffy went to the park. At their mom and dad ran around them with theimbasket. They saw thevehicle. Fin sat were sad.\nFred's face and, they sang andsoon, he sced up together. Tim wasn't jumping in theater, she knew they chocolate again. But one ",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 53
+      },
+      {
+        "prompt": "A tiny bird was afraid to fly across the river.",
+        "mode": "greedy",
+        "seed": 14002,
+        "completion": " The bird was very happy and said, \"Thank you, bird!\" The bird said, \"Yes, I am a big bird. I am a big bird.\" The bird said, \"I am sorry, I am sad. I am sad. I want to help you.\" The bird said, \"I can help you find my bird.\" The bird said, \"I can",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.2407407407407407,
+        "words": 56
+      },
+      {
+        "prompt": "A tiny bird was afraid to fly across the river.",
+        "mode": "top40",
+        "seed": 14002,
+        "completion": " One day, Tim saw a boy with a small bug. He wanted to climb it, but it jumped off the big bug. So, he asked his friend, a big boy named Tim. \"Hi, Tim! I like your bug!\" Tim looked at the bug and jumped to play with the bug all day.\nAt the end of the d",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 58
+      },
+      {
+        "prompt": "A tiny bird was afraid to fly across the river.",
+        "mode": "top40-repeat",
+        "seed": 14002,
+        "completion": " One day, Tim's mom came to the store.\n\"Mom, can you help me?\" Tom said, \"Yes! That is happy that took my trick.\" But Sue's, shelly. Her mother crocodile and put them in their night.\nLucy did not have no body.\nA little boy named Tweet was broken and, sometimes they were very sad",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 56
+      },
+      {
+        "prompt": "Tessa found a note under the blue cup.",
+        "mode": "greedy",
+        "seed": 14003,
+        "completion": " They were very happy. They played with the ball all day. They had lots of fun and had lots of fun. They had a lot of fun.\nAfter a while, they were done in the park. They were very happy and said, \"Thank you, Mom!\" They played with the ball and had lots of fun. They played with the b",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.22413793103448276,
+        "words": 60
+      },
+      {
+        "prompt": "Tessa found a note under the blue cup.",
+        "mode": "top40",
+        "seed": 14003,
+        "completion": " She asks Tom to fix the trees. He wants to keep the new bird. He says he does not like the cup.\n\"Look what I found!\" says. \"It is my cups?\" he asks.\n\"Yes, Lily. They have to try it. The next stars. It is not nice. It is a jar too!\" And they said. They both smiled ",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 58
+      },
+      {
+        "prompt": "Tessa found a note under the blue cup.",
+        "mode": "top40-repeat",
+        "seed": 14003,
+        "completion": " She asks Tommy and John, helped him to keep the cup and.\n\"Hi Bobby!\" Jessie says. \"You must have another crystal!\"\nThe cat andaid \nBobos went toater, and's took what their mommy together. Lucy'softhe lemon and, they hanged like a big paper. They didn't know why was flying away.",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 52
+      },
+      {
+        "prompt": "The old baker had forgotten where he put the key.",
+        "mode": "greedy",
+        "seed": 14004,
+        "completion": " He was very happy and said, \"Thank you, Tim!\" The big dog said, \"Yes, I am a big dog.\" The dog said, \"Yes, I am a big dog. I will help you.\" The dog was happy to help the dog. The dog said, \"Thank you, dog. I will help you.\" The dog said, \"Yes, I can help",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.3090909090909091,
+        "words": 57
+      },
+      {
+        "prompt": "The old baker had forgotten where he put the key.",
+        "mode": "top40",
+        "seed": 14004,
+        "completion": " It was a green. Tim was happy to see the cat behind the floor, but a big party was sad. The green felt lonely scared and didn't want to care with the big bird named Tim who was scared and said, \"I don't want to come and help me play with.\" Tim and the bird went back to the park ",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.01666666666666672,
+        "words": 62
+      },
+      {
+        "prompt": "The old baker had forgotten where he put the key.",
+        "mode": "top40-repeat",
+        "seed": 14004,
+        "completion": " It was a green.\nOne day, akind bird came to help the big, round. The ball rolled and ran outside. In theater, there were many others and, friend, their dogs. It's very happy! I can held you, but it could not find it.\"\nThe gloomy became best funny andityed them together. He looked up andup at",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 57
+      },
+      {
+        "prompt": "Robin wanted to fix a broken toy before dinner.",
+        "mode": "greedy",
+        "seed": 14005,
+        "completion": " He wanted to play with it all day. He wanted to play with it, but he was too high for him.\nBut then, something unexpected happened. The big ball started to feel sad. The ball went up and down the ball went back to the park. The ball saw the ball and wanted to play with the ball. The ball said, \"",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.11864406779661019,
+        "words": 61
+      },
+      {
+        "prompt": "Robin wanted to fix a broken toy before dinner.",
+        "mode": "top40",
+        "seed": 14005,
+        "completion": " He thought it would be fun to play with it.\nOne day, the little girl saw a big storm in the park. The little girl was happy but wanted to play with it. She wanted to play with the story to play together. Her friends were happy sharp and played with her paid and laughed all of Max that was ",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.08620689655172409,
+        "words": 60
+      },
+      {
+        "prompt": "Robin wanted to fix a broken toy before dinner.",
+        "mode": "top40-repeat",
+        "seed": 14005,
+        "completion": " He thought it would be fun to play with.\nBut when the scary truck, it's not too far away!\" The rod chair was sad and happy. His mom said it, but she couldn't wait together. She got them took a lot of glass butterfly and.\nJane ran towards their window, up theway heat came around ",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 57
+      },
+      {
+        "prompt": "Theo planted a seed and waited for rain.",
+        "mode": "greedy",
+        "seed": 14006,
+        "completion": " He wanted to see what was inside.\nTim said, \"Let's go to the sea!\" So, he said, \"I want to play with the sea!\" The sea said, \"No, I want to play with you!\" The sea said, \"Yes, I can play with you.\"\nThe seal smiled and said, \"You can play with me. I will play with you.\"",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.14035087719298245,
+        "words": 59
+      },
+      {
+        "prompt": "Theo planted a seed and waited for rain.",
+        "mode": "top40",
+        "seed": 14006,
+        "completion": "\nSuddenly, the girl tried to jump and climb the high highest. She jumped up and again. They climbed up and around the air. They did not know what to do.\nThen, something unexpected happened. A big, friendly dog came and took it out of the tree. The dog was not happy. The dog was sad and ang",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.018181818181818188,
+        "words": 57
+      },
+      {
+        "prompt": "Theo planted a seed and waited for rain.",
+        "mode": "top40-repeat",
+        "seed": 14006,
+        "completion": "\nSuddenly, the girl tried to jump. She found a big tree. The frog was so excited! All them, he thought it would be fun and make careful everyone happy.\nFrom that day on, Molly always played with their balls and, sometimes towers had awell sneeze and. At last, Lily came over andthe dres",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 53
+      },
+      {
+        "prompt": "Iris heard someone knocking on the shed door.",
+        "mode": "greedy",
+        "seed": 14007,
+        "completion": " He was so happy that he could see the big ball and the ball went to the park. He saw a big tree with a big ball. He wanted to play with it all day.\nTim saw a big ball near the tree. He wanted to play with it. He wanted to play with it. He thought it would be fun to play with it",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.2063492063492064,
+        "words": 65
+      },
+      {
+        "prompt": "Iris heard someone knocking on the shed door.",
+        "mode": "top40",
+        "seed": 14007,
+        "completion": "\n\"Let's take closer,\" Lily said.\n\"Yes, I can help you. It's a tasty place.\" Lily and her cat were hungry.\nLily and her dad became the ground. They were sticky, but they were too excited to play together. The sticky reached the yard and went over to end a snail. Lily and hugged",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.018867924528301883,
+        "words": 55
+      },
+      {
+        "prompt": "Iris heard someone knocking on the shed door.",
+        "mode": "top40-repeat",
+        "seed": 14007,
+        "completion": "\n\"Let's take closer,\" said shaking. \"We can make the lawn!\" But you cannot find it. It is okayed helpfully to hurt.\nGrandma's?A friend Bluey found a shiny bucket. He thought, \"I am away them,\"\nLucy and Max say, feeling big andree. They run around, andplay together. After ",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 50
+      }
+    ]
+  },
+  "final_generation": {
+    "metrics": {
+      "greedy": {
+        "mean_trigram_repetition": 0.1232311489367452,
+        "eos_rate": 0.375,
+        "mean_words": 48.75
+      },
+      "top40": {
+        "mean_trigram_repetition": 0.011005423040359535,
+        "eos_rate": 0.0,
+        "mean_words": 57.75
+      },
+      "top40-repeat": {
+        "mean_trigram_repetition": 0.0,
+        "eos_rate": 0.125,
+        "mean_words": 53.5
+      }
+    },
+    "samples": [
+      {
+        "prompt": "Nora took a small lantern into the garden.",
+        "mode": "greedy",
+        "seed": 14000,
+        "completion": " The little girl was so happy to see the bird fly away. She said, \"Thank you, Mom! I am a big bird!\" Her mom smiled and said, \"You can help me find the bird.\"\nMom smiled and said, \"Thank you, Lily. I can help you find the bird back. You can help me find your bir",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.12962962962962965,
+        "words": 56
+      },
+      {
+        "prompt": "Nora took a small lantern into the garden.",
+        "mode": "top40",
+        "seed": 14000,
+        "completion": " He was very curious and wanted to show his friends that he was brown and many things from. The lab was happy to do with his shiny shapes.\nOne day, the lab find treats for a while. The lion was a friend, a bird came to visit. The lion saw the treasure and wanted to help. The lion said,",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.01754385964912286,
+        "words": 59
+      },
+      {
+        "prompt": "Nora took a small lantern into the garden.",
+        "mode": "top40-repeat",
+        "seed": 14000,
+        "completion": " He was very curious.\nSpot and Tom were verDaisy, not brave his little girl at home. They looked atjust grateful everything. Then, they had an idea.\nTom's mom came to the tree and, even a big door! His name wasn't too small for him. She wanted toy together, but she didn'snee and\n",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 55
+      },
+      {
+        "prompt": "Felix promised to return the lost basket to Mira.",
+        "mode": "greedy",
+        "seed": 14001,
+        "completion": " They were very happy. They played together and had fun. From that day on, Mia and Mia became best friends. They played together every day.",
+        "tokens": 88,
+        "eos": true,
+        "trigram_repetition": 0.04347826086956519,
+        "words": 25
+      },
+      {
+        "prompt": "Felix promised to return the lost basket to Mira.",
+        "mode": "top40",
+        "seed": 14001,
+        "completion": " His friends loved to play and have fun together. One day, Tom and Mia went outside to play a game.\nTom and his friends were very scared. They had a fun day and scared to be big and deer. Tom was very happy because he could not fly.\nAt the end of the day, Tom and Tom were happy ",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.01754385964912286,
+        "words": 59
+      },
+      {
+        "prompt": "Felix promised to return the lost basket to Mira.",
+        "mode": "top40-repeat",
+        "seed": 14001,
+        "completion": " His friends loved to play and have fun.\nOne day, when they saw the gone. They were places and, they's face together! Mia was a very happy because he could always make him feel better. She showed her that them falling made sure too close it.",
+        "tokens": 148,
+        "eos": true,
+        "trigram_repetition": 0.0,
+        "words": 47
+      },
+      {
+        "prompt": "A tiny bird was afraid to fly across the river.",
+        "mode": "greedy",
+        "seed": 14002,
+        "completion": " The bird said, \"Hello, bird! I am a big bird. I am a big bird. I am a big bird and a big bird named Tim. Tim was very happy to see the bird. He said, \"Thank you, Tim. I am a big bird in the tree.\" Tim was happy to help his friend. They played toge",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.23636363636363633,
+        "words": 57
+      },
+      {
+        "prompt": "A tiny bird was afraid to fly across the river.",
+        "mode": "top40",
+        "seed": 14002,
+        "completion": " One day, a little bird came to the tiny bird. The bird saw the tiny tiny tiny door! The bird wanted to help the bird.\nThe bear flew down and tried to sit on the tree. It made the bird fun happily. The bird said \"Wow!\" The bird flew away with a little s, and the",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 56
+      },
+      {
+        "prompt": "A tiny bird was afraid to fly across the river.",
+        "mode": "top40-repeat",
+        "seed": 14002,
+        "completion": " One day, a little bird came to the tiny building.\n\"Help!\" said Lily. \"I want tower,\" Tom says. They are very scary.\nBut then, something unexpected happened. A big bright in their hands and had no food! Let's be friends!\"\nTommy and\nFred were having so much fun. It was ama",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 52
+      },
+      {
+        "prompt": "Tessa found a note under the blue cup.",
+        "mode": "greedy",
+        "seed": 14003,
+        "completion": " They were very happy. They wanted to play with the big red cup. They wanted to play with the big red cup.\n\"Let's play with the cup,\" said the cup. \"But I can play with you.\" The cup was scared. The cup said, \"Thank you, cup!\" The cup was scared. The cup was scared.\nThe cup said",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.3214285714285714,
+        "words": 58
+      },
+      {
+        "prompt": "Tessa found a note under the blue cup.",
+        "mode": "top40",
+        "seed": 14003,
+        "completion": " He tried to pick the sweet rock, but it was too late. Tim was very happy. He was very happy. He wanted to be inking the sweet cup and made Lily sad idea for dinner. They both wanted to help Bobcolate out of the sand.\nWhen they finished pretty, the cup was a clear toy cry. The bab",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0357142857142857,
+        "words": 58
+      },
+      {
+        "prompt": "Tessa found a note under the blue cup.",
+        "mode": "top40-repeat",
+        "seed": 14003,
+        "completion": " He tried, but he did not hmes.\nTom's mom asked him to go away. His mother was gone, so heard had jumping into the room. She wasn't scared, notly, toys.\nJust then, another face, cat started took them. The mouse and their food splyes on these together! They hard anded evening theater wouldn'\"\nThe gi",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 57
+      },
+      {
+        "prompt": "The old baker had forgotten where he put the key.",
+        "mode": "greedy",
+        "seed": 14004,
+        "completion": " He was very happy and said, \"Thank you, Mom!\" He said, \"Yes, I can help you.\"\nMom and dad went to the park to play. They played with the key and the big red ball. They had a lot of fun. They were very happy. They had a lot of fun.\nAt the park, they saw a big ball. The",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.06896551724137934,
+        "words": 60
+      },
+      {
+        "prompt": "The old baker had forgotten where he put the key.",
+        "mode": "top40",
+        "seed": 14004,
+        "completion": " It was a surprines! The little boy was just a little boy who lived at the bathe. He was very happy to see the wheels and shared them.\nMark had a big boy. He said the big boy gave the toy and thanked him. Then he saw the big boy with the toys and looked for some toys to fin",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.017241379310344862,
+        "words": 60
+      },
+      {
+        "prompt": "The old baker had forgotten where he put the key.",
+        "mode": "top40-repeat",
+        "seed": 14004,
+        "completion": " It was a surprines!\nThe old lady showed Sam. When it got home, it's time to eat the blocks, their thing can be like them from these before they'd help find something together.\nSam and Lucy wanted to! The bees said, \"I didn't know me would neat,\" she smiled. \"Thank you, Lily.\"\nSo they went",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 58
+      },
+      {
+        "prompt": "Robin wanted to fix a broken toy before dinner.",
+        "mode": "greedy",
+        "seed": 14005,
+        "completion": " He was very happy and said, \"Thank you, Bobo!\" Bobo was happy to have a new friend. They played together and had fun together. Bobo and Bobo were very happy. They played with the ball all day long. Bobo and his friends were happy to have a new friend.",
+        "tokens": 159,
+        "eos": true,
+        "trigram_repetition": 0.08510638297872342,
+        "words": 49
+      },
+      {
+        "prompt": "Robin wanted to fix a broken toy before dinner.",
+        "mode": "top40",
+        "seed": 14005,
+        "completion": " He wanted to eat it, but he was not just a toy anymore.\nThen, something unexpected happened. A bear, the rope made a cloth loud and loud. The rope said, \"Thank you, Bob! You are a good friend!\" Lily said, \"You can take a nice nice nut a storm to shine.\"\nJoe was so",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 54
+      },
+      {
+        "prompt": "Robin wanted to fix a broken toy before dinner.",
+        "mode": "top40-repeat",
+        "seed": 14005,
+        "completion": " He wanted to make it pretty.\nBut then, something strange happened. A big cat, and in the park didn't know how fun. The dog were slide. Tim went too small and, but he knew healed his mom was not a fruit.\nSoon, their mother's friend, amaginite door was! They played andcalledpro down together",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 55
+      },
+      {
+        "prompt": "Theo planted a seed and waited for rain.",
+        "mode": "greedy",
+        "seed": 14006,
+        "completion": " The sea was so happy and thanked the bird. The bird and the sea big bird were surprised. The bird and the seed bird became friends.",
+        "tokens": 83,
+        "eos": true,
+        "trigram_repetition": 0.08333333333333337,
+        "words": 26
+      },
+      {
+        "prompt": "Theo planted a seed and waited for rain.",
+        "mode": "top40",
+        "seed": 14006,
+        "completion": " She did not want to eat the seat too.\nThe owl said, \"I have an idea, but I can trust you are so small. The owl can fix the owl now. I will hurt you.\" Tim and the owl felt happy. They both lifted the owl together, but they could not find the owner, and eat the owl and the animals",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 61
+      },
+      {
+        "prompt": "Theo planted a seed and waited for rain.",
+        "mode": "top40-repeat",
+        "seed": 14006,
+        "completion": " She didn't know what to do. Sue thought it was a real day, and she wanted touch them too!\nMia said, \"I need away, Lily. It's okay. You can have the broken toy with our tower. But do not still today.\"\nMommy started topolish, but shivering. \"Rodife!\" asked her mom for so",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 54
+      },
+      {
+        "prompt": "Iris heard someone knocking on the shed door.",
+        "mode": "greedy",
+        "seed": 14007,
+        "completion": " He was so happy and said, \"Thank you, Mom!\" He said, \"Yes, I can help you find a new friend.\"\nMom and dad went to the park to play. They played together and had lots of fun. They had a lot of fun. They were very happy. They played with the ball all day.\nAt the park, they sa",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.01754385964912286,
+        "words": 59
+      },
+      {
+        "prompt": "Iris heard someone knocking on the shed door.",
+        "mode": "top40",
+        "seed": 14007,
+        "completion": "\nAt the top, Tom saw a big tree with many pretty flowers. The tree was happy and wanted to buy it too. But, Tom said, \"No, no, my fig! Can I play with your friend?\" Tom smiled and said, \"You were a fun party! I will bounce it.\" They day and laughed together. They were ",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 55
+      },
+      {
+        "prompt": "Iris heard someone knocking on the shed door.",
+        "mode": "top40-repeat",
+        "seed": 14007,
+        "completion": "\nAt the top, Tom saw a bigger and wanted to eat. It was amazing noise and-everyone on their heaves?\"\nTom's mom says, \"That hose, shakmes, Mia!\" Mama smiled. \"It is just like meant sweek. We have toys.\"\nMilly'sth more bugs andage. The clothle snake, andand ever sad",
+        "tokens": 180,
+        "eos": false,
+        "trigram_repetition": 0.0,
+        "words": 50
+      }
+    ]
+  },
+  "final_diagnostics": {
+    "scope": "procedurally constructed unseen forced-choice diagnostic; not free-form instruction competence",
+    "metrics": {
+      "entity": {
+        "n": 64,
+        "correct": 40,
+        "ties": 0,
+        "accuracy": 0.625
+      },
+      "location": {
+        "n": 64,
+        "correct": 45,
+        "ties": 0,
+        "accuracy": 0.703125
+      },
+      "instruction": {
+        "n": 128,
+        "correct": 73,
+        "ties": 0,
+        "accuracy": 0.5703125
+      }
+    },
+    "cases": [
+      {
+        "kind": "entity",
+        "prompt": "Mira carried a red basket. Iris carried a green ribbon. Mira looked at the",
+        "answer": " red basket",
+        "foil": " green ribbon",
+        "answer_score": -1.265817281169196,
+        "foil_score": -1.4862128220912483
+      },
+      {
+        "kind": "location",
+        "prompt": "Mira put the basket in the porch. The ribbon was in the shed. To find the basket, Mira went to the",
+        "answer": " porch",
+        "foil": " shed",
+        "answer_score": -0.6144034784520045,
+        "foil_score": -2.9314738147271178
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the basket? The basket is red. The ribbon is green.\nAnswer:",
+        "answer": " red",
+        "foil": " green",
+        "answer_score": -5.134362298995256,
+        "foil_score": -2.8433776888996363
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word basket.\nAnswer:",
+        "answer": " basket",
+        "foil": " ribbon",
+        "answer_score": -2.8070456869900227,
+        "foil_score": -3.317298676073551
+      },
+      {
+        "kind": "entity",
+        "prompt": "Robin carried a red scarf. Felix carried a blue bell. Robin looked at the",
+        "answer": " red scarf",
+        "foil": " blue bell",
+        "answer_score": -1.0038336142897606,
+        "foil_score": -1.0626232946912448
+      },
+      {
+        "kind": "location",
+        "prompt": "Robin put the scarf in the porch. The bell was in the kitchen. To find the scarf, Robin went to the",
+        "answer": " porch",
+        "foil": " kitchen",
+        "answer_score": -0.9562077219597995,
+        "foil_score": -0.5911529515869915
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the scarf? The scarf is red. The bell is blue.\nAnswer:",
+        "answer": " red",
+        "foil": " blue",
+        "answer_score": -4.726169446483254,
+        "foil_score": -4.087609943002462
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word scarf.\nAnswer:",
+        "answer": " scarf",
+        "foil": " bell",
+        "answer_score": -2.276279505342245,
+        "foil_score": -5.362322860707839
+      },
+      {
+        "kind": "entity",
+        "prompt": "Robin carried a blue basket. Nora carried a yellow scarf. Robin looked at the",
+        "answer": " blue basket",
+        "foil": " yellow scarf",
+        "answer_score": -0.8581073683287416,
+        "foil_score": -0.8450197480205033
+      },
+      {
+        "kind": "location",
+        "prompt": "Robin put the basket in the porch. The scarf was in the shed. To find the basket, Robin went to the",
+        "answer": " porch",
+        "foil": " shed",
+        "answer_score": -0.6449910381343216,
+        "foil_score": -2.8988752138490477
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the basket? The basket is blue. The scarf is yellow.\nAnswer:",
+        "answer": " blue",
+        "foil": " yellow",
+        "answer_score": -4.510975810388724,
+        "foil_score": -3.559106766246259
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word basket.\nAnswer:",
+        "answer": " basket",
+        "foil": " scarf",
+        "answer_score": -2.8070456869900227,
+        "foil_score": -2.942176367342472
+      },
+      {
+        "kind": "entity",
+        "prompt": "Tessa carried a blue ribbon. Jonas carried a yellow lantern. Tessa looked at the",
+        "answer": " blue ribbon",
+        "foil": " yellow lantern",
+        "answer_score": -1.355876940768212,
+        "foil_score": -4.650798499998119
+      },
+      {
+        "kind": "location",
+        "prompt": "Tessa put the ribbon in the shed. The lantern was in the porch. To find the ribbon, Tessa went to the",
+        "answer": " shed",
+        "foil": " porch",
+        "answer_score": -2.9009755489726863,
+        "foil_score": -0.6227571796625853
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the ribbon? The ribbon is blue. The lantern is yellow.\nAnswer:",
+        "answer": " blue",
+        "foil": " yellow",
+        "answer_score": -4.4798880244294805,
+        "foil_score": -3.4549144906923175
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word ribbon.\nAnswer:",
+        "answer": " ribbon",
+        "foil": " lantern",
+        "answer_score": -3.1060413256287576,
+        "foil_score": -7.318720842897892
+      },
+      {
+        "kind": "entity",
+        "prompt": "Mira carried a green bell. Robin carried a yellow ribbon. Mira looked at the",
+        "answer": " green bell",
+        "foil": " yellow ribbon",
+        "answer_score": -1.2178286577441864,
+        "foil_score": -1.574595933366153
+      },
+      {
+        "kind": "location",
+        "prompt": "Mira put the bell in the kitchen. The ribbon was in the garden. To find the bell, Mira went to the",
+        "answer": " kitchen",
+        "foil": " garden",
+        "answer_score": -0.41592143857851627,
+        "foil_score": -0.8141815545968711
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the bell? The bell is green. The ribbon is yellow.\nAnswer:",
+        "answer": " green",
+        "foil": " yellow",
+        "answer_score": -2.682863903231919,
+        "foil_score": -3.4138239976018667
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word bell.\nAnswer:",
+        "answer": " bell",
+        "foil": " ribbon",
+        "answer_score": -4.345006792495648,
+        "foil_score": -3.417432766407728
+      },
+      {
+        "kind": "entity",
+        "prompt": "Felix carried a yellow cup. Nora carried a green ribbon. Felix looked at the",
+        "answer": " yellow cup",
+        "foil": " green ribbon",
+        "answer_score": -1.0084716181403823,
+        "foil_score": -1.581803377200332
+      },
+      {
+        "kind": "location",
+        "prompt": "Felix put the cup in the garden. The ribbon was in the porch. To find the cup, Felix went to the",
+        "answer": " garden",
+        "foil": " porch",
+        "answer_score": -0.6739597859559581,
+        "foil_score": -0.6879542587557808
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the cup? The cup is yellow. The ribbon is green.\nAnswer:",
+        "answer": " yellow",
+        "foil": " green",
+        "answer_score": -3.506388084962964,
+        "foil_score": -2.7841549245640635
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word cup.\nAnswer:",
+        "answer": " cup",
+        "foil": " ribbon",
+        "answer_score": -2.97412479420503,
+        "foil_score": -3.4271875649690626
+      },
+      {
+        "kind": "entity",
+        "prompt": "Iris carried a red spoon. Jonas carried a blue ribbon. Iris looked at the",
+        "answer": " red spoon",
+        "foil": " blue ribbon",
+        "answer_score": -0.8857179588327805,
+        "foil_score": -1.6293470128439367
+      },
+      {
+        "kind": "location",
+        "prompt": "Iris put the spoon in the kitchen. The ribbon was in the porch. To find the spoon, Iris went to the",
+        "answer": " kitchen",
+        "foil": " porch",
+        "answer_score": -0.4962844403460622,
+        "foil_score": -0.644891777774319
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the spoon? The spoon is red. The ribbon is blue.\nAnswer:",
+        "answer": " red",
+        "foil": " blue",
+        "answer_score": -4.74232170637697,
+        "foil_score": -4.252113485708833
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word spoon.\nAnswer:",
+        "answer": " spoon",
+        "foil": " ribbon",
+        "answer_score": -3.181172452867031,
+        "foil_score": -3.5357047736644747
+      },
+      {
+        "kind": "entity",
+        "prompt": "Nora carried a green basket. Tessa carried a red bell. Nora looked at the",
+        "answer": " green basket",
+        "foil": " red bell",
+        "answer_score": -0.9053703937679529,
+        "foil_score": -1.6641150556504727
+      },
+      {
+        "kind": "location",
+        "prompt": "Nora put the basket in the porch. The bell was in the garden. To find the basket, Nora went to the",
+        "answer": " porch",
+        "foil": " garden",
+        "answer_score": -0.8914623754099011,
+        "foil_score": -0.7555673405295238
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the basket? The basket is green. The bell is red.\nAnswer:",
+        "answer": " green",
+        "foil": " red",
+        "answer_score": -2.7826406434178352,
+        "foil_score": -4.9564832001924515
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word basket.\nAnswer:",
+        "answer": " basket",
+        "foil": " bell",
+        "answer_score": -2.8070456869900227,
+        "foil_score": -5.603563390672207
+      },
+      {
+        "kind": "entity",
+        "prompt": "Jonas carried a green bell. Iris carried a yellow scarf. Jonas looked at the",
+        "answer": " green bell",
+        "foil": " yellow scarf",
+        "answer_score": -1.3235088413847345,
+        "foil_score": -1.0314830140107207
+      },
+      {
+        "kind": "location",
+        "prompt": "Jonas put the bell in the shed. The scarf was in the garden. To find the bell, Jonas went to the",
+        "answer": " shed",
+        "foil": " garden",
+        "answer_score": -2.9182731417628625,
+        "foil_score": -0.7297270226990804
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the bell? The bell is green. The scarf is yellow.\nAnswer:",
+        "answer": " green",
+        "foil": " yellow",
+        "answer_score": -2.6878591058775783,
+        "foil_score": -3.4605113435536623
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word bell.\nAnswer:",
+        "answer": " bell",
+        "foil": " scarf",
+        "answer_score": -4.345006792495648,
+        "foil_score": -2.96158934161067
+      },
+      {
+        "kind": "entity",
+        "prompt": "Robin carried a red spoon. Tessa carried a yellow cup. Robin looked at the",
+        "answer": " red spoon",
+        "foil": " yellow cup",
+        "answer_score": -1.1616404745727777,
+        "foil_score": -1.2364189361355133
+      },
+      {
+        "kind": "location",
+        "prompt": "Robin put the spoon in the garden. The cup was in the porch. To find the spoon, Robin went to the",
+        "answer": " garden",
+        "foil": " porch",
+        "answer_score": -0.689399404451251,
+        "foil_score": -0.7030587098561227
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the spoon? The spoon is red. The cup is yellow.\nAnswer:",
+        "answer": " red",
+        "foil": " yellow",
+        "answer_score": -5.062839951366186,
+        "foil_score": -3.395200583152473
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word spoon.\nAnswer:",
+        "answer": " spoon",
+        "foil": " cup",
+        "answer_score": -3.181172452867031,
+        "foil_score": -4.7251555025577545
+      },
+      {
+        "kind": "entity",
+        "prompt": "Nora carried a blue cup. Robin carried a red bell. Nora looked at the",
+        "answer": " blue cup",
+        "foil": " red bell",
+        "answer_score": -0.6580549369876584,
+        "foil_score": -1.7851523984223605
+      },
+      {
+        "kind": "location",
+        "prompt": "Nora put the cup in the porch. The bell was in the shed. To find the cup, Nora went to the",
+        "answer": " porch",
+        "foil": " shed",
+        "answer_score": -0.9285474915523082,
+        "foil_score": -2.9124686683838568
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the cup? The cup is blue. The bell is red.\nAnswer:",
+        "answer": " blue",
+        "foil": " red",
+        "answer_score": -3.808939011146625,
+        "foil_score": -4.526180835440755
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word cup.\nAnswer:",
+        "answer": " cup",
+        "foil": " bell",
+        "answer_score": -2.97412479420503,
+        "foil_score": -5.328789835174878
+      },
+      {
+        "kind": "entity",
+        "prompt": "Nora carried a red spoon. Jonas carried a yellow lantern. Nora looked at the",
+        "answer": " red spoon",
+        "foil": " yellow lantern",
+        "answer_score": -0.9806042773028215,
+        "foil_score": -4.62155177237259
+      },
+      {
+        "kind": "location",
+        "prompt": "Nora put the spoon in the porch. The lantern was in the kitchen. To find the spoon, Nora went to the",
+        "answer": " porch",
+        "foil": " kitchen",
+        "answer_score": -0.7363336170092225,
+        "foil_score": -0.5639708356000483
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the spoon? The spoon is red. The lantern is yellow.\nAnswer:",
+        "answer": " red",
+        "foil": " yellow",
+        "answer_score": -5.180743483826518,
+        "foil_score": -3.48585909511894
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word spoon.\nAnswer:",
+        "answer": " spoon",
+        "foil": " lantern",
+        "answer_score": -3.181172452867031,
+        "foil_score": -7.167479032278061
+      },
+      {
+        "kind": "entity",
+        "prompt": "Theo carried a blue lantern. Nora carried a green scarf. Theo looked at the",
+        "answer": " blue lantern",
+        "foil": " green scarf",
+        "answer_score": -4.862755281850696,
+        "foil_score": -1.0290227918368247
+      },
+      {
+        "kind": "location",
+        "prompt": "Theo put the lantern in the garden. The scarf was in the porch. To find the lantern, Theo went to the",
+        "answer": " garden",
+        "foil": " porch",
+        "answer_score": -0.6556751080788672,
+        "foil_score": -0.9680793001316488
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the lantern? The lantern is blue. The scarf is green.\nAnswer:",
+        "answer": " blue",
+        "foil": " green",
+        "answer_score": -4.61107474565506,
+        "foil_score": -2.8257367312908173
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word lantern.\nAnswer:",
+        "answer": " lantern",
+        "foil": " scarf",
+        "answer_score": -6.926799109578132,
+        "foil_score": -2.951955583691597
+      },
+      {
+        "kind": "entity",
+        "prompt": "Nora carried a blue basket. Theo carried a yellow cup. Nora looked at the",
+        "answer": " blue basket",
+        "foil": " yellow cup",
+        "answer_score": -1.011961862977062,
+        "foil_score": -0.9993078156507441
+      },
+      {
+        "kind": "location",
+        "prompt": "Nora put the basket in the porch. The cup was in the shed. To find the basket, Nora went to the",
+        "answer": " porch",
+        "foil": " shed",
+        "answer_score": -0.710539028281346,
+        "foil_score": -2.874912441087266
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the basket? The basket is blue. The cup is yellow.\nAnswer:",
+        "answer": " blue",
+        "foil": " yellow",
+        "answer_score": -4.29357115427653,
+        "foil_score": -3.50811702106148
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word basket.\nAnswer:",
+        "answer": " basket",
+        "foil": " cup",
+        "answer_score": -2.8070456869900227,
+        "foil_score": -4.675468526780605
+      },
+      {
+        "kind": "entity",
+        "prompt": "Nora carried a yellow spoon. Theo carried a green lantern. Nora looked at the",
+        "answer": " yellow spoon",
+        "foil": " green lantern",
+        "answer_score": -1.0047441720962524,
+        "foil_score": -4.255546447510521
+      },
+      {
+        "kind": "location",
+        "prompt": "Nora put the spoon in the porch. The lantern was in the shed. To find the spoon, Nora went to the",
+        "answer": " porch",
+        "foil": " shed",
+        "answer_score": -0.7215783246792853,
+        "foil_score": -3.172839330509305
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the spoon? The spoon is yellow. The lantern is green.\nAnswer:",
+        "answer": " yellow",
+        "foil": " green",
+        "answer_score": -3.5485196970403194,
+        "foil_score": -2.6276446441188455
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word spoon.\nAnswer:",
+        "answer": " spoon",
+        "foil": " lantern",
+        "answer_score": -3.181172452867031,
+        "foil_score": -7.167479032278061
+      },
+      {
+        "kind": "entity",
+        "prompt": "Theo carried a red scarf. Felix carried a blue ribbon. Theo looked at the",
+        "answer": " red scarf",
+        "foil": " blue ribbon",
+        "answer_score": -0.9989649012152638,
+        "foil_score": -1.5376388817094266
+      },
+      {
+        "kind": "location",
+        "prompt": "Theo put the scarf in the garden. The ribbon was in the porch. To find the scarf, Theo went to the",
+        "answer": " garden",
+        "foil": " porch",
+        "answer_score": -0.6243824118282646,
+        "foil_score": -0.8864238387905061
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the scarf? The scarf is red. The ribbon is blue.\nAnswer:",
+        "answer": " red",
+        "foil": " blue",
+        "answer_score": -4.859267411753535,
+        "foil_score": -4.325854995598395
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word scarf.\nAnswer:",
+        "answer": " scarf",
+        "foil": " ribbon",
+        "answer_score": -2.276279505342245,
+        "foil_score": -3.4358563743531705
+      },
+      {
+        "kind": "entity",
+        "prompt": "Robin carried a yellow notebook. Nora carried a blue spoon. Robin looked at the",
+        "answer": " yellow notebook",
+        "foil": " blue spoon",
+        "answer_score": -2.0538878943771124,
+        "foil_score": -0.8678272472960609
+      },
+      {
+        "kind": "location",
+        "prompt": "Robin put the notebook in the garden. The spoon was in the shed. To find the notebook, Robin went to the",
+        "answer": " garden",
+        "foil": " shed",
+        "answer_score": -0.8209582939743996,
+        "foil_score": -2.8022773706664643
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the notebook? The notebook is yellow. The spoon is blue.\nAnswer:",
+        "answer": " yellow",
+        "foil": " blue",
+        "answer_score": -3.305998105555773,
+        "foil_score": -4.295839063823223
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word notebook.\nAnswer:",
+        "answer": " notebook",
+        "foil": " spoon",
+        "answer_score": -3.770733692497015,
+        "foil_score": -3.634742297232151
+      },
+      {
+        "kind": "entity",
+        "prompt": "Tessa carried a blue spoon. Felix carried a green scarf. Tessa looked at the",
+        "answer": " blue spoon",
+        "foil": " green scarf",
+        "answer_score": -0.8267930698181901,
+        "foil_score": -1.2359459540910191
+      },
+      {
+        "kind": "location",
+        "prompt": "Tessa put the spoon in the porch. The scarf was in the shed. To find the spoon, Tessa went to the",
+        "answer": " porch",
+        "foil": " shed",
+        "answer_score": -0.6992759127169847,
+        "foil_score": -2.869471757362286
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the spoon? The spoon is blue. The scarf is green.\nAnswer:",
+        "answer": " blue",
+        "foil": " green",
+        "answer_score": -4.50506026794513,
+        "foil_score": -2.7826348040252924
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word spoon.\nAnswer:",
+        "answer": " spoon",
+        "foil": " scarf",
+        "answer_score": -3.181172452867031,
+        "foil_score": -3.015191835165024
+      },
+      {
+        "kind": "entity",
+        "prompt": "Robin carried a yellow ribbon. Tessa carried a green bell. Robin looked at the",
+        "answer": " yellow ribbon",
+        "foil": " green bell",
+        "answer_score": -1.5690221343603399,
+        "foil_score": -1.2328814731112547
+      },
+      {
+        "kind": "location",
+        "prompt": "Robin put the ribbon in the shed. The bell was in the garden. To find the ribbon, Robin went to the",
+        "answer": " shed",
+        "foil": " garden",
+        "answer_score": -2.9073369186371565,
+        "foil_score": -0.6932401380036026
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the ribbon? The ribbon is yellow. The bell is green.\nAnswer:",
+        "answer": " yellow",
+        "foil": " green",
+        "answer_score": -3.4346042964607477,
+        "foil_score": -2.5913932658731937
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word ribbon.\nAnswer:",
+        "answer": " ribbon",
+        "foil": " bell",
+        "answer_score": -3.1060413256287576,
+        "foil_score": -5.546443981428941
+      },
+      {
+        "kind": "entity",
+        "prompt": "Iris carried a red basket. Theo carried a yellow scarf. Iris looked at the",
+        "answer": " red basket",
+        "foil": " yellow scarf",
+        "answer_score": -1.3588708713650703,
+        "foil_score": -0.9076816158162223
+      },
+      {
+        "kind": "location",
+        "prompt": "Iris put the basket in the kitchen. The scarf was in the porch. To find the basket, Iris went to the",
+        "answer": " kitchen",
+        "foil": " porch",
+        "answer_score": -0.36579475114122034,
+        "foil_score": -0.8246447269339114
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the basket? The basket is red. The scarf is yellow.\nAnswer:",
+        "answer": " red",
+        "foil": " yellow",
+        "answer_score": -5.222854845225811,
+        "foil_score": -3.550829455256462
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word basket.\nAnswer:",
+        "answer": " basket",
+        "foil": " scarf",
+        "answer_score": -2.8070456869900227,
+        "foil_score": -2.942176367342472
+      },
+      {
+        "kind": "entity",
+        "prompt": "Felix carried a blue basket. Robin carried a yellow spoon. Felix looked at the",
+        "answer": " blue basket",
+        "foil": " yellow spoon",
+        "answer_score": -0.760150653177074,
+        "foil_score": -0.9012722865445539
+      },
+      {
+        "kind": "location",
+        "prompt": "Felix put the basket in the porch. The spoon was in the garden. To find the basket, Felix went to the",
+        "answer": " porch",
+        "foil": " garden",
+        "answer_score": -0.6853354130871594,
+        "foil_score": -0.7400332444813102
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the basket? The basket is blue. The spoon is yellow.\nAnswer:",
+        "answer": " blue",
+        "foil": " yellow",
+        "answer_score": -4.312494032084942,
+        "foil_score": -3.4628346832469106
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word basket.\nAnswer:",
+        "answer": " basket",
+        "foil": " spoon",
+        "answer_score": -2.8070456869900227,
+        "foil_score": -3.5559918005019426
+      },
+      {
+        "kind": "entity",
+        "prompt": "Jonas carried a blue lantern. Tessa carried a red notebook. Jonas looked at the",
+        "answer": " blue lantern",
+        "foil": " red notebook",
+        "answer_score": -4.6804500359576195,
+        "foil_score": -1.585007060053093
+      },
+      {
+        "kind": "location",
+        "prompt": "Jonas put the lantern in the kitchen. The notebook was in the porch. To find the lantern, Jonas went to the",
+        "answer": " kitchen",
+        "foil": " porch",
+        "answer_score": -0.4155925295315683,
+        "foil_score": -0.9448615493020043
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the lantern? The lantern is blue. The notebook is red.\nAnswer:",
+        "answer": " blue",
+        "foil": " red",
+        "answer_score": -4.176927314450343,
+        "foil_score": -4.750774377956986
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word lantern.\nAnswer:",
+        "answer": " lantern",
+        "foil": " notebook",
+        "answer_score": -6.926799109578132,
+        "foil_score": -3.7702897518873213
+      },
+      {
+        "kind": "entity",
+        "prompt": "Theo carried a yellow spoon. Felix carried a blue bell. Theo looked at the",
+        "answer": " yellow spoon",
+        "foil": " blue bell",
+        "answer_score": -0.9295572300907224,
+        "foil_score": -1.4876560146609943
+      },
+      {
+        "kind": "location",
+        "prompt": "Theo put the spoon in the garden. The bell was in the porch. To find the spoon, Theo went to the",
+        "answer": " garden",
+        "foil": " porch",
+        "answer_score": -0.6864541731774807,
+        "foil_score": -0.8007161999121308
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the spoon? The spoon is yellow. The bell is blue.\nAnswer:",
+        "answer": " yellow",
+        "foil": " blue",
+        "answer_score": -3.390355191193521,
+        "foil_score": -4.099022607008616
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word spoon.\nAnswer:",
+        "answer": " spoon",
+        "foil": " bell",
+        "answer_score": -3.181172452867031,
+        "foil_score": -5.40364995598793
+      },
+      {
+        "kind": "entity",
+        "prompt": "Tessa carried a yellow ribbon. Robin carried a blue lantern. Tessa looked at the",
+        "answer": " yellow ribbon",
+        "foil": " blue lantern",
+        "answer_score": -1.4551223535090685,
+        "foil_score": -4.76012453623116
+      },
+      {
+        "kind": "location",
+        "prompt": "Tessa put the ribbon in the porch. The lantern was in the garden. To find the ribbon, Tessa went to the",
+        "answer": " porch",
+        "foil": " garden",
+        "answer_score": -0.6876042471267283,
+        "foil_score": -0.6206720094196498
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the ribbon? The ribbon is yellow. The lantern is blue.\nAnswer:",
+        "answer": " yellow",
+        "foil": " blue",
+        "answer_score": -3.512154681608081,
+        "foil_score": -4.3016268238425255
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word ribbon.\nAnswer:",
+        "answer": " ribbon",
+        "foil": " lantern",
+        "answer_score": -3.1060413256287576,
+        "foil_score": -7.318720842897892
+      },
+      {
+        "kind": "entity",
+        "prompt": "Felix carried a green scarf. Nora carried a yellow ribbon. Felix looked at the",
+        "answer": " green scarf",
+        "foil": " yellow ribbon",
+        "answer_score": -1.0068376049813297,
+        "foil_score": -1.6218381391631231
+      },
+      {
+        "kind": "location",
+        "prompt": "Felix put the scarf in the shed. The ribbon was in the porch. To find the scarf, Felix went to the",
+        "answer": " shed",
+        "foil": " porch",
+        "answer_score": -3.042509025738885,
+        "foil_score": -0.7296820014016703
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the scarf? The scarf is green. The ribbon is yellow.\nAnswer:",
+        "answer": " green",
+        "foil": " yellow",
+        "answer_score": -2.6823560427874327,
+        "foil_score": -3.5214364351704717
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word scarf.\nAnswer:",
+        "answer": " scarf",
+        "foil": " ribbon",
+        "answer_score": -2.276279505342245,
+        "foil_score": -3.4358563743531705
+      },
+      {
+        "kind": "entity",
+        "prompt": "Robin carried a red ribbon. Theo carried a green scarf. Robin looked at the",
+        "answer": " red ribbon",
+        "foil": " green scarf",
+        "answer_score": -2.1805915904364417,
+        "foil_score": -1.1043944298807118
+      },
+      {
+        "kind": "location",
+        "prompt": "Robin put the ribbon in the kitchen. The scarf was in the shed. To find the ribbon, Robin went to the",
+        "answer": " kitchen",
+        "foil": " shed",
+        "answer_score": -0.480229381704703,
+        "foil_score": -2.8397359562416873
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the ribbon? The ribbon is red. The scarf is green.\nAnswer:",
+        "answer": " red",
+        "foil": " green",
+        "answer_score": -5.235173497349024,
+        "foil_score": -2.8642423022538424
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word ribbon.\nAnswer:",
+        "answer": " ribbon",
+        "foil": " scarf",
+        "answer_score": -3.1060413256287576,
+        "foil_score": -3.2472022786736487
+      },
+      {
+        "kind": "entity",
+        "prompt": "Mira carried a yellow scarf. Felix carried a green bell. Mira looked at the",
+        "answer": " yellow scarf",
+        "foil": " green bell",
+        "answer_score": -0.9414796212481128,
+        "foil_score": -1.553909057751298
+      },
+      {
+        "kind": "location",
+        "prompt": "Mira put the scarf in the kitchen. The bell was in the garden. To find the scarf, Mira went to the",
+        "answer": " kitchen",
+        "foil": " garden",
+        "answer_score": -0.4938492299988866,
+        "foil_score": -0.7680919768754393
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the scarf? The scarf is yellow. The bell is green.\nAnswer:",
+        "answer": " yellow",
+        "foil": " green",
+        "answer_score": -3.47901708772406,
+        "foil_score": -2.510713209398091
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word scarf.\nAnswer:",
+        "answer": " scarf",
+        "foil": " bell",
+        "answer_score": -2.276279505342245,
+        "foil_score": -5.362322860707839
+      },
+      {
+        "kind": "entity",
+        "prompt": "Jonas carried a blue lantern. Theo carried a yellow scarf. Jonas looked at the",
+        "answer": " blue lantern",
+        "foil": " yellow scarf",
+        "answer_score": -4.920871431473643,
+        "foil_score": -0.9186699547701411
+      },
+      {
+        "kind": "location",
+        "prompt": "Jonas put the lantern in the porch. The scarf was in the shed. To find the lantern, Jonas went to the",
+        "answer": " porch",
+        "foil": " shed",
+        "answer_score": -0.7912648264318705,
+        "foil_score": -3.143433198953668
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the lantern? The lantern is blue. The scarf is yellow.\nAnswer:",
+        "answer": " blue",
+        "foil": " yellow",
+        "answer_score": -4.576380151013534,
+        "foil_score": -3.6365825347602367
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word lantern.\nAnswer:",
+        "answer": " lantern",
+        "foil": " scarf",
+        "answer_score": -6.926799109578132,
+        "foil_score": -2.951955583691597
+      },
+      {
+        "kind": "entity",
+        "prompt": "Mira carried a yellow lantern. Tessa carried a red ribbon. Mira looked at the",
+        "answer": " yellow lantern",
+        "foil": " red ribbon",
+        "answer_score": -4.5027248743507595,
+        "foil_score": -1.9134211984596081
+      },
+      {
+        "kind": "location",
+        "prompt": "Mira put the lantern in the garden. The ribbon was in the shed. To find the lantern, Mira went to the",
+        "answer": " garden",
+        "foil": " shed",
+        "answer_score": -0.7632615200709552,
+        "foil_score": -2.772222426099082
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the lantern? The lantern is yellow. The ribbon is red.\nAnswer:",
+        "answer": " yellow",
+        "foil": " red",
+        "answer_score": -3.3449955619871616,
+        "foil_score": -5.272660057991743
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word lantern.\nAnswer:",
+        "answer": " lantern",
+        "foil": " ribbon",
+        "answer_score": -6.926799109578132,
+        "foil_score": -3.437817910313606
+      },
+      {
+        "kind": "entity",
+        "prompt": "Tessa carried a yellow cup. Jonas carried a green spoon. Tessa looked at the",
+        "answer": " yellow cup",
+        "foil": " green spoon",
+        "answer_score": -1.2190261110663414,
+        "foil_score": -1.1294552575564012
+      },
+      {
+        "kind": "location",
+        "prompt": "Tessa put the cup in the garden. The spoon was in the porch. To find the cup, Tessa went to the",
+        "answer": " garden",
+        "foil": " porch",
+        "answer_score": -0.745434538461268,
+        "foil_score": -0.7595149888657033
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the cup? The cup is yellow. The spoon is green.\nAnswer:",
+        "answer": " yellow",
+        "foil": " green",
+        "answer_score": -3.5573929622769356,
+        "foil_score": -2.676028328947723
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word cup.\nAnswer:",
+        "answer": " cup",
+        "foil": " spoon",
+        "answer_score": -2.97412479420503,
+        "foil_score": -3.3579318933188915
+      },
+      {
+        "kind": "entity",
+        "prompt": "Iris carried a red scarf. Felix carried a blue spoon. Iris looked at the",
+        "answer": " red scarf",
+        "foil": " blue spoon",
+        "answer_score": -1.0700741181416171,
+        "foil_score": -0.8451156930199691
+      },
+      {
+        "kind": "location",
+        "prompt": "Iris put the scarf in the kitchen. The spoon was in the garden. To find the scarf, Iris went to the",
+        "answer": " kitchen",
+        "foil": " garden",
+        "answer_score": -0.5824697171337903,
+        "foil_score": -0.7048798243049532
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the scarf? The scarf is red. The spoon is blue.\nAnswer:",
+        "answer": " red",
+        "foil": " blue",
+        "answer_score": -4.8837788086384535,
+        "foil_score": -4.31199357782801
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word scarf.\nAnswer:",
+        "answer": " scarf",
+        "foil": " spoon",
+        "answer_score": -2.276279505342245,
+        "foil_score": -3.5389337493106723
+      },
+      {
+        "kind": "entity",
+        "prompt": "Tessa carried a yellow lantern. Iris carried a red bell. Tessa looked at the",
+        "answer": " yellow lantern",
+        "foil": " red bell",
+        "answer_score": -4.51349579439395,
+        "foil_score": -1.8286863196641208
+      },
+      {
+        "kind": "location",
+        "prompt": "Tessa put the lantern in the garden. The bell was in the porch. To find the lantern, Tessa went to the",
+        "answer": " garden",
+        "foil": " porch",
+        "answer_score": -0.6681298643816262,
+        "foil_score": -1.0264116395264864
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the lantern? The lantern is yellow. The bell is red.\nAnswer:",
+        "answer": " yellow",
+        "foil": " red",
+        "answer_score": -3.251753901131451,
+        "foil_score": -5.097355164587498
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word lantern.\nAnswer:",
+        "answer": " lantern",
+        "foil": " bell",
+        "answer_score": -6.926799109578132,
+        "foil_score": -5.406924252708753
+      },
+      {
+        "kind": "entity",
+        "prompt": "Felix carried a yellow cup. Iris carried a blue notebook. Felix looked at the",
+        "answer": " yellow cup",
+        "foil": " blue notebook",
+        "answer_score": -1.0043152466948544,
+        "foil_score": -1.5610329776536673
+      },
+      {
+        "kind": "location",
+        "prompt": "Felix put the cup in the kitchen. The notebook was in the shed. To find the cup, Felix went to the",
+        "answer": " kitchen",
+        "foil": " shed",
+        "answer_score": -0.24776646504178643,
+        "foil_score": -3.380029578693211
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the cup? The cup is yellow. The notebook is blue.\nAnswer:",
+        "answer": " yellow",
+        "foil": " blue",
+        "answer_score": -3.448054976761341,
+        "foil_score": -4.304844040423632
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word cup.\nAnswer:",
+        "answer": " cup",
+        "foil": " notebook",
+        "answer_score": -2.97412479420503,
+        "foil_score": -3.784716320037842
+      },
+      {
+        "kind": "entity",
+        "prompt": "Tessa carried a red spoon. Theo carried a blue scarf. Tessa looked at the",
+        "answer": " red spoon",
+        "foil": " blue scarf",
+        "answer_score": -0.9122623704994718,
+        "foil_score": -1.0302064814604819
+      },
+      {
+        "kind": "location",
+        "prompt": "Tessa put the spoon in the garden. The scarf was in the porch. To find the spoon, Tessa went to the",
+        "answer": " garden",
+        "foil": " porch",
+        "answer_score": -0.6046017764601856,
+        "foil_score": -0.7023605313152075
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the spoon? The spoon is red. The scarf is blue.\nAnswer:",
+        "answer": " red",
+        "foil": " blue",
+        "answer_score": -4.742440419271588,
+        "foil_score": -4.287660282105207
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word spoon.\nAnswer:",
+        "answer": " spoon",
+        "foil": " scarf",
+        "answer_score": -3.181172452867031,
+        "foil_score": -3.015191835165024
+      },
+      {
+        "kind": "entity",
+        "prompt": "Felix carried a blue basket. Robin carried a red lantern. Felix looked at the",
+        "answer": " blue basket",
+        "foil": " red lantern",
+        "answer_score": -0.6325404824955123,
+        "foil_score": -5.4703721680811475
+      },
+      {
+        "kind": "location",
+        "prompt": "Felix put the basket in the shed. The lantern was in the porch. To find the basket, Felix went to the",
+        "answer": " shed",
+        "foil": " porch",
+        "answer_score": -3.194946517546972,
+        "foil_score": -0.6446748124435544
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the basket? The basket is blue. The lantern is red.\nAnswer:",
+        "answer": " blue",
+        "foil": " red",
+        "answer_score": -4.164308053751786,
+        "foil_score": -4.767647180706263
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word basket.\nAnswer:",
+        "answer": " basket",
+        "foil": " lantern",
+        "answer_score": -2.8070456869900227,
+        "foil_score": -7.452347709238529
+      },
+      {
+        "kind": "entity",
+        "prompt": "Iris carried a blue cup. Robin carried a green lantern. Iris looked at the",
+        "answer": " blue cup",
+        "foil": " green lantern",
+        "answer_score": -0.7753197494894266,
+        "foil_score": -4.20959555150734
+      },
+      {
+        "kind": "location",
+        "prompt": "Iris put the cup in the kitchen. The lantern was in the shed. To find the cup, Iris went to the",
+        "answer": " kitchen",
+        "foil": " shed",
+        "answer_score": -0.3000696686562151,
+        "foil_score": -2.6849886008227863
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the cup? The cup is blue. The lantern is green.\nAnswer:",
+        "answer": " blue",
+        "foil": " green",
+        "answer_score": -4.4067464756468935,
+        "foil_score": -2.851186594925821
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word cup.\nAnswer:",
+        "answer": " cup",
+        "foil": " lantern",
+        "answer_score": -2.97412479420503,
+        "foil_score": -7.247855833172798
+      },
+      {
+        "kind": "entity",
+        "prompt": "Mira carried a yellow notebook. Tessa carried a red ribbon. Mira looked at the",
+        "answer": " yellow notebook",
+        "foil": " red ribbon",
+        "answer_score": -1.6858623894966311,
+        "foil_score": -1.9682280381343193
+      },
+      {
+        "kind": "location",
+        "prompt": "Mira put the notebook in the porch. The ribbon was in the kitchen. To find the notebook, Mira went to the",
+        "answer": " porch",
+        "foil": " kitchen",
+        "answer_score": -1.0192405222915113,
+        "foil_score": -0.5905136866495013
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the notebook? The notebook is yellow. The ribbon is red.\nAnswer:",
+        "answer": " yellow",
+        "foil": " red",
+        "answer_score": -3.3496026284992695,
+        "foil_score": -5.189710585400462
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word notebook.\nAnswer:",
+        "answer": " notebook",
+        "foil": " ribbon",
+        "answer_score": -3.770733692497015,
+        "foil_score": -3.554639369249344
+      },
+      {
+        "kind": "entity",
+        "prompt": "Tessa carried a red cup. Felix carried a yellow ribbon. Tessa looked at the",
+        "answer": " red cup",
+        "foil": " yellow ribbon",
+        "answer_score": -1.1167017925530671,
+        "foil_score": -1.6685954736959603
+      },
+      {
+        "kind": "location",
+        "prompt": "Tessa put the cup in the porch. The ribbon was in the kitchen. To find the cup, Tessa went to the",
+        "answer": " porch",
+        "foil": " kitchen",
+        "answer_score": -0.7591387331485748,
+        "foil_score": -0.45664800992235544
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the cup? The cup is red. The ribbon is yellow.\nAnswer:",
+        "answer": " red",
+        "foil": " yellow",
+        "answer_score": -5.077533278614283,
+        "foil_score": -3.4555561039596796
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word cup.\nAnswer:",
+        "answer": " cup",
+        "foil": " ribbon",
+        "answer_score": -2.97412479420503,
+        "foil_score": -3.4271875649690626
+      },
+      {
+        "kind": "entity",
+        "prompt": "Tessa carried a yellow scarf. Robin carried a blue notebook. Tessa looked at the",
+        "answer": " yellow scarf",
+        "foil": " blue notebook",
+        "answer_score": -0.8824613581721982,
+        "foil_score": -1.5123300291597843
+      },
+      {
+        "kind": "location",
+        "prompt": "Tessa put the scarf in the kitchen. The notebook was in the shed. To find the scarf, Tessa went to the",
+        "answer": " kitchen",
+        "foil": " shed",
+        "answer_score": -0.4060783623252064,
+        "foil_score": -2.853148246804873
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the scarf? The scarf is yellow. The notebook is blue.\nAnswer:",
+        "answer": " yellow",
+        "foil": " blue",
+        "answer_score": -3.447552463039756,
+        "foil_score": -4.452565748244524
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word scarf.\nAnswer:",
+        "answer": " scarf",
+        "foil": " notebook",
+        "answer_score": -2.276279505342245,
+        "foil_score": -3.7386722169816493
+      },
+      {
+        "kind": "entity",
+        "prompt": "Robin carried a yellow basket. Nora carried a red notebook. Robin looked at the",
+        "answer": " yellow basket",
+        "foil": " red notebook",
+        "answer_score": -0.8912501691374928,
+        "foil_score": -1.717566730454564
+      },
+      {
+        "kind": "location",
+        "prompt": "Robin put the basket in the kitchen. The notebook was in the porch. To find the basket, Robin went to the",
+        "answer": " kitchen",
+        "foil": " porch",
+        "answer_score": -0.3913479101844132,
+        "foil_score": -0.9252878266852349
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the basket? The basket is yellow. The notebook is red.\nAnswer:",
+        "answer": " yellow",
+        "foil": " red",
+        "answer_score": -3.3715603835880756,
+        "foil_score": -5.171422990038991
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word basket.\nAnswer:",
+        "answer": " basket",
+        "foil": " notebook",
+        "answer_score": -2.8070456869900227,
+        "foil_score": -3.946766938269138
+      },
+      {
+        "kind": "entity",
+        "prompt": "Theo carried a yellow lantern. Jonas carried a blue scarf. Theo looked at the",
+        "answer": " yellow lantern",
+        "foil": " blue scarf",
+        "answer_score": -4.411978845381075,
+        "foil_score": -0.9795432048849761
+      },
+      {
+        "kind": "location",
+        "prompt": "Theo put the lantern in the kitchen. The scarf was in the garden. To find the lantern, Theo went to the",
+        "answer": " kitchen",
+        "foil": " garden",
+        "answer_score": -0.474116837233305,
+        "foil_score": -0.7865198358194903
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the lantern? The lantern is yellow. The scarf is blue.\nAnswer:",
+        "answer": " yellow",
+        "foil": " blue",
+        "answer_score": -3.483333844691515,
+        "foil_score": -4.5440396418174105
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word lantern.\nAnswer:",
+        "answer": " lantern",
+        "foil": " scarf",
+        "answer_score": -6.926799109578132,
+        "foil_score": -2.951955583691597
+      },
+      {
+        "kind": "entity",
+        "prompt": "Theo carried a yellow cup. Tessa carried a blue spoon. Theo looked at the",
+        "answer": " yellow cup",
+        "foil": " blue spoon",
+        "answer_score": -0.9937836193878736,
+        "foil_score": -1.173991201179368
+      },
+      {
+        "kind": "location",
+        "prompt": "Theo put the cup in the shed. The spoon was in the porch. To find the cup, Theo went to the",
+        "answer": " shed",
+        "foil": " porch",
+        "answer_score": -2.949429693631828,
+        "foil_score": -0.7881951353047043
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the cup? The cup is yellow. The spoon is blue.\nAnswer:",
+        "answer": " yellow",
+        "foil": " blue",
+        "answer_score": -3.398389526642859,
+        "foil_score": -4.386773470789194
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word cup.\nAnswer:",
+        "answer": " cup",
+        "foil": " spoon",
+        "answer_score": -2.97412479420503,
+        "foil_score": -3.3579318933188915
+      },
+      {
+        "kind": "entity",
+        "prompt": "Iris carried a blue lantern. Nora carried a green bell. Iris looked at the",
+        "answer": " blue lantern",
+        "foil": " green bell",
+        "answer_score": -4.640963702928275,
+        "foil_score": -1.209689645362752
+      },
+      {
+        "kind": "location",
+        "prompt": "Iris put the lantern in the kitchen. The bell was in the shed. To find the lantern, Iris went to the",
+        "answer": " kitchen",
+        "foil": " shed",
+        "answer_score": -0.5724204222206026,
+        "foil_score": -2.763471075023214
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the lantern? The lantern is blue. The bell is green.\nAnswer:",
+        "answer": " blue",
+        "foil": " green",
+        "answer_score": -4.33571029206117,
+        "foil_score": -2.5316981859505177
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word lantern.\nAnswer:",
+        "answer": " lantern",
+        "foil": " bell",
+        "answer_score": -6.926799109578132,
+        "foil_score": -5.406924252708753
+      },
+      {
+        "kind": "entity",
+        "prompt": "Mira carried a yellow spoon. Tessa carried a blue basket. Mira looked at the",
+        "answer": " yellow spoon",
+        "foil": " blue basket",
+        "answer_score": -0.8080030246637762,
+        "foil_score": -0.8506512668515954
+      },
+      {
+        "kind": "location",
+        "prompt": "Mira put the spoon in the kitchen. The basket was in the porch. To find the spoon, Mira went to the",
+        "answer": " kitchen",
+        "foil": " porch",
+        "answer_score": -0.45435667666606605,
+        "foil_score": -0.7014162498526275
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the spoon? The spoon is yellow. The basket is blue.\nAnswer:",
+        "answer": " yellow",
+        "foil": " blue",
+        "answer_score": -3.4746618159115314,
+        "foil_score": -4.146224237978458
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word spoon.\nAnswer:",
+        "answer": " spoon",
+        "foil": " basket",
+        "answer_score": -3.181172452867031,
+        "foil_score": -3.706858478486538
+      },
+      {
+        "kind": "entity",
+        "prompt": "Tessa carried a red bell. Nora carried a green scarf. Tessa looked at the",
+        "answer": " red bell",
+        "foil": " green scarf",
+        "answer_score": -1.5377177596092224,
+        "foil_score": -1.0846490408811305
+      },
+      {
+        "kind": "location",
+        "prompt": "Tessa put the bell in the porch. The scarf was in the shed. To find the bell, Tessa went to the",
+        "answer": " porch",
+        "foil": " shed",
+        "answer_score": -0.9676759243011475,
+        "foil_score": -2.8891231156885624
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the bell? The bell is red. The scarf is green.\nAnswer:",
+        "answer": " red",
+        "foil": " green",
+        "answer_score": -5.139320218935609,
+        "foil_score": -2.94488821644336
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word bell.\nAnswer:",
+        "answer": " bell",
+        "foil": " scarf",
+        "answer_score": -4.345006792495648,
+        "foil_score": -2.96158934161067
+      },
+      {
+        "kind": "entity",
+        "prompt": "Tessa carried a red cup. Nora carried a yellow basket. Tessa looked at the",
+        "answer": " red cup",
+        "foil": " yellow basket",
+        "answer_score": -1.0990290392190218,
+        "foil_score": -1.1371376507449895
+      },
+      {
+        "kind": "location",
+        "prompt": "Tessa put the cup in the kitchen. The basket was in the garden. To find the cup, Tessa went to the",
+        "answer": " kitchen",
+        "foil": " garden",
+        "answer_score": -0.36008069952949884,
+        "foil_score": -0.7800278224749491
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the cup? The cup is red. The basket is yellow.\nAnswer:",
+        "answer": " red",
+        "foil": " yellow",
+        "answer_score": -5.0599565878510475,
+        "foil_score": -3.518210416659713
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word cup.\nAnswer:",
+        "answer": " cup",
+        "foil": " basket",
+        "answer_score": -2.97412479420503,
+        "foil_score": -3.5586026832461357
+      },
+      {
+        "kind": "entity",
+        "prompt": "Felix carried a blue basket. Tessa carried a red scarf. Felix looked at the",
+        "answer": " blue basket",
+        "foil": " red scarf",
+        "answer_score": -0.616107980853745,
+        "foil_score": -0.8803449191951326
+      },
+      {
+        "kind": "location",
+        "prompt": "Felix put the basket in the shed. The scarf was in the garden. To find the basket, Felix went to the",
+        "answer": " shed",
+        "foil": " garden",
+        "answer_score": -2.9081062405991056,
+        "foil_score": -0.6556368869496509
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the basket? The basket is blue. The scarf is red.\nAnswer:",
+        "answer": " blue",
+        "foil": " red",
+        "answer_score": -4.365811068564653,
+        "foil_score": -4.8514670711010695
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word basket.\nAnswer:",
+        "answer": " basket",
+        "foil": " scarf",
+        "answer_score": -2.8070456869900227,
+        "foil_score": -2.942176367342472
+      },
+      {
+        "kind": "entity",
+        "prompt": "Jonas carried a green scarf. Tessa carried a yellow ribbon. Jonas looked at the",
+        "answer": " green scarf",
+        "foil": " yellow ribbon",
+        "answer_score": -1.08253808816274,
+        "foil_score": -1.6981367067330413
+      },
+      {
+        "kind": "location",
+        "prompt": "Jonas put the scarf in the garden. The ribbon was in the porch. To find the scarf, Jonas went to the",
+        "answer": " garden",
+        "foil": " porch",
+        "answer_score": -0.6425451030954719,
+        "foil_score": -0.7463757687946782
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the scarf? The scarf is green. The ribbon is yellow.\nAnswer:",
+        "answer": " green",
+        "foil": " yellow",
+        "answer_score": -2.6823560427874327,
+        "foil_score": -3.5214364351704717
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word scarf.\nAnswer:",
+        "answer": " scarf",
+        "foil": " ribbon",
+        "answer_score": -2.276279505342245,
+        "foil_score": -3.4358563743531705
+      },
+      {
+        "kind": "entity",
+        "prompt": "Felix carried a blue scarf. Jonas carried a green ribbon. Felix looked at the",
+        "answer": " blue scarf",
+        "foil": " green ribbon",
+        "answer_score": -0.7169931619428098,
+        "foil_score": -1.5909678435160055
+      },
+      {
+        "kind": "location",
+        "prompt": "Felix put the scarf in the kitchen. The ribbon was in the shed. To find the scarf, Felix went to the",
+        "answer": " kitchen",
+        "foil": " shed",
+        "answer_score": -0.2916593777015805,
+        "foil_score": -3.295342561478416
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the scarf? The scarf is blue. The ribbon is green.\nAnswer:",
+        "answer": " blue",
+        "foil": " green",
+        "answer_score": -4.57988449682792,
+        "foil_score": -2.8779111113399267
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word scarf.\nAnswer:",
+        "answer": " scarf",
+        "foil": " ribbon",
+        "answer_score": -2.276279505342245,
+        "foil_score": -3.4358563743531705
+      },
+      {
+        "kind": "entity",
+        "prompt": "Nora carried a red ribbon. Robin carried a blue lantern. Nora looked at the",
+        "answer": " red ribbon",
+        "foil": " blue lantern",
+        "answer_score": -1.689377726720912,
+        "foil_score": -4.545359723269939
+      },
+      {
+        "kind": "location",
+        "prompt": "Nora put the ribbon in the kitchen. The lantern was in the garden. To find the ribbon, Nora went to the",
+        "answer": " kitchen",
+        "foil": " garden",
+        "answer_score": -0.5577961411327124,
+        "foil_score": -0.7867027591273654
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the ribbon? The ribbon is red. The lantern is blue.\nAnswer:",
+        "answer": " red",
+        "foil": " blue",
+        "answer_score": -4.8061208594590425,
+        "foil_score": -4.189186107367277
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word ribbon.\nAnswer:",
+        "answer": " ribbon",
+        "foil": " lantern",
+        "answer_score": -3.1060413256287576,
+        "foil_score": -7.318720842897892
+      },
+      {
+        "kind": "entity",
+        "prompt": "Theo carried a red bell. Tessa carried a yellow spoon. Theo looked at the",
+        "answer": " red bell",
+        "foil": " yellow spoon",
+        "answer_score": -1.9170834254473448,
+        "foil_score": -0.9274833215167746
+      },
+      {
+        "kind": "location",
+        "prompt": "Theo put the bell in the kitchen. The spoon was in the garden. To find the bell, Theo went to the",
+        "answer": " kitchen",
+        "foil": " garden",
+        "answer_score": -0.5737703300081194,
+        "foil_score": -0.7368957191938534
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the bell? The bell is red. The spoon is yellow.\nAnswer:",
+        "answer": " red",
+        "foil": " yellow",
+        "answer_score": -5.052314231172204,
+        "foil_score": -3.3520173891447484
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word bell.\nAnswer:",
+        "answer": " bell",
+        "foil": " spoon",
+        "answer_score": -4.345006792495648,
+        "foil_score": -3.984917945228517
+      },
+      {
+        "kind": "entity",
+        "prompt": "Iris carried a yellow scarf. Nora carried a green spoon. Iris looked at the",
+        "answer": " yellow scarf",
+        "foil": " green spoon",
+        "answer_score": -1.0837169844243262,
+        "foil_score": -0.8512585514690727
+      },
+      {
+        "kind": "location",
+        "prompt": "Iris put the scarf in the kitchen. The spoon was in the porch. To find the scarf, Iris went to the",
+        "answer": " kitchen",
+        "foil": " porch",
+        "answer_score": -0.5266539388336241,
+        "foil_score": -0.7797701866365969
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the scarf? The scarf is yellow. The spoon is green.\nAnswer:",
+        "answer": " yellow",
+        "foil": " green",
+        "answer_score": -3.537548246793449,
+        "foil_score": -2.6698195980861783
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word scarf.\nAnswer:",
+        "answer": " scarf",
+        "foil": " spoon",
+        "answer_score": -2.276279505342245,
+        "foil_score": -3.5389337493106723
+      },
+      {
+        "kind": "entity",
+        "prompt": "Theo carried a red spoon. Jonas carried a green scarf. Theo looked at the",
+        "answer": " red spoon",
+        "foil": " green scarf",
+        "answer_score": -1.0412194492916267,
+        "foil_score": -1.2568553663376305
+      },
+      {
+        "kind": "location",
+        "prompt": "Theo put the spoon in the porch. The scarf was in the kitchen. To find the spoon, Theo went to the",
+        "answer": " porch",
+        "foil": " kitchen",
+        "answer_score": -0.7863637255504727,
+        "foil_score": -0.5473566975444555
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the spoon? The spoon is red. The scarf is green.\nAnswer:",
+        "answer": " red",
+        "foil": " green",
+        "answer_score": -5.196094341576099,
+        "foil_score": -2.855237726122141
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word spoon.\nAnswer:",
+        "answer": " spoon",
+        "foil": " scarf",
+        "answer_score": -3.181172452867031,
+        "foil_score": -3.015191835165024
+      },
+      {
+        "kind": "entity",
+        "prompt": "Tessa carried a green scarf. Robin carried a yellow basket. Tessa looked at the",
+        "answer": " green scarf",
+        "foil": " yellow basket",
+        "answer_score": -1.058602660170032,
+        "foil_score": -1.1231655406299978
+      },
+      {
+        "kind": "location",
+        "prompt": "Tessa put the scarf in the kitchen. The basket was in the shed. To find the scarf, Tessa went to the",
+        "answer": " kitchen",
+        "foil": " shed",
+        "answer_score": -0.38338060602545737,
+        "foil_score": -2.7050990499556065
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the scarf? The scarf is green. The basket is yellow.\nAnswer:",
+        "answer": " green",
+        "foil": " yellow",
+        "answer_score": -2.6731712771579623,
+        "foil_score": -3.5243684789165854
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word scarf.\nAnswer:",
+        "answer": " scarf",
+        "foil": " basket",
+        "answer_score": -2.276279505342245,
+        "foil_score": -3.600143979303539
+      },
+      {
+        "kind": "entity",
+        "prompt": "Theo carried a blue ribbon. Jonas carried a red cup. Theo looked at the",
+        "answer": " blue ribbon",
+        "foil": " red cup",
+        "answer_score": -1.7086741048842669,
+        "foil_score": -1.1894122865051031
+      },
+      {
+        "kind": "location",
+        "prompt": "Theo put the ribbon in the garden. The cup was in the kitchen. To find the ribbon, Theo went to the",
+        "answer": " garden",
+        "foil": " kitchen",
+        "answer_score": -0.898282134992769,
+        "foil_score": -0.5428032579831779
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the ribbon? The ribbon is blue. The cup is red.\nAnswer:",
+        "answer": " blue",
+        "foil": " red",
+        "answer_score": -4.0650937880078954,
+        "foil_score": -4.581807900220156
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word ribbon.\nAnswer:",
+        "answer": " ribbon",
+        "foil": " cup",
+        "answer_score": -3.1060413256287576,
+        "foil_score": -4.531077904005845
+      },
+      {
+        "kind": "entity",
+        "prompt": "Theo carried a yellow basket. Iris carried a red scarf. Theo looked at the",
+        "answer": " yellow basket",
+        "foil": " red scarf",
+        "answer_score": -0.8641401840141043,
+        "foil_score": -1.2342126498531019
+      },
+      {
+        "kind": "location",
+        "prompt": "Theo put the basket in the porch. The scarf was in the kitchen. To find the basket, Theo went to the",
+        "answer": " porch",
+        "foil": " kitchen",
+        "answer_score": -0.9041715520434082,
+        "foil_score": -0.5280351615510881
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the basket? The basket is yellow. The scarf is red.\nAnswer:",
+        "answer": " yellow",
+        "foil": " red",
+        "answer_score": -3.486095981672406,
+        "foil_score": -5.252499181777239
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word basket.\nAnswer:",
+        "answer": " basket",
+        "foil": " scarf",
+        "answer_score": -2.8070456869900227,
+        "foil_score": -2.942176367342472
+      },
+      {
+        "kind": "entity",
+        "prompt": "Jonas carried a green lantern. Nora carried a blue cup. Jonas looked at the",
+        "answer": " green lantern",
+        "foil": " blue cup",
+        "answer_score": -4.221246787036459,
+        "foil_score": -0.859561706893146
+      },
+      {
+        "kind": "location",
+        "prompt": "Jonas put the lantern in the kitchen. The cup was in the porch. To find the lantern, Jonas went to the",
+        "answer": " kitchen",
+        "foil": " porch",
+        "answer_score": -0.3816749638877809,
+        "foil_score": -0.8719829424517229
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the lantern? The lantern is green. The cup is blue.\nAnswer:",
+        "answer": " green",
+        "foil": " blue",
+        "answer_score": -2.633260111324489,
+        "foil_score": -4.227036499728759
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word lantern.\nAnswer:",
+        "answer": " lantern",
+        "foil": " cup",
+        "answer_score": -6.926799109578132,
+        "foil_score": -4.485744004448255
+      },
+      {
+        "kind": "entity",
+        "prompt": "Theo carried a yellow scarf. Mira carried a green ribbon. Theo looked at the",
+        "answer": " yellow scarf",
+        "foil": " green ribbon",
+        "answer_score": -0.905611232543985,
+        "foil_score": -1.385101231539415
+      },
+      {
+        "kind": "location",
+        "prompt": "Theo put the scarf in the porch. The ribbon was in the shed. To find the scarf, Theo went to the",
+        "answer": " porch",
+        "foil": " shed",
+        "answer_score": -0.8140446147881448,
+        "foil_score": -3.0227578350653252
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the scarf? The scarf is yellow. The ribbon is green.\nAnswer:",
+        "answer": " yellow",
+        "foil": " green",
+        "answer_score": -3.5078809363767505,
+        "foil_score": -2.667875145561993
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word scarf.\nAnswer:",
+        "answer": " scarf",
+        "foil": " ribbon",
+        "answer_score": -2.276279505342245,
+        "foil_score": -3.4358563743531705
+      },
+      {
+        "kind": "entity",
+        "prompt": "Nora carried a green lantern. Felix carried a blue notebook. Nora looked at the",
+        "answer": " green lantern",
+        "foil": " blue notebook",
+        "answer_score": -4.154309862603744,
+        "foil_score": -1.4836544101126492
+      },
+      {
+        "kind": "location",
+        "prompt": "Nora put the lantern in the shed. The notebook was in the kitchen. To find the lantern, Nora went to the",
+        "answer": " shed",
+        "foil": " kitchen",
+        "answer_score": -3.024050661983589,
+        "foil_score": -0.5025753864087165
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the lantern? The lantern is green. The notebook is blue.\nAnswer:",
+        "answer": " green",
+        "foil": " blue",
+        "answer_score": -2.7551360987126827,
+        "foil_score": -4.449961697061856
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word lantern.\nAnswer:",
+        "answer": " lantern",
+        "foil": " notebook",
+        "answer_score": -6.926799109578132,
+        "foil_score": -3.7702897518873213
+      },
+      {
+        "kind": "entity",
+        "prompt": "Mira carried a red notebook. Iris carried a yellow scarf. Mira looked at the",
+        "answer": " red notebook",
+        "foil": " yellow scarf",
+        "answer_score": -1.6296934283205442,
+        "foil_score": -0.8511219969433215
+      },
+      {
+        "kind": "location",
+        "prompt": "Mira put the notebook in the garden. The scarf was in the porch. To find the notebook, Mira went to the",
+        "answer": " garden",
+        "foil": " porch",
+        "answer_score": -0.7691289243521169,
+        "foil_score": -1.187293115304783
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the notebook? The notebook is red. The scarf is yellow.\nAnswer:",
+        "answer": " red",
+        "foil": " yellow",
+        "answer_score": -5.3979448061436415,
+        "foil_score": -3.551138089969754
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word notebook.\nAnswer:",
+        "answer": " notebook",
+        "foil": " scarf",
+        "answer_score": -3.770733692497015,
+        "foil_score": -2.870630604028702
+      },
+      {
+        "kind": "entity",
+        "prompt": "Felix carried a blue basket. Robin carried a yellow cup. Felix looked at the",
+        "answer": " blue basket",
+        "foil": " yellow cup",
+        "answer_score": -0.7690897337826235,
+        "foil_score": -1.0720913547224231
+      },
+      {
+        "kind": "location",
+        "prompt": "Felix put the basket in the garden. The cup was in the kitchen. To find the basket, Felix went to the",
+        "answer": " garden",
+        "foil": " kitchen",
+        "answer_score": -0.7172246957197785,
+        "foil_score": -0.3982613694854081
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the basket? The basket is blue. The cup is yellow.\nAnswer:",
+        "answer": " blue",
+        "foil": " yellow",
+        "answer_score": -4.29357115427653,
+        "foil_score": -3.50811702106148
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word basket.\nAnswer:",
+        "answer": " basket",
+        "foil": " cup",
+        "answer_score": -2.8070456869900227,
+        "foil_score": -4.675468526780605
+      },
+      {
+        "kind": "entity",
+        "prompt": "Robin carried a yellow cup. Mira carried a blue lantern. Robin looked at the",
+        "answer": " yellow cup",
+        "foil": " blue lantern",
+        "answer_score": -0.8556204462157828,
+        "foil_score": -4.815009034238756
+      },
+      {
+        "kind": "location",
+        "prompt": "Robin put the cup in the porch. The lantern was in the garden. To find the cup, Robin went to the",
+        "answer": " porch",
+        "foil": " garden",
+        "answer_score": -0.6583363066893071,
+        "foil_score": -0.6270276026334614
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the cup? The cup is yellow. The lantern is blue.\nAnswer:",
+        "answer": " yellow",
+        "foil": " blue",
+        "answer_score": -3.581415070220828,
+        "foil_score": -4.235858651498954
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word cup.\nAnswer:",
+        "answer": " cup",
+        "foil": " lantern",
+        "answer_score": -2.97412479420503,
+        "foil_score": -7.247855833172798
+      },
+      {
+        "kind": "entity",
+        "prompt": "Iris carried a green ribbon. Jonas carried a red basket. Iris looked at the",
+        "answer": " green ribbon",
+        "foil": " red basket",
+        "answer_score": -1.342623131763604,
+        "foil_score": -1.6063873991370201
+      },
+      {
+        "kind": "location",
+        "prompt": "Iris put the ribbon in the kitchen. The basket was in the porch. To find the ribbon, Iris went to the",
+        "answer": " kitchen",
+        "foil": " porch",
+        "answer_score": -0.5430493333376945,
+        "foil_score": -0.6633304753340781
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the ribbon? The ribbon is green. The basket is red.\nAnswer:",
+        "answer": " green",
+        "foil": " red",
+        "answer_score": -2.7859178273938596,
+        "foil_score": -4.9667442021891475
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word ribbon.\nAnswer:",
+        "answer": " ribbon",
+        "foil": " basket",
+        "answer_score": -3.1060413256287576,
+        "foil_score": -3.5567506570369005
+      },
+      {
+        "kind": "entity",
+        "prompt": "Mira carried a blue lantern. Nora carried a red cup. Mira looked at the",
+        "answer": " blue lantern",
+        "foil": " red cup",
+        "answer_score": -4.803051946219057,
+        "foil_score": -0.8763992801308632
+      },
+      {
+        "kind": "location",
+        "prompt": "Mira put the lantern in the kitchen. The cup was in the shed. To find the lantern, Mira went to the",
+        "answer": " kitchen",
+        "foil": " shed",
+        "answer_score": -0.36196388718672096,
+        "foil_score": -2.9363736820717654
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Question: What color is the lantern? The lantern is blue. The cup is red.\nAnswer:",
+        "answer": " blue",
+        "foil": " red",
+        "answer_score": -4.006960533559322,
+        "foil_score": -4.620021361857653
+      },
+      {
+        "kind": "instruction",
+        "prompt": "Write only the word lantern.\nAnswer:",
+        "answer": " lantern",
+        "foil": " cup",
+        "answer_score": -6.926799109578132,
+        "foil_score": -4.485744004448255
+      }
+    ]
+  },
+  "recovery_bit_exact": true,
+  "promotion": "blocked",
+  "historical_admission": 0
+}
