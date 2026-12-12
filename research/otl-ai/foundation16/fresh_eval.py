@@ -1,0 +1,34 @@
+"""Fresh pinned official validation partitions and exact validation deduplication.
+Selection remains the old selection split; these new IDs are never used to select a checkpoint.
+"""
+import hashlib,json,pathlib,random,struct,subprocess,sys
+ROOT=pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0,str(ROOT/'foundation15'))
+sys.path.insert(0,str(ROOT/'foundation13'));import resume_control as rc
+from prepare import acquire,segments,words
+tc=rc.tc
+def fresh(root,tok):
+    root.mkdir(parents=True,exist_ok=False)
+    src=acquire('valid',root);rows=[];vocab={};seen=set();total=0
+    with (root/'valid.bin').open('wb') as f:
+        for i,part in segments(src):
+            if not part.strip():continue
+            text=part.decode('utf-8');w=words(text);h=hashlib.sha256(' '.join(w).encode()).digest()
+            assert w and h not in seen;seen.add(h)
+            ids=[vocab.setdefault(x,len(vocab)+1) for x in w];total+=len(ids)
+            f.write(struct.pack('<II',i,len(ids)));f.write(struct.pack(f'<{len(ids)}I',*ids))
+            rows.append({'id':i,'text':'\n'.join(l.strip() for l in text.splitlines() if l.strip())})
+    assert len(rows)==27630 and total==4409699
+    (root/'empty.bin').touch()
+    subprocess.run(['g++','-std=c++17','-O3','-Wall','-Wextra','-Werror',str(ROOT/'foundation13/audit.cpp'),'-o',str(root/'audit')],check=True)
+    subprocess.run([str(root/'audit'),str(root/'valid.bin'),str(root/'empty.bin'),'0',str(root/'empty-reject.tsv'),'0',str(root/'valid-rejected.txt')],check=True)
+    rejects={int(x) for x in (root/'valid-rejected.txt').read_text().splitlines()}
+    assert len(rejects)==15
+    eligible=[x for x in rows if x['id']>=1024 and x['id'] not in rejects]
+    # Separate widely sampled fresh holdout; not used to select stages.
+    chosen=sorted(random.Random(160041).sample(eligible,512),key=lambda x:x['id'])
+    raw=''.join(json.dumps(x,ensure_ascii=False)+'\n' for x in chosen).encode()
+    (root/'fresh.jsonl').write_bytes(raw)
+    meta={'documents':len(chosen),'source_sha256':rc.digest(src),'validation_reject_ids':sorted(rejects),'selected_ids':[r['id'] for r in chosen],'jsonl_sha256':hashlib.sha256(raw).hexdigest(),'scope':'fresh relative to previous first-1024 evaluation; exact official audit only, not historical corpus clearance'}
+    print('FRESH_HOLDOUT',json.dumps(meta),flush=True)
+    return (tc.encode(tok,chosen),chosen),meta
