@@ -1,0 +1,48 @@
+name: Foundation13 full official corpus exact audit
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation13-full.yml']
+permissions:
+  contents: read
+jobs:
+  full:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile both exact engines and verify external join fixtures
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/foundation13
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror audit.cpp -o /tmp/otl-cross
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror full_near.cpp -o /tmp/otl-within
+          /tmp/otl-cross
+          /tmp/otl-within --self-test "$RUNNER_TEMP/external-fixture"
+      - name: Verify full official sources and normalize exactly once
+        run: |
+          set -euo pipefail
+          python research/otl-ai/foundation12/prepare.py "$RUNNER_TEMP/otl-full"
+          df -h "$RUNNER_TEMP"
+      - name: All 2.7M training documents against full official holdout
+        run: |
+          set -euo pipefail
+          /tmp/otl-cross "$RUNNER_TEMP/otl-full/valid.bin" "$RUNNER_TEMP/otl-full/train.bin" 0 "$RUNNER_TEMP/cross-rejected.tsv"
+          sha256sum "$RUNNER_TEMP/cross-rejected.tsv"
+          wc -l "$RUNNER_TEMP/cross-rejected.tsv"
+      - name: All within-training near duplicates using external partitioned exact join
+        run: |
+          set -euo pipefail
+          /tmp/otl-within "$RUNNER_TEMP/otl-full/train.bin" "$RUNNER_TEMP/otl-partitions" "$RUNNER_TEMP/within-matches.tsv"
+          sha256sum "$RUNNER_TEMP/within-matches.tsv"
+          wc -l "$RUNNER_TEMP/within-matches.tsv"
+          python - "$RUNNER_TEMP/within-matches.tsv" <<'PY'
+          import sys,json
+          with open(sys.argv[1]) as f:
+              rows=[tuple(map(int,l.split())) for l in f]
+          assert len(set(rows))==len(rows) and all(a<b and a!=569570 and b!=569570 for a,b in rows)
+          print('FULL_MATCH_SAMPLE',json.dumps(rows[:100]))
+          PY
