@@ -33,7 +33,7 @@ jobs:
           git archive "$instructions" research/otl-ai/foundation15/instruction-diverse-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
           cd "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation15/depth-output"
           sha256sum -c SHA256SUMS
-      - name: Train matched neural copy or ordinary instruction control
+      - name: Train matched controls after separate balanced heldout source qualification
         run: |
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/otl-venv"
