@@ -1,0 +1,48 @@
+name: Foundation29 human instruction experiment
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/foundation29-human.yml]
+permissions:
+  contents: write
+jobs:
+  human:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch pinned parent and verified public dataset
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/otl-inputs"
+          git fetch --depth=1 origin 0efea9da54f1370fff33a9a789aa9ce73fa53fff
+          git archive 0efea9da54f1370fff33a9a789aa9ce73fa53fff research/otl-ai/foundation22/response-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          curl --fail --location --retry 2 --max-time 180 -o "$RUNNER_TEMP/dolly.jsonl" https://huggingface.co/datasets/databricks/databricks-dolly-15k/resolve/bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a/databricks-dolly-15k.jsonl
+          echo "2df9083338b4abd6bceb5635764dab5d833b393b55759dffb0959b6fcbf794ec  $RUNNER_TEMP/dolly.jsonl" | sha256sum -c -
+      - name: Train and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          python -m py_compile research/otl-ai/foundation25/human29.py
+          python research/otl-ai/foundation25/human29.py "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation22/response-output" "$RUNNER_TEMP/dolly.jsonl" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation29/human-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation29): retain human instruction output [skip ci]"
+          branch=research/foundation29-human-${GITHUB_RUN_ID}
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
