@@ -1,0 +1,38 @@
+name: Foundation12 exact corpus qualification
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation12-exact.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile exact native joins and exercise regression fixtures
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/foundation12
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror audit.cpp -o /tmp/otl-audit
+          /tmp/otl-audit
+          python -m py_compile prepare.py
+      - name: Verify and normalize all official files, then perform exact joins
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/foundation12
+          python prepare.py "$RUNNER_TEMP/otl-corpus"
+          /tmp/otl-audit "$RUNNER_TEMP/otl-corpus/valid.bin" "$RUNNER_TEMP/otl-corpus/train.bin" 200000 "$RUNNER_TEMP/otl-rejected.tsv"
+          sha256sum "$RUNNER_TEMP/otl-rejected.tsv"
+          wc -l "$RUNNER_TEMP/otl-rejected.tsv"
+          python - "$RUNNER_TEMP/otl-rejected.tsv" <<'PY'
+          import sys,json
+          rows=[line.split() for line in open(sys.argv[1])]
+          prefix=[int(r[0]) for r in rows if int(r[0])<=200000]
+          assert len(prefix)==len(set(prefix))
+          print('PREFIX_REJECT_IDS',json.dumps(prefix,separators=(',',':')))
+          PY
