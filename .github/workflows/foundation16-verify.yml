@@ -1,0 +1,56 @@
+name: Foundation16 independent checkpoint verification
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation16-verify.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Materialize all immutable checkpoints, corpus shards and exclusion ledger
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          87cba10888517f4a2b3f97b7d3609ced08b05dac research/otl-ai/foundation15/trained-output
+          ef5e73b21f6440ffdb54efd018f8acc79b9a01d1 research/otl-ai/foundation15/context-output
+          60792d16b7b034efbc4fe292e304779989dfe1bc research/otl-ai/foundation15/depth-output
+          ec99d09b1509191f71add32497b5215bdbfe5e15 research/otl-ai/foundation15/instruction-diverse-output
+          ce1036993b9128aad66eb24d8e10fd6f5580fd66 research/otl-ai/foundation13/corpus-output
+          5f0f285cf49b3d83d9786ada063cefb5740e625a research/otl-ai/foundation14/corpus-output
+          53454f2f3b8ba207d53edac72719cc6ffc1ffdc4 research/otl-ai/foundation14/ledger-output
+          INPUTS
+      - name: Verify tensors and fresh independent holdout
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          python research/otl-ai/foundation16/verify_models.py "$RUNNER_TEMP/otl-inputs/research/otl-ai" "$RUNNER_TEMP/otl-verification"
+          cd "$RUNNER_TEMP/otl-verification"
+          sha256sum -c SHA256SUMS
+      - name: Persist complete verified evaluation report
+        run: |
+          set -euo pipefail
+          branch=research/foundation16-verification
+          test -z "$(git ls-remote --heads origin "refs/heads/$branch")"
+          dest=research/otl-ai/foundation16/verification-output
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-verification/"* "$dest/"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation16): retain independent checkpoint verification [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
