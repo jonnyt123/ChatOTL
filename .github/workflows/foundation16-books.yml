@@ -1,0 +1,45 @@
+name: Foundation16 full book corpus overlap audit
+on:
+  push:
+    branches: [research/otl-models]
+    paths: ['.github/workflows/foundation16-books.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/research/otl-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Materialize exact audited exclusion ledger
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 53454f2f3b8ba207d53edac72719cc6ffc1ffdc4
+          mkdir "$RUNNER_TEMP/otl-inputs"
+          git archive 53454f2f3b8ba207d53edac72719cc6ffc1ffdc4 research/otl-ai/foundation14/ledger-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+      - name: Verify pinned sources and execute complete exact passage gate
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror research/otl-ai/foundation16/full_book_cross.cpp -o /tmp/otl-cross
+          python research/otl-ai/foundation16/full_book_cross.py "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation14/ledger-output" "$RUNNER_TEMP/otl-book-inputs"
+          mkdir "$RUNNER_TEMP/otl-book-results"
+          cp "$RUNNER_TEMP/otl-book-inputs/source-manifest.json" "$RUNNER_TEMP/otl-book-results/"
+          /tmp/otl-cross "$RUNNER_TEMP/otl-book-inputs/books.bin" "$RUNNER_TEMP/otl-book-inputs/valid.bin" "$RUNNER_TEMP/otl-book-inputs/train.bin" "$RUNNER_TEMP/otl-book-results/matches.tsv" | tee "$RUNNER_TEMP/otl-book-results/result.log"
+          cd "$RUNNER_TEMP/otl-book-results"
+          sha256sum matches.tsv source-manifest.json result.log > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Persist verified results and full match ledger
+        run: |
+          set -euo pipefail
+          branch=research/foundation16-books
+          test -z "$(git ls-remote --heads origin "refs/heads/$branch")"
+          dest=research/otl-ai/foundation16/books-output
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-book-results/"* "$dest/"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation16): retain exact full book overlap audit [skip ci]"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
