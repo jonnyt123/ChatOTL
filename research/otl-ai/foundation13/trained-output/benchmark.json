@@ -1,0 +1,635 @@
+{
+  "scope": "independent fresh-control lineage only; no production promotion",
+  "parent_commit": "0ffef933e5a915d4a44096fc50af046e2bd0d5d1",
+  "corpus_commit": "ce1036993b9128aad66eb24d8e10fd6f5580fd66",
+  "parent_file_sha256": {
+    "benchmark.json": "0a8fa35caf16bdc5efcd6d1a2ef212b464b402880892f1ddc8cafd193c8e1c6b",
+    "control1028-fp32.safetensors": "b3c829b8e3046a2b83386856052e834e00153b10e40a5e8d1be76a46d580c18c",
+    "control1028-int8.safetensors": "319c7e123f0a9b0fa0a77088114fc8c2e13334c4ea94ed59db6432f283d34bc9",
+    "control1028-state.pt": "08b321e65b09d2314a6d0e877e95e0c980cde25ae4b4f64cc4b8401f1f829db4",
+    "control772-state.pt": "b0fe7bd452c8e7c588ef5d0ff056c69f90c5debf6b39042ff4efd1c23d35c0e6",
+    "migration-state.pt": "d937142e23cddef3a63efa39870589542adeab32ab8b436db76118bb67fbb8ca",
+    "qualification.json": "78f86e59acd4882bab8813ea21c76a4bebf7acffcf65e7ac5272a85f30c1e434"
+  },
+  "parent_migration_verified": {
+    "old_embedding_rows_exact": 772,
+    "new_embedding_rows_exact": 256,
+    "optimizer_states": 28,
+    "new_moments_zero": true
+  },
+  "parent_fp32_and_int8_verified": true,
+  "corpus_documents": 199859,
+  "corpus_tokens_1028": 102777676,
+  "prior_optimizer_updates": 640,
+  "actual_additional_updates": 12000,
+  "additional_target_exposures": 9215872,
+  "selected_optimizer_step": 12640,
+  "selected_checkpoint": "control1028-step12640.pt",
+  "stages": [
+    {
+      "step": 4640,
+      "lr": 0.001,
+      "training": {
+        "steps": 4000,
+        "target_exposures": 3071923,
+        "first_40_loss": 2.4634719669818876,
+        "last_40_loss": 1.631535941362381,
+        "seconds": 51.55506870700003
+      },
+      "evaluation": {
+        "original128": {
+          "documents": 128,
+          "targets": 66658,
+          "nll": 108708.5751953125,
+          "perplexity": 5.108167029438558,
+          "bits_per_utf8_byte": 1.5052916107073975
+        },
+        "selection256": {
+          "documents": 256,
+          "targets": 129949,
+          "nll": 214932.96508789062,
+          "perplexity": 5.227741605917746,
+          "bits_per_utf8_byte": 1.5270873549327058
+        }
+      },
+      "checkpoint": "control1028-step4640.pt"
+    },
+    {
+      "step": 8640,
+      "lr": 0.0005,
+      "training": {
+        "steps": 4000,
+        "target_exposures": 3071949,
+        "first_40_loss": 1.610328921675682,
+        "last_40_loss": 1.4843983352184296,
+        "seconds": 51.12699359100003
+      },
+      "evaluation": {
+        "original128": {
+          "documents": 128,
+          "targets": 66658,
+          "nll": 98859.26391601562,
+          "perplexity": 4.406504564305184,
+          "bits_per_utf8_byte": 1.368907837731495
+        },
+        "selection256": {
+          "documents": 256,
+          "targets": 129949,
+          "nll": 195205.4248046875,
+          "perplexity": 4.491422664983588,
+          "bits_per_utf8_byte": 1.3869242240789252
+        }
+      },
+      "checkpoint": "control1028-step8640.pt"
+    },
+    {
+      "step": 12640,
+      "lr": 0.00025,
+      "training": {
+        "steps": 4000,
+        "target_exposures": 3072000,
+        "first_40_loss": 1.4319641560316085,
+        "last_40_loss": 1.3743143945932388,
+        "seconds": 50.330539913999985
+      },
+      "evaluation": {
+        "original128": {
+          "documents": 128,
+          "targets": 66658,
+          "nll": 94363.84637451172,
+          "perplexity": 4.1191289826905075,
+          "bits_per_utf8_byte": 1.3066596268640924
+        },
+        "selection256": {
+          "documents": 256,
+          "targets": 129949,
+          "nll": 185981.79174804688,
+          "perplexity": 4.183677457936242,
+          "bits_per_utf8_byte": 1.3213907988010696
+        }
+      },
+      "checkpoint": "control1028-step12640.pt"
+    }
+  ],
+  "baseline": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 165797.21325683594,
+      "perplexity": 12.028532615567254,
+      "bits_per_utf8_byte": 2.2958000667912537
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 324280.9494628906,
+      "perplexity": 12.127163154423473,
+      "bits_per_utf8_byte": 2.303999003446736
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 309539.1013946533,
+      "perplexity": 11.790247702810102,
+      "bits_per_utf8_byte": 2.2728780145527354
+    }
+  },
+  "final_fp32": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 94363.84637451172,
+      "perplexity": 4.1191289826905075,
+      "bits_per_utf8_byte": 1.3066596268640924
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 185981.79174804688,
+      "perplexity": 4.183677457936242,
+      "bits_per_utf8_byte": 1.3213907988010696
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 174442.5531616211,
+      "perplexity": 4.016640399748138,
+      "bits_per_utf8_byte": 1.2808935675560629
+    }
+  },
+  "final_int8_storage_dequantized": {
+    "original128": {
+      "documents": 128,
+      "targets": 66658,
+      "nll": 94358.54486083984,
+      "perplexity": 4.118801388849786,
+      "bits_per_utf8_byte": 1.3065862166106694
+    },
+    "selection256": {
+      "documents": 256,
+      "targets": 129949,
+      "nll": 185996.71728515625,
+      "perplexity": 4.184158009686005,
+      "bits_per_utf8_byte": 1.321496843953222
+    },
+    "unseen256": {
+      "documents": 256,
+      "targets": 125458,
+      "nll": 174456.85502624512,
+      "perplexity": 4.0170983117320365,
+      "bits_per_utf8_byte": 1.2809985830243014
+    }
+  },
+  "baseline_generation": {
+    "samples": [
+      {
+        "prompt": "The little rabbit found a red key.",
+        "mode": "greedy",
+        "seed": 12012,
+        "completion": " The was happy to the big big big big big big ball the big big ball ball. The big big the big big big big big big ball big the ball big ball ball big the ball ball ball big ball the b",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.46341463414634143
+      },
+      {
+        "prompt": "The little rabbit found a red key.",
+        "mode": "top40_temperature0.8",
+        "seed": 12012,
+        "completion": " They lon t the wanted a had big to for piclittle for dog her were to the to ball.\nShe ball, to ran they roxs happy a to of big bearn thoump look tree. The care and behis giceat happy. ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "Maya wanted to help her brother.",
+        "mode": "greedy",
+        "seed": 12013,
+        "completion": " The the the happy to the the big big big big big big big big big big big big the big big big ball.\nThey the big big big big big ball ball the big ball ball big ball the ball big b",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.41463414634146345
+      },
+      {
+        "prompt": "Maya wanted to help her brother.",
+        "mode": "top40_temperature0.8",
+        "seed": 12013,
+        "completion": " They h the loprishad smiled said. \"He it he clook cordied s with would and happy the play and happy rock wing, toird bight wanted and the the ong to on in wned playing, in it! Sally sun.",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "A small boat drifted toward an island.",
+        "mode": "greedy",
+        "seed": 12014,
+        "completion": " The the the big big big big big big the ball big big big ball the big ball big big big ball. They the big big big big big big ball big the ball ball big ball big the ball ball big ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.5
+      },
+      {
+        "prompt": "A small boat drifted toward an island.",
+        "mode": "top40_temperature0.8",
+        "seed": 12014,
+        "completion": " He not ittle wanted happy to the the cat. He to lovobird the ball tooked bight paway.\nE w big and trayed wn he aughed and sa happy and played the the grening see.\n\"Just pretty could f",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "The teacher opened a box of old maps.",
+        "mode": "greedy",
+        "seed": 12015,
+        "completion": " The was happy to to the the big big big big big big big big ball big the ball big big big big ball the big ball ball big ball ball the ball big big ball big the ball ball ball ball big",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.41463414634146345
+      },
+      {
+        "prompt": "The teacher opened a box of old maps.",
+        "mode": "top40_temperature0.8",
+        "seed": 12015,
+        "completion": "\nOne day, Lily the dog with in saway happened to the the in started to could lit the with s. When The happy the big bighird saided to s cat.\nWhen He w the had could the the got had s pretty ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "A fox heard a strange sound in the woods.",
+        "mode": "greedy",
+        "seed": 12016,
+        "completion": " They wanted to the the the big big big big big big the big big big big big big ball big big big the big ball. They were the big big big the big ball big big ball ball the ball ball ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.475
+      },
+      {
+        "prompt": "A fox heard a strange sound in the woods.",
+        "mode": "top40_temperature0.8",
+        "seed": 12016,
+        "completion": " Than was said, he so Tim he toy happened the bighard?\"I ggo saided.\"\nBins Boid, looked they the aid, the the you care s!\"\nTim mouse \"Yes, gowanted can cansay,\" so the the look warn",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "One evening a baker forgot to close the door.",
+        "mode": "greedy",
+        "seed": 12017,
+        "completion": " The w was happy to the the big big big big big big big big big big big big big big big the big ball. They big the big big ball big ball big the ball big ball ball ball the ball b",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.3902439024390244
+      },
+      {
+        "prompt": "One evening a baker forgot to close the door.",
+        "mode": "top40_temperature0.8",
+        "seed": 12017,
+        "completion": " Spocked saways coow frill to her his the play dy.\nBgethere funny. He to a and was fast. They in found. Hirelittle then long thougroman toird big not her d. The lookings the was friverys",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "A young girl noticed a bird with a hurt wing.",
+        "mode": "greedy",
+        "seed": 12018,
+        "completion": " The was happy to to the big big big big big big big big ball big the big big big big big ball ball the ball ball big ball big big the ball ball big ball ball the ball ball big ball b",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.4878048780487805
+      },
+      {
+        "prompt": "A young girl noticed a bird with a hurt wing.",
+        "mode": "top40_temperature0.8",
+        "seed": 12018,
+        "completion": " The came was do and was famed park of to a to and small.\nThe to pick lif purprise aid, \"I but ped was was the bighishappy. he helpe s toy. But They bight looked looked longreat book were",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "Leo put his new shoes beside the door.",
+        "mode": "greedy",
+        "seed": 12019,
+        "completion": " The wanted to to the the the big big big big big ball the big big big big big big big ball the s.\nThe the big big big big big big big ball big the ball big ball ball ball the ball b",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.4285714285714286
+      },
+      {
+        "prompt": "Leo put his new shoes beside the door.",
+        "mode": "top40_temperature0.8",
+        "seed": 12019,
+        "completion": " Spot fter would in and the sa on'scatones s to s the happys.\nSue said fun. One Lily was the lothought so tree. He happy her doging to th to the of happy big, and and the to go. Y",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      }
+    ],
+    "mean_greedy_trigram_repetition": 0.4467878919860627
+  },
+  "final_generation": {
+    "samples": [
+      {
+        "prompt": "The little rabbit found a red key.",
+        "mode": "greedy",
+        "seed": 12012,
+        "completion": " The bird was very happy. The bird was very happy. The bird was very happy. The bird flew away, and the bird flew away. The bird was sad because he could not find the bird. The bird was ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.38888888888888884
+      },
+      {
+        "prompt": "The little rabbit found a red key.",
+        "mode": "top40_temperature0.8",
+        "seed": 12012,
+        "completion": " The hunf was a little house, and the fan stone to see the big house. The big bird was very surprised and did not feel better together with the bird. The little boy came to play with the birds and started",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "Maya wanted to help her brother.",
+        "mode": "greedy",
+        "seed": 12013,
+        "completion": " She said, \"I am sorry, Mia. I want to play with you.\" The bird said, \"Yes, let's play with you.\" They were very happy and thanked the bird. They played together and played together all d",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.02857142857142858
+      },
+      {
+        "prompt": "Maya wanted to help her brother.",
+        "mode": "top40_temperature0.8",
+        "seed": 12013,
+        "completion": " She wanted to help, so she started to sit away. Grill climbed up and went to a big break. Lily wanted to go fast with a big tree. She knew that she could be pendable to have the fish in ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "A small boat drifted toward an island.",
+        "mode": "greedy",
+        "seed": 12014,
+        "completion": " He wanted to help him. He wanted to help his friends. They played together all day long. They all lived in a big tree and had lots of fun. One day, they went to the park to play with the ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.052631578947368474
+      },
+      {
+        "prompt": "A small boat drifted toward an island.",
+        "mode": "top40_temperature0.8",
+        "seed": 12014,
+        "completion": " She can have fun to see the ground room. It was so noised.\nThe little girl decided to make it very fast. She started to play with the bug. She wanted to play with her new friend. The was very happy ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.02564102564102566
+      },
+      {
+        "prompt": "The teacher opened a box of old maps.",
+        "mode": "greedy",
+        "seed": 12015,
+        "completion": " The moral of the story is that it is not a big tree. The cat was very happy. The cat was happy and thanked the bird and said, \"I am a good idea. I am a great time to play with you.\"\nThe ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.04878048780487809
+      },
+      {
+        "prompt": "The teacher opened a box of old maps.",
+        "mode": "top40_temperature0.8",
+        "seed": 12015,
+        "completion": " She did not have anything. She had an idea.\n\"Hello, little mouse!\" Mia said. Tim was hair a big boy. \"That's time you can play?\" But when Tim got to the park and said, \"You are very ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "A fox heard a strange sound in the woods.",
+        "mode": "greedy",
+        "seed": 12016,
+        "completion": " He was very happy and said, \"I am a good idea. I want to be friends.\"\nThe rabbit was so happy and said, \"I want to play with you. I want to play with you. I will be a friend to pl",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.19999999999999996
+      },
+      {
+        "prompt": "A fox heard a strange sound in the woods.",
+        "mode": "top40_temperature0.8",
+        "seed": 12016,
+        "completion": " The sun was in the pink and knew he could. The little girl came to see the little mouse. She heard the cake and saw a big boy named Tim. The little girl was very grandmazed again. The roc",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.027027027027026973
+      },
+      {
+        "prompt": "One evening a baker forgot to close the door.",
+        "mode": "greedy",
+        "seed": 12017,
+        "completion": " The dog was very happy and said, \"I am a good idea. I want to play with you.\"\nThe dog went to the park and saw a big box. The dog was very happy. The dog wanted to play with the box.",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.09999999999999998
+      },
+      {
+        "prompt": "One evening a baker forgot to close the door.",
+        "mode": "top40_temperature0.8",
+        "seed": 12017,
+        "completion": " Sue loved Sue from everyone. Sue started to rub the dog. Sue lived in the party for the dog. Sue wanted to go out to his dress and said, \"Thank you, Sue! Daisy. It was a small. It ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.02777777777777779
+      },
+      {
+        "prompt": "A young girl noticed a bird with a hurt wing.",
+        "mode": "greedy",
+        "seed": 12018,
+        "completion": " The bird was very happy and said, \"I want to play with you.\" The bird was happy and said, \"You are a good idea. I want to play with you.\"\nThe bird flew away to the bird and said, ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.21621621621621623
+      },
+      {
+        "prompt": "A young girl noticed a bird with a hurt wing.",
+        "mode": "top40_temperature0.8",
+        "seed": 12018,
+        "completion": " The bird was still and bird did not want to play with it with his bird. comford a night bird. Tim and her friends were scared. They played in the bird and searched as they were ready. They decided",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "Leo put his new shoes beside the door.",
+        "mode": "greedy",
+        "seed": 12019,
+        "completion": " They were very happy and scared. They were very happy and scared.\nThe dog wanted to play with the dog. They played together and play with the dog all day. The dog wanted to play with the dog. The dog",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.3157894736842105
+      },
+      {
+        "prompt": "Leo put his new shoes beside the door.",
+        "mode": "top40_temperature0.8",
+        "seed": 12019,
+        "completion": " He wanted to play with his friends.\nOne day, Tom saw a little boy named Tom. She was amazed on the smole and watched it to each other. Tim and Tim played all day long. They were happy ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      }
+    ],
+    "mean_greedy_trigram_repetition": 0.16885975926412383
+  },
+  "int8_generation": {
+    "samples": [
+      {
+        "prompt": "The little rabbit found a red key.",
+        "mode": "greedy",
+        "seed": 12012,
+        "completion": " The bird was very happy. The bird was very happy. The bird was very happy. The bird flew away, and the bird flew away. The bird was sad because he could not find the bird. The bird was ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.38888888888888884
+      },
+      {
+        "prompt": "The little rabbit found a red key.",
+        "mode": "top40_temperature0.8",
+        "seed": 12012,
+        "completion": " The hunf was very happy and went to the park. They saw a big bird and the bird wanted to be friends with the flying the bug again. The bird flew up and saw the ball with a big slide. ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "Maya wanted to help her brother.",
+        "mode": "greedy",
+        "seed": 12013,
+        "completion": " She said, \"I am sorry, Mia. I want to play with you. I will help you.\" The bird was happy to see the bird. The bird flew away, and they were sad.\nMia and Mia went to the park to",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "Maya wanted to help her brother.",
+        "mode": "top40_temperature0.8",
+        "seed": 12013,
+        "completion": " She wanted to help, so she started to catch her golark.\nHe tried to sleep in the sky. She had to give her mom some peat for it. \"I want to be kind and grabbed!\" her dad.\nAfter ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "A small boat drifted toward an island.",
+        "mode": "greedy",
+        "seed": 12014,
+        "completion": " He wanted to help him. He wanted to help his friends. They played together all day long. They all lived in a big tree and had lots of fun. One day, they went to the park to play with the ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.052631578947368474
+      },
+      {
+        "prompt": "A small boat drifted toward an island.",
+        "mode": "top40_temperature0.8",
+        "seed": 12014,
+        "completion": " She can have fun to see the ground place out and put. We were not sad. He played with his friends and had a big piece of fun.\nOne day, Tim would be careful and play with the shope to catch them",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "The teacher opened a box of old maps.",
+        "mode": "greedy",
+        "seed": 12015,
+        "completion": " The moral of the story is that it is not a big tree. The cat was very happy. The cat was happy and thanked the bird and said, \"I am a good idea. I am a great time for you.\" The cat was ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.07317073170731703
+      },
+      {
+        "prompt": "The teacher opened a box of old maps.",
+        "mode": "top40_temperature0.8",
+        "seed": 12015,
+        "completion": " Tom liked to play with his mom. He asked, \"Why are you sad?\"\nTom said, \"Yes, I kick it me a little rock. Let\u2019s give him.\nMom saw a big box and wanted to jump away. ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "A fox heard a strange sound in the woods.",
+        "mode": "greedy",
+        "seed": 12016,
+        "completion": " He was very happy and said, \"I want to play with you.\" The little girl said, \"Yes, I can help you. I will be a friend to play with you.\" They all played together and played with the toy car. ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.052631578947368474
+      },
+      {
+        "prompt": "A fox heard a strange sound in the woods.",
+        "mode": "top40_temperature0.8",
+        "seed": 12016,
+        "completion": " The sun was in the pink and knew he could. The little girl came to see the little mouse. She was worried. She thought her mom would be hind of the punishet and said, \"Yes, I want to find a",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "One evening a baker forgot to close the door.",
+        "mode": "greedy",
+        "seed": 12017,
+        "completion": " The dog was very happy and said, \"I am a good idea. I want to play with you.\"\nThe dog went to the park and saw a big box. The dog was very happy. The dog wanted to play with the box.",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.09999999999999998
+      },
+      {
+        "prompt": "One evening a baker forgot to close the door.",
+        "mode": "top40_temperature0.8",
+        "seed": 12017,
+        "completion": " Sue loved Sue from his mom and brave. She had a great time with her friends. Sue loved to join all the slide in the dog and pushed it.\nAfter playing, Sue and Sue asked Sue, \"Why are you ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "A young girl noticed a bird with a hurt wing.",
+        "mode": "greedy",
+        "seed": 12018,
+        "completion": " The bird was very happy and said, \"I want to play with you.\" The bird was happy and said, \"You are a good idea. I want to play with you.\"\nThe bird flew away to the bird and said, ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.21621621621621623
+      },
+      {
+        "prompt": "A young girl noticed a bird with a hurt wing.",
+        "mode": "top40_temperature0.8",
+        "seed": 12018,
+        "completion": " The bird was still and bird the shop. He wanted to win the grass and told him it to keep it.\nThe little mouse went to the park and saw a big dog in the jump. The pepper threw it on the s",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      },
+      {
+        "prompt": "Leo put his new shoes beside the door.",
+        "mode": "greedy",
+        "seed": 12019,
+        "completion": " They were very happy and scared. They were very happy and scared.\nThey were very happy and scared. They were very happy and thanked the dog and said, \"I want to play with you. I will be a f",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.4054054054054054
+      },
+      {
+        "prompt": "Leo put his new shoes beside the door.",
+        "mode": "top40_temperature0.8",
+        "seed": 12019,
+        "completion": " He wanted to play with his friends.\nOne day, Tom saw a little boy named Tom. She was amazed on the smole and watched it to joke to him. Tim said, \"I can teach your ball. We ",
+        "generated_tokens": 120,
+        "eos": false,
+        "word_trigram_repetition": 0.0
+      }
+    ],
+    "mean_greedy_trigram_repetition": 0.16111805001407054
+  },
+  "recovery_bit_exact": true,
+  "recovery_test_updates": 16,
+  "promotion": "blocked",
+  "historical_checkpoint_recovered": false,
+  "historical_continuation_admitted_tokens": 0
+}
