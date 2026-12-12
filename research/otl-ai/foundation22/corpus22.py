@@ -5,7 +5,9 @@ sys.path.insert(0,str(ROOT/'foundation13'));import resume_control as rc
 tc=rc.tc
 def load(prefix,extension,ledger,tok,tail,longtail,newtail,tail22):
     prefix,extension,ledger,tail,longtail,newtail,tail22=map(pathlib.Path,(prefix,extension,ledger,tail,longtail,newtail,tail22))
-    for root in (prefix,extension,ledger,tail,longtail,newtail,tail22):
+    # The original prefix predates top-level SHA256SUMS; its pinned
+    # manifest and every individual shard hash remain mandatory below.
+    for root in (extension,ledger,tail,longtail,newtail,tail22):
         for line in (root/'SHA256SUMS').read_text().splitlines():
             h,n=line.split('  ',1);assert pathlib.Path(n).name==n and rc.digest(root/n)==h
     rejects={int(s) for s in (ledger/'excluded-raw-ids.txt').read_text().splitlines()}
