@@ -1,0 +1,410 @@
+{
+  "phase": "Foundation14",
+  "baseline": "f07739fab6d8c0882ceda9e2c3114bf3ab5c1de1",
+  "parent_weights": "f1669252faa1e67fa3abd294f8b52a2aea7565fc",
+  "corpus_commit": "ce1036993b9128aad66eb24d8e10fd6f5580fd66",
+  "full_audit": {
+    "run": 48910656339,
+    "conclusion": "success",
+    "training_documents": 2717493,
+    "validation_documents": 27630,
+    "training_words": 436580493,
+    "training_passage_documents": 1975,
+    "training_passage_pairs": 2191,
+    "training_near_documents": 0,
+    "within_unique_candidates": 23221053,
+    "within_near_pairs": 1,
+    "within_match": [
+      1626660,
+      1922232
+    ]
+  },
+  "ledger": {
+    "commit": "53454f2f3b8ba207d53edac72719cc6ffc1ffdc4",
+    "run": 48912819763,
+    "conclusion": "success",
+    "source_revision": "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64",
+    "original_audit_run": 48910656339,
+    "cross_rejected": 1978,
+    "passage_rejected": 1975,
+    "too_short_shingle_rejected": 3,
+    "within_duplicate_pair": [
+      1626660,
+      1922232
+    ],
+    "within_duplicate_remove": 1922232,
+    "explicit_exclusion": 569570,
+    "total_explicit_ledger_ids": 1980,
+    "distinct_eligible_after_audit": 2715514,
+    "normalized_exact_duplicate_and_empty_handling": "apply prepare.py first; 569570 already removed in 2717493 count",
+    "persisted_corpus_documents_reconciled": 199859,
+    "persisted_corpus_violations": [],
+    "historical_continuation_admitted_tokens": 0,
+    "scope": "independent TinyStories research only; historical Foundation02 absent"
+  },
+  "context": {
+    "commit": "34de8d0a18427153d177a7297e0fa27adee95e09",
+    "run": 48912716279,
+    "conclusion": "success",
+    "parameters": 291584,
+    "context": 192,
+    "migration": {
+      "old_position_rows_exact": 96,
+      "new_position_rows": 96,
+      "old_logits_max_delta": 0,
+      "new_moments_zero": true,
+      "causal_mask_passed": true
+    },
+    "additional_updates": 12000,
+    "additional_target_exposures": 9215976,
+    "selected_step": 24640,
+    "selected_checkpoint": "context192-step24640.pt",
+    "baseline96": {
+      "original128": {
+        "documents": 128,
+        "targets": 66658,
+        "nll": 94363.84112548828,
+        "perplexity": 4.119128658327284,
+        "bits_per_utf8_byte": 1.3066595541806731
+      },
+      "selection256": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 185981.77990722656,
+        "perplexity": 4.183677076723838,
+        "bits_per_utf8_byte": 1.3213907146726673
+      },
+      "unseen256": {
+        "documents": 256,
+        "targets": 125458,
+        "nll": 174442.54327392578,
+        "perplexity": 4.0166400831855045,
+        "bits_per_utf8_byte": 1.2808934949528759
+      }
+    },
+    "final_fixed96": {
+      "original128": {
+        "documents": 128,
+        "targets": 66658,
+        "nll": 95509.57592773438,
+        "perplexity": 4.190541269282588,
+        "bits_per_utf8_byte": 1.3225245858289851
+      },
+      "selection256": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 188275.63500976562,
+        "perplexity": 4.258182846912818,
+        "bits_per_utf8_byte": 1.3376884339159805
+      },
+      "unseen256": {
+        "documents": 256,
+        "targets": 125458,
+        "nll": 176660.39569091797,
+        "perplexity": 4.088277776867044,
+        "bits_per_utf8_byte": 1.2971787008457403
+      }
+    },
+    "final_context192": {
+      "original128": {
+        "documents": 128,
+        "targets": 66658,
+        "nll": 98106.14282226562,
+        "perplexity": 4.356998810758422,
+        "bits_per_utf8_byte": 1.3584793424427668
+      },
+      "selection256": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 193069.14184570312,
+        "perplexity": 4.418189992749389,
+        "bits_per_utf8_byte": 1.3717460465858204
+      },
+      "unseen256": {
+        "documents": 256,
+        "targets": 125458,
+        "nll": 181556.89306640625,
+        "perplexity": 4.250993739899364,
+        "bits_per_utf8_byte": 1.33313261162121
+      }
+    },
+    "final_int8_context192": {
+      "original128": {
+        "documents": 128,
+        "targets": 66658,
+        "nll": 98160.7724609375,
+        "perplexity": 4.3605710576406524,
+        "bits_per_utf8_byte": 1.359235801044501
+      },
+      "selection256": {
+        "documents": 256,
+        "targets": 129949,
+        "nll": 193197.5955810547,
+        "perplexity": 4.4225595038794445,
+        "bits_per_utf8_byte": 1.3726587035850344
+      },
+      "unseen256": {
+        "documents": 256,
+        "targets": 125458,
+        "nll": 181652.40673828125,
+        "perplexity": 4.2542313382912695,
+        "bits_per_utf8_byte": 1.3338339476524765
+      }
+    },
+    "baseline_suffix96": {
+      "targets": 1629,
+      "nll": 2216.1265619500227,
+      "perplexity": 3.8978357461483397
+    },
+    "final_suffix96": {
+      "targets": 1629,
+      "nll": 2241.7318540455162,
+      "perplexity": 3.9595875807597194
+    },
+    "final_suffix192": {
+      "targets": 1629,
+      "nll": 2233.216591219287,
+      "perplexity": 3.9389436531206594
+    },
+    "baseline_diagnostics": {
+      "entity": {
+        "n": 64,
+        "correct": 34,
+        "ties": 0,
+        "accuracy": 0.53125
+      },
+      "location": {
+        "n": 64,
+        "correct": 44,
+        "ties": 0,
+        "accuracy": 0.6875
+      },
+      "instruction": {
+        "n": 128,
+        "correct": 67,
+        "ties": 0,
+        "accuracy": 0.5234375
+      }
+    },
+    "final_diagnostics": {
+      "entity": {
+        "n": 64,
+        "correct": 36,
+        "ties": 0,
+        "accuracy": 0.5625
+      },
+      "location": {
+        "n": 64,
+        "correct": 44,
+        "ties": 0,
+        "accuracy": 0.6875
+      },
+      "instruction": {
+        "n": 128,
+        "correct": 76,
+        "ties": 0,
+        "accuracy": 0.59375
+      }
+    },
+    "generation": {
+      "greedy": {
+        "mean_trigram_repetition": 0.14851105922809105,
+        "eos_rate": 0,
+        "mean_words": 60.375
+      },
+      "top40": {
+        "mean_trigram_repetition": 0.017890211640211637,
+        "eos_rate": 0,
+        "mean_words": 58.625
+      },
+      "top40-repeat": {
+        "mean_trigram_repetition": 0,
+        "eos_rate": 0,
+        "mean_words": 53.375
+      }
+    },
+    "recovery_bit_exact": true,
+    "selection": "experimental only; fixed-window regression; parent retained"
+  },
+  "authored_baseline": {
+    "run": 48913490713,
+    "conclusion": "success",
+    "documents": 199859,
+    "full_prompt_occurrences": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0,
+      "13": 0,
+      "14": 0,
+      "15": 0,
+      "16": 0,
+      "17": 0,
+      "18": 0,
+      "19": 0,
+      "20": 0,
+      "21": 0,
+      "22": 0,
+      "23": 0,
+      "24": 0
+    },
+    "metrics": {
+      "narrative": {
+        "n": 12,
+        "choice_correct": 5,
+        "free_exact": 0,
+        "free_answer_prefix": 1
+      },
+      "instruction": {
+        "n": 12,
+        "choice_correct": 6,
+        "free_exact": 0,
+        "free_answer_prefix": 0
+      }
+    }
+  },
+  "other_runs": [
+    {
+      "run_id": 48912580065,
+      "job_id": 150431442555,
+      "status": "in_progress",
+      "conclusion": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Materialize immutable control weights and persisted corpus",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Revalidate parent and train 48,000 additional updates",
+          "status": "in_progress",
+          "conclusion": null,
+          "number": 4
+        },
+        {
+          "name": "Persist stronger independent candidates and optimizer states",
+          "status": "pending",
+          "conclusion": null,
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "pending",
+          "conclusion": null,
+          "number": 10
+        }
+      ]
+    },
+    {
+      "run_id": 48913289488,
+      "job_id": 150433838803,
+      "status": "in_progress",
+      "conclusion": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Materialize immutable exclusion ledger",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Count complete post-exclusion corpus and build non-overlapping extension shards",
+          "status": "in_progress",
+          "conclusion": null,
+          "number": 4
+        },
+        {
+          "name": "Persist independently audited extension and full count manifest",
+          "status": "pending",
+          "conclusion": null,
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "pending",
+          "conclusion": null,
+          "number": 10
+        }
+      ]
+    },
+    {
+      "run_id": 48913651369,
+      "job_id": 150435081321,
+      "status": "in_progress",
+      "conclusion": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Materialize verified model and corpus",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Execute authored baseline benchmark and exact prompt leakage audit",
+          "status": "in_progress",
+          "conclusion": null,
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "pending",
+          "conclusion": null,
+          "number": 8
+        }
+      ]
+    }
+  ],
+  "historical_checkpoint_recovered": false,
+  "historical_optimizer_recovered": false,
+  "historical_continuation_admitted_tokens": 0,
+  "books_admitted": 0,
+  "production_promotion": "blocked",
+  "production_changes": false,
+  "scheduled_tasks_changes": false,
+  "additional_paid_resources_requested": false
+}
