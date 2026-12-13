@@ -1,0 +1,62 @@
+name: Foundation33 independent narrative and grounded reliability
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/foundation33-quality.yml]
+permissions:
+  contents: write
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch immutable research inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          400251c67fc3698886aaef7eec310246ca85631b research/otl-ai/foundation30/wide-output
+          f9cfc643893174467c7309a8c85156f585426bd1 research/otl-ai/foundation31/wide-output
+          6799af7b07a5e2c70f54bc596613a5b408b60204 research/otl-ai/foundation32/deep-output
+          f350f19f6decb70143e3b3441143d7e3f7d02676 research/otl-ai/foundation32/scale-output
+          65fe543d4d30885f19605df03a24af578c3aede1 research/otl-ai/foundation30/grounded-output
+          eca5c1059a1f1ac28428d9253685dc3ed2006833 research/otl-ai/foundation32/grounded-output
+          0efea9da54f1370fff33a9a789aa9ce73fa53fff research/otl-ai/foundation22/response-output
+          8c42543eeae8662f5b379c603c39778e35886d56 research/otl-ai/foundation29/paired-output
+          cdfd95961b2d617fe4892929f375be54e65b1382 research/otl-ai/foundation30/quality-output
+          8438eed02817519d6a65e1fbbebc430c68b913da research/otl-ai/foundation29/human-output
+          d98bbac544515acac22612046992abbb156afcf6 research/otl-ai/foundation30/human-output
+          INPUTS
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation25/quality33.py
+          python research/otl-ai/foundation25/quality33.py "$root" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation33/quality-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation33): retain quality output [skip ci]"
+          branch=research/foundation33-quality-${GITHUB_RUN_ID}
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
