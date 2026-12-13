@@ -12,7 +12,7 @@ test('crawler excludes private workspaces, account recovery, and protected route
 test('public sitemap contains only indexable marketing and legal routes', () => {
   const origin = 'https://www.chatotl.com';
   const entries = publicSitemapEntries(origin);
-  assert.deepEqual(entries.map(entry => entry.url), ['/', '/pricing', '/privacy', '/terms'].map(path => origin + path));
+  assert.deepEqual(entries.map(entry => entry.url), ['/', '/research', '/pricing', '/privacy', '/terms'].map(path => origin + path));
   for (const { url } of entries) {
     assert.ok(!siteCrawlerRules().disallow.some(prefix => new URL(url).pathname.startsWith(prefix)), url);
   }
