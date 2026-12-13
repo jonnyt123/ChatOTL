@@ -1,0 +1,57 @@
+name: Foundation34 independent checkpoint audit
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/foundation34-audit.yml]
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch immutable research inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          4663bd11612941773a24f639e204fe93ad27e0c4 research/otl-ai/foundation33/wide-output
+          a82adae95da61bd9ba7d8e970f57213ba9758f0a research/otl-ai/foundation33/deep-output
+          926ca0136f3fb1eca83c571ad88cde6d4e5259c1 research/otl-ai/foundation33/scale-output
+          5ad521d161a76947240adfe39c5d399508801aa3 research/otl-ai/foundation33/context-output
+          cd2e3102792f5028bebefebd67141d2d71b6a782 research/otl-ai/foundation33/grounded-output
+          5aa89b2a653511c22961209b5549d1dfbcdc55ce research/otl-ai/foundation33/human-output
+          INPUTS
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation25/audit34.py
+          python research/otl-ai/foundation25/audit34.py "$root" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation34/audit-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation34): retain audit output [skip ci]"
+          branch=research/foundation34-audit-${GITHUB_RUN_ID}
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
