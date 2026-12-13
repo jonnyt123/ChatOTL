@@ -117,9 +117,9 @@ def main():
     moments={k:copy.deepcopy(o.state[dst[k]]) for k in frozen}
     baseline={k:span_assess(m,v) for k,v in tests.items()}
     # Selection pool uses training templates and a separate seed, not held-out forms.
-    select=[]
+    select=[];training_answers={v['answer'] for v in prior+raw}
     for v in novel(2048,370075,False):
-        if t.norm(v['prompt']) in used|blocked or v['answer'] in answers or span_row(v) is None:continue
+        if t.norm(v['prompt']) in used|blocked or v['answer'] in answers|training_answers or span_row(v) is None:continue
         select.append(v)
         if len(select)==512:break
     assert len(select)==512
