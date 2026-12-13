@@ -60,7 +60,7 @@ class Parser(nn.Module):
 def train(m,o,data,r,steps):
     m.train();losses=[]
     for _ in range(steps):
-        ids=r.choices(range(len(data[0])),k=64);x,t,p,l=[z[ids] for z in data];o.zero_grad(set_to_none=True);a,b=m(x,l);loss=F.cross_entropy(a.reshape(-1,3),t.flatten(),ignore_index=-100)+F.cross_entropy(b,p);assert torch.isfinite(loss);loss.backward();torch.nn.utils.clip_grad_norm_(m.parameters(),1.);o.step();losses.append(float(loss.detach()))
+        ids=r.choices(range(len(data[0])),k=64);x,t,p,l=[z[ids] for z in data];o.zero_grad(set_to_none=True);a,b=m(x,l);loss=F.cross_entropy(a.reshape(-1,3),t.flatten(),ignore_index=-100)+F.cross_entropy(b,p);assert torch.isfinite(loss);loss.backward();nn.utils.clip_grad_norm_(m.parameters(),1.);o.step();losses.append(float(loss.detach()))
     return {'updates':steps,'example_exposures':steps*64,'last_loss':sum(losses[-100:])/min(100,len(losses))}
 
 @torch.no_grad()
