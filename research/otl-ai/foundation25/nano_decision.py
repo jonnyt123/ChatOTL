@@ -25,7 +25,10 @@ def assess(anchor, continuations):
     if anchor['selected_step']!=468640 or anchor['recovery_bit_exact'] is not True:
         raise ValueError('unexpected anchor')
     if len(continuations)>3:raise ValueError('continuation cap exceeded')
-    plateau=0;spent=0;records=[];stop=None
+    prior=anchor['baseline']['unseen256']['perplexity']
+    if not math.isfinite(prior) or prior<=0:raise ValueError('invalid anchor baseline')
+    # F44 is the first observation in a possible two-continuation plateau.
+    plateau=int((prior-metrics(anchor)[1])/prior<PLATEAU);spent=0;records=[];stop=None
     for i,r in enumerate(continuations):
         if stop is not None:raise ValueError('continuation after stopping rule')
         if r['actual_updates']!=24000 or r['parent_step']!=best['selected_step']:
@@ -38,6 +41,11 @@ def assess(anchor, continuations):
         base=r['baseline'];old=(base['selection256']['bits_per_utf8_byte'],base['unseen256']['perplexity'],r['baseline_fresh']['perplexity'])
         if any(not math.isclose(a,b,rel_tol=TOL,abs_tol=TOL) for a,b in zip(prev,old)):
             raise ValueError('parent metric mismatch')
+        for split in ('selection256','unseen256'):
+            for k in ('documents','targets'):
+                if r['final_fp32'][split][k]!=anchor['final_fp32'][split][k]:raise ValueError('fixed panel mismatch')
+        for k in ('documents','targets'):
+            if r['final_fresh'][k]!=anchor['final_fresh'][k]:raise ValueError('regression panel mismatch')
         for k in ('documents','tokens_1028','tokens_772','excluded_ids','historical_admission'):
             if r['corpus'][k]!=anchor['corpus'][k]:raise ValueError('corpus mismatch: '+k)
         eligible=cur[0]<prev[0] and cur[2]<=prev[2]*(1+TOL)
