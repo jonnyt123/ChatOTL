@@ -221,7 +221,7 @@ def main():
     for v in prior:
         key=t.norm(v['prompt']);z=p.encode(tok,v)
         if z and key not in blocked and key not in seen and v['kind']!='arithmetic':seen.add(key);replay.append(z)
-        if z is not None and key not in blocked and v['kind'] in ('source','counterfactual','copy','position','mapping','neighbor'):source_replay.append(z)
+        if z is not None and key not in blocked and v['kind'] in ('source','counterfactual','copy','position','mapping','neighbor','paired_fact','novel_fact'):source_replay.append(z)
     assert len(replay)>=95000
     # Legacy arithmetic excluded from replay to keep new operand holdout isolated from this continuation.
     ar=[p.encode(tok,v) for v in train_ar if t.norm(v['prompt']) not in blocked]
