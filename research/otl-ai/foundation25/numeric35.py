@@ -108,8 +108,7 @@ def main():
     q={};dq={}
     for k,v in fp.items():
         if v.ndim==2:
-            scale=v.abs().amax(1,keepdim=True).clamp_min(1e-8)/127;quant=(v/scale).round().clamp(-127,127).to(torch.int8)
-            q[k+'.q']=quant;q[k+'.scale']=scale;dq[k]=quant.float()*scale
+            scale=v.abs().amax(1,keepdim=True).clamp_min(1e-8)/127;quant=(v/scale).round().clamp(-127,127).to(torch.int8);q[k+'.q']=quant;q[k+'.scale']=scale;dq[k]=quant.float()*scale
         else:q[k]=v;dq[k]=v
     save_file(q,str(out/'numeric-int8.safetensors'));assert equal(q,load_file(str(out/'numeric-int8.safetensors')))
     qm=DigitTransition();qm.load_state_dict(dq)
