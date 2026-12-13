@@ -65,7 +65,7 @@ def main():
             data=json.loads((d/'benchmark.json').read_text())
             # Cases in retained reports include baseline and final; normalize and deduplicate.
             scan(p+'/benchmark.json',cases(data))
-            for name in ('human-test.jsonl','valid-qualified.jsonl','test.jsonl'):
+            for name in ('human-test.jsonl','valid-qualified.jsonl','test.jsonl','remaining-official.jsonl'):
                 file=d/name
                 if file.exists():scan(p+'/'+name,(s for l in file.open(encoding='utf-8') for s in cases(json.loads(l))))
         # Enumerate actually present raw editions, not names inferred from past reports.
