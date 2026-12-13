@@ -9,7 +9,7 @@ const redirect = (path, base = origin) => new Response(null, { status: 307, head
 const denied = () => Response.json({ error: 'fixture-private-body' }, { status: 401 });
 const normal = path => path.startsWith('/api/') ? denied() : isProtected(path) ? redirect(path) : html();
 
-test('public release smoke checks eleven anonymous routes without redirects or body disclosure', async () => {
+test('public release smoke checks twelve anonymous routes without redirects or body disclosure', async () => {
   const calls = [];
   const result = await checkPublicRelease(async (url, options) => {
     const { pathname, search } = new URL(url); const path = pathname + search;
@@ -17,7 +17,7 @@ test('public release smoke checks eleven anonymous routes without redirects or b
     return normal(path);
   });
   assert.equal(result.ok, true);
-  assert.equal(calls.length, 11);
+  assert.equal(calls.length, 12);
   assert.ok(calls.every(({ url, options }) => new URL(url).origin === origin && options.method === 'GET' && options.redirect === 'manual' && options.cache === 'no-store' && options.signal instanceof AbortSignal));
   assert.ok(result.results.every(row => Number.isFinite(row.elapsedMs)));
   assert.doesNotMatch(JSON.stringify(result), /fixture-private-body/);

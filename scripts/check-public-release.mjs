@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 
 const ORIGIN = 'https://www.chatotl.com';
-const PUBLIC = ['/', '/pricing', '/privacy', '/terms', '/auth'];
+const PUBLIC = ['/', '/research', '/pricing', '/privacy', '/terms', '/auth'];
 const PROTECTED = ['/chat', '/settings', '/workspaces?project=release-probe'];
 const PRIVATE_API = ['/api/files', '/api/workspaces', '/api/workspaces/runs?overview=true'];
 

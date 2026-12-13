@@ -118,7 +118,7 @@ export default function PricingPage() {
   return (
     <div className="site-paper">
       <a className="site-skip" href="#main-content">Skip to content</a>
-      <PublicHeader />
+      <PublicHeader current="pricing" />
       <main id="main-content" className="site-wrap site-pricing-body">
         <header className="site-pricing-head">
           <h1>A plan for how you use AI.</h1>
@@ -176,6 +176,7 @@ export default function PricingPage() {
             );
           })}
         </section>
+        <p className="site-pricing-note">Live chat uses DeepSeek. Our independently developed models are experimental, not included as selectable plan features. <Link href="/research" className="site-account-link">Read about our research.</Link></p>
         <p className="site-pricing-note">Prices are in USD. Unlimited is subject to fair-use limits.</p>
       </main>
       <PublicFooter />

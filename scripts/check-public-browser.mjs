@@ -73,8 +73,8 @@ async function checkHome(page, name) {
   assert.equal(await page.locator('.site-home').evaluate(el => getComputedStyle(el).getPropertyValue('--brand-accent').trim()), '#f4f7fa');
   assert.equal(await page.locator('.site-home-hero img').getAttribute('src'), '/chatotl-icon-white.webp');
   assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), 'ChatOTL — Your AI. Your space.');
-  assert.match(await page.locator('meta[property="og:description"]').getAttribute('content'), /private AI workspace\. Start free\.$/);
-  await page.getByText('Ask questions, work with files and build on your conversations in one private AI workspace. Start free.', { exact: true }).waitFor();
+  assert.match(await page.locator('meta[property="og:description"]').getAttribute('content'), /independently developed language models and neural architectures in research\.$/);
+  await page.getByText('A private AI workspace today. Our own language models in development.', { exact: true }).waitFor();
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await page.keyboard.press('Tab');
   assert.ok(await skip.evaluate((element) => element === document.activeElement), 'Skip link should receive first focus.');
@@ -298,6 +298,13 @@ try {
     console.log(`Anonymous signup (${name}): ${Math.round(performance.now() - start)} ms, ${authRequests.length} auth requests.`);
     page.off('request', recordAuth);
     await checkHome(page, name);
+    await openPage(page, '/research');
+    await page.getByRole('heading', { level: 1, name: 'Our own models. Built from the ground up.' }).waitFor();
+    assert.match(await page.locator('.site-research-disclosure').innerText(), /currently use DeepSeek/);
+    assert.equal(await page.getByRole('article').count(), 4);
+    assert.equal(await page.locator('nav[aria-label="Main navigation"] a[aria-current="page"]').getAttribute('href'), '/research');
+    await checkWidth(page, name + ' research');
+    await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, 'research-' + name + '.png'), fullPage: true });
     await checkPricing(page, name);
     await checkAccount(page, name);
     await checkCallbackRecovery(page);

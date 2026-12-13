@@ -423,3 +423,36 @@ ol.reply-list { list-style: decimal; }
 .revision-file-option { display:flex; gap:.65rem; align-items:center; min-height:2.75rem; }
 .chat-management-dialog .revision-file-option input { width:1.1rem; height:1.1rem; min-height:0; flex:none; accent-color:var(--brand-accent); }
 .revision-file-option span { min-width:0; overflow-wrap:anywhere; }
+
+/* Research marketing is isolated from the signed-in workspace and billing UI. */
+.site-research-teaser { width: min(100%, 40rem); margin-top: .5rem; padding: clamp(1rem, 3vw, 1.75rem); border: 1px solid var(--rule); border-radius: 1rem; background: var(--brand-surface); text-align: left; }
+.site-research-kicker { color: var(--accent); text-transform: uppercase; font-size: .72rem; font-weight: 760; letter-spacing: .13em; }
+.site-research-teaser h2 { font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 700; letter-spacing: -.035em; line-height: 1.16; margin-block: .6rem; }
+.site-research-teaser > p:not(.site-research-kicker), .site-research-copy { color: var(--muted); line-height: 1.65; }
+.site-research-teaser-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; margin-block: 1rem; padding-block: .85rem; border-block: 1px solid var(--rule); font-size: .8rem; color: var(--muted); }
+.site-research-teaser-metrics strong { display: block; color: var(--ink); font-size: clamp(1.35rem, 4vw, 1.8rem); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.site-research-disclosure { padding: .85rem 1rem; border-left: 3px solid var(--accent); background: var(--brand-raised); color: var(--ink); font-size: .9rem; line-height: 1.6; overflow-wrap: anywhere; }
+.site-research-teaser .site-button { margin-top: 1rem; white-space: normal; }
+.site-research-main { max-width: 68rem; padding-block: clamp(2.5rem,6vw,5rem); display: grid; gap: clamp(2rem,5vw,3.5rem); }
+.site-research-intro { display:grid; gap: 1rem; max-width: 48rem; }
+.site-research-intro h1 { font-size: clamp(2.4rem,6vw,4.8rem); line-height: 1.06; letter-spacing: -.055em; font-weight: 740; text-wrap: balance; }
+.site-research-intro > p:not(.site-research-kicker):not(.site-research-disclosure) { color: var(--muted); max-width: 42rem; font-size: 1.08rem; line-height: 1.65; }
+.site-research-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; }
+.site-research-stat, .site-research-model { border: 1px solid var(--rule); background: var(--brand-surface); border-radius: 1rem; padding: clamp(1rem,3vw,1.5rem); min-width: 0; }
+.site-research-stat dt { font-size: .85rem; color: var(--muted); }
+.site-research-stat dd { font-size: clamp(1.5rem,4vw,2.4rem); letter-spacing: -.04em; font-weight: 740; font-variant-numeric: tabular-nums; overflow-wrap:anywhere; }
+.site-research-section { display:grid; gap:1rem; }
+.site-research-section h2 { font-size: clamp(1.65rem,4vw,2.4rem); font-weight: 710; letter-spacing: -.035em; }
+.site-research-models { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:1rem; }
+.site-research-model { display:grid; gap:.75rem; scroll-margin-top:1rem; }
+.site-research-model h3 { font-size: 1.35rem; font-weight: 710; }
+.site-research-model p { color:var(--muted); line-height:1.6; overflow-wrap:anywhere; }
+.site-research-model dl { display:grid; grid-template-columns:1fr auto; gap:.4rem .75rem; font-size:.88rem; font-variant-numeric:tabular-nums; }
+.site-research-model dt { color:var(--muted); }
+.site-research-model dd { text-align:right; }
+.site-research-links { display:flex; flex-wrap:wrap; gap: .7rem 1.25rem; }
+.site-research-section a:not(.site-button), .site-research-links a { color:var(--accent); text-decoration:underline; text-underline-offset:.2em; overflow-wrap:anywhere; }
+.site-research-section ul { padding-left:1.15rem; list-style:disc; line-height:1.7; color:var(--muted); }
+.site-research-section li+li { margin-top:.5rem; }
+@media(max-width: 40rem) { .site-research-stats,.site-research-models { grid-template-columns:1fr; } }
+@media(max-width:34rem) { .site-header { flex-wrap:wrap; padding-block:.45rem; } .site-header .site-nav { justify-content:flex-end; gap:.35rem .75rem; } .site-header .site-nav-signin { padding-inline:.7rem; } }
