@@ -60,5 +60,10 @@ jobs:
           git add -f "$dest"
           git commit -m "research(foundation37): retain corpus output [skip ci]"
           branch=research/foundation37-corpus-${GITHUB_RUN_ID}
-          git push origin "HEAD:refs/heads/$branch"
-          git ls-remote --heads origin "refs/heads/$branch"
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
