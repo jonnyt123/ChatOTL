@@ -1,0 +1,57 @@
+name: Foundation35 residual validation and external narrative evaluation
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/foundation35-quality.yml]
+permissions:
+  contents: write
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch immutable research inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          400251c67fc3698886aaef7eec310246ca85631b research/otl-ai/foundation30/wide-output
+          f9cfc643893174467c7309a8c85156f585426bd1 research/otl-ai/foundation31/wide-output
+          4663bd11612941773a24f639e204fe93ad27e0c4 research/otl-ai/foundation33/wide-output
+          a82adae95da61bd9ba7d8e970f57213ba9758f0a research/otl-ai/foundation33/deep-output
+          926ca0136f3fb1eca83c571ad88cde6d4e5259c1 research/otl-ai/foundation33/scale-output
+          36c85de6b3427839e175071ac5ab3a643d65c573 research/otl-ai/foundation33/diverse-output
+          INPUTS
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation25/quality35.py
+          python research/otl-ai/foundation25/quality35.py "$root" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation35/quality-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          git commit -m "research(foundation35): retain quality output [skip ci]"
+          branch=research/foundation35-quality-${GITHUB_RUN_ID}
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --heads origin "refs/heads/$branch"
