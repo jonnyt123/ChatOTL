@@ -51,7 +51,7 @@ try {
       return pricingAttempts===1 ? route.fulfill({status:503,json:{}}) : route.fulfill({json:{enabled:true}});
     });
     await page.goto(origin+'/research');
-    await page.getByRole('heading',{level:1,name:'Our own models. Built from the ground up.'}).waitFor();
+    await page.getByRole('heading',{level:1,name:'Technology and research'}).waitFor();
     await width();
     assert.match(await page.locator('.site-research-disclosure').innerText(),/currently use DeepSeek/);
     await page.goto(origin+'/pricing');

@@ -19,15 +19,15 @@ export default function ResearchPage() {
   return (
     <div className="site-paper">
       <a className="site-skip" href="#main-content">Skip to content</a>
-      <PublicHeader current="research" />
+      <PublicHeader />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
       <main id="main-content" className="site-wrap site-research-main">
         <header className="site-research-intro">
           <p className="site-research-kicker">ChatOTL Research · Updated <time dateTime={researchDate}>December 13, 2026</time></p>
-          <h1>Our own models. Built from the ground up.</h1>
-          <p>We independently design, train and evaluate compact language models, neural architectures and inference systems. Our goal is to build more of our own AI technology, not simply connect to someone else’s API.</p>
+          <h1>Technology and research</h1>
+          <p>ChatOTL builds its own application, workspace features and AI infrastructure. We also independently design, train and evaluate experimental language models. This technical page documents that work.</p>
           <p className="site-research-disclosure">{productionDisclosure}</p>
-          <div className="site-research-links"><a href={researchBranch} className="site-button site-quiet">Explore research source <ArrowRight size={17} aria-hidden="true" /></a><Link href="/" className="site-button site-quiet">Explore ChatOTL</Link></div>
+          <div className="site-research-links"><a href={researchBranch} className="site-button site-quiet">Research source <ArrowRight size={17} aria-hidden="true" /></a><Link href="/" className="site-button site-quiet">Back to ChatOTL</Link></div>
         </header>
         <dl className="site-research-stats" aria-label="Verified research milestones">
           <div className="site-research-stat"><dt>Qualified corpus tokens</dt><dd>1.397B<span className="site-research-stat-detail">{researchMetrics.documents.toLocaleString('en-US')} documents; distinct from training exposures.</span></dd></div>

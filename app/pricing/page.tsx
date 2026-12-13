@@ -176,7 +176,6 @@ export default function PricingPage() {
             );
           })}
         </section>
-        <p className="site-pricing-note">Live chat uses DeepSeek. Our independently developed models are experimental, not included as selectable plan features. <Link href="/research" className="site-account-link">Read about our research.</Link></p>
         <p className="site-pricing-note">Prices are in USD. Unlimited is subject to fair-use limits.</p>
       </main>
       <PublicFooter />
