@@ -1,6 +1,6 @@
-# Experimental ChatOTL model cards
+# OTL Nano — experimental architecture cards
 
-Dated snapshot: 2026-12-13. All four are independently trained compact causal language-model research checkpoints, with tied embeddings, 1,028-token vocabulary, 96 hidden width, four attention heads and 96-token context. They are not production assistants. Live ChatOTL chat uses DeepSeek.
+Dated snapshot: 2026-12-13. These are variants of OTL Nano, not four separate customer-facing models. All four are independently trained compact causal language-model research checkpoints, with tied embeddings, 1,028-token vocabulary, 96 hidden width, four attention heads and 96-token context. They are not production assistants. Live ChatOTL chat uses DeepSeek.
 
 | Model | Layers / FFN | Selected step | Parent unseen PPL | Unseen PPL | FP32 regression PPL | Stored INT8 regression PPL |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |

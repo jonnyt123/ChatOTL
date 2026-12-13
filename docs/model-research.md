@@ -1,6 +1,6 @@
-# ChatOTL independent model research
+# OTL Nano — ChatOTL independent model research
 
-Snapshot: 2026-12-13. ChatOTL independently develops and trains compact experimental language models. The production workspace uses DeepSeek; experimental checkpoints are not available in live chat.
+Snapshot: 2026-12-13. All Foundation experiments belong to OTL Nano; architecture names are internal variants. The [v1.0 completion charter](https://github.com/jonnyt123/ChatOTL/blob/714958cd094c972d5db63e3d8f5c2cab6fa161da/research/otl-ai/NANO_V1_COMPLETION.md) defines the bounded training schedule and qualification gates. OTL Flash, OTL Core and OTL Reason are planned model-family names, not released models. ChatOTL independently develops and trains compact experimental language models. The production workspace uses DeepSeek; experimental checkpoints are not available in live chat.
 
 ## Evidence and methodology
 

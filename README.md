@@ -1,6 +1,6 @@
 # ChatOTL
 
-ChatOTL is an independently built AI workspace for conversations, files and projects. It includes its own application, workspace features, orchestration and AI infrastructure, alongside third-party model integrations. ChatOTL also develops and trains its own experimental language models and inference systems.
+ChatOTL is an independently built AI workspace for conversations, files and projects. It includes its own application, workspace features, orchestration and AI infrastructure, alongside third-party model integrations. ChatOTL also develops and trains its own experimental language model, OTL Nano, and associated neural architectures and inference systems.
 
 Live chat currently uses DeepSeek; the in-house models remain separate research checkpoints. See [technology and research](https://www.chatotl.com/research), [methodology](docs/model-research.md), [model cards](docs/model-cards.md) and the [research source](https://github.com/jonnyt123/ChatOTL/tree/research/otl-models/research/otl-ai) for technical evidence.
 

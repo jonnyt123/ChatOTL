@@ -25,7 +25,7 @@ export default function ResearchPage() {
         <header className="site-research-intro">
           <p className="site-research-kicker">ChatOTL Research · Updated <time dateTime={researchDate}>December 13, 2026</time></p>
           <h1>Technology and research</h1>
-          <p>ChatOTL builds its own application, workspace features and AI infrastructure. We also independently design, train and evaluate experimental language models. This technical page documents that work.</p>
+          <p>ChatOTL builds its own application, workspace features and AI infrastructure. We also independently design, train and evaluate our experimental language model, OTL Nano. This technical page documents that work.</p>
           <p className="site-research-disclosure">{productionDisclosure}</p>
           <div className="site-research-links"><a href={researchBranch} className="site-button site-quiet">Research source <ArrowRight size={17} aria-hidden="true" /></a><Link href="/" className="site-button site-quiet">Back to ChatOTL</Link></div>
         </header>
@@ -35,8 +35,8 @@ export default function ResearchPage() {
           <div className="site-research-stat"><dt>Foundation47 recovered causal updates</dt><dd>36,000<span className="site-research-stat-detail">27,647,814 target exposures across two continuations.</span></dd></div>
         </dl>
         <section className="site-research-section" aria-labelledby="models-heading">
-          <h2 id="models-heading">Model cards</h2>
-          <p className="site-research-copy">Research checkpoints, not commercial products. Perplexity is measured on the same fixed evaluation panel; the regression and stored INT8 numbers use a separate regression panel. All four checkpoints passed interrupted-recovery checks. No broad assistant or production qualification is claimed.</p>
+          <h2 id="models-heading">OTL Nano architecture cards</h2>
+          <p className="site-research-copy">Experimental variants of OTL Nano, not separate commercial products. Perplexity is measured on the same fixed evaluation panel; the regression and stored INT8 numbers use a separate regression panel. All four checkpoints passed interrupted-recovery checks. No broad assistant or production qualification is claimed.</p>
           <div className="site-research-models">
             {researchModels.map(model => <article id={model.id} className="site-research-model" key={model.id}>
               <p className="site-research-kicker">Experimental · retained</p>
@@ -63,7 +63,7 @@ export default function ResearchPage() {
         <section className="site-research-section" aria-labelledby="docs-heading">
           <h2 id="docs-heading">Reproducibility and documentation</h2>
           <p className="site-research-copy">Explore the actual training implementations, checkpoint manifests, model cards, evaluation methods and limitations. The research snapshots are pinned to immutable Git commits rather than estimates of future training results.</p>
-          <div className="site-research-links"><a href="https://github.com/jonnyt123/ChatOTL/blob/main/docs/model-research.md">Research overview and methodology</a><a href="https://github.com/jonnyt123/ChatOTL/blob/main/docs/model-cards.md">Detailed model cards</a><a href={researchBranch}>Research source</a></div>
+          <div className="site-research-links"><a href="https://github.com/jonnyt123/ChatOTL/blob/main/docs/model-research.md">Research overview and methodology</a><a href="https://github.com/jonnyt123/ChatOTL/blob/main/docs/model-cards.md">Detailed model cards</a><a href={researchBranch}>Research source</a><a href="https://github.com/jonnyt123/ChatOTL/blob/714958cd094c972d5db63e3d8f5c2cab6fa161da/research/otl-ai/NANO_V1_COMPLETION.md">Nano v1.0 completion criteria</a></div>
         </section>
       </main>
       <PublicFooter />
