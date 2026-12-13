@@ -1,0 +1,163 @@
+name: Foundation39 narrative, native inference and corpus qualification
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/foundation39-qualification.yml]
+permissions:
+  contents: write
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch immutable research inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          400251c67fc3698886aaef7eec310246ca85631b research/otl-ai/foundation30/wide-output
+          c2987ec3b4adbfb6f30eef6e033e72c3bc607744 research/otl-ai/foundation34/wide-output
+          4663bd11612941773a24f639e204fe93ad27e0c4 research/otl-ai/foundation33/wide-output
+          f51b4212c2b49e2e21c67bc2b021de0155db021a research/otl-ai/foundation34/deep-output
+          82716b7b2bd4bf2b5c14ed7684625dc241bbc951 research/otl-ai/foundation34/scale-output
+          4c46d48a7c9b4b799d884d35e9e1208a13d1332a research/otl-ai/foundation35/diverse-output
+          722427c46f27d96afca20e89226ddcd2df10874a research/otl-ai/foundation35/quality-output
+          INPUTS
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation25/quality39.py
+          python research/otl-ai/foundation25/quality39.py "$root" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation39/quality-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 origin refs/heads/research/otl-models
+          git switch --detach FETCH_HEAD
+          git add -f "$dest"
+          git commit -m "research(foundation39): retain quality output [skip ci]"
+          branch=research/foundation39-quality-${GITHUB_RUN_ID}
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+  cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch immutable research inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          c2987ec3b4adbfb6f30eef6e033e72c3bc607744 research/otl-ai/foundation34/wide-output
+          82716b7b2bd4bf2b5c14ed7684625dc241bbc951 research/otl-ai/foundation34/scale-output
+          INPUTS
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation24/cache39.py
+          python research/otl-ai/foundation24/cache39.py "$root" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation39/cache-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 origin refs/heads/research/otl-models
+          git switch --detach FETCH_HEAD
+          git add -f "$dest"
+          git commit -m "research(foundation39): retain cache output [skip ci]"
+          branch=research/foundation39-cache-${GITHUB_RUN_ID}
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+  diverse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch immutable research inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          4c46d48a7c9b4b799d884d35e9e1208a13d1332a research/otl-ai/foundation35/diverse-output
+          INPUTS
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation25/diverse39.py
+          python research/otl-ai/foundation25/diverse39.py "$root/foundation35/diverse-output" "$RUNNER_TEMP/otl-source" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation39/diverse-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 origin refs/heads/research/otl-models
+          git switch --detach FETCH_HEAD
+          git add -f "$dest"
+          git commit -m "research(foundation39): retain diverse output [skip ci]"
+          branch=research/foundation39-diverse-${GITHUB_RUN_ID}
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
