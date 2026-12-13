@@ -1,4 +1,6 @@
-# ChatOTL model laboratory
+# OTL Nano — ChatOTL model laboratory
+
+All Foundation experiments are part of the OTL Nano research program. See the [v1.0 completion charter](NANO_V1_COMPLETION.md) for scope, stopping rules and required evidence. Legacy identifiers and paths are preserved. OTL Flash, OTL Core and OTL Reason are planned family names, not current releases.
 Experimental research only; no production deployment, paid jobs or automatic publishing. The initial model is a randomly initialized 72,000-parameter byte-level causal transformer. Original synthetic arithmetic examples are not customer data.
 
 From this directory, in an existing free CPU environment with the dependencies installed:
