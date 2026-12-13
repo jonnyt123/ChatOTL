@@ -72,7 +72,7 @@ async function checkHome(page, name) {
   await page.getByRole('heading', { level: 1, name: 'Your AI. Your space.' }).waitFor();
   assert.equal(await page.locator('.site-home').evaluate(el => getComputedStyle(el).getPropertyValue('--brand-accent').trim()), '#f4f7fa');
   assert.equal(await page.locator('.site-home-hero img').getAttribute('src'), '/chatotl-icon-white.webp');
-  assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), 'ChatOTL — Your AI. Your space.');
+  assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), 'ChatOTL — Private AI & independent model research');
   assert.match(await page.locator('meta[property="og:description"]').getAttribute('content'), /independently developed language models and neural architectures in research\.$/);
   await page.getByText('A private AI workspace today. Our own language models in development.', { exact: true }).waitFor();
   const skip = page.getByRole('link', { name: 'Skip to content' });

@@ -10,10 +10,10 @@ import { getPluginAvailability } from '@/lib/chat/plugin-availability';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'ChatOTL — Private AI for everyday life',
+  title: 'ChatOTL — Private AI workspace & independent model research',
   description: 'ChatOTL is a private AI workspace backed by DeepSeek today, with independently developed language models and neural architectures in research.',
   openGraph: {
-    title: 'ChatOTL — Your AI. Your space.',
+    title: 'ChatOTL — Private AI & independent model research',
     description: 'ChatOTL is a private AI workspace backed by DeepSeek today, with independently developed language models and neural architectures in research.',
     url: '/',
     siteName: 'ChatOTL',

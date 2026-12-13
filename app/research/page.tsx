@@ -30,9 +30,9 @@ export default function ResearchPage() {
           <div className="site-research-links"><a href={researchBranch} className="site-button site-quiet">Explore research source <ArrowRight size={17} aria-hidden="true" /></a><Link href="/" className="site-button site-quiet">Explore ChatOTL</Link></div>
         </header>
         <dl className="site-research-stats" aria-label="Verified research milestones">
-          <div className="site-research-stat"><dt>Qualified corpus tokens</dt><dd>1.397B</dd><p className="site-research-copy">{researchMetrics.documents.toLocaleString('en-US')} documents; distinct from training exposures.</p></div>
-          <div className="site-research-stat"><dt>Best ordinary-wide perplexity</dt><dd>{researchModels[0].perplexity.toFixed(4)}</dd><p className="site-research-copy">Fixed TinyStories unseen panel; lower is better.</p></div>
-          <div className="site-research-stat"><dt>Latest recovered causal updates</dt><dd>36,000</dd><p className="site-research-copy">27,647,814 target exposures across two continuations.</p></div>
+          <div className="site-research-stat"><dt>Qualified corpus tokens</dt><dd>1.397B<span className="site-research-stat-detail">{researchMetrics.documents.toLocaleString('en-US')} documents; distinct from training exposures.</span></dd></div>
+          <div className="site-research-stat"><dt>Best ordinary-wide perplexity</dt><dd>{researchModels[0].perplexity.toFixed(4)}<span className="site-research-stat-detail">Fixed TinyStories unseen panel; lower is better.</span></dd></div>
+          <div className="site-research-stat"><dt>Foundation47 recovered causal updates</dt><dd>36,000<span className="site-research-stat-detail">27,647,814 target exposures across two continuations.</span></dd></div>
         </dl>
         <section className="site-research-section" aria-labelledby="models-heading">
           <h2 id="models-heading">Model cards</h2>
