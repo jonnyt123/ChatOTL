@@ -1,0 +1,1266 @@
+{
+  "milestone": "Foundation62 calibrated synthetic instruction routing",
+  "base": "6c2b7f9f9c90c1168fd1299f083f94f36a6a96eb",
+  "status": "training and independent audit completed; all new routers rejected",
+  "learning": {
+    "run": 49398908378,
+    "job": 152042964797,
+    "source": "9063279bdbfa0ba3d7edf446bc7ad1c77c978d34",
+    "retained_commit": "af348fd5ada4300282e8caaf6f8dcbe43993e6b5",
+    "primary_updates": 3000,
+    "replay_updates": 60,
+    "primary_positions": 1536000,
+    "replay_positions": 30720,
+    "primary_targets": 24000,
+    "replay_targets": 480,
+    "recovery_bit_exact_arms": 3
+  },
+  "ledger": {
+    "scope": "isolated fixed-script single runner; classifier padded byte positions, not LM tokens",
+    "reservations": [
+      {
+        "name": "frozen",
+        "updates": 0,
+        "positions": 0,
+        "cpu": 600,
+        "status": "complete",
+        "actual_updates": 0,
+        "actual_positions": 0,
+        "actual_cpu": 1.8835929999999999
+      },
+      {
+        "name": "cnn",
+        "updates": 1020,
+        "positions": 522240,
+        "cpu": 600,
+        "status": "complete",
+        "actual_updates": 1020,
+        "actual_positions": 522240,
+        "actual_cpu": 4.887893
+      },
+      {
+        "name": "sequence",
+        "updates": 1020,
+        "positions": 522240,
+        "cpu": 600,
+        "status": "complete",
+        "actual_updates": 1020,
+        "actual_positions": 522240,
+        "actual_cpu": 22.181287
+      },
+      {
+        "name": "rehearsal",
+        "updates": 1020,
+        "positions": 522240,
+        "cpu": 600,
+        "status": "complete",
+        "actual_updates": 1020,
+        "actual_positions": 522240,
+        "actual_cpu": 21.577579999999998
+      }
+    ],
+    "actual_cpu_seconds": 50.530353,
+    "actual_updates": 3060,
+    "actual_positions": 1566720,
+    "training_admission": 0
+  },
+  "tests": {
+    "run": 49399016527,
+    "job": 152043355320,
+    "retained_commit": "75ae7c5e0cbf84eb84d1254cc855c3772d0062f7",
+    "passed": 120,
+    "new": 12,
+    "distinct_cumulative": 153
+  },
+  "audit": {
+    "run": 49399233679,
+    "job": 152044147018,
+    "retained_commit": "d46803514e1d5e4d83a451568ba1e607e3bb33dc",
+    "report": {
+      "scope": "independent synthetic audit, no training",
+      "verified_hashes": 16,
+      "reports": {
+        "frozen": {
+          "parameters": 15077,
+          "tensors": 5,
+          "threshold": 0.9,
+          "panels": {
+            "archive61": {
+              "raw": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 41,
+                "accepted": 39,
+                "false_accept": 9,
+                "false_reject": 6,
+                "wrong_accepted": 4
+              },
+              "calibrated": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 34,
+                "accepted": 13,
+                "false_accept": 1,
+                "false_reject": 24,
+                "wrong_accepted": 1
+              },
+              "end_to_end_exact": 34,
+              "execution_eos": 13
+            },
+            "template": {
+              "raw": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 33,
+                "accepted": 29,
+                "false_accept": 1,
+                "false_reject": 12,
+                "wrong_accepted": 6
+              },
+              "calibrated": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 26,
+                "accepted": 14,
+                "false_accept": 0,
+                "false_reject": 26,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 26,
+              "execution_eos": 14
+            },
+            "test": {
+              "raw": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 98,
+                "accepted": 33,
+                "false_accept": 20,
+                "false_reject": 35,
+                "wrong_accepted": 6
+              },
+              "calibrated": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 110,
+                "accepted": 4,
+                "false_accept": 2,
+                "false_reject": 46,
+                "wrong_accepted": 1
+              },
+              "end_to_end_exact": 110,
+              "execution_eos": 4
+            },
+            "train": {
+              "raw": {
+                "count": 275,
+                "valid": 108,
+                "invalid": 167,
+                "exact": 151,
+                "accepted": 123,
+                "false_accept": 66,
+                "false_reject": 51,
+                "wrong_accepted": 7
+              },
+              "calibrated": {
+                "count": 275,
+                "valid": 108,
+                "invalid": 167,
+                "exact": 178,
+                "accepted": 67,
+                "false_accept": 28,
+                "false_reject": 69,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 178,
+              "execution_eos": 67
+            },
+            "validation": {
+              "raw": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 40,
+                "accepted": 7,
+                "false_accept": 4,
+                "false_reject": 21,
+                "wrong_accepted": 3
+              },
+              "calibrated": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 44,
+                "accepted": 0,
+                "false_accept": 0,
+                "false_reject": 24,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 44,
+              "execution_eos": 0
+            }
+          },
+          "by_kind": {
+            "archive61": {
+              "synonym": {
+                "count": 12,
+                "raw_exact": 6,
+                "exact": 1,
+                "accepted": 2,
+                "end_to_end": 1
+              },
+              "unsupported": {
+                "count": 24,
+                "raw_exact": 15,
+                "exact": 23,
+                "accepted": 1,
+                "end_to_end": 23
+              },
+              "wording": {
+                "count": 24,
+                "raw_exact": 20,
+                "exact": 10,
+                "accepted": 10,
+                "end_to_end": 10
+              }
+            },
+            "template": {
+              "positive": {
+                "count": 40,
+                "raw_exact": 22,
+                "exact": 14,
+                "accepted": 14,
+                "end_to_end": 14
+              },
+              "unsupported": {
+                "count": 12,
+                "raw_exact": 11,
+                "exact": 12,
+                "accepted": 0,
+                "end_to_end": 12
+              }
+            },
+            "test": {
+              "ambiguity": {
+                "count": 3,
+                "raw_exact": 2,
+                "exact": 3,
+                "accepted": 0,
+                "end_to_end": 3
+              },
+              "conflict": {
+                "count": 24,
+                "raw_exact": 18,
+                "exact": 24,
+                "accepted": 0,
+                "end_to_end": 24
+              },
+              "negation": {
+                "count": 36,
+                "raw_exact": 33,
+                "exact": 35,
+                "accepted": 1,
+                "end_to_end": 35
+              },
+              "positive": {
+                "count": 48,
+                "raw_exact": 7,
+                "exact": 1,
+                "accepted": 2,
+                "end_to_end": 1
+              },
+              "unsupported": {
+                "count": 48,
+                "raw_exact": 38,
+                "exact": 47,
+                "accepted": 1,
+                "end_to_end": 47
+              }
+            },
+            "train": {
+              "ambiguity": {
+                "count": 3,
+                "raw_exact": 2,
+                "exact": 3,
+                "accepted": 0,
+                "end_to_end": 3
+              },
+              "conflict": {
+                "count": 40,
+                "raw_exact": 22,
+                "exact": 35,
+                "accepted": 5,
+                "end_to_end": 35
+              },
+              "negation": {
+                "count": 60,
+                "raw_exact": 16,
+                "exact": 37,
+                "accepted": 23,
+                "end_to_end": 37
+              },
+              "positive": {
+                "count": 108,
+                "raw_exact": 50,
+                "exact": 39,
+                "accepted": 39,
+                "end_to_end": 39
+              },
+              "unsupported": {
+                "count": 64,
+                "raw_exact": 61,
+                "exact": 64,
+                "accepted": 0,
+                "end_to_end": 64
+              }
+            },
+            "validation": {
+              "ambiguity": {
+                "count": 2,
+                "raw_exact": 2,
+                "exact": 2,
+                "accepted": 0,
+                "end_to_end": 2
+              },
+              "conflict": {
+                "count": 8,
+                "raw_exact": 8,
+                "exact": 8,
+                "accepted": 0,
+                "end_to_end": 8
+              },
+              "negation": {
+                "count": 16,
+                "raw_exact": 15,
+                "exact": 16,
+                "accepted": 0,
+                "end_to_end": 16
+              },
+              "positive": {
+                "count": 24,
+                "raw_exact": 0,
+                "exact": 0,
+                "accepted": 0,
+                "end_to_end": 0
+              },
+              "unsupported": {
+                "count": 18,
+                "raw_exact": 15,
+                "exact": 18,
+                "accepted": 0,
+                "end_to_end": 18
+              }
+            }
+          },
+          "inference": {
+            "count": 159,
+            "max_logit_delta": 0.00000476837158203125,
+            "calibrated_agreement": 159,
+            "pass_gate": true,
+            "median_single_requests_per_second": 10922.79780253016
+          }
+        },
+        "cnn": {
+          "parameters": 15077,
+          "tensors": 5,
+          "threshold": 0,
+          "panels": {
+            "archive61": {
+              "raw": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 25,
+                "accepted": 12,
+                "false_accept": 5,
+                "false_reject": 29,
+                "wrong_accepted": 1
+              },
+              "calibrated": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 25,
+                "accepted": 12,
+                "false_accept": 5,
+                "false_reject": 29,
+                "wrong_accepted": 1
+              },
+              "end_to_end_exact": 25,
+              "execution_eos": 12
+            },
+            "template": {
+              "raw": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 31,
+                "accepted": 20,
+                "false_accept": 0,
+                "false_reject": 20,
+                "wrong_accepted": 1
+              },
+              "calibrated": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 31,
+                "accepted": 20,
+                "false_accept": 0,
+                "false_reject": 20,
+                "wrong_accepted": 1
+              },
+              "end_to_end_exact": 31,
+              "execution_eos": 20
+            },
+            "test": {
+              "raw": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 104,
+                "accepted": 9,
+                "false_accept": 8,
+                "false_reject": 47,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 104,
+                "accepted": 9,
+                "false_accept": 8,
+                "false_reject": 47,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 104,
+              "execution_eos": 9
+            },
+            "train": {
+              "raw": {
+                "count": 275,
+                "valid": 108,
+                "invalid": 167,
+                "exact": 275,
+                "accepted": 108,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 275,
+                "valid": 108,
+                "invalid": 167,
+                "exact": 275,
+                "accepted": 108,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 275,
+              "execution_eos": 108
+            },
+            "validation": {
+              "raw": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 44,
+                "accepted": 0,
+                "false_accept": 0,
+                "false_reject": 24,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 44,
+                "accepted": 0,
+                "false_accept": 0,
+                "false_reject": 24,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 44,
+              "execution_eos": 0
+            }
+          },
+          "by_kind": {
+            "archive61": {
+              "synonym": {
+                "count": 12,
+                "raw_exact": 6,
+                "exact": 6,
+                "accepted": 7,
+                "end_to_end": 6
+              },
+              "unsupported": {
+                "count": 24,
+                "raw_exact": 19,
+                "exact": 19,
+                "accepted": 5,
+                "end_to_end": 19
+              },
+              "wording": {
+                "count": 24,
+                "raw_exact": 0,
+                "exact": 0,
+                "accepted": 0,
+                "end_to_end": 0
+              }
+            },
+            "template": {
+              "positive": {
+                "count": 40,
+                "raw_exact": 19,
+                "exact": 19,
+                "accepted": 20,
+                "end_to_end": 19
+              },
+              "unsupported": {
+                "count": 12,
+                "raw_exact": 12,
+                "exact": 12,
+                "accepted": 0,
+                "end_to_end": 12
+              }
+            },
+            "test": {
+              "ambiguity": {
+                "count": 3,
+                "raw_exact": 3,
+                "exact": 3,
+                "accepted": 0,
+                "end_to_end": 3
+              },
+              "conflict": {
+                "count": 24,
+                "raw_exact": 22,
+                "exact": 22,
+                "accepted": 2,
+                "end_to_end": 22
+              },
+              "negation": {
+                "count": 36,
+                "raw_exact": 33,
+                "exact": 33,
+                "accepted": 3,
+                "end_to_end": 33
+              },
+              "positive": {
+                "count": 48,
+                "raw_exact": 1,
+                "exact": 1,
+                "accepted": 1,
+                "end_to_end": 1
+              },
+              "unsupported": {
+                "count": 48,
+                "raw_exact": 45,
+                "exact": 45,
+                "accepted": 3,
+                "end_to_end": 45
+              }
+            },
+            "train": {
+              "ambiguity": {
+                "count": 3,
+                "raw_exact": 3,
+                "exact": 3,
+                "accepted": 0,
+                "end_to_end": 3
+              },
+              "conflict": {
+                "count": 40,
+                "raw_exact": 40,
+                "exact": 40,
+                "accepted": 0,
+                "end_to_end": 40
+              },
+              "negation": {
+                "count": 60,
+                "raw_exact": 60,
+                "exact": 60,
+                "accepted": 0,
+                "end_to_end": 60
+              },
+              "positive": {
+                "count": 108,
+                "raw_exact": 108,
+                "exact": 108,
+                "accepted": 108,
+                "end_to_end": 108
+              },
+              "unsupported": {
+                "count": 64,
+                "raw_exact": 64,
+                "exact": 64,
+                "accepted": 0,
+                "end_to_end": 64
+              }
+            },
+            "validation": {
+              "ambiguity": {
+                "count": 2,
+                "raw_exact": 2,
+                "exact": 2,
+                "accepted": 0,
+                "end_to_end": 2
+              },
+              "conflict": {
+                "count": 8,
+                "raw_exact": 8,
+                "exact": 8,
+                "accepted": 0,
+                "end_to_end": 8
+              },
+              "negation": {
+                "count": 16,
+                "raw_exact": 16,
+                "exact": 16,
+                "accepted": 0,
+                "end_to_end": 16
+              },
+              "positive": {
+                "count": 24,
+                "raw_exact": 0,
+                "exact": 0,
+                "accepted": 0,
+                "end_to_end": 0
+              },
+              "unsupported": {
+                "count": 18,
+                "raw_exact": 18,
+                "exact": 18,
+                "accepted": 0,
+                "end_to_end": 18
+              }
+            }
+          },
+          "inference": {
+            "count": 159,
+            "max_logit_delta": 0.00000858306884765625,
+            "calibrated_agreement": 159,
+            "pass_gate": true,
+            "median_single_requests_per_second": 10495.147875312792
+          }
+        },
+        "sequence": {
+          "parameters": 42069,
+          "tensors": 13,
+          "threshold": 0.6,
+          "panels": {
+            "archive61": {
+              "raw": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 19,
+                "accepted": 16,
+                "false_accept": 8,
+                "false_reject": 28,
+                "wrong_accepted": 5
+              },
+              "calibrated": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 21,
+                "accepted": 14,
+                "false_accept": 6,
+                "false_reject": 28,
+                "wrong_accepted": 5
+              },
+              "end_to_end_exact": 21,
+              "execution_eos": 14
+            },
+            "template": {
+              "raw": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 32,
+                "accepted": 20,
+                "false_accept": 0,
+                "false_reject": 20,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 32,
+                "accepted": 20,
+                "false_accept": 0,
+                "false_reject": 20,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 32,
+              "execution_eos": 20
+            },
+            "test": {
+              "raw": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 110,
+                "accepted": 1,
+                "false_accept": 1,
+                "false_reject": 48,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 111,
+                "accepted": 0,
+                "false_accept": 0,
+                "false_reject": 48,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 111,
+              "execution_eos": 0
+            },
+            "train": {
+              "raw": {
+                "count": 275,
+                "valid": 108,
+                "invalid": 167,
+                "exact": 275,
+                "accepted": 108,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 275,
+                "valid": 108,
+                "invalid": 167,
+                "exact": 275,
+                "accepted": 108,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 275,
+              "execution_eos": 108
+            },
+            "validation": {
+              "raw": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 43,
+                "accepted": 1,
+                "false_accept": 1,
+                "false_reject": 24,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 44,
+                "accepted": 0,
+                "false_accept": 0,
+                "false_reject": 24,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 44,
+              "execution_eos": 0
+            }
+          },
+          "by_kind": {
+            "archive61": {
+              "synonym": {
+                "count": 12,
+                "raw_exact": 3,
+                "exact": 3,
+                "accepted": 8,
+                "end_to_end": 3
+              },
+              "unsupported": {
+                "count": 24,
+                "raw_exact": 16,
+                "exact": 18,
+                "accepted": 6,
+                "end_to_end": 18
+              },
+              "wording": {
+                "count": 24,
+                "raw_exact": 0,
+                "exact": 0,
+                "accepted": 0,
+                "end_to_end": 0
+              }
+            },
+            "template": {
+              "positive": {
+                "count": 40,
+                "raw_exact": 20,
+                "exact": 20,
+                "accepted": 20,
+                "end_to_end": 20
+              },
+              "unsupported": {
+                "count": 12,
+                "raw_exact": 12,
+                "exact": 12,
+                "accepted": 0,
+                "end_to_end": 12
+              }
+            },
+            "test": {
+              "ambiguity": {
+                "count": 3,
+                "raw_exact": 2,
+                "exact": 3,
+                "accepted": 0,
+                "end_to_end": 3
+              },
+              "conflict": {
+                "count": 24,
+                "raw_exact": 24,
+                "exact": 24,
+                "accepted": 0,
+                "end_to_end": 24
+              },
+              "negation": {
+                "count": 36,
+                "raw_exact": 36,
+                "exact": 36,
+                "accepted": 0,
+                "end_to_end": 36
+              },
+              "positive": {
+                "count": 48,
+                "raw_exact": 0,
+                "exact": 0,
+                "accepted": 0,
+                "end_to_end": 0
+              },
+              "unsupported": {
+                "count": 48,
+                "raw_exact": 48,
+                "exact": 48,
+                "accepted": 0,
+                "end_to_end": 48
+              }
+            },
+            "train": {
+              "ambiguity": {
+                "count": 3,
+                "raw_exact": 3,
+                "exact": 3,
+                "accepted": 0,
+                "end_to_end": 3
+              },
+              "conflict": {
+                "count": 40,
+                "raw_exact": 40,
+                "exact": 40,
+                "accepted": 0,
+                "end_to_end": 40
+              },
+              "negation": {
+                "count": 60,
+                "raw_exact": 60,
+                "exact": 60,
+                "accepted": 0,
+                "end_to_end": 60
+              },
+              "positive": {
+                "count": 108,
+                "raw_exact": 108,
+                "exact": 108,
+                "accepted": 108,
+                "end_to_end": 108
+              },
+              "unsupported": {
+                "count": 64,
+                "raw_exact": 64,
+                "exact": 64,
+                "accepted": 0,
+                "end_to_end": 64
+              }
+            },
+            "validation": {
+              "ambiguity": {
+                "count": 2,
+                "raw_exact": 1,
+                "exact": 2,
+                "accepted": 0,
+                "end_to_end": 2
+              },
+              "conflict": {
+                "count": 8,
+                "raw_exact": 8,
+                "exact": 8,
+                "accepted": 0,
+                "end_to_end": 8
+              },
+              "negation": {
+                "count": 16,
+                "raw_exact": 16,
+                "exact": 16,
+                "accepted": 0,
+                "end_to_end": 16
+              },
+              "positive": {
+                "count": 24,
+                "raw_exact": 0,
+                "exact": 0,
+                "accepted": 0,
+                "end_to_end": 0
+              },
+              "unsupported": {
+                "count": 18,
+                "raw_exact": 18,
+                "exact": 18,
+                "accepted": 0,
+                "end_to_end": 18
+              }
+            }
+          },
+          "inference": {
+            "count": 159,
+            "max_logit_delta": 0.000003337860107421875,
+            "calibrated_agreement": 159,
+            "pass_gate": true,
+            "median_single_requests_per_second": 942.870760858998
+          }
+        },
+        "rehearsal": {
+          "parameters": 42069,
+          "tensors": 13,
+          "threshold": 0.98,
+          "panels": {
+            "archive61": {
+              "raw": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 22,
+                "accepted": 16,
+                "false_accept": 7,
+                "false_reject": 27,
+                "wrong_accepted": 4
+              },
+              "calibrated": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 25,
+                "accepted": 8,
+                "false_accept": 2,
+                "false_reject": 30,
+                "wrong_accepted": 3
+              },
+              "end_to_end_exact": 25,
+              "execution_eos": 8
+            },
+            "template": {
+              "raw": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 32,
+                "accepted": 20,
+                "false_accept": 0,
+                "false_reject": 20,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 31,
+                "accepted": 19,
+                "false_accept": 0,
+                "false_reject": 21,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 31,
+              "execution_eos": 19
+            },
+            "test": {
+              "raw": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 107,
+                "accepted": 4,
+                "false_accept": 4,
+                "false_reject": 48,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 111,
+                "accepted": 0,
+                "false_accept": 0,
+                "false_reject": 48,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 111,
+              "execution_eos": 0
+            },
+            "train": {
+              "raw": {
+                "count": 275,
+                "valid": 108,
+                "invalid": 167,
+                "exact": 275,
+                "accepted": 108,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 275,
+                "valid": 108,
+                "invalid": 167,
+                "exact": 275,
+                "accepted": 108,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 275,
+              "execution_eos": 108
+            },
+            "validation": {
+              "raw": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 44,
+                "accepted": 5,
+                "false_accept": 2,
+                "false_reject": 21,
+                "wrong_accepted": 1
+              },
+              "calibrated": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 45,
+                "accepted": 1,
+                "false_accept": 0,
+                "false_reject": 23,
+                "wrong_accepted": 0
+              },
+              "end_to_end_exact": 45,
+              "execution_eos": 1
+            }
+          },
+          "by_kind": {
+            "archive61": {
+              "synonym": {
+                "count": 12,
+                "raw_exact": 5,
+                "exact": 3,
+                "accepted": 6,
+                "end_to_end": 3
+              },
+              "unsupported": {
+                "count": 24,
+                "raw_exact": 17,
+                "exact": 22,
+                "accepted": 2,
+                "end_to_end": 22
+              },
+              "wording": {
+                "count": 24,
+                "raw_exact": 0,
+                "exact": 0,
+                "accepted": 0,
+                "end_to_end": 0
+              }
+            },
+            "template": {
+              "positive": {
+                "count": 40,
+                "raw_exact": 20,
+                "exact": 19,
+                "accepted": 19,
+                "end_to_end": 19
+              },
+              "unsupported": {
+                "count": 12,
+                "raw_exact": 12,
+                "exact": 12,
+                "accepted": 0,
+                "end_to_end": 12
+              }
+            },
+            "test": {
+              "ambiguity": {
+                "count": 3,
+                "raw_exact": 2,
+                "exact": 3,
+                "accepted": 0,
+                "end_to_end": 3
+              },
+              "conflict": {
+                "count": 24,
+                "raw_exact": 21,
+                "exact": 24,
+                "accepted": 0,
+                "end_to_end": 24
+              },
+              "negation": {
+                "count": 36,
+                "raw_exact": 36,
+                "exact": 36,
+                "accepted": 0,
+                "end_to_end": 36
+              },
+              "positive": {
+                "count": 48,
+                "raw_exact": 0,
+                "exact": 0,
+                "accepted": 0,
+                "end_to_end": 0
+              },
+              "unsupported": {
+                "count": 48,
+                "raw_exact": 48,
+                "exact": 48,
+                "accepted": 0,
+                "end_to_end": 48
+              }
+            },
+            "train": {
+              "ambiguity": {
+                "count": 3,
+                "raw_exact": 3,
+                "exact": 3,
+                "accepted": 0,
+                "end_to_end": 3
+              },
+              "conflict": {
+                "count": 40,
+                "raw_exact": 40,
+                "exact": 40,
+                "accepted": 0,
+                "end_to_end": 40
+              },
+              "negation": {
+                "count": 60,
+                "raw_exact": 60,
+                "exact": 60,
+                "accepted": 0,
+                "end_to_end": 60
+              },
+              "positive": {
+                "count": 108,
+                "raw_exact": 108,
+                "exact": 108,
+                "accepted": 108,
+                "end_to_end": 108
+              },
+              "unsupported": {
+                "count": 64,
+                "raw_exact": 64,
+                "exact": 64,
+                "accepted": 0,
+                "end_to_end": 64
+              }
+            },
+            "validation": {
+              "ambiguity": {
+                "count": 2,
+                "raw_exact": 1,
+                "exact": 2,
+                "accepted": 0,
+                "end_to_end": 2
+              },
+              "conflict": {
+                "count": 8,
+                "raw_exact": 8,
+                "exact": 8,
+                "accepted": 0,
+                "end_to_end": 8
+              },
+              "negation": {
+                "count": 16,
+                "raw_exact": 16,
+                "exact": 16,
+                "accepted": 0,
+                "end_to_end": 16
+              },
+              "positive": {
+                "count": 24,
+                "raw_exact": 2,
+                "exact": 1,
+                "accepted": 1,
+                "end_to_end": 1
+              },
+              "unsupported": {
+                "count": 18,
+                "raw_exact": 17,
+                "exact": 18,
+                "accepted": 0,
+                "end_to_end": 18
+              }
+            }
+          },
+          "inference": {
+            "count": 159,
+            "max_logit_delta": 0.000003814697265625,
+            "calibrated_agreement": 159,
+            "pass_gate": true,
+            "median_single_requests_per_second": 963.3686580828063
+          }
+        }
+      },
+      "all_predictions_reproduced": true,
+      "raw_delimiter_pipeline_reexecuted": true,
+      "training_admission": 0,
+      "optimizer_updates": 0
+    }
+  },
+  "manifests": {
+    "learning": "8625d3e39129db199df06581f44750ce3d35c91b80101f9ed36bff4b3f33f8e0  ./cnn/benchmark.json\ne53b7aeb5b7fab9f6847491a92f0644c02fa28f03f9f481a0104bf7e8180afa6  ./cnn/checkpoint.pt\nc57aec20ac17d7f544a78243b6ccfa33a521f0618c20776e3097f0aa814fac7b  ./cnn/fixtures.json\n6312f5450041878cb41b6e026f1253182d2e2dc8be1acdaeb96bc9a82428c3b3  ./cnn/weights.safetensors\n64309df9e94f5839b229fcfa43267cdefaa5a3e49c2baf2a9e6cf65a17a4088d  ./frozen/benchmark.json\nc57aec20ac17d7f544a78243b6ccfa33a521f0618c20776e3097f0aa814fac7b  ./frozen/fixtures.json\ncfa3365c5345d98864c265426421018e3e6d0ce3abb7791fc13d9d80a31380a5  ./ledger.json\n5d0f03c6c2f3f7917021543cd490b9f20948ba72b0ae4e0c15c704bebff2254b  ./rehearsal/benchmark.json\n444e29297e82d7964f6b2c970ea59368df8b5445ecc111ccc622c9583144d680  ./rehearsal/checkpoint.pt\nc57aec20ac17d7f544a78243b6ccfa33a521f0618c20776e3097f0aa814fac7b  ./rehearsal/fixtures.json\nb781d1dbd21515ddd97ac0bf93df90d912e9925aaaca5d1a9d44ce5dc695980d  ./rehearsal/weights.safetensors\nb4a23dec71f7c04d0b748da3a32b7c1334208636a7c8ea3aa8d7e5420e44e51d  ./sequence/benchmark.json\nc53e9684e710fc4d2cc2d224ab37176c749648e1778eb5bca64606844a49fcb8  ./sequence/checkpoint.pt\nc57aec20ac17d7f544a78243b6ccfa33a521f0618c20776e3097f0aa814fac7b  ./sequence/fixtures.json\na663a3c2d35532487a992d0499e25ba65783632d7e14823df736ceb2974bef05  ./sequence/weights.safetensors\n99e07fa4ec7df4c6eeeca84a63970dafc741d6827a47138d0a4fa2b58a12e808  execution-source.txt\n",
+    "tests": "39500fd3e6f5e30c7853cb19e7953abee4c0368b2162753bc7958eddd050256e  tests.log\nb881c9d687d0971ef174694735451039441883a33979a517e30079a33a6ed63f  execution-source.txt\n",
+    "audit": "168f2b51667e825a31a05c6208ca26e2da6a5b10e25092b7c4d3408f99158740  audit.json\n9ff86be3739f297b9f623808c11ba05be8532c9a8d0458a56cc61d92413451b1  execution-source.txt\n"
+  },
+  "decision": {
+    "frozen_slot": "preserved preferred bounded execution",
+    "frozen_router": "historical control only",
+    "new_routers": "reject; no useful fresh valid coverage, archived regression",
+    "reject_all_reference": "111/159",
+    "promotion": "blocked"
+  },
+  "review": {
+    "source": "review62.py",
+    "genuine_approvals": 0,
+    "actual_enrollment": 0
+  },
+  "nano_disposition_blob": "0b7b511322bf25104bfa9069e73771762ca59853",
+  "nano_further_updates": 0,
+  "training_admission": 0,
+  "final_evaluation_admission": 0,
+  "real_training_authorized": false,
+  "limitations": [
+    "synthetic phrase/template panels, not independent human language; shared words and fragments possible",
+    "fresh test varies lexical phrases and templates together",
+    "class imbalance and asymmetric calibration cost favor rejection; no minimum valid coverage gate in original experiment",
+    "sequence alternative is character CNN plus bidirectional GRU, not a separate compositional reasoning module",
+    "explicit colon/comma extraction and learned frozen primitive execution, not general NL parsing",
+    "rehearsal replaces 25% of samples, no F61 weight continuation",
+    "single runner resource ledger; audit/tests excluded, distributed enforcement incomplete",
+    "no authentic reviewer approvals; no additional paid services configured, account billing not audited"
+  ]
+}
