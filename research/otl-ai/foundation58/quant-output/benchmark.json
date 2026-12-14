@@ -1,0 +1,1969 @@
+{
+  "scope": "synthetic random initialized model; timings shared-process, not isolated RSS; no language qualification",
+  "integer_kernel_supported": true,
+  "contexts": [
+    {
+      "context": 256,
+      "modes": {
+        "fp32": {
+          "layers": 0,
+          "cache_parity": {
+            "max_logit_delta": 5.066394805908203e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.0,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": true,
+          "full": {
+            "synthetic_target_nll": 5.713622093200684,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.0031938139999994064,
+              "total_seconds": 0.05040250099999355,
+              "last_token_seconds": 0.050400702999993996,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 3.015569500000481,
+            "incremental_decisions_per_second": 311.7897429655461
+          },
+          "cache": {
+            "synthetic_target_nll": 5.713622093200684,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.0034621820000069192,
+              "total_seconds": 0.01208180199999731,
+              "last_token_seconds": 0.012080810000000497,
+              "cache_bytes": 1048576
+            },
+            "ttft_ms": 3.252371499996798,
+            "incremental_decisions_per_second": 1840.5515470380788
+          }
+        },
+        "fixed-all": {
+          "layers": 16,
+          "cache_parity": {
+            "max_logit_delta": 2.980232238769531e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 8.344818591687897e-08,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.034792929887771606,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 9.597462397570311e-05,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": true,
+          "full": {
+            "synthetic_target_nll": 5.714170455932617,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.004409936000001835,
+              "total_seconds": 0.06319468600000278,
+              "last_token_seconds": 0.06319355700000528,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 4.2503800000019965,
+            "incremental_decisions_per_second": 243.73049409623155
+          },
+          "cache": {
+            "synthetic_target_nll": 5.714170932769775,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.0039717309999929284,
+              "total_seconds": 0.019504066999999736,
+              "last_token_seconds": 0.01950344499999801,
+              "cache_bytes": 1048576
+            },
+            "ttft_ms": 3.9849289999907,
+            "incremental_decisions_per_second": 990.4540370063295
+          }
+        },
+        "fixed-ff": {
+          "layers": 8,
+          "cache_parity": {
+            "max_logit_delta": 4.172325134277344e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.026621073484420776,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": -0.00013511557931866758,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.712850093841553,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.003506606000001966,
+              "total_seconds": 0.06086260899999729,
+              "last_token_seconds": 0.06086148100000344,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 3.368052500000829,
+            "incremental_decisions_per_second": 273.7002822068826
+          },
+          "cache": {
+            "synthetic_target_nll": 5.712850093841553,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.0037668319999966116,
+              "total_seconds": 0.016444487999990542,
+              "last_token_seconds": 0.016443785999996408,
+              "cache_bytes": 1048576
+            },
+            "ttft_ms": 3.6618805000045995,
+            "incremental_decisions_per_second": 1225.0706294056386
+          }
+        },
+        "fixed-proj": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 5.066394805908203e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.018209606409072876,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.00015322557358188327,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.7144975662231445,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.003479286000001025,
+              "total_seconds": 0.05718858899999191,
+              "last_token_seconds": 0.05718776099999445,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 3.3038559999951644,
+            "incremental_decisions_per_second": 284.86868152000403
+          },
+          "cache": {
+            "synthetic_target_nll": 5.7144975662231445,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.00368761699999709,
+              "total_seconds": 0.014733191000004808,
+              "last_token_seconds": 0.01473260299999879,
+              "cache_bytes": 1048576
+            },
+            "ttft_ms": 3.620508000004463,
+            "incremental_decisions_per_second": 1400.6227355433123
+          }
+        },
+        "fixed-qkv": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 5.811452865600586e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.004854412749409676,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": -3.271482834643624e-05,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.713435173034668,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.004120028999992087,
+              "total_seconds": 0.05586476999999945,
+              "last_token_seconds": 0.05586353699999336,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 3.181433000001732,
+            "incremental_decisions_per_second": 289.68933377873503
+          },
+          "cache": {
+            "synthetic_target_nll": 5.713435173034668,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.005022503000006395,
+              "total_seconds": 0.016038217000001964,
+              "last_token_seconds": 0.01603727299999491,
+              "cache_bytes": 1048576
+            },
+            "ttft_ms": 3.539117999999064,
+            "incremental_decisions_per_second": 1370.4359059688175
+          }
+        },
+        "dynamic-ff": {
+          "layers": 8,
+          "cache_parity": {
+            "max_logit_delta": 0.0359325110912323,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.00026777230139285457,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.03162290155887604,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": -0.00016741312669132924,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": false,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.712665557861328,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.003352974999998537,
+              "total_seconds": 0.05564964699999564,
+              "last_token_seconds": 0.05564866799998924,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 3.138316000004693,
+            "incremental_decisions_per_second": 297.69420654625196
+          },
+          "cache": {
+            "synthetic_target_nll": 5.714195251464844,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.0035223699999988867,
+              "total_seconds": 0.014663596000005441,
+              "last_token_seconds": 0.01466295400000206,
+              "cache_bytes": 1048576
+            },
+            "ttft_ms": 3.4707975000003444,
+            "incremental_decisions_per_second": 1393.5843002132967
+          }
+        },
+        "dynamic-proj": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 0.022084474563598633,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": -8.794613891416336e-05,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.022444814443588257,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.00018977938688746754,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": false,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.7147064208984375,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.00349725699999226,
+              "total_seconds": 0.05610023399999875,
+              "last_token_seconds": 0.05609922600000061,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 3.324976999991236,
+            "incremental_decisions_per_second": 289.8268990489486
+          },
+          "cache": {
+            "synthetic_target_nll": 5.714203834533691,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.003732120999998756,
+              "total_seconds": 0.014419266999993852,
+              "last_token_seconds": 0.01441874900000073,
+              "cache_bytes": 1048576
+            },
+            "ttft_ms": 4.117512999997075,
+            "incremental_decisions_per_second": 1335.6208065676717
+          }
+        },
+        "dynamic-qkv": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 0.0009441673755645752,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": -8.345551916755234e-06,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.005538949742913246,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": 8.095250891848593e-06,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": false,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.713668346405029,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.0032990960000063296,
+              "total_seconds": 0.05324899500000413,
+              "last_token_seconds": 0.0532481190000027,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 3.096578000004513,
+            "incremental_decisions_per_second": 290.834837426131
+          },
+          "cache": {
+            "synthetic_target_nll": 5.713620662689209,
+            "free": {
+              "ids": [
+                62,
+                62,
+                62,
+                245,
+                245,
+                245,
+                245,
+                245,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.003532999000000814,
+              "total_seconds": 0.015136888999990106,
+              "last_token_seconds": 0.015136114999990014,
+              "cache_bytes": 1048576
+            },
+            "ttft_ms": 3.459845999998379,
+            "incremental_decisions_per_second": 1506.6441500375702
+          }
+        }
+      }
+    },
+    {
+      "context": 512,
+      "modes": {
+        "fp32": {
+          "layers": 0,
+          "cache_parity": {
+            "max_logit_delta": 5.960464477539062e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.0,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": true,
+          "full": {
+            "synthetic_target_nll": 5.685234069824219,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                27,
+                181,
+                181,
+                181,
+                181,
+                181,
+                140,
+                140
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.00642164399999956,
+              "total_seconds": 0.10585870799999952,
+              "last_token_seconds": 0.10585760200000038,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 6.232251500009056,
+            "incremental_decisions_per_second": 147.9224265605074
+          },
+          "cache": {
+            "synthetic_target_nll": 5.685234069824219,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                27,
+                181,
+                181,
+                181,
+                181,
+                181,
+                140,
+                140
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.006620083999990811,
+              "total_seconds": 0.015865838999999937,
+              "last_token_seconds": 0.015865148999992584,
+              "cache_bytes": 2097152
+            },
+            "ttft_ms": 6.648898500003497,
+            "incremental_decisions_per_second": 1707.0300561893243
+          }
+        },
+        "fixed-all": {
+          "layers": 16,
+          "cache_parity": {
+            "max_logit_delta": 2.682209014892578e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.035324469208717346,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": 8.622135739932979e-05,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.685724258422852,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                27,
+                181,
+                181,
+                181,
+                181,
+                181,
+                140,
+                140
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.007251705000001607,
+              "total_seconds": 0.12090021299999876,
+              "last_token_seconds": 0.12089920100000029,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 7.050824500005604,
+            "incremental_decisions_per_second": 110.96064313647021
+          },
+          "cache": {
+            "synthetic_target_nll": 5.685724258422852,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                27,
+                181,
+                181,
+                181,
+                181,
+                181,
+                140,
+                140
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.007298966999996992,
+              "total_seconds": 0.023522004000000152,
+              "last_token_seconds": 0.02352122599999973,
+              "cache_bytes": 2097152
+            },
+            "ttft_ms": 7.22872450000267,
+            "incremental_decisions_per_second": 946.6239162895963
+          }
+        },
+        "fixed-ff": {
+          "layers": 8,
+          "cache_parity": {
+            "max_logit_delta": 3.2782554626464844e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.02917546033859253,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": 2.1135974771047117e-05,
+            "free_ids_equal": false,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.685354232788086,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                108,
+                108,
+                212,
+                212,
+                210,
+                117,
+                107,
+                208,
+                208,
+                208,
+                208,
+                208
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.006731466999994495,
+              "total_seconds": 0.11446982100000014,
+              "last_token_seconds": 0.11446886699999936,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 6.659450500002606,
+            "incremental_decisions_per_second": 135.4996866660117
+          },
+          "cache": {
+            "synthetic_target_nll": 5.685354232788086,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                108,
+                108,
+                212,
+                212,
+                210,
+                117,
+                107,
+                208,
+                208,
+                208,
+                208,
+                208
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.007099379999999655,
+              "total_seconds": 0.02048663900001202,
+              "last_token_seconds": 0.02048567300001025,
+              "cache_bytes": 2097152
+            },
+            "ttft_ms": 7.004157500006158,
+            "incremental_decisions_per_second": 1148.6053327758113
+          }
+        },
+        "fixed-proj": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 5.662441253662109e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.019439056515693665,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.00036140839400133906,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.687288761138916,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                27,
+                181,
+                181,
+                181,
+                181,
+                181,
+                140,
+                140
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.006841670000000022,
+              "total_seconds": 0.11359396600001048,
+              "last_token_seconds": 0.11359291000000837,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 6.694285500003616,
+            "incremental_decisions_per_second": 141.6398073919499
+          },
+          "cache": {
+            "synthetic_target_nll": 5.687288761138916,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                27,
+                181,
+                181,
+                181,
+                181,
+                181,
+                140,
+                140
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.007192941999988989,
+              "total_seconds": 0.02188868099999297,
+              "last_token_seconds": 0.021887870000000476,
+              "cache_bytes": 2097152
+            },
+            "ttft_ms": 7.073746499997924,
+            "incremental_decisions_per_second": 1311.7260570317026
+          }
+        },
+        "fixed-qkv": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 7.13299959897995e-06,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 8.387765038087025e-08,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.004190180450677872,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": -5.644647230518274e-05,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": true,
+          "full": {
+            "synthetic_target_nll": 5.684913158416748,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                27,
+                181,
+                181,
+                181,
+                181,
+                181,
+                140,
+                140
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.007179368999999269,
+              "total_seconds": 0.11159691099999236,
+              "last_token_seconds": 0.11159595199998762,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 6.533775000001185,
+            "incremental_decisions_per_second": 145.04880824708178
+          },
+          "cache": {
+            "synthetic_target_nll": 5.684913635253906,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                27,
+                181,
+                181,
+                181,
+                181,
+                181,
+                140,
+                140
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.008004692000000091,
+              "total_seconds": 0.019959554999999796,
+              "last_token_seconds": 0.019958514000009586,
+              "cache_bytes": 2097152
+            },
+            "ttft_ms": 7.876502999998536,
+            "incremental_decisions_per_second": 1228.8506105562803
+          }
+        },
+        "dynamic-ff": {
+          "layers": 8,
+          "cache_parity": {
+            "max_logit_delta": 0.04118209332227707,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": -0.00017035698003353694,
+            "free_ids_equal": false,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.035743750631809235,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.00042724863287157966,
+            "free_ids_equal": false,
+            "free_stop_equal": true
+          },
+          "cache_pass": false,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.6876630783081055,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                53,
+                122,
+                208,
+                208,
+                208,
+                208,
+                208,
+                208
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.006489308999988452,
+              "total_seconds": 0.10698978599999975,
+              "last_token_seconds": 0.10698870299999896,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 6.3329235000040285,
+            "incremental_decisions_per_second": 149.7267628817886
+          },
+          "cache": {
+            "synthetic_target_nll": 5.686694145202637,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                108,
+                108,
+                212,
+                212,
+                210,
+                117,
+                107,
+                208,
+                208,
+                208,
+                208,
+                208
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.007256874000006519,
+              "total_seconds": 0.019462572000009004,
+              "last_token_seconds": 0.01946204200000068,
+              "cache_bytes": 2097152
+            },
+            "ttft_ms": 7.24743850000209,
+            "incremental_decisions_per_second": 1312.4403331817477
+          }
+        },
+        "dynamic-proj": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 0.02203744649887085,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": -0.0004385397924351331,
+            "free_ids_equal": false,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.020657718181610107,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.000454758949240075,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": false,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.687819480895996,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                27,
+                181,
+                181,
+                181,
+                181,
+                181,
+                140,
+                140
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.006649159999994936,
+              "total_seconds": 0.11076193899999964,
+              "last_token_seconds": 0.11076093599999126,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 6.6181039999975155,
+            "incremental_decisions_per_second": 141.81091929423985
+          },
+          "cache": {
+            "synthetic_target_nll": 5.6853251457214355,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                108,
+                108,
+                212,
+                212,
+                210,
+                117,
+                107,
+                208,
+                208,
+                208,
+                208,
+                208
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.0071692169999977295,
+              "total_seconds": 0.018668766000004666,
+              "last_token_seconds": 0.018668079999997644,
+              "cache_bytes": 2097152
+            },
+            "ttft_ms": 6.990840499994988,
+            "incremental_decisions_per_second": 1323.6871251927032
+          }
+        },
+        "dynamic-qkv": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 0.0004954934120178223,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": -2.0127754211118898e-06,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.005279898643493652,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": 8.672459489389439e-05,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": false,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.685727119445801,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                27,
+                181,
+                181,
+                181,
+                181,
+                181,
+                140,
+                140
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.0063704639999997426,
+              "total_seconds": 0.1059791400000023,
+              "last_token_seconds": 0.10597810000000152,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 6.290951000003986,
+            "incremental_decisions_per_second": 130.50579364810508
+          },
+          "cache": {
+            "synthetic_target_nll": 5.685715675354004,
+            "free": {
+              "ids": [
+                258,
+                258,
+                258,
+                258,
+                241,
+                241,
+                241,
+                247,
+                27,
+                181,
+                181,
+                181,
+                181,
+                181,
+                140,
+                140
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.006693566999999234,
+              "total_seconds": 0.01800266200000067,
+              "last_token_seconds": 0.018002041000002578,
+              "cache_bytes": 2097152
+            },
+            "ttft_ms": 6.574689499998954,
+            "incremental_decisions_per_second": 1375.3661109969416
+          }
+        }
+      }
+    },
+    {
+      "context": 1024,
+      "modes": {
+        "fp32": {
+          "layers": 0,
+          "cache_parity": {
+            "max_logit_delta": 5.587935447692871e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.0,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": true,
+          "full": {
+            "synthetic_target_nll": 5.673025608062744,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.014431053999999222,
+              "total_seconds": 0.22888790799999015,
+              "last_token_seconds": 0.22888610799999753,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 14.917217499991864,
+            "incremental_decisions_per_second": 63.90647337043206
+          },
+          "cache": {
+            "synthetic_target_nll": 5.673025608062744,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.014134044000002177,
+              "total_seconds": 0.024679903999995645,
+              "last_token_seconds": 0.024679282999997554,
+              "cache_bytes": 4194304
+            },
+            "ttft_ms": 14.025835500007133,
+            "incremental_decisions_per_second": 1485.9133188509263
+          }
+        },
+        "fixed-all": {
+          "layers": 16,
+          "cache_parity": {
+            "max_logit_delta": 2.980232238769531e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.03451564908027649,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": -7.052081259140142e-05,
+            "free_ids_equal": false,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.672625541687012,
+            "free": {
+              "ids": [
+                7,
+                53,
+                168,
+                147,
+                147,
+                147,
+                147,
+                117,
+                117,
+                199,
+                199,
+                199,
+                199,
+                199,
+                199,
+                199
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.018441683000006037,
+              "total_seconds": 0.24633244000000332,
+              "last_token_seconds": 0.24633070800000212,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 17.931426499998793,
+            "incremental_decisions_per_second": 59.515154083800496
+          },
+          "cache": {
+            "synthetic_target_nll": 5.672625541687012,
+            "free": {
+              "ids": [
+                7,
+                53,
+                168,
+                147,
+                147,
+                147,
+                147,
+                117,
+                117,
+                199,
+                199,
+                199,
+                199,
+                199,
+                199,
+                199
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.017367259000010904,
+              "total_seconds": 0.03558706600000505,
+              "last_token_seconds": 0.03558623900001123,
+              "cache_bytes": 4194304
+            },
+            "ttft_ms": 17.552070000000697,
+            "incremental_decisions_per_second": 843.9966685763876
+          }
+        },
+        "fixed-ff": {
+          "layers": 8,
+          "cache_parity": {
+            "max_logit_delta": 2.980232238769531e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.030467063188552856,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 1.2523958374366373e-05,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": true,
+          "full": {
+            "synthetic_target_nll": 5.673096656799316,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.01686267200000202,
+              "total_seconds": 0.2898623060000034,
+              "last_token_seconds": 0.28986057299999857,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 17.23462850000601,
+            "incremental_decisions_per_second": 53.60083571278483
+          },
+          "cache": {
+            "synthetic_target_nll": 5.673096656799316,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.021101368000003617,
+              "total_seconds": 0.03663027499999316,
+              "last_token_seconds": 0.0366295139999977,
+              "cache_bytes": 4194304
+            },
+            "ttft_ms": 20.74965199999923,
+            "incremental_decisions_per_second": 1003.2888812818517
+          }
+        },
+        "fixed-proj": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 5.364418029785156e-07,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.0,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.0202978253364563,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.00039757263832806977,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": true,
+          "full": {
+            "synthetic_target_nll": 5.675281047821045,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.013995362999992267,
+              "total_seconds": 0.23170836699999597,
+              "last_token_seconds": 0.2317064279999954,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 14.422552500001018,
+            "incremental_decisions_per_second": 64.1528438939662
+          },
+          "cache": {
+            "synthetic_target_nll": 5.675281047821045,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.015285477000006154,
+              "total_seconds": 0.028829581000010762,
+              "last_token_seconds": 0.028828928999999448,
+              "cache_bytes": 4194304
+            },
+            "ttft_ms": 15.524839000001123,
+            "incremental_decisions_per_second": 1086.0120060797994
+          }
+        },
+        "fixed-qkv": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 1.519918441772461e-06,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": -8.405748153084147e-08,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.003402799367904663,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": -4.841476525940802e-05,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": true,
+          "cross_precision_pass": true,
+          "full": {
+            "synthetic_target_nll": 5.672750949859619,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.014155016000003684,
+              "total_seconds": 0.2260894049999962,
+              "last_token_seconds": 0.22608790799999667,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 13.934022999997353,
+            "incremental_decisions_per_second": 58.931482412285376
+          },
+          "cache": {
+            "synthetic_target_nll": 5.672750473022461,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.017362766999994506,
+              "total_seconds": 0.036873924999994756,
+              "last_token_seconds": 0.03687312200000292,
+              "cache_bytes": 4194304
+            },
+            "ttft_ms": 15.051137500002199,
+            "incremental_decisions_per_second": 1038.4666748777393
+          }
+        },
+        "dynamic-ff": {
+          "layers": 8,
+          "cache_parity": {
+            "max_logit_delta": 0.03280557692050934,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": -2.034943169582082e-05,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.035246968269348145,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": -0.0004179976174220057,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": false,
+          "cross_precision_pass": true,
+          "full": {
+            "synthetic_target_nll": 5.670654296875,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.014825242000000571,
+              "total_seconds": 0.24714777399999832,
+              "last_token_seconds": 0.24714618299999813,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 15.088330499999358,
+            "incremental_decisions_per_second": 62.49862242619758
+          },
+          "cache": {
+            "synthetic_target_nll": 5.670538902282715,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.015319574000002945,
+              "total_seconds": 0.02885025700000199,
+              "last_token_seconds": 0.02884962500000654,
+              "cache_bytes": 4194304
+            },
+            "ttft_ms": 15.578911499993353,
+            "incremental_decisions_per_second": 1114.3446089893878
+          }
+        },
+        "dynamic-proj": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 0.026429802179336548,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": 9.345623163969918e-05,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.025082305073738098,
+            "argmax_matches": 15,
+            "forced_decisions": 16,
+            "relative_nll_delta": 0.00011943989832219337,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": false,
+          "cross_precision_pass": false,
+          "full": {
+            "synthetic_target_nll": 5.673703193664551,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.01417462999999941,
+              "total_seconds": 0.23515124799999398,
+              "last_token_seconds": 0.23514983999999117,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 14.021218500005261,
+            "incremental_decisions_per_second": 69.87421551170186
+          },
+          "cache": {
+            "synthetic_target_nll": 5.674233436584473,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.01611712700000112,
+              "total_seconds": 0.029169908000000078,
+              "last_token_seconds": 0.02916924000000165,
+              "cache_bytes": 4194304
+            },
+            "ttft_ms": 15.731802499999503,
+            "incremental_decisions_per_second": 1148.1699988155588
+          }
+        },
+        "dynamic-qkv": {
+          "layers": 4,
+          "cache_parity": {
+            "max_logit_delta": 0.00027292966842651367,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 2.6896716525115494e-06,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "fp32_parity": {
+            "max_logit_delta": 0.003978699445724487,
+            "argmax_matches": 16,
+            "forced_decisions": 16,
+            "relative_nll_delta": 1.395286637695392e-05,
+            "free_ids_equal": true,
+            "free_stop_equal": true
+          },
+          "cache_pass": false,
+          "cross_precision_pass": true,
+          "full": {
+            "synthetic_target_nll": 5.673104763031006,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.014055431999992152,
+              "total_seconds": 0.22860032200000546,
+              "last_token_seconds": 0.22859812500000487,
+              "cache_bytes": 0
+            },
+            "ttft_ms": 15.538391000006868,
+            "incremental_decisions_per_second": 63.34255241251622
+          },
+          "cache": {
+            "synthetic_target_nll": 5.673120021820068,
+            "free": {
+              "ids": [
+                7,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                122,
+                217,
+                217,
+                145,
+                145,
+                145,
+                145
+              ],
+              "stop_reason": "budget",
+              "first_seconds": 0.022450477000006686,
+              "total_seconds": 0.03584644400000059,
+              "last_token_seconds": 0.035845876000010435,
+              "cache_bytes": 4194304
+            },
+            "ttft_ms": 15.32039550000519,
+            "incremental_decisions_per_second": 1184.88405494774
+          }
+        }
+      }
+    }
+  ],
+  "cpu_seconds": 50.690469312999994,
+  "peak_process_rss_kib": 485336,
+  "optimizer_updates": 0,
+  "training_admission": 0
+}
