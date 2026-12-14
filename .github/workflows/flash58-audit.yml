@@ -22,7 +22,7 @@ jobs:
           cd research/otl-ai/flash_m0
           git fetch --depth=1 origin f14cf90a2d706afb198c3f21c861647425b2e44d
           mkdir "$RUNNER_TEMP/otl-inputs" "$RUNNER_TEMP/otl-result"
-          git archive f14cf90a2d706afb198c3f21c861647425b2e44d research/otl-ai/foundation58/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive f14cf90a2d706afb198c3f21c861647425b2e44d research/otl-ai/foundation58/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
           ulimit -t 120
           python verify58.py "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation58/learning-output" "$RUNNER_TEMP/otl-result/audit.json"
           (cd "$RUNNER_TEMP/otl-result"; sha256sum audit.json > SHA256SUMS; sha256sum -c SHA256SUMS)
