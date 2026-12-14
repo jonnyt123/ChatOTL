@@ -19,13 +19,17 @@ def verify(d):
         if pathlib.Path(n).name!=n or sha(d/n)!=h:raise ValueError('blocked source integrity')
 def blocked_text(root):
     panel=root/'foundation49/panel-output';inputs=root/'foundation50/inputs-output';diag=root/'foundation50/diagnostic-output';res=root/'foundation35/quality-output'
-    for d in (panel,inputs,diag,res):verify(d)
-    for d,n in ((panel,'candidate-panel.jsonl'),(res,'remaining-official.jsonl')):
+    quarantine=root/'foundation43/diverse-output';rehearsal=root/'foundation48/nano-rehearsal-output'
+    for d in (panel,inputs,diag,res,quarantine,rehearsal):verify(d)
+    for d,n in ((panel,'candidate-panel.jsonl'),(res,'remaining-official.jsonl'),(quarantine,'candidate.jsonl')):
         for l in (d/n).open():yield json.loads(l)['text']
     for r in json.loads((inputs/'generation-candidates.json').read_text()):yield r['prompt']
-    for r in json.loads((diag/'blind-review.json').read_text()):
-        yield r['prompt']
-        for o in r['outputs']:yield o['completion'];yield r['prompt']+'\n'+o['completion']
+    for d in (diag,rehearsal):
+        for r in json.loads((d/'blind-review.json').read_text()):
+            yield r['prompt']
+            for o in r['outputs']:yield o['completion'];yield r['prompt']+'\n'+o['completion']
+    from eval_candidates52 import candidates
+    for r in candidates():yield r['prompt']
 def main(root,work,out):
     import pyarrow.parquet as pq
     work.mkdir(parents=True,exist_ok=False);out.mkdir(parents=True,exist_ok=False)
