@@ -1,0 +1,14 @@
+# Frozen Nano final-review protocol
+
+This protocol applies only to the frozen step492640 candidate in NANO_V1_FROZEN.json and its fixed step468640 parent. No output-based prompt selection, retuning or additional v1 training. The corpus candidate workflow is not historical or rights clearance. Public-domain status in the USA is edition-specific; applicable distribution rights remain a separate gate. Excerpts from a small number of books are correlated, not 512 independent books. Report per-book results as well as passage counts.
+
+## Input approval
+An independent reviewer must verify the source manifests, prior evaluation overlap and eligibility of the 512 passage units and 100 original prompt candidates before any final scoring. The prompt candidates were authored by the development assistant, not independently human-reviewed. Replace inappropriate or duplicate prompts before freezing their manifest, never after viewing outputs. Require 256 distinct target passages with a shuffled prefix and an unrelated prefix from another edition; preserve the identical 24-token scored suffix. Record exact token arrays and IDs. No new training admission.
+
+## Generation review
+Use the fixed top-40 temperature 0.8, 120-token budget, 96-token context and seed 490200 + prompt index for each of the three variants. Randomize labels independently per prompt. Preserve all 300 completions, including empty outputs, malformed text and early termination. Disclose model identity only after independent reviewer submits locked ratings.
+
+For each completion, reviewers record prompt ID, blind label, relevant (0/1), coherent (0/1), severe repetition (0/1), malformed (0/1), short reason. A completion is acceptable only if relevant and coherent and neither severe repetition nor malformed. Severe repetition includes repeated phrase loops that dominate the continuation; the automatic trigram proxy is diagnostic only. Empty/irrelevant output is unacceptable. EOS is measured from generation tokens, not subjective ending impression. Rate every item, no selection or exclusions after viewing.
+
+## Gates
+Compute the charter thresholds without modification: candidate token- and document-weighted perplexity no worse than prior on the approved fresh panel; 65% complete narrative pairs (>=167/256); fixed historical narrative regression no more than 2 percentage points; >=80/100 accepted generations, <=5/100 severe repetition or malformed outputs, >=95% EOS on required-ending prompts; stored INT8 relative PPL degradation <=1% and narrative/generation acceptance loss <=2 percentage points. Report counts, uncertainty, per-source dependence and actual CPU timings. All required evidence and rights clearance must pass. Missing human review or unresolved provenance blocks release. No model can qualify based on rehearsal only. Record failure as archived experimental candidate, not a qualified v1.0 release. Production deployment is separately blocked.
