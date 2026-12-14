@@ -16,6 +16,18 @@ def verify_manifest(root):
     return hashes
 def compact(e):
     return dict(threshold=e['threshold'],validation_feasible=e['validation_feasible'],semantic_gate=e['semantic_gate'],panels={s:{k:v for k,v in z.items() if k!='cases'} for s,z in e['panels'].items()})
+def qualification(e,inf,prior_e):
+    """Report each predeclared gate separately; never grant deployment admission."""
+    gates={}
+    for name in ('lexical','template','combined'):
+        z=e['panels'][name]['calibrated']
+        valid=z['valid'];accepted=valid-z['false_reject'];correct=accepted-z['wrong_accepted']
+        gates[name]=dict(valid_acceptance=accepted/valid if valid else 0,invalid_false_acceptance=z['false_accept']/z['invalid'] if z['invalid'] else 1,accepted_valid_accuracy=correct/accepted if accepted else 0,passed=c.r.gate(z))
+    archive={name:dict(before=panel['raw']['exact'],after=e['panels'][name]['raw']['exact']) for name,panel in prior_e['panels'].items() if name.startswith('archive')}
+    archive61=e['panels']['archive61']['raw']['exact']
+    archive_nonregression=all(x['after']>=x['before'] for x in archive.values())
+    return dict(fresh=gates,validation_feasible=e['validation_feasible'],archive61_raw=archive61,archive61_pass=archive61>=41,archive_nonregression=archive_nonregression,fp32_pass=inf['pass_gate'],qualified=bool(e['validation_feasible'] and all(x['passed'] for x in gates.values()) and archive61>=41 and archive_nonregression and inf['pass_gate']),deployment_admission=0)
+
 def main(parent,previous,audit,root,out):
     torch.set_num_threads(2);torch.use_deterministic_algorithms(True)
     verified=c.authenticate(audit,previous);root=pathlib.Path(root);hashes=verify_manifest(root)
@@ -52,7 +64,7 @@ def main(parent,previous,audit,root,out):
                 count+=1
         total+=count
         archives={s:dict(before=z['raw']['exact'],after=e['panels'][s]['raw']['exact']) for s,z in base['panels'].items() if s.startswith('archive')}
-        reports[arm]=dict(evaluation=compact(e),inference=inf,prior_same_panel=compact(base),prior_inference=base_inf,archive_comparison=archives,optimizer_states=len(o.state_dict()['state']),tensors=len(m.state_dict()),reproduced_cases=count,promotion=False)
+        reports[arm]=dict(evaluation=compact(e),inference=inf,prior_same_panel=compact(base),prior_inference=base_inf,archive_comparison=archives,optimizer_states=len(o.state_dict()['state']),tensors=len(m.state_dict()),reproduced_cases=count,qualification=qualification(e,inf,base),promotion=False)
     ledger=json.loads((root/'ledger.json').read_text())
     with sqlite3.connect(root/'ledger.sqlite') as db:
         db.row_factory=sqlite3.Row
