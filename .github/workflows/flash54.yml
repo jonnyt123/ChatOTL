@@ -1,0 +1,128 @@
+name: OTL Flash M3 context and execution controls
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash54.yml]
+permissions:
+  contents: write
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch immutable blocked comparison records
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          d105f2fd6730ff4cd9dbc0873ca85f4279c20431 research/otl-ai/foundation49/panel-output
+          d424cc4c9b228c383b48b090638e792c2c65a92f research/otl-ai/foundation50/inputs-output
+          79eb2d601907b01cb01d8232f235fe4cc88f8043 research/otl-ai/foundation50/diagnostic-output
+          722427c46f27d96afca20e89226ddcd2df10874a research/otl-ai/foundation35/quality-output
+          4762c4314769a2578cdc6b676ab7349d9dad856d research/otl-ai/foundation43/diverse-output
+          d81912431e8de5a56af33a3a574c45f1ecd275c9 research/otl-ai/foundation48/nano-rehearsal-output
+          18b867db6ac3ef5a312d4f1348d425553f8087b6 research/otl-ai/foundation47/route-output
+          3d065096cb9ea663662c85d635ddafe4281dfc24 research/otl-ai/foundation51/flash-smoke-output
+          949d265451790f1d162689553de1ae9d27852b3c research/otl-ai/foundation53/full-output
+          INPUTS
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir pyarrow==22.0.0
+          python -m pip check
+          cd research/otl-ai/flash_m0
+          python -m py_compile hier54.py account54.py acquire54.py
+          python acquire54.py "$RUNNER_TEMP/otl-inputs/research/otl-ai" "$RUNNER_TEMP/otl-quarantine" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation54/accounting-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          # Create a data-only snapshot. No workflow files, no source history changes.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/otl-output-index"
+          git read-tree --empty
+          git add -f "$dest"
+          tree=$(git write-tree)
+          test -z "$(git ls-tree -r --name-only "$tree" | grep '^\.github/' || true)"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result_commit=$(printf 'research(flash54): immutable data-only output [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          branch=research/flash54-accounting-${GITHUB_RUN_ID}
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "$result_commit:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$result_commit"
+          printf 'F40_RETAINED %s %s\n' "$result_commit" "$branch"
+  context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          cd research/otl-ai/flash_m0
+          python -m py_compile hier54.py context54.py ledger54.py test54.py
+          python -m unittest -v test54.py test_model.py 2>&1 | tee "$RUNNER_TEMP/flash54-tests.log"
+          python context54.py "$RUNNER_TEMP/otl-result"
+          python - "$RUNNER_TEMP/otl-result/cpu-probe.json" <<'PY'
+          import tempfile,pathlib,json,sys
+          from ledger54 import Ledger54,trusted_probe
+          with tempfile.TemporaryDirectory() as d:
+              l=Ledger54(pathlib.Path(d)/'ledger','a'*64,'b'*64)
+              results=[trusted_probe(l),trusted_probe(l,'limit')]
+              assert results[0]['exit_code']==0 and results[1]['exit_code']!=0 and results[1]['snapshot']['halted']
+              pathlib.Path(sys.argv[1]).write_text(json.dumps(results,indent=2)+'\n')
+              print('FLASH54_CPU',json.dumps(results))
+          PY
+          cp "$RUNNER_TEMP/flash54-tests.log" "$RUNNER_TEMP/otl-result/tests.log"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum *.json tests.log > SHA256SUMS; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation54/context-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          # Create a data-only snapshot. No workflow files, no source history changes.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/otl-output-index"
+          git read-tree --empty
+          git add -f "$dest"
+          tree=$(git write-tree)
+          test -z "$(git ls-tree -r --name-only "$tree" | grep '^\.github/' || true)"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result_commit=$(printf 'research(flash54): immutable data-only output [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          branch=research/flash54-context-${GITHUB_RUN_ID}
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "$result_commit:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$result_commit"
+          printf 'F40_RETAINED %s %s\n' "$result_commit" "$branch"
