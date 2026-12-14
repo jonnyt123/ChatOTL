@@ -1,0 +1,650 @@
+{
+  "milestone": "Foundation59 matched synthetic compositional learning and signed source-review verification",
+  "base": "2dc8ca9c40df7567bac1f1ffde1180e5a2190ed5",
+  "status": "completed engineering and synthetic audit; both candidates rejected for broad promotion",
+  "learning": {
+    "run": 49394939236,
+    "job": 152028857297,
+    "execution_source": "c2c12532498ada779048711ab1cb119179ebcc0e",
+    "retained_commit": "d1d86361a19ff2df9f9d11472a48088383ed0ed5",
+    "primary_updates": 2400,
+    "replay_updates": 48,
+    "primary_positions": 588384,
+    "replay_positions": 11744,
+    "primary_targets": 58930,
+    "replay_targets": 1228,
+    "primary_eos": 19200,
+    "replay_eos": 384,
+    "recovery_bit_exact_arms": 2,
+    "fixture_sha256": "e93317d03af171c1ce2d6d415096b7c23ec8d151a79e362877694fe37cedf766",
+    "reports": {
+      "frozen": {
+        "weights": 52,
+        "optimizer_states": 52,
+        "scores": {
+          "abstention": {
+            "count": 32,
+            "exact": 0,
+            "eos": 32,
+            "malformed": 0,
+            "abstained": 0,
+            "nll": 9.324592858552933
+          },
+          "longer": {
+            "count": 280,
+            "exact": 54,
+            "eos": 253,
+            "malformed": 32,
+            "abstained": 0,
+            "nll": 3.284386633628419
+          },
+          "new_combinations": {
+            "count": 280,
+            "exact": 48,
+            "eos": 252,
+            "malformed": 45,
+            "abstained": 0,
+            "nll": 2.7190504534661075
+          },
+          "new_symbols": {
+            "count": 280,
+            "exact": 0,
+            "eos": 276,
+            "malformed": 26,
+            "abstained": 0,
+            "nll": 9.819661102811002
+          },
+          "new_wording": {
+            "count": 280,
+            "exact": 27,
+            "eos": 280,
+            "malformed": 0,
+            "abstained": 0,
+            "nll": 3.5664174565026934
+          },
+          "train": {
+            "count": 392,
+            "exact": 69,
+            "eos": 376,
+            "malformed": 35,
+            "abstained": 0,
+            "nll": 3.469368154559588
+          },
+          "validation": {
+            "count": 280,
+            "exact": 53,
+            "eos": 263,
+            "malformed": 39,
+            "abstained": 0,
+            "nll": 2.8800551426460905
+          }
+        },
+        "archived_exact": 61
+      },
+      "continue": {
+        "weights": 52,
+        "optimizer_states": 52,
+        "scores": {
+          "abstention": {
+            "count": 32,
+            "exact": 0,
+            "eos": 32,
+            "malformed": 14,
+            "abstained": 0,
+            "nll": 5.486059471964836
+          },
+          "longer": {
+            "count": 280,
+            "exact": 83,
+            "eos": 280,
+            "malformed": 4,
+            "abstained": 0,
+            "nll": 4.197525862030464
+          },
+          "new_combinations": {
+            "count": 280,
+            "exact": 192,
+            "eos": 280,
+            "malformed": 0,
+            "abstained": 0,
+            "nll": 0.6821407094743887
+          },
+          "new_symbols": {
+            "count": 280,
+            "exact": 0,
+            "eos": 280,
+            "malformed": 29,
+            "abstained": 0,
+            "nll": 9.649170235824155
+          },
+          "new_wording": {
+            "count": 280,
+            "exact": 13,
+            "eos": 280,
+            "malformed": 6,
+            "abstained": 159,
+            "nll": 5.59390200515936
+          },
+          "train": {
+            "count": 392,
+            "exact": 383,
+            "eos": 392,
+            "malformed": 0,
+            "abstained": 32,
+            "nll": 0.020853232957764426
+          },
+          "validation": {
+            "count": 280,
+            "exact": 197,
+            "eos": 280,
+            "malformed": 0,
+            "abstained": 0,
+            "nll": 0.5859114810172992
+          }
+        },
+        "archived_exact": 56
+      },
+      "fresh": {
+        "weights": 52,
+        "optimizer_states": 52,
+        "scores": {
+          "abstention": {
+            "count": 32,
+            "exact": 13,
+            "eos": 32,
+            "malformed": 19,
+            "abstained": 13,
+            "nll": 1.9823768130772805
+          },
+          "longer": {
+            "count": 280,
+            "exact": 75,
+            "eos": 280,
+            "malformed": 49,
+            "abstained": 0,
+            "nll": 2.9873055934066413
+          },
+          "new_combinations": {
+            "count": 280,
+            "exact": 196,
+            "eos": 280,
+            "malformed": 0,
+            "abstained": 0,
+            "nll": 0.5474535614320464
+          },
+          "new_symbols": {
+            "count": 280,
+            "exact": 0,
+            "eos": 280,
+            "malformed": 131,
+            "abstained": 0,
+            "nll": 10.560527010189775
+          },
+          "new_wording": {
+            "count": 280,
+            "exact": 45,
+            "eos": 280,
+            "malformed": 0,
+            "abstained": 159,
+            "nll": 4.879280872034012
+          },
+          "train": {
+            "count": 392,
+            "exact": 352,
+            "eos": 392,
+            "malformed": 0,
+            "abstained": 32,
+            "nll": 0.1345920750982486
+          },
+          "validation": {
+            "count": 280,
+            "exact": 194,
+            "eos": 280,
+            "malformed": 0,
+            "abstained": 0,
+            "nll": 0.5256011390870207
+          }
+        },
+        "archived_exact": 22
+      }
+    }
+  },
+  "ledger": {
+    "scope": "single runner isolated synthetic ledger",
+    "reservations": [
+      {
+        "name": "frozen",
+        "updates": 0,
+        "positions": 0,
+        "cpu": 600,
+        "status": "complete",
+        "actual_updates": 0,
+        "actual_positions": 0,
+        "actual_cpu": 12.492087
+      },
+      {
+        "name": "continue",
+        "updates": 1224,
+        "positions": 2506752,
+        "cpu": 600,
+        "status": "complete",
+        "actual_updates": 1224,
+        "actual_positions": 300064,
+        "actual_cpu": 48.026474
+      },
+      {
+        "name": "fresh",
+        "updates": 1224,
+        "positions": 2506752,
+        "cpu": 600,
+        "status": "complete",
+        "actual_updates": 1224,
+        "actual_positions": 300064,
+        "actual_cpu": 47.674712
+      },
+      {
+        "name": "inference",
+        "updates": 0,
+        "positions": 0,
+        "cpu": 600,
+        "status": "complete",
+        "actual_updates": 0,
+        "actual_positions": 0,
+        "actual_cpu": 11.337333
+      }
+    ],
+    "actual_cpu_seconds": 119.530606,
+    "actual_updates": 2448,
+    "actual_positions": 600128,
+    "training_admission": 0
+  },
+  "inference": {
+    "scope": "trained synthetic checkpoints; 32 fixed cases per arm; short-prompt timings, not production",
+    "arms": {
+      "continue": {
+        "checkpoint_sha256": "195d7b227a9ea9a1f8a92592fc77e617ab69acfc3da7c9b6c744de056d27c5d0",
+        "modes": {
+          "fp32": {
+            "layers": 0,
+            "cache_delta": 0.0000057220458984375,
+            "argmax_matches": 103,
+            "decisions": 103,
+            "greedy_agreement": 32,
+            "median_decisions_per_second": {
+              "full": 1393.6189687143337,
+              "cache": 1597.4772091710643
+            },
+            "exact": 23,
+            "eos": 32,
+            "fp32_output_agreement": 32,
+            "cache_pass": true
+          },
+          "fixed-ff": {
+            "layers": 8,
+            "cache_delta": 0.00000476837158203125,
+            "argmax_matches": 103,
+            "decisions": 103,
+            "greedy_agreement": 32,
+            "median_decisions_per_second": {
+              "full": 1001.1743601519963,
+              "cache": 1104.3982968746693
+            },
+            "exact": 23,
+            "eos": 32,
+            "fp32_output_agreement": 32,
+            "cache_pass": true
+          },
+          "fixed-proj": {
+            "layers": 4,
+            "cache_delta": 0.00000476837158203125,
+            "argmax_matches": 103,
+            "decisions": 103,
+            "greedy_agreement": 32,
+            "median_decisions_per_second": {
+              "full": 1090.0553931260988,
+              "cache": 1222.3661296048317
+            },
+            "exact": 23,
+            "eos": 32,
+            "fp32_output_agreement": 32,
+            "cache_pass": true
+          },
+          "fixed-qkv": {
+            "layers": 4,
+            "cache_delta": 0.0000095367431640625,
+            "argmax_matches": 103,
+            "decisions": 103,
+            "greedy_agreement": 32,
+            "median_decisions_per_second": {
+              "full": 1125.1485017431955,
+              "cache": 1259.153426844796
+            },
+            "exact": 23,
+            "eos": 32,
+            "fp32_output_agreement": 32,
+            "cache_pass": true
+          }
+        }
+      },
+      "fresh": {
+        "checkpoint_sha256": "675710e15398244d996b112d9a34daf15f9af2c0bc60e3066c98190521c30be3",
+        "modes": {
+          "fp32": {
+            "layers": 0,
+            "cache_delta": 0.0000057220458984375,
+            "argmax_matches": 103,
+            "decisions": 103,
+            "greedy_agreement": 32,
+            "median_decisions_per_second": {
+              "full": 1382.759475529809,
+              "cache": 1588.3003288886553
+            },
+            "exact": 24,
+            "eos": 32,
+            "fp32_output_agreement": 32,
+            "cache_pass": true
+          },
+          "fixed-ff": {
+            "layers": 8,
+            "cache_delta": 0.0008023977279663086,
+            "argmax_matches": 103,
+            "decisions": 103,
+            "greedy_agreement": 32,
+            "median_decisions_per_second": {
+              "full": 955.4696616464581,
+              "cache": 1028.6589067428588
+            },
+            "exact": 24,
+            "eos": 32,
+            "fp32_output_agreement": 32,
+            "cache_pass": false
+          },
+          "fixed-proj": {
+            "layers": 4,
+            "cache_delta": 0.00000476837158203125,
+            "argmax_matches": 103,
+            "decisions": 103,
+            "greedy_agreement": 32,
+            "median_decisions_per_second": {
+              "full": 1079.1496674191803,
+              "cache": 1211.366758254148
+            },
+            "exact": 24,
+            "eos": 32,
+            "fp32_output_agreement": 32,
+            "cache_pass": true
+          },
+          "fixed-qkv": {
+            "layers": 4,
+            "cache_delta": 0.00000476837158203125,
+            "argmax_matches": 103,
+            "decisions": 103,
+            "greedy_agreement": 32,
+            "median_decisions_per_second": {
+              "full": 1118.993570832134,
+              "cache": 1244.2587324576746
+            },
+            "exact": 24,
+            "eos": 32,
+            "fp32_output_agreement": 32,
+            "cache_pass": true
+          }
+        }
+      }
+    },
+    "optimizer_updates": 0
+  },
+  "tests": {
+    "run": 49395088507,
+    "job": 152029378502,
+    "retained_commit": "99b84053908ffbc4256f438b63642278b616b1b5",
+    "passed": 84,
+    "new": 11,
+    "distinct_verified_cumulative": 117
+  },
+  "audit": {
+    "run": 49395339132,
+    "job": 152030266453,
+    "retained_commit": "5fc266246713503271a44f5a5a2b981102601901",
+    "report": {
+      "scope": "independent frozen synthetic checkpoint audit",
+      "verified_hashes": 13,
+      "primary": {
+        "positions": 294192,
+        "targets": 29465,
+        "eos": 9600
+      },
+      "replay": {
+        "positions": 5872,
+        "targets": 614,
+        "eos": 192
+      },
+      "reports": {
+        "frozen": {
+          "weights": 52,
+          "optimizer_states": 52,
+          "scores": {
+            "abstention": {
+              "count": 32,
+              "exact": 0,
+              "eos": 32,
+              "malformed": 0,
+              "abstained": 0,
+              "nll": 9.324592858552933
+            },
+            "longer": {
+              "count": 280,
+              "exact": 54,
+              "eos": 253,
+              "malformed": 32,
+              "abstained": 0,
+              "nll": 3.284386633628419
+            },
+            "new_combinations": {
+              "count": 280,
+              "exact": 48,
+              "eos": 252,
+              "malformed": 45,
+              "abstained": 0,
+              "nll": 2.7190504534661075
+            },
+            "new_symbols": {
+              "count": 280,
+              "exact": 0,
+              "eos": 276,
+              "malformed": 26,
+              "abstained": 0,
+              "nll": 9.819661102811002
+            },
+            "new_wording": {
+              "count": 280,
+              "exact": 27,
+              "eos": 280,
+              "malformed": 0,
+              "abstained": 0,
+              "nll": 3.5664174565026934
+            },
+            "train": {
+              "count": 392,
+              "exact": 69,
+              "eos": 376,
+              "malformed": 35,
+              "abstained": 0,
+              "nll": 3.469368154559588
+            },
+            "validation": {
+              "count": 280,
+              "exact": 53,
+              "eos": 263,
+              "malformed": 39,
+              "abstained": 0,
+              "nll": 2.8800551426460905
+            }
+          },
+          "archived_exact": 61
+        },
+        "continue": {
+          "weights": 52,
+          "optimizer_states": 52,
+          "scores": {
+            "abstention": {
+              "count": 32,
+              "exact": 0,
+              "eos": 32,
+              "malformed": 14,
+              "abstained": 0,
+              "nll": 5.486059471964836
+            },
+            "longer": {
+              "count": 280,
+              "exact": 83,
+              "eos": 280,
+              "malformed": 4,
+              "abstained": 0,
+              "nll": 4.197525862030464
+            },
+            "new_combinations": {
+              "count": 280,
+              "exact": 192,
+              "eos": 280,
+              "malformed": 0,
+              "abstained": 0,
+              "nll": 0.6821407094743887
+            },
+            "new_symbols": {
+              "count": 280,
+              "exact": 0,
+              "eos": 280,
+              "malformed": 29,
+              "abstained": 0,
+              "nll": 9.649170235824155
+            },
+            "new_wording": {
+              "count": 280,
+              "exact": 13,
+              "eos": 280,
+              "malformed": 6,
+              "abstained": 159,
+              "nll": 5.59390200515936
+            },
+            "train": {
+              "count": 392,
+              "exact": 383,
+              "eos": 392,
+              "malformed": 0,
+              "abstained": 32,
+              "nll": 0.020853232957764426
+            },
+            "validation": {
+              "count": 280,
+              "exact": 197,
+              "eos": 280,
+              "malformed": 0,
+              "abstained": 0,
+              "nll": 0.5859114810172992
+            }
+          },
+          "archived_exact": 56
+        },
+        "fresh": {
+          "weights": 52,
+          "optimizer_states": 52,
+          "scores": {
+            "abstention": {
+              "count": 32,
+              "exact": 13,
+              "eos": 32,
+              "malformed": 19,
+              "abstained": 13,
+              "nll": 1.9823768130772805
+            },
+            "longer": {
+              "count": 280,
+              "exact": 75,
+              "eos": 280,
+              "malformed": 49,
+              "abstained": 0,
+              "nll": 2.9873055934066413
+            },
+            "new_combinations": {
+              "count": 280,
+              "exact": 196,
+              "eos": 280,
+              "malformed": 0,
+              "abstained": 0,
+              "nll": 0.5474535614320464
+            },
+            "new_symbols": {
+              "count": 280,
+              "exact": 0,
+              "eos": 280,
+              "malformed": 131,
+              "abstained": 0,
+              "nll": 10.560527010189775
+            },
+            "new_wording": {
+              "count": 280,
+              "exact": 45,
+              "eos": 280,
+              "malformed": 0,
+              "abstained": 159,
+              "nll": 4.879280872034012
+            },
+            "train": {
+              "count": 392,
+              "exact": 352,
+              "eos": 392,
+              "malformed": 0,
+              "abstained": 32,
+              "nll": 0.1345920750982486
+            },
+            "validation": {
+              "count": 280,
+              "exact": 194,
+              "eos": 280,
+              "malformed": 0,
+              "abstained": 0,
+              "nll": 0.5256011390870207
+            }
+          },
+          "archived_exact": 22
+        }
+      },
+      "all_case_outcomes_reproduced": true,
+      "training_admission": 0,
+      "optimizer_updates": 0
+    }
+  },
+  "manifests": {
+    "learning": "9cc3a705c35c3762b3e1cc572429a20ce49d7065d6bbce73b5788977d52d230b  ./continue/benchmark.json\n195d7b227a9ea9a1f8a92592fc77e617ab69acfc3da7c9b6c744de056d27c5d0  ./continue/checkpoint.pt\ne93317d03af171c1ce2d6d415096b7c23ec8d151a79e362877694fe37cedf766  ./continue/fixtures.json\nc87a12a542fa2088733bf2239bd5adebf01d363070a3aa63e1446aa39fc5aa79  ./continue/weights.safetensors\n840c7d40e0602e3b2b2ee49ac0e20e90b78c7ac55325728f79b9a4125c3a0e84  ./fresh/benchmark.json\n675710e15398244d996b112d9a34daf15f9af2c0bc60e3066c98190521c30be3  ./fresh/checkpoint.pt\ne93317d03af171c1ce2d6d415096b7c23ec8d151a79e362877694fe37cedf766  ./fresh/fixtures.json\n7eee439c57619231f77af7cc30f1674d0f48cdb4d4b774494bdcf2562c6102ce  ./fresh/weights.safetensors\n1b1eb2285e54a3247b1f9469c11d04e62c320c3f3dfa9e288efd77e93966f0d7  ./frozen/benchmark.json\ne93317d03af171c1ce2d6d415096b7c23ec8d151a79e362877694fe37cedf766  ./frozen/fixtures.json\n618f8e983148025f48b6a8be9cd5d2940cfb6d099f8d2dec660f7b4a45ee211a  ./inference/inference.json\n8d890edd05a9299132f34f47fe5c446b7902908658e613f1d2b528d6a7b997ae  ./ledger.json\n477ca6739b67391bdb8d56acf2a3f2908ce4f802a5f45db4919eb3bde8cf1cc0  execution-source.txt\n",
+    "tests": "983ad8b3982c7877a0fcc000e9e130d48af278055055cf77d38405ba11890668  tests.log\nd2170d969014937644e5ea0f4b2c5060fddbf7f26d72bbc6fb5884f7d72ec82b  execution-source.txt\n",
+    "audit": "7a791b9836e6541e37e6e4c7dfd31632b1b0e26a9649e2a1ae1eb9bcd5975e7e  audit.json\n081fb81ce4fa31fa085994b407d88feaa2e77ac557f4ea8a3971f907aa42a2c3  execution-source.txt\n"
+  },
+  "review": {
+    "implementation": "review59.py",
+    "verified": "private signed export, index and registry pins, key fingerprint, revoked signer, tamper rejection and pending counts",
+    "actual_enrollment": 0,
+    "genuine_approvals": 0,
+    "training_admission": 0
+  },
+  "decision": {
+    "f58": "preserve step400",
+    "continuation": "research control only; archived regression 61 to 56/64",
+    "fresh": "research control only; archived regression 61 to 22/64",
+    "inference": "FP32 KV cache retained; fixed projection/QKV passed narrow panel but slower; fresh fixed FF cache numerical failure",
+    "real_training_authorized": false
+  },
+  "limitations": [
+    "synthetic deterministic templates, not independently authored natural-language evaluation",
+    "unseen operator and unseen symbol abstention panel confounded",
+    "both trained models zero novel-symbol accuracy and 159/280 false abstentions on new wording",
+    "single-runner persistent ledger only, not distributed enforcement; prior real pilot unchanged",
+    "private review verifier requires externally authenticated enrollment; no genuine decisions",
+    "no additional paid services configured; account billing not audited"
+  ],
+  "nano_disposition_blob": "0b7b511322bf25104bfa9069e73771762ca59853",
+  "nano_further_updates": 0,
+  "training_admission": 0,
+  "final_evaluation_admission": 0,
+  "promotion": "blocked"
+}
