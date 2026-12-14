@@ -39,8 +39,19 @@ jobs:
           # One irreversible remote reservation; a failed run requires manual reconciliation.
           reservation=refs/heads/research/flash63-continuation-reserved
           test -z "$(git ls-remote --heads origin "$reservation")"
-          git push origin "$GITHUB_SHA:$reservation"
-          test "$(git ls-remote --heads origin "$reservation" | cut -f1)" = "$GITHUB_SHA"
+          # Use an isolated data-only root commit; no workflow files or history.
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/flash63-reservation-index"
+          git read-tree --empty
+          blob=$(printf 'source=%s\nrun=%s\nprimary=12000\nreplay=60\npositions=6174720\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" | git hash-object -w --stdin)
+          git update-index --add --cacheinfo "100644,$blob,reservation.txt"
+          tree=$(git write-tree)
+          reservation_commit=$(printf 'research(flash63): one-time continuation reservation [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          git push origin "$reservation_commit:$reservation"
+          test "$(git ls-remote --heads origin "$reservation" | cut -f1)" = "$reservation_commit"
+          printf 'F63_RESERVED %s\n' "$reservation_commit"
           python continue63.py "$parent" "$previous" "$audit" "$RUNNER_TEMP/otl-result"
           (cd "$RUNNER_TEMP/otl-result"; find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/flash63-checksums"; mv "$RUNNER_TEMP/flash63-checksums" SHA256SUMS; sha256sum -c SHA256SUMS)
       - name: Retain research outputs
