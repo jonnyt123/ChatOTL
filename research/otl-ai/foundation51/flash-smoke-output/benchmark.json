@@ -1,0 +1,543 @@
+{
+  "scope": "synthetic engineering smoke only, no external base weights or Nano data, no everyday-chat qualification",
+  "torch": "2.10.0+cpu",
+  "threads": 2,
+  "fixtures_sha256": "f55630f60f8ca3fea0a42caf4f8e7a274dacaf89fa57dabe3554b28c0336395e",
+  "training_fixtures": 32,
+  "validation_fixtures": 16,
+  "actual_primary_updates": 16,
+  "actual_replay_updates": 16,
+  "real_training_authorized": false,
+  "release_qualified": false,
+  "architecture_selected": false,
+  "tokenizer_selected": false,
+  "arms": {
+    "small": {
+      "config": {
+        "vocab": 261,
+        "width": 128,
+        "layers": 4,
+        "heads": 4,
+        "ff": 384,
+        "context": 256
+      },
+      "parameters": 727936,
+      "tokenizer": {
+        "type": "flash-utf8-pair-v1",
+        "special_ids": {
+          "pad": 0,
+          "bos": 1,
+          "user": 2,
+          "assistant": 3,
+          "eos": 4
+        },
+        "pairs": [],
+        "vocab": 261
+      },
+      "train_tokens": 1504,
+      "validation_tokens": 752,
+      "initial": {
+        "response_target_nll": 5.514026880264282,
+        "response_targets": 160,
+        "teacher_forced_eos_exact": 0,
+        "eos_targets": 16
+      },
+      "final": {
+        "response_target_nll": 3.5112927675247194,
+        "response_targets": 160,
+        "teacher_forced_eos_exact": 16,
+        "eos_targets": 16
+      },
+      "stored_int8_dequantized": {
+        "response_target_nll": 3.51156542301178,
+        "response_targets": 160,
+        "teacher_forced_eos_exact": 16,
+        "eos_targets": 16
+      },
+      "maximum_quantized_logit_delta": 0.016888409852981567,
+      "training": {
+        "updates": 8,
+        "answer_target_exposures_including_eos": 320,
+        "eos_target_exposures": 32,
+        "losses": [
+          5.624043941497803,
+          4.848025798797607,
+          4.3277997970581055,
+          4.1145524978637695,
+          3.8362879753112793,
+          3.663713216781616,
+          3.495941638946533,
+          3.4126369953155518
+        ]
+      },
+      "replay_updates": 8,
+      "recovery_bit_exact": true,
+      "reload_generation_exact": true,
+      "optimizer_states": 52,
+      "checkpoint_sha256": "b1f4a8510be65ad695825601d919937411390bbb36233362234f21dff2be0a3a",
+      "checkpoint_bytes": 8793647,
+      "stored_int8_bytes": 771436,
+      "stored_int8_sha256": "1a53bae025665ea877d978ea6b21680dffe0d75eb31e01003480099b58afb2f8",
+      "fp32_forward": {
+        "batch": 4,
+        "positions": 200,
+        "median_forward_ms": 3.264650999994956
+      },
+      "stored_int8_forward": {
+        "batch": 4,
+        "positions": 200,
+        "median_forward_ms": 3.2286534999741434
+      },
+      "generation_smoke": {
+        "token_ids": [
+          72,
+          116,
+          105,
+          106,
+          37,
+          60,
+          54,
+          60,
+          51
+        ],
+        "text": "Code 717.",
+        "stop_reason": "eos",
+        "eos": true
+      },
+      "binary_retention": "temporary smoke binaries checked and discarded; hashes are evidence only"
+    },
+    "medium": {
+      "config": {
+        "vocab": 347,
+        "width": 192,
+        "layers": 6,
+        "heads": 6,
+        "ff": 576,
+        "context": 256
+      },
+      "parameters": 2341824,
+      "tokenizer": {
+        "type": "flash-utf8-pair-v1",
+        "special_ids": {
+          "pad": 0,
+          "bos": 1,
+          "user": 2,
+          "assistant": 3,
+          "eos": 4
+        },
+        "pairs": [
+          [
+            101,
+            32
+          ],
+          [
+            32,
+            55
+          ],
+          [
+            100,
+            101
+          ],
+          [
+            107,
+            101
+          ],
+          [
+            111,
+            100
+          ],
+          [
+            32,
+            70
+          ],
+          [
+            32,
+            99
+          ],
+          [
+            32,
+            109
+          ],
+          [
+            32,
+            114
+          ],
+          [
+            49,
+            88
+          ],
+          [
+            53,
+            49
+          ],
+          [
+            58,
+            32
+          ],
+          [
+            67,
+            111
+          ],
+          [
+            70,
+            53
+          ],
+          [
+            83,
+            109
+          ],
+          [
+            88,
+            48
+          ],
+          [
+            97,
+            114
+          ],
+          [
+            99,
+            111
+          ],
+          [
+            101,
+            114
+          ],
+          [
+            101,
+            116
+          ],
+          [
+            109,
+            97
+          ],
+          [
+            109,
+            111
+          ],
+          [
+            110,
+            32
+          ],
+          [
+            111,
+            107
+          ],
+          [
+            114,
+            32
+          ],
+          [
+            114,
+            101
+          ],
+          [
+            114,
+            107
+          ],
+          [
+            114,
+            110
+          ],
+          [
+            116,
+            117
+          ],
+          [
+            117,
+            114
+          ],
+          [
+            55,
+            48
+          ],
+          [
+            55,
+            49
+          ],
+          [
+            55,
+            50
+          ],
+          [
+            48,
+            48
+          ],
+          [
+            48,
+            49
+          ],
+          [
+            48,
+            50
+          ],
+          [
+            48,
+            46
+          ],
+          [
+            49,
+            46
+          ],
+          [
+            50,
+            46
+          ],
+          [
+            51,
+            46
+          ],
+          [
+            52,
+            46
+          ],
+          [
+            53,
+            46
+          ],
+          [
+            54,
+            46
+          ],
+          [
+            55,
+            46
+          ],
+          [
+            56,
+            46
+          ],
+          [
+            57,
+            46
+          ],
+          [
+            48,
+            51
+          ],
+          [
+            48,
+            58
+          ],
+          [
+            49,
+            58
+          ],
+          [
+            55,
+            51
+          ],
+          [
+            48,
+            52
+          ],
+          [
+            48,
+            53
+          ],
+          [
+            48,
+            54
+          ],
+          [
+            48,
+            55
+          ],
+          [
+            48,
+            56
+          ],
+          [
+            48,
+            57
+          ],
+          [
+            49,
+            48
+          ],
+          [
+            49,
+            49
+          ],
+          [
+            49,
+            50
+          ],
+          [
+            49,
+            51
+          ],
+          [
+            49,
+            52
+          ],
+          [
+            49,
+            53
+          ],
+          [
+            49,
+            54
+          ],
+          [
+            49,
+            55
+          ],
+          [
+            49,
+            56
+          ],
+          [
+            49,
+            57
+          ],
+          [
+            50,
+            48
+          ],
+          [
+            50,
+            49
+          ],
+          [
+            50,
+            50
+          ],
+          [
+            50,
+            51
+          ],
+          [
+            50,
+            52
+          ],
+          [
+            50,
+            53
+          ],
+          [
+            50,
+            54
+          ],
+          [
+            50,
+            55
+          ],
+          [
+            50,
+            56
+          ],
+          [
+            50,
+            57
+          ],
+          [
+            50,
+            58
+          ],
+          [
+            51,
+            48
+          ],
+          [
+            51,
+            49
+          ],
+          [
+            51,
+            58
+          ],
+          [
+            52,
+            58
+          ],
+          [
+            53,
+            58
+          ],
+          [
+            54,
+            58
+          ],
+          [
+            55,
+            58
+          ],
+          [
+            56,
+            58
+          ],
+          [
+            57,
+            58
+          ]
+        ],
+        "vocab": 347
+      },
+      "train_tokens": 768,
+      "validation_tokens": 400,
+      "initial": {
+        "response_target_nll": 5.7837363084157305,
+        "response_targets": 96,
+        "teacher_forced_eos_exact": 0,
+        "eos_targets": 16
+      },
+      "final": {
+        "response_target_nll": 4.242272655169169,
+        "response_targets": 96,
+        "teacher_forced_eos_exact": 3,
+        "eos_targets": 16
+      },
+      "stored_int8_dequantized": {
+        "response_target_nll": 4.240721742312114,
+        "response_targets": 96,
+        "teacher_forced_eos_exact": 3,
+        "eos_targets": 16
+      },
+      "maximum_quantized_logit_delta": 0.02611672878265381,
+      "training": {
+        "updates": 8,
+        "answer_target_exposures_including_eos": 192,
+        "eos_target_exposures": 32,
+        "losses": [
+          5.784984111785889,
+          4.4608964920043945,
+          3.808609962463379,
+          3.434159755706787,
+          3.1892952919006348,
+          3.0403599739074707,
+          2.827608823776245,
+          2.5420961380004883
+        ]
+      },
+      "replay_updates": 8,
+      "recovery_bit_exact": true,
+      "reload_generation_exact": true,
+      "optimizer_states": 76,
+      "checkpoint_sha256": "cc63846f758736fadc107c6788bef9df4ae2ac651067fe0ee25e59a5b6401c99",
+      "checkpoint_bytes": 28183599,
+      "stored_int8_bytes": 2432308,
+      "stored_int8_sha256": "aa875e42c690117b40c27ed826f8eaed1a5c77eca5a10df3b5d39d1f405720f7",
+      "fp32_forward": {
+        "batch": 4,
+        "positions": 112,
+        "median_forward_ms": 5.227723500013326
+      },
+      "stored_int8_forward": {
+        "batch": 4,
+        "positions": 112,
+        "median_forward_ms": 5.123634000000266
+      },
+      "generation_smoke": {
+        "token_ids": [
+          263,
+          262,
+          51
+        ],
+        "text": "de 7.",
+        "stop_reason": "eos",
+        "eos": true
+      },
+      "binary_retention": "temporary smoke binaries checked and discarded; hashes are evidence only"
+    }
+  }
+}
