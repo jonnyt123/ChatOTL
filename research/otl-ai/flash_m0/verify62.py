@@ -6,6 +6,9 @@ from safetensors.torch import load_file
 import router62 as r
 from model import canonical,equal,require
 from ledger54 import filehash
+from run61 import split_request
+import copy60 as copy
+import primitive61 as prior
 def main(parent,root,out):
     torch.set_num_threads(2);torch.use_deterministic_algorithms(True);root=pathlib.Path(root);hashes={}
     for line in (root/'SHA256SUMS').read_text().splitlines():
@@ -43,6 +46,15 @@ def main(parent,root,out):
                 t=time.perf_counter()
                 for v in x:m(v[None,:])
                 rates.append(len(x)/(time.perf_counter()-t))
+        # Independently run raw delimiter extraction, routing and the frozen executor.
+        for split,z in e['panels'].items():
+            rows=[x for x in r.fixtures() if x['split']==split]
+            for j,(row,case) in enumerate(zip(rows,z['cases'])):
+                symbols=''.join(chr(65+(j+i*3)%26) for i in range(2+j%7))
+                ins,operands=split_request(row['text']+':'+','.join(symbols))
+                k=r.predict(r.probabilities(m,[dict(text=ins)])[0],e['threshold'])
+                actual,stop=('?','router_reject') if k==4 else copy.generate(slot,prior.PRIMS[k],operands)[:2]
+                require((k,actual,stop)==(case['route'],case['actual'],case['stop']),'raw request reproduction')
         by={}
         for split,z in e['panels'].items():
             by[split]={}
@@ -53,6 +65,6 @@ def main(parent,root,out):
             inference=dict(count=len(panel),max_logit_delta=delta,calibrated_agreement=agrees,pass_gate=delta<=2e-5 and agrees==len(panel),median_single_requests_per_second=statistics.median(rates)))
     ledger=json.loads((root/'ledger.json').read_text())
     require(ledger['actual_updates']==len(r.ARMS)*(r.STEPS+r.REPLAY) and ledger['actual_positions']==len(r.ARMS)*(r.STEPS+r.REPLAY)*8*r.WIDTH,'ledger')
-    result=dict(scope='independent synthetic audit, no training',verified_hashes=len(hashes),reports=reports,all_predictions_reproduced=True,training_admission=0,optimizer_updates=0)
+    result=dict(scope='independent synthetic audit, no training',verified_hashes=len(hashes),reports=reports,all_predictions_reproduced=True,raw_delimiter_pipeline_reexecuted=True,training_admission=0,optimizer_updates=0)
     pathlib.Path(out).write_text(json.dumps(result,indent=2)+'\n');print('FLASH62_AUDIT',json.dumps({k:v for k,v in result.items() if k!='reports'}),flush=True)
 if __name__=='__main__':main(*sys.argv[1:])
