@@ -109,7 +109,7 @@ def advance(m,o,r,arm,p,n):
                 z=torch.tensor([row[key] for row in a]);mask=z.ge(0)
                 if mask.any():loss=loss+.35*F.cross_entropy(h[mask],z[mask])
         require(bool(torch.isfinite(loss)),'finite loss');loss.backward()
-        torch.nn.utils.clip_grad_norm_(m.parameters(),1.,error_if_nonfinite=True);o.step();losses.append(float(loss))
+        torch.nn.utils.clip_grad_norm_(m.parameters(),1.,error_if_nonfinite=True);o.step();losses.append(float(loss.detach()))
     return losses
 def gate(z):
     accepted=z['valid']-z['false_reject'];correct=accepted-z['wrong_accepted']
@@ -149,7 +149,9 @@ def parity(m,e):
     return dict(max_delta=delta,agreement=agrees,count=len(x),pass_gate=delta<=2e-5 and agrees==len(x))
 def main(parent,out,mode='learn'):
     torch.set_num_threads(2);torch.use_deterministic_algorithms(True)
-    resource.setrlimit(resource.RLIMIT_CPU,(3600,3600))
+    soft,hard=resource.getrlimit(resource.RLIMIT_CPU)
+    limit=min([3600]+[v for v in (soft,hard) if v!=resource.RLIM_INFINITY])
+    resource.setrlimit(resource.RLIMIT_CPU,(limit,limit))
     slot,frozen=old.parents(parent);root=pathlib.Path(out);p=pools()
     require(all(p),'empty class');require(all(any(x['split']==s and x['label']<4 for x in fixtures()) for s in ('validation','lexical','template','combined')),'empty panel')
     if mode=='learn':root.mkdir(parents=True,exist_ok=False)
