@@ -1,5 +1,5 @@
 """Independent continuation snapshot audit. Never trains or grants admission."""
-import json,pathlib,sys,torch,random,sqlite3
+import json,pathlib,sys,torch,random,sqlite3,math
 from safetensors.torch import load_file
 import continue63 as c
 from model import require,equal,canonical
@@ -18,14 +18,17 @@ def compact(e):
     return dict(threshold=e['threshold'],validation_feasible=e['validation_feasible'],semantic_gate=e['semantic_gate'],panels={s:{k:v for k,v in z.items() if k!='cases'} for s,z in e['panels'].items()})
 def main(parent,previous,audit,root,out):
     torch.set_num_threads(2);torch.use_deterministic_algorithms(True)
-    c.authenticate(audit,previous);root=pathlib.Path(root);hashes=verify_manifest(root)
+    verified=c.authenticate(audit,previous);root=pathlib.Path(root);hashes=verify_manifest(root)
     require((root/'fixtures.json').read_bytes()==canonical(c.fixtures()),'fixture bytes')
     slot,frozen=c.old.parents(parent);p=c.pools();reports={}
     base,parity=c.evaluate(frozen,slot);reports['frozen']=dict(evaluation=compact(base),inference=parity)
-    total=0
+    total=0;measurements={}
     for arm in c.r.ARMS:
         d=root/arm;b=json.loads((d/'benchmark.json').read_text())
         require(b['scope']==c.scope() and b['primary_updates']==c.MORE and b['replay_updates']==c.REPLAY and b['recovery_bit_exact'],'scope/recovery')
+        require(b['positions']==(c.MORE+c.REPLAY)*8*c.r.WIDTH and b['cumulative_primary']==c.r.STEPS+c.MORE and b['training_admission']==0,'benchmark accounting')
+        require(math.isfinite(b['cpu_seconds']) and 0<=b['cpu_seconds']<=1200,'benchmark CPU')
+        measurements[arm]=b
         m,o,rng=c.restore(d/'checkpoint.pt',arm,frozen,c.r.STEPS+c.MORE)
         require(equal(load_file(str(d/'weights.safetensors')),m.state_dict()),'binary')
         require(all(v.dtype==torch.float32 and torch.isfinite(v).all() for v in m.state_dict().values()),'FP32 finite')
@@ -55,6 +58,13 @@ def main(parent,previous,audit,root,out):
         db.row_factory=sqlite3.Row
         require(ledger==[dict(x) for x in db.execute('SELECT * FROM work ORDER BY id')],'ledger database')
     require(len(ledger)==6 and all(z['status']=='complete' for z in ledger),'reservations')
+    by_id={z['id']:z for z in ledger}
+    require(set(by_id)=={prefix+a for prefix in ('prior-','continuation-') for a in c.r.ARMS},'ledger identities')
+    require(math.isclose(sum(by_id['prior-'+a]['cpu'] for a in c.r.ARMS),verified['cpu_seconds'],rel_tol=0,abs_tol=1e-9),'prior CPU')
+    for a in c.r.ARMS:
+        z=by_id['continuation-'+a];b=measurements[a]
+        require(z['arm']==a and (z['primary_updates'],z['replay_updates'],z['positions'])==(b['primary_updates'],b['replay_updates'],b['positions']) and math.isclose(z['cpu'],b['cpu_seconds'],rel_tol=0,abs_tol=1e-9),'ledger arm reconciliation')
+        z=by_id['prior-'+a];require(z['arm']==a and (z['primary_updates'],z['replay_updates'],z['positions'])==(2000,20,1034240),'prior arm accounting')
     primary=sum(z['primary_updates'] for z in ledger);replay=sum(z['replay_updates'] for z in ledger);positions=sum(z['positions'] for z in ledger);cpu=sum(z['cpu'] for z in ledger)
     require(primary==18000 and replay==120 and positions==9277440 and 0<=cpu<=43200,'cumulative bounds')
     require(all(sum(z['primary_updates'] for z in ledger if z['arm']==a)==6000 for a in c.r.ARMS),'per-arm cap')
