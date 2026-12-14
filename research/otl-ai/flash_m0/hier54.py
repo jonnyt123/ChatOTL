@@ -1,5 +1,5 @@
 """Hierarchical byte BPE, synthetic-only fitting. No external model dependency."""
-import collections,hashlib,json
+import collections,hashlib,json,heapq
 def require(c,m):
     if not c:raise ValueError(m)
 def canonical(x):return json.dumps(x,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()
@@ -46,10 +46,24 @@ class Hierarchical:
         return cls(merges)
     def encode(self,s):
         require(isinstance(s,str),'text required')
-        ids=[5+b for b in s.encode()]
-        # Each merge is applied in training rank order, never across role boundaries.
-        for i,p in enumerate(self.merges):ids=self.apply(ids,p,261+i)
-        return ids
+        ids=[5+b for b in s.encode()];n=len(ids)
+        if n<2:return ids
+        left=[i-1 for i in range(n)];right=[i+1 for i in range(n)];right[-1]=-1
+        heap=[]
+        def offer(i):
+            if i<0:return
+            j=right[i]
+            if j<0:return
+            rank=self.rank.get((ids[i],ids[j]))
+            if rank is not None:heapq.heappush(heap,(rank,i,j))
+        for i in range(n-1):offer(i)
+        while heap:
+            rank,i,j=heapq.heappop(heap)
+            if ids[i]<0 or ids[j]<0 or right[i]!=j or self.rank.get((ids[i],ids[j]))!=rank:continue
+            ids[i]=261+rank;ids[j]=-1;k=right[j];right[i]=k
+            if k>=0:left[k]=i
+            offer(left[i]);offer(i)
+        return [k for k in ids if k>=0]
     def decode(self,ids,errors='strict'):
         require(all(type(k)==int and k in self.expansions for k in ids),'invalid or structural token')
         return b''.join(self.expansions[k] for k in ids).decode('utf-8',errors)
