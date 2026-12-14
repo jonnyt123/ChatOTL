@@ -135,7 +135,7 @@ def validate_fixtures(rows):
 def optimizer(model):return torch.optim.AdamW(model.parameters(),lr=.0005,foreach=False)
 def train_steps(model,opt,rng,rows,tok,steps,start=0):
     validate_budget(start,steps)
-    require(all(r['split']=='train' for r in rows),'validation contamination')
+    require(rows==[r for r in fixtures() if r['split']=='train'],'only exact approved synthetic training fixtures permitted')
     model.train();targets=ends=0;losses=[]
     for i in range(steps):
         x,y=collate([rng.choice(rows) for _ in range(4)],tok,model.config.context)
