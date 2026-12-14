@@ -1,0 +1,275 @@
+{
+  "milestone": "Foundation55 batch-eight qualification and private trust controls",
+  "base": "5a563cb2a509ffe56cad89918cc20d58dd40b4b3",
+  "status": "engineering passes; real training blocked",
+  "run": 49232032299,
+  "job": 151457957100,
+  "execution_source": "855bef803ec64249706ef06fda161363a8d71612",
+  "retained_commit": "90b6877b97e5d5fb46d47a0c4e5a50daee9f083b",
+  "benchmark_blob": "387763038afa04445cbe3039e4767ca513e03af3",
+  "checksums": "11ba4d99e4481d6f79ac0bd20cd8ab5fac8ce4df43275b95d6b8f5d5186ad639  batch-1024.json\ne91d0edc8ac928cd2dec977f95aa62183a3f84b2d01504f20e87f80d4671d57f  batch-256.json\n2ab1d886aa2e7fbe579ac5a1bcbfbf3af0c7aaa260af6930c9476c24f293d14c  batch-512.json\n71358bdd29a6b04b2c99584a546653e08139d4c495fbca66f728bfccd80f9fdb  benchmark.json\ncc8458c5369ecaa67a89e767a8ad551b1585be41fc42fc575cee273e3d3d80eb  tree-probe.json\n289415463a746fca84f1100363d84d08cf6d5af22476169531574289ad54b7f6  tests.log\n70f27bc1d6a7afe57ee2535c86db98c2f8d460c854336ffee0a33d48e9f0bd11  execution-source.txt\n",
+  "benchmark": {
+    "scope": "synthetic engineering only; no real training or quality qualification",
+    "torch": "2.10.0+cpu",
+    "threads": 4,
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "contexts": [
+      {
+        "context": 256,
+        "batch": 8,
+        "parameters": 727936,
+        "dense_forward_ms": 42.76425499999448,
+        "dense_forward_backward_ms": 130.13878499999976,
+        "dense_positions": 2048,
+        "dense_positions_per_second": 15737.045647075956,
+        "peak_rss_kib": 534948,
+        "future_delta": 0,
+        "padding_delta": 0,
+        "strategies": {
+          "original": {
+            "padded_positions": 8192,
+            "nonpadding_positions": 4608,
+            "response_targets": 1524,
+            "eos": 32,
+            "forward_backward_epoch_median_seconds": 0.490100984999998
+          },
+          "bucket": {
+            "padded_positions": 5120,
+            "nonpadding_positions": 4608,
+            "response_targets": 1524,
+            "eos": 32,
+            "forward_backward_epoch_median_seconds": 0.29500036800000373
+          }
+        },
+        "primary_updates": 4,
+        "replay_updates": 4,
+        "primary_positions": 5120,
+        "replay_positions": 5120,
+        "primary_targets": 1524,
+        "recovery_bit_exact": true,
+        "checkpoint_sha256": "018087c8eb87e97d298229f6469889de4e07778808b46bb4677204c0a0628195",
+        "fixture_sha256": "5866a0840b19c165661bf4b0f12249be25c199881793716eedf3fa98ec33a882",
+        "losses": [
+          5.512915134429932,
+          5.246133327484131,
+          5.077661514282227,
+          4.941199779510498
+        ],
+        "scope": "synthetic engineering only; temporary checkpoint discarded"
+      },
+      {
+        "context": 512,
+        "batch": 8,
+        "parameters": 760704,
+        "dense_forward_ms": 102.69463399998813,
+        "dense_forward_backward_ms": 322.94274800000267,
+        "dense_positions": 4096,
+        "dense_positions_per_second": 12683.36268693659,
+        "peak_rss_kib": 625300,
+        "future_delta": 0,
+        "padding_delta": 0,
+        "strategies": {
+          "original": {
+            "padded_positions": 16384,
+            "nonpadding_positions": 9216,
+            "response_targets": 3060,
+            "eos": 32,
+            "forward_backward_epoch_median_seconds": 1.3187888000000072
+          },
+          "bucket": {
+            "padded_positions": 10240,
+            "nonpadding_positions": 9216,
+            "response_targets": 3060,
+            "eos": 32,
+            "forward_backward_epoch_median_seconds": 0.7115467290000055
+          }
+        },
+        "primary_updates": 4,
+        "replay_updates": 4,
+        "primary_positions": 10240,
+        "replay_positions": 10240,
+        "primary_targets": 3060,
+        "recovery_bit_exact": true,
+        "checkpoint_sha256": "1868ca17595c097a229d676fb9f51d955270228a31fd0fabe57677198dabffb3",
+        "fixture_sha256": "0da650cf849f913da2eab1c613772f3050fd31e88ca2e8c150d9075f65ec497a",
+        "losses": [
+          5.5250139236450195,
+          5.2394938468933105,
+          5.028181076049805,
+          4.911187648773193
+        ],
+        "scope": "synthetic engineering only; temporary checkpoint discarded"
+      },
+      {
+        "context": 1024,
+        "batch": 8,
+        "parameters": 826240,
+        "dense_forward_ms": 243.13557600001445,
+        "dense_forward_backward_ms": 778.328579999993,
+        "dense_positions": 8192,
+        "dense_positions_per_second": 10525.117810783811,
+        "peak_rss_kib": 814244,
+        "future_delta": 0,
+        "padding_delta": 0,
+        "strategies": {
+          "original": {
+            "padded_positions": 32768,
+            "nonpadding_positions": 18432,
+            "response_targets": 6132,
+            "eos": 32,
+            "forward_backward_epoch_median_seconds": 3.096247138999985
+          },
+          "bucket": {
+            "padded_positions": 20480,
+            "nonpadding_positions": 18432,
+            "response_targets": 6132,
+            "eos": 32,
+            "forward_backward_epoch_median_seconds": 1.8896089709999728
+          }
+        },
+        "primary_updates": 4,
+        "replay_updates": 4,
+        "primary_positions": 20480,
+        "replay_positions": 20480,
+        "primary_targets": 6132,
+        "recovery_bit_exact": true,
+        "checkpoint_sha256": "52ee61a5639484bdbe77311e79ebd3c711070cae3485b87ff7a052219e168f7a",
+        "fixture_sha256": "6baadf05465e3bea655f48a7c504a1aee7c9cfe4a0990cb0c85585c9f93eaa7f",
+        "losses": [
+          5.52166748046875,
+          5.191751480102539,
+          5.012750625610352,
+          4.879539966583252
+        ],
+        "scope": "synthetic engineering only; temporary checkpoint discarded"
+      }
+    ],
+    "primary_updates": 12,
+    "replay_updates": 12,
+    "primary_positions": 35840,
+    "replay_positions": 35840
+  },
+  "prospective": {
+    "commit": "b06476f0e101b78fc522d50b0de04f6617b7ba78",
+    "blob": "472c352d5ef9dbb2bf2143e310ffe6a2a2e3497e",
+    "scope": "exact idealized globally sorted packing; no real text or training",
+    "pair_training": {
+      "256": {
+        "examples": 3236,
+        "batches": 405,
+        "last_batch": 4,
+        "nonpadding_positions": 497225,
+        "sorted_bucket_positions": 498120,
+        "fixed_context_positions": 828416,
+        "padding_saved_vs_fixed": 330296
+      },
+      "512": {
+        "examples": 6674,
+        "batches": 835,
+        "last_batch": 2,
+        "nonpadding_positions": 1789149,
+        "sorted_bucket_positions": 1790944,
+        "fixed_context_positions": 3417088,
+        "padding_saved_vs_fixed": 1626144
+      },
+      "1024": {
+        "examples": 10913,
+        "batches": 1365,
+        "last_batch": 1,
+        "nonpadding_positions": 4940850,
+        "sorted_bucket_positions": 4944368,
+        "fixed_context_positions": 11174912,
+        "padding_saved_vs_fixed": 6230544
+      }
+    }
+  },
+  "tree": [
+    {
+      "mode": "short",
+      "root_exit": 0,
+      "cpu_seconds": 0.054050999999999995,
+      "supervisor_reaped": 1,
+      "wall_timeout": false,
+      "group_gone": true,
+      "maximum_processes": 3,
+      "per_process_hard_cpu_seconds": 1,
+      "reserved_cpu_seconds": 4,
+      "snapshot": {
+        "primary_updates": 0,
+        "reserved_positions": 1,
+        "reserved_cpu_seconds": 4,
+        "observed_cpu_seconds": 0.054050999999999995,
+        "halted": null,
+        "pending": 0
+      }
+    },
+    {
+      "mode": "limit",
+      "root_exit": 1,
+      "cpu_seconds": 2.0240970000000003,
+      "supervisor_reaped": 1,
+      "wall_timeout": false,
+      "group_gone": true,
+      "maximum_processes": 3,
+      "per_process_hard_cpu_seconds": 1,
+      "reserved_cpu_seconds": 4,
+      "snapshot": {
+        "primary_updates": 0,
+        "reserved_positions": 1,
+        "reserved_cpu_seconds": 4,
+        "observed_cpu_seconds": 2.0240970000000003,
+        "halted": "failed or over-budget execution",
+        "pending": 0
+      }
+    },
+    {
+      "mode": "orphan",
+      "root_exit": 0,
+      "cpu_seconds": 0.048881,
+      "supervisor_reaped": 3,
+      "wall_timeout": true,
+      "group_gone": true,
+      "maximum_processes": 3,
+      "per_process_hard_cpu_seconds": 1,
+      "reserved_cpu_seconds": 4,
+      "snapshot": {
+        "primary_updates": 0,
+        "reserved_positions": 1,
+        "reserved_cpu_seconds": 4,
+        "observed_cpu_seconds": 0.048881,
+        "halted": "failed or over-budget execution",
+        "pending": 0
+      }
+    }
+  ],
+  "tests": {
+    "this_batch": 43,
+    "new": 12,
+    "prior_reexecuted": 31,
+    "distinct_verified_cumulative": 76
+  },
+  "review": {
+    "scope": "ephemeral Ed25519 test identities; private file permissions, registry pin, exact scope binding, signatures, expiry, independent roles checked",
+    "real_registry_enrolled": false,
+    "actual_review_approvals": 0,
+    "per_item_review_binding_implemented": false,
+    "external_identity_verification_required": true
+  },
+  "synthetic_primary_targets": 10716,
+  "synthetic_primary_eos": 96,
+  "real_training_admission": 0,
+  "final_evaluation_admission": 0,
+  "real_training_authorized": false,
+  "nano_disposition_blob": "0b7b511322bf25104bfa9069e73771762ca59853",
+  "nano_further_updates": 0,
+  "limitations": [
+    "batch-eight CPU process RSS includes benchmark and recovery; not isolated batch-one inference target measurement",
+    "no architecture or tokenizer promoted",
+    "global sorted bucket schedule not a qualified shuffled training curriculum",
+    "temporary synthetic checkpoints discarded; no new distributable weights",
+    "actual neural aggregate CPU not measured; only trusted fixed process-tree CPU measured",
+    "per-process CPU limits plus bounded trusted tree not general cgroup enforcement",
+    "authentic reviewer identity, source approval, per-item review evidence, historical clearance and independent final panel absent"
+  ],
+  "promotion": "blocked"
+}
