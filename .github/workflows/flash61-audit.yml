@@ -47,7 +47,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           result_commit=$(printf 'research(flash61): immutable data-only output [skip ci]\n' | git commit-tree "$tree")
           unset GIT_INDEX_FILE
-          branch=research/flash61-audit-${GITHUB_RUN_ID}
+          branch=research/flash61-audit-cross-runner-${GITHUB_RUN_ID}
           retained=0
           for attempt in 1 2 3; do
             if git push origin "$result_commit:refs/heads/$branch"; then retained=1; break; fi
