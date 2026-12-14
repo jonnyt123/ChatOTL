@@ -1,0 +1,138 @@
+{
+  "milestone": "Foundation53 Flash M2 mechanical corpus screening and pilot controls",
+  "base": "b4192eab42a7103fa0738c8bcd908464d905236e",
+  "status": "mechanical screening and control tests passed; no admission",
+  "full_pool": {
+    "run": 49213786482,
+    "job": 151399380534,
+    "execution_source": "e8782caebc920c472542726162621409adeab372",
+    "retained_commit": "949d265451790f1d162689553de1ae9d27852b3c",
+    "benchmark_blob": "2b860dfc7046cba9f307880a45191a5a813f16f0",
+    "source_revision": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+    "source_parquet_bytes": 41596430,
+    "source_counts": {
+      "train": {
+        "source_messages": 84437,
+        "eligible_candidate_pairs": 21550,
+        "screened_pairs": 21550
+      },
+      "validation": {
+        "source_messages": 4401,
+        "eligible_candidate_pairs": 1097,
+        "screened_pairs": 1097
+      }
+    },
+    "source_trees": 10364,
+    "eligible": 22647,
+    "cross_split_pairs": 780,
+    "cross_split_records": 254,
+    "within_split_exact": 93,
+    "within_split_near": 126,
+    "blocked_records": 25202,
+    "blocked_matches": 0,
+    "flag_counts": {
+      "link_or_code": 1801,
+      "sensitive_topic": 119,
+      "address_like": 10,
+      "credential_like": 33,
+      "email": 30,
+      "phone_like": 14
+    },
+    "flagged_records": 1955,
+    "quarantined_groups": 1035,
+    "excluded": 6874,
+    "surviving_by_split": {
+      "train": 15005,
+      "validation": 768
+    },
+    "survivor_ids_sha256": "19afeae01159c340829d96c746aa2f68800e933d6c36c7bb61c1ae16ab5edec0",
+    "excluded_ids_sha256": "9db9de143fb10a83247452e5307b9b185ed5df025a6e3f9530cf2054d2dc0e5b",
+    "reaudit": {
+      "rows": 15773,
+      "cross_split_pairs": 0,
+      "cross_split_records": 0,
+      "blocked_records_scanned": 25202,
+      "blocked_matches": 0,
+      "within_split_exact_duplicate_records": 0,
+      "within_split_near_duplicate_records": 0,
+      "lexical_flag_counts": {},
+      "lexical_flagged_records": 0,
+      "quarantined_groups": 0,
+      "excluded_records": 0,
+      "surviving_by_split": {
+        "train": 15005,
+        "validation": 768
+      },
+      "survivor_ids_sha256": "19afeae01159c340829d96c746aa2f68800e933d6c36c7bb61c1ae16ab5edec0",
+      "excluded_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "historical_clearance_complete": false,
+      "privacy_content_review_complete": false,
+      "training_admission": 0,
+      "final_evaluation_admission": 0
+    },
+    "accounting": {
+      "scope": "fixed M0 tokenizers only; no training admission or fitting; no truncation",
+      "pair_vocab": 347,
+      "byte_vocab": 261,
+      "splits": {
+        "train": {
+          "pairs": 15005,
+          "prompt_utf8_bytes": 1650828,
+          "answer_utf8_bytes": 10261949,
+          "byte_input_positions": 11957792,
+          "byte_response_targets": 10276954,
+          "pair_input_positions": 10723526,
+          "pair_response_targets": 9211797,
+          "fits_byte_context256": 2811,
+          "fits_pair_context256": 3240,
+          "fits_both_context256": 2811
+        },
+        "validation": {
+          "pairs": 768,
+          "prompt_utf8_bytes": 97845,
+          "answer_utf8_bytes": 514863,
+          "byte_input_positions": 615012,
+          "byte_response_targets": 515631,
+          "pair_input_positions": 551843,
+          "pair_response_targets": 462494,
+          "fits_byte_context256": 123,
+          "fits_pair_context256": 151,
+          "fits_both_context256": 123
+        }
+      }
+    }
+  },
+  "controls": {
+    "run": 49213980229,
+    "job": 151399992969,
+    "execution_source": "5ae1b41e3ec6cbd8e2d4d66418d1beeec541f22c",
+    "retained_commit": "2bfe9351b5cf9bfab13bd86c006261d5f06d27fe",
+    "tests": 13,
+    "review_submissions": 0,
+    "review_approvals": 0,
+    "ledger_scope": "single-host SQLite precharged reservations; simulation only; actual trusted executor and OS CPU limits not implemented; no distributed locking or identity authentication",
+    "real_training_authorized": false
+  },
+  "tests": {
+    "model_prior": 16,
+    "data_gate_prior_and_rerun": 12,
+    "full_gate_new": 8,
+    "budget_review_new": 13,
+    "distinct_total": 49,
+    "executed_this_batch": 33
+  },
+  "limitations": [
+    "mechanical lexical flags are not independent privacy or safety review",
+    "within-split near duplicate screening covers combined dialogue text; 32-word checks use 128-bit hashes",
+    "unavailable historical material remains uncleared",
+    "review intake validates structure but not identity or authenticity",
+    "only 2811 train and 123 validation pairs fit both fixed M0 tokenizers at context256",
+    "no newly fitted tokenizer, no new neural updates or model weights"
+  ],
+  "training_admission": 0,
+  "final_evaluation_admission": 0,
+  "actual_neural_updates": 0,
+  "nano_disposition_blob": "0b7b511322bf25104bfa9069e73771762ca59853",
+  "nano_further_updates": 0,
+  "promotion": "blocked"
+}
