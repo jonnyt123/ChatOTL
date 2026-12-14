@@ -50,6 +50,18 @@ def main(out):
     assert any(max(p)>=261 for p in t.merges)
     for r in rows:
         for k in ('prompt','answer'):assert t.decode(t.encode(r[k]))==r[k]
+    from model import Tokenizer
+    for n in (256,512,1024):
+        x,y=encode_example({'prompt':'a'*(n-4),'answer':'b'},Tokenizer(),n)
+        assert len(x)==n and y[-1]==EOS and y.count(EOS)==1
+        try:encode_example({'prompt':'a'*(n-3),'answer':'b'},Tokenizer(),n)
+        except ValueError:pass
+        else:raise AssertionError('truncated example accepted')
+    torch.set_num_threads(4);torch.manual_seed(54003)
+    hmodel=Flash(LongConfig(vocab=t.vocab,context=256))
+    x,y=encode_example(val[0],t,256)
+    with torch.inference_mode():assert hmodel(torch.tensor([x])).shape==(1,len(x),t.vocab)
+    del hmodel
     arms=[]
     for n in (256,512,1024):
         p=out/f'context-{n}.json'
@@ -60,7 +72,7 @@ def main(out):
         delta=float((ref-torch.tensor(a.pop('prefix_logits'))).abs().max());assert delta<=1e-5
         a['cross_context_prefix_max_delta']=delta
         (out/f"context-{a['context']}.json").write_text(json.dumps(a,indent=2)+'\n')
-    report={'scope':'synthetic integration only; no optimization, no long-context language qualification','torch':torch.__version__,'threads':4,'cpu':next((l.split(':',1)[1].strip() for l in pathlib.Path('/proc/cpuinfo').read_text().splitlines() if l.startswith('model name')),'unknown'),'tokenizer':t.manifest(),'train_fixtures':len(train),'validation_fixtures':len(val),'validation_bytes':sum(len(r[k].encode()) for r in val for k in ('prompt','answer')),'validation_tokens':sum(len(t.encode(r[k])) for r in val for k in ('prompt','answer')),'contexts':arms}
+    report={'scope':'synthetic integration only; no optimization, no long-context language qualification','torch':torch.__version__,'threads':4,'cpu':next((l.split(':',1)[1].strip() for l in pathlib.Path('/proc/cpuinfo').read_text().splitlines() if l.startswith('model name')),'unknown'),'tokenizer':t.manifest(),'train_fixtures':len(train),'validation_fixtures':len(val),'validation_bytes':sum(len(r[k].encode()) for r in val for k in ('prompt','answer')),'validation_tokens':sum(len(t.encode(r[k])) for r in val for k in ('prompt','answer')),'contexts':arms,'hierarchical_model_forward_verified':True,'exact_eos_boundary_verified':True}
     (out/'benchmark.json').write_text(json.dumps(report,indent=2)+'\n')
     print('FLASH54_CONTEXT',json.dumps({k:v for k,v in report.items() if k!='tokenizer'}),flush=True)
 if __name__=='__main__':
