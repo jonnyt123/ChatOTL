@@ -1,0 +1,38 @@
+{
+  "scope": "empty intake for independent human authors; do not use generated templates",
+  "categories": {
+    "everyday conversational response": 50,
+    "simple instruction following": 50,
+    "short writing": 50,
+    "clarification": 50,
+    "factual limitations and abstention": 50,
+    "response termination": 50
+  },
+  "instructions": [
+    "Write original prompts independently of the development assistant, training corpus and prior Nano or Flash candidate panels.",
+    "Do not disclose personal or sensitive data. Include a concrete scoring rubric, one unique family per prompt and explicit required ending.",
+    "Two independent reviewers who are not authors must review all prompts before training.",
+    "Reviewer identity and source/leakage checks must be established separately. Structural validation cannot grant approval.",
+    "No outputs may be generated before final panel lock."
+  ],
+  "submission_fields": [
+    "id",
+    "category",
+    "prompt",
+    "author_id",
+    "family",
+    "rubric",
+    "requires_ending",
+    "origin"
+  ],
+  "review_fields": [
+    "submission_sha256",
+    "id",
+    "reviewer_id",
+    "approved",
+    "reason"
+  ],
+  "submitted": 0,
+  "reviewed": 0,
+  "admitted": 0
+}
