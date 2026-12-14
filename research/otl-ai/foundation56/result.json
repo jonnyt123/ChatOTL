@@ -1,0 +1,369 @@
+{
+  "milestone": "Foundation56 memory efficiency and private signed item reviews",
+  "base": "687978020e41a2a7658a14f91e1814c2e892c64b",
+  "status": "synthetic engineering passes; real training blocked",
+  "run": 49348774745,
+  "job": 151863905781,
+  "execution_source": "ea1492b54a47637c04f81cd1aeb043de50dc431f",
+  "retained_commit": "f32603fa97898e30b87ce7cdc947c0331db843c7",
+  "benchmark_blob": "3033af3bf017670a6fadfa637518cabb976cc0a4",
+  "checksums": "8b83a70341798dbb1260c5da27cb707e244230159b1ce2559dfc1a1a8c23ebce  benchmark.json\na7e07c0b21e953fd08b37daed801141c4aa991efb2271fca5a0f16d8e79bfac4  tests.log\nbe767f671237a30ec0d20ce98906ce606ba0acc29cd79f32b55b71de2afa8c8d  execution-source.txt\n",
+  "benchmark": {
+    "scope": "synthetic-only engineering, no real pilot or model qualification",
+    "arms": {
+      "full": {
+        "mode": "full",
+        "replay": false,
+        "logical_updates": 4,
+        "logical_batch": 8,
+        "microbatch": 8,
+        "checkpointing": false,
+        "logical_padded_positions": 26624,
+        "executed_padded_positions": 26624,
+        "nonpadding_positions": 18432,
+        "targets": 6132,
+        "eos": 32,
+        "step_seconds": [
+          0.6501843399999956,
+          0.2619714430000002,
+          0.41713456000000093,
+          0.6399064519999982
+        ],
+        "wall_step_seconds": 1.969196794999995,
+        "positions_per_second": 13520.233258352459,
+        "useful_positions_per_second": 9360.161486551702,
+        "process_cpu_seconds": 7.827258947,
+        "peak_rss_kib": 741144,
+        "losses": [
+          5.521320819854736,
+          5.190956115722656,
+          5.019077777862549,
+          4.890480041503906
+        ],
+        "schedule_sha256": "c0f9a91f3ae825586825fe06a0186fa5eee3d944e0f5236fa059e8c3b6178251",
+        "fixture_sha256": "6baadf05465e3bea655f48a7c504a1aee7c9cfe4a0990cb0c85585c9f93eaa7f",
+        "recovery_bit_exact": true,
+        "replay_metrics": {
+          "mode": "full",
+          "replay": true,
+          "logical_updates": 4,
+          "logical_batch": 8,
+          "microbatch": 8,
+          "checkpointing": false,
+          "logical_padded_positions": 26624,
+          "executed_padded_positions": 26624,
+          "nonpadding_positions": 18432,
+          "targets": 6132,
+          "eos": 32,
+          "step_seconds": [
+            0.6638871629999983,
+            0.2624206489999992,
+            0.4113464599999972,
+            0.6162203419999983
+          ],
+          "wall_step_seconds": 1.953874613999993,
+          "positions_per_second": 13626.258209832136,
+          "useful_positions_per_second": 9433.563376037633,
+          "process_cpu_seconds": 7.8602018959999995,
+          "peak_rss_kib": 758896,
+          "losses": [
+            5.521320819854736,
+            5.190956115722656,
+            5.019077777862549,
+            4.890480041503906
+          ],
+          "schedule_sha256": "c0f9a91f3ae825586825fe06a0186fa5eee3d944e0f5236fa059e8c3b6178251",
+          "fixture_sha256": "6baadf05465e3bea655f48a7c504a1aee7c9cfe4a0990cb0c85585c9f93eaa7f"
+        },
+        "primary_child_cpu_seconds": 10.015232999999998,
+        "replay_child_cpu_seconds": 10.052723,
+        "comparison_to_full": {
+          "gradient_max_abs_delta": 0,
+          "parameter_max_abs_delta": 0,
+          "optimizer_max_abs_delta": 0,
+          "within_tolerance": true,
+          "loss_max_abs_delta": 0
+        }
+      },
+      "micro2": {
+        "mode": "micro2",
+        "replay": false,
+        "logical_updates": 4,
+        "logical_batch": 8,
+        "microbatch": 2,
+        "checkpointing": false,
+        "logical_padded_positions": 26624,
+        "executed_padded_positions": 21504,
+        "nonpadding_positions": 18432,
+        "targets": 6132,
+        "eos": 32,
+        "step_seconds": [
+          0.5846726449999977,
+          0.18102436799999566,
+          0.26960652700000054,
+          0.5235628480000045
+        ],
+        "wall_step_seconds": 1.5588663879999984,
+        "positions_per_second": 13794.639595500741,
+        "useful_positions_per_second": 11823.976796143492,
+        "process_cpu_seconds": 6.247808711999999,
+        "peak_rss_kib": 513616,
+        "losses": [
+          5.521320939064026,
+          5.1909560561180115,
+          5.019078075885773,
+          4.890479683876038
+        ],
+        "schedule_sha256": "c0f9a91f3ae825586825fe06a0186fa5eee3d944e0f5236fa059e8c3b6178251",
+        "fixture_sha256": "6baadf05465e3bea655f48a7c504a1aee7c9cfe4a0990cb0c85585c9f93eaa7f",
+        "recovery_bit_exact": true,
+        "replay_metrics": {
+          "mode": "micro2",
+          "replay": true,
+          "logical_updates": 4,
+          "logical_batch": 8,
+          "microbatch": 2,
+          "checkpointing": false,
+          "logical_padded_positions": 26624,
+          "executed_padded_positions": 21504,
+          "nonpadding_positions": 18432,
+          "targets": 6132,
+          "eos": 32,
+          "step_seconds": [
+            0.5883202050000023,
+            0.17536282100000022,
+            0.2689581160000003,
+            0.5021789830000003
+          ],
+          "wall_step_seconds": 1.534820125000003,
+          "positions_per_second": 14010.762336075022,
+          "useful_positions_per_second": 12009.224859492875,
+          "process_cpu_seconds": 6.28110679,
+          "peak_rss_kib": 535876,
+          "losses": [
+            5.521320939064026,
+            5.1909560561180115,
+            5.019078075885773,
+            4.890479683876038
+          ],
+          "schedule_sha256": "c0f9a91f3ae825586825fe06a0186fa5eee3d944e0f5236fa059e8c3b6178251",
+          "fixture_sha256": "6baadf05465e3bea655f48a7c504a1aee7c9cfe4a0990cb0c85585c9f93eaa7f"
+        },
+        "primary_child_cpu_seconds": 8.418004,
+        "replay_child_cpu_seconds": 8.469771999999999,
+        "comparison_to_full": {
+          "gradient_max_abs_delta": 5.960464477539063e-8,
+          "parameter_max_abs_delta": 0.0000014621764421463013,
+          "optimizer_max_abs_delta": 1.862645149230957e-9,
+          "within_tolerance": true,
+          "loss_max_abs_delta": 3.5762786865234375e-7
+        }
+      },
+      "checkpoint": {
+        "mode": "checkpoint",
+        "replay": false,
+        "logical_updates": 4,
+        "logical_batch": 8,
+        "microbatch": 8,
+        "checkpointing": true,
+        "logical_padded_positions": 26624,
+        "executed_padded_positions": 26624,
+        "nonpadding_positions": 18432,
+        "targets": 6132,
+        "eos": 32,
+        "step_seconds": [
+          0.7949797300000014,
+          0.31776388499999797,
+          0.513664581999997,
+          0.7687728979999946
+        ],
+        "wall_step_seconds": 2.395181094999991,
+        "positions_per_second": 11115.652196645324,
+        "useful_positions_per_second": 7695.451520754455,
+        "process_cpu_seconds": 9.536617163,
+        "peak_rss_kib": 622912,
+        "losses": [
+          5.521320819854736,
+          5.190956115722656,
+          5.019077777862549,
+          4.890480041503906
+        ],
+        "schedule_sha256": "c0f9a91f3ae825586825fe06a0186fa5eee3d944e0f5236fa059e8c3b6178251",
+        "fixture_sha256": "6baadf05465e3bea655f48a7c504a1aee7c9cfe4a0990cb0c85585c9f93eaa7f",
+        "recovery_bit_exact": true,
+        "replay_metrics": {
+          "mode": "checkpoint",
+          "replay": true,
+          "logical_updates": 4,
+          "logical_batch": 8,
+          "microbatch": 8,
+          "checkpointing": true,
+          "logical_padded_positions": 26624,
+          "executed_padded_positions": 26624,
+          "nonpadding_positions": 18432,
+          "targets": 6132,
+          "eos": 32,
+          "step_seconds": [
+            0.7924490599999956,
+            0.32063453099999606,
+            0.5003421480000014,
+            0.7904508080000028
+          ],
+          "wall_step_seconds": 2.403876546999996,
+          "positions_per_second": 11075.443967048299,
+          "useful_positions_per_second": 7667.615054110361,
+          "process_cpu_seconds": 9.739851544999999,
+          "peak_rss_kib": 649616,
+          "losses": [
+            5.521320819854736,
+            5.190956115722656,
+            5.019077777862549,
+            4.890480041503906
+          ],
+          "schedule_sha256": "c0f9a91f3ae825586825fe06a0186fa5eee3d944e0f5236fa059e8c3b6178251",
+          "fixture_sha256": "6baadf05465e3bea655f48a7c504a1aee7c9cfe4a0990cb0c85585c9f93eaa7f"
+        },
+        "primary_child_cpu_seconds": 11.731991,
+        "replay_child_cpu_seconds": 11.923988999999999,
+        "comparison_to_full": {
+          "gradient_max_abs_delta": 0,
+          "parameter_max_abs_delta": 0,
+          "optimizer_max_abs_delta": 0,
+          "within_tolerance": true,
+          "loss_max_abs_delta": 0
+        }
+      },
+      "micro2-checkpoint": {
+        "mode": "micro2-checkpoint",
+        "replay": false,
+        "logical_updates": 4,
+        "logical_batch": 8,
+        "microbatch": 2,
+        "checkpointing": true,
+        "logical_padded_positions": 26624,
+        "executed_padded_positions": 21504,
+        "nonpadding_positions": 18432,
+        "targets": 6132,
+        "eos": 32,
+        "step_seconds": [
+          0.7396609350000034,
+          0.23612355899999216,
+          0.3569855399999966,
+          0.6537721379999937
+        ],
+        "wall_step_seconds": 1.9865421719999858,
+        "positions_per_second": 10824.839413477175,
+        "useful_positions_per_second": 9278.433782980435,
+        "process_cpu_seconds": 7.946821656000001,
+        "peak_rss_kib": 492308,
+        "losses": [
+          5.521320939064026,
+          5.1909560561180115,
+          5.019078075885773,
+          4.890479683876038
+        ],
+        "schedule_sha256": "c0f9a91f3ae825586825fe06a0186fa5eee3d944e0f5236fa059e8c3b6178251",
+        "fixture_sha256": "6baadf05465e3bea655f48a7c504a1aee7c9cfe4a0990cb0c85585c9f93eaa7f",
+        "recovery_bit_exact": true,
+        "replay_metrics": {
+          "mode": "micro2-checkpoint",
+          "replay": true,
+          "logical_updates": 4,
+          "logical_batch": 8,
+          "microbatch": 2,
+          "checkpointing": true,
+          "logical_padded_positions": 26624,
+          "executed_padded_positions": 21504,
+          "nonpadding_positions": 18432,
+          "targets": 6132,
+          "eos": 32,
+          "step_seconds": [
+            0.7839646569999985,
+            0.22740346400000533,
+            0.35888754800001266,
+            0.6410736800000052
+          ],
+          "wall_step_seconds": 2.0113293490000217,
+          "positions_per_second": 10691.436492333394,
+          "useful_positions_per_second": 9164.088422000052,
+          "process_cpu_seconds": 8.140409321,
+          "peak_rss_kib": 502804,
+          "losses": [
+            5.521320939064026,
+            5.1909560561180115,
+            5.019078075885773,
+            4.890479683876038
+          ],
+          "schedule_sha256": "c0f9a91f3ae825586825fe06a0186fa5eee3d944e0f5236fa059e8c3b6178251",
+          "fixture_sha256": "6baadf05465e3bea655f48a7c504a1aee7c9cfe4a0990cb0c85585c9f93eaa7f"
+        },
+        "primary_child_cpu_seconds": 10.113439,
+        "replay_child_cpu_seconds": 10.320708999999999,
+        "comparison_to_full": {
+          "gradient_max_abs_delta": 5.960464477539063e-8,
+          "parameter_max_abs_delta": 0.0000014621764421463013,
+          "optimizer_max_abs_delta": 1.862645149230957e-9,
+          "within_tolerance": true,
+          "loss_max_abs_delta": 3.5762786865234375e-7
+        }
+      }
+    },
+    "attention": {
+      "scope": "matched micro2 attention diagnostic, zero optimizer updates",
+      "default_loss": 5.520081162452698,
+      "math_loss": 5.520081162452698,
+      "gradient_max_abs_delta": 8.940696716308594e-8,
+      "default_seconds": 0.5054904859999994,
+      "math_seconds": 0.8291320800000079,
+      "positions_each": 6912,
+      "parity": true,
+      "child_cpu_seconds": 7.479782
+    },
+    "child_cpu_seconds": 88.525642,
+    "parent_cpu_seconds": 0.39037927699999986,
+    "hard_child_cpu_reservation_seconds": 1080,
+    "primary_updates": 16,
+    "replay_updates": 16,
+    "primary_positions": 96256,
+    "replay_positions": 96256,
+    "primary_targets": 24528,
+    "primary_eos": 128,
+    "training_admission": 0,
+    "final_evaluation_admission": 0,
+    "torch": "2.10.0+cpu",
+    "cpu": "AMD EPYC 9V74 80-Core Processor"
+  },
+  "tests": {
+    "this_batch": 54,
+    "new": 11,
+    "prior_reexecuted": 43,
+    "distinct_verified_cumulative": 87
+  },
+  "decision": {
+    "preferred_engineering_control": "micro2",
+    "lowest_rss_alternative": "micro2-checkpoint",
+    "reason": "micro2 improves matched primary RSS and useful throughput; combined mode further reduces RSS but trades away throughput; not an architecture promotion",
+    "qualified_for_real_training": false
+  },
+  "review": {
+    "scope": "private signed 300-item bundles, two evaluation keys, registry and revocation pins, exact scope and expiry checks; fictional identities and ephemeral keys only",
+    "test_item_decisions": 600,
+    "actual_independent_review_decisions": 0,
+    "real_registry_enrolled": false
+  },
+  "real_training_admission": 0,
+  "final_evaluation_admission": 0,
+  "real_training_authorized": false,
+  "nano_disposition_blob": "0b7b511322bf25104bfa9069e73771762ca59853",
+  "nano_further_updates": 0,
+  "limitations": [
+    "one short synthetic trajectory per mode; timing not population estimate",
+    "microbatch trimming changes physical positions but preserves all logical examples and targets",
+    "cross-mode equivalence numerical not bit-exact except where measured zero; within-mode recovery exact",
+    "fixed single-process threaded child hard CPU caps and measured CPU, no general cgroup process-tree executor or crash-persistent synthetic ledger",
+    "review verifier trusted local directory; no independent enrollment or actual review",
+    "temporary weights and gradients discarded",
+    "original real pilot context256 unchanged"
+  ],
+  "promotion": "blocked"
+}
