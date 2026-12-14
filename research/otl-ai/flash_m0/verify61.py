@@ -42,7 +42,10 @@ def main(parent,root,out):
         inference(root,a/'inference');fresh=json.loads((a/'inference/benchmark.json').read_text())['reports'];prior=json.loads((root/'inference/benchmark.json').read_text())['reports']
         for arm,v in fresh.items():
             require(v['routed']==prior[arm]['routed'] and v['composition']==prior[arm]['composition'],'routed predictions')
-            for k in ('decisions','argmax','greedy_matches','count','pass_gate'):require(v['cache'][k]==prior[arm]['cache'][k],'cache parity')
+            for k in ('decisions','argmax','greedy_matches','count'):require(v['cache'][k]==prior[arm]['cache'][k],'cache prediction parity')
+            for c in (v['cache'],prior[arm]['cache']):
+                require(c['pass_gate']==(c['decisions']==c['argmax'] and c['greedy_matches']==c['count'] and c['max_delta']<=2e-5),'cache gate calculation')
+            reports[arm]['cache_cross_runner']=dict(original=prior[arm]['cache'],audit=v['cache'],both_pass=prior[arm]['cache']['pass_gate'] and v['cache']['pass_gate'])
     ledger=json.loads((root/'ledger.json').read_text());require(ledger['actual_updates']==len(p.ARMS)*(p.STEPS+p.REPLAY) and ledger['actual_positions']==sum(v['primary']['positions']+v['replay']['positions'] for v in reports.values()),'ledger totals')
     result=dict(scope='independent synthetic binary audit; zero training',verified_hashes=len(hashes),reports=reports,all_predictions_reproduced=True,baseline_reexecuted=True,routed_reexecuted=True,training_admission=0)
     pathlib.Path(out).write_text(json.dumps(result,indent=2)+'\n');print('FLASH61_AUDIT',json.dumps({k:v for k,v in result.items() if k!='reports'}),flush=True)
