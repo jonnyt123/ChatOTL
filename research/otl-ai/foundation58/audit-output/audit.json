@@ -1,0 +1,64 @@
+{
+  "scope": "independent binary and synthetic-score reproduction only",
+  "hashes": {
+    "benchmark.json": "d26252a5ec7a8b8a99875ecf66b4cb4c4bf2b11af131304ceb1b665a8b817783",
+    "fixtures.json": "583e9b37ba4619aebaf240ccf67be355a849b7e9022e7e6c462637db4403fde4",
+    "synthetic-step400.pt": "117a61614f16989baa166a022cdc1aca66fde0c5da7f0ef3b63ad8a571c52e6b",
+    "synthetic-fp32.safetensors": "98fa491d8efe066defcdf6186577b70ba77dff4c6c57d2abdb168c49a343c2d1",
+    "execution-source.txt": "dd0be2430e2cb5a9c72c0057ff412ec7bc8ac63c964b5039b4dfff0941e561fa"
+  },
+  "weights_tensors": 52,
+  "optimizer_states": 52,
+  "primary": {
+    "positions": 41600,
+    "targets": 7987,
+    "eos": 3200
+  },
+  "replay": {
+    "positions": 2080,
+    "targets": 403,
+    "eos": 160
+  },
+  "scores": {
+    "train": {
+      "count": 128,
+      "exact": 128,
+      "eos": 128,
+      "nll": 0.011229318747064098,
+      "by_op": {
+        "join": 32,
+        "swap": 32,
+        "first": 32,
+        "last": 32
+      }
+    },
+    "validation": {
+      "count": 64,
+      "exact": 64,
+      "eos": 64,
+      "nll": 0.01272988846176304,
+      "by_op": {
+        "join": 16,
+        "swap": 16,
+        "first": 16,
+        "last": 16
+      }
+    },
+    "holdout": {
+      "count": 64,
+      "exact": 61,
+      "eos": 64,
+      "nll": 0.04681481772568077,
+      "by_op": {
+        "join": 15,
+        "swap": 14,
+        "first": 16,
+        "last": 16
+      }
+    }
+  },
+  "all_case_outcomes_reproduced": true,
+  "training_admission": 0,
+  "final_evaluation_admission": 0,
+  "optimizer_updates": 0
+}
