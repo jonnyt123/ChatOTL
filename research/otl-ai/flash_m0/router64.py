@@ -15,6 +15,7 @@ from contextlib import contextmanager
 STEPS=4000
 REPLAY=20
 WIDTH=64
+BATCH=16
 ARMS=('cnn','attention','contrastive')
 PARENT='d58aac7bce0bd78772b7fa6a3f0bb2ede0f08946'
 AUDIT='911f1dca861fc3bdf87171cf1840bda09973f335a2643f100668bac6047ab137'
@@ -63,7 +64,7 @@ def training():
 def pools():
     a,b=training()
     return [[x for x in a if x['label']==i] for i in range(5)],[[x for x in b if x['label']==i] for i in range(5)]
-def sample(rng,p):
+def sample_half(rng,p):
     a,b=p
     # Two independently sampled positives per operator over two batches.
     valid=[rng.choice(a[i]) for i in range(4)]
@@ -76,6 +77,15 @@ def sample(rng,p):
     if rng.random()<.35:
         k=rng.randrange(4);valid[k]=rng.choice(b[k]);neg[k]=rng.choice(b[4])
     return valid+neg
+def sample(rng,p):
+    # Same sampling and exposure across arms. Two positives per operator
+    # plus matched rejection contrasts, ensuring nontrivial contrastive pairs.
+    a=sample_half(rng,p);b=sample_half(rng,p)
+    for i in range(4):
+        if a[i]['text']==b[i]['text']:
+            candidates=[z for z in p[0][i] if z['text']!=a[i]['text']]
+            b[i]=rng.choice(candidates)
+    return a+b
 class Attention(nn.Module):
     def __init__(self):
         super().__init__()
@@ -129,18 +139,21 @@ def restore(path,arm,step):
     require(d['arm']==arm and d['step']==step and d['scope']==scope(),'scope')
     m,o,rng=init(arm);m.load_state_dict(d['model']);o.load_state_dict(d['optimizer']);rng.setstate(d['rng']);torch.set_rng_state(d['torch_rng']);return m,o,rng
 def evaluate(m,slot):
-    with c.replacement('fixtures',lambda:fixtures()):
-        # r.evaluate and r.parity use r.fixtures, not c.fixtures.
-        pass
-    with c.replacement('fixtures',fixtures):
-        return c.evaluate(m,slot)
+    rows=fixtures()
+    with c.replacement('fixtures',lambda:rows):
+        e=r.evaluate(m,slot);return e,r.parity(m,e)
 def authenticate(audit,previous):
     require(filehash(audit)==AUDIT,'F63 final audit pin')
     a=json.loads(pathlib.Path(audit).read_text())
     require(a['primary_updates']==18000 and a['replay_updates']==120 and a['positions']==9277440 and a['promotion']=='blocked' and a['optimizer_updates']==0 and a['training_admission']==0,'F63 closed scope')
     require(all(not a['reports'][x]['qualification']['qualified'] for x in ('continue','factor','compose')),'parent disposition')
     root=pathlib.Path(previous)
-    require(filehash(root/'factor/checkpoint.pt')==dict(line.split('  ',1)[::-1] for line in (root/'SHA256SUMS').read_text().splitlines())['./factor/checkpoint.pt'],'parent checkpoint')
+    hashes={}
+    for line in (root/'SHA256SUMS').read_text().splitlines():
+        h,n=line.split('  ',1);n=n.removeprefix('./');q=pathlib.Path(n)
+        require(not q.is_absolute() and '..' not in q.parts and n not in hashes,'parent manifest')
+        require(filehash(root/q)==h,'parent hash');hashes[n]=h
+    require(len(hashes)==13 and set(hashes)=={str(q.relative_to(root)) for q in root.rglob('*') if q.is_file()}-{'SHA256SUMS'},'parent coverage')
 def main(parent,previous,audit,out):
     torch.set_num_threads(2);torch.use_deterministic_algorithms(True)
     soft,hard=resource.getrlimit(resource.RLIMIT_CPU);cap=min([3600]+[x for x in (soft,hard) if x!=resource.RLIM_INFINITY]);resource.setrlimit(resource.RLIMIT_CPU,(cap,cap))
@@ -151,6 +164,7 @@ def main(parent,previous,audit,out):
     # Matched fresh initialization for all three trained architectures.
     # The independently retained F63 factorized checkpoint is an additional frozen control.
     m,_,_=c.restore(pathlib.Path(previous)/'factor/checkpoint.pt','factor',frozen,6000)
+    require(equal(load_file(str(pathlib.Path(previous)/'factor/weights.safetensors')),m.state_dict()),'frozen control binary')
     start=time.process_time();e,inf=evaluate(m,slot)
     (out/'frozen.json').write_text(json.dumps(dict(evaluation=e,inference=inf,primary_updates=0,replay_updates=0,cpu_seconds=time.process_time()-start,training_admission=0),indent=2))
     for arm in ARMS:
@@ -162,7 +176,7 @@ def main(parent,previous,audit,out):
         (d/'recovery.pt').unlink();save_file({k:v.detach().clone().contiguous() for k,v in m.state_dict().items()},str(d/'weights.safetensors'))
         require(equal(load_file(str(d/'weights.safetensors')),m.state_dict()),'binary')
         e,inf=evaluate(m,slot);cpu=time.process_time()-start
-        report=dict(arm=arm,scope=scope(),parameters=sum(v.numel() for v in m.parameters()),primary_updates=STEPS,replay_updates=REPLAY,positions=(STEPS+REPLAY)*8*WIDTH,cpu_seconds=cpu,recovery_bit_exact=True,evaluation=e,inference=inf,training_admission=0)
+        report=dict(arm=arm,scope=scope(),parameters=sum(v.numel() for v in m.parameters()),primary_updates=STEPS,replay_updates=REPLAY,positions=(STEPS+REPLAY)*BATCH*WIDTH,cpu_seconds=cpu,recovery_bit_exact=True,evaluation=e,inference=inf,training_admission=0)
         (d/'benchmark.json').write_text(json.dumps(report,indent=2));ledger.append({k:report[k] for k in ('arm','primary_updates','replay_updates','positions','cpu_seconds')})
         print('F64',arm,json.dumps(dict(gate=e['semantic_gate'],inference=inf,panels={k:v['calibrated'] for k,v in e['panels'].items()})),flush=True)
     require(len(ledger)==3 and sum(x['primary_updates'] for x in ledger)<=24000 and sum(x['positions'] for x in ledger)<=49152000 and sum(x['cpu_seconds'] for x in ledger)<=43200,'budget')
