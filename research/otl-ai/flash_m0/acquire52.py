@@ -2,7 +2,7 @@
 No raw conversation text, user IDs, or model weights are published.
 """
 import argparse,json,pathlib,urllib.request,hashlib,collections,sys
-from data_gate import validate_manifest,audit_splits,sha,norm
+from data_gate import validate_manifest,audit_splits,quarantine_groups,sha,norm
 REV='fdf72ae0827c1cda404aff25b6603abec9e3399b'
 BASE='https://huggingface.co/datasets/OpenAssistant/oasst1/resolve/'+REV+'/'
 FILES={'LICENSE':'LICENSE','README.md':'README.md','train.parquet':'data/train-00000-of-00001-b42a775f407cee45.parquet','validation.parquet':'data/validation-00000-of-00001-134b8fd0c89408b6.parquet'}
@@ -37,6 +37,9 @@ def main(root,work,out):
     for n,p in FILES.items():fetch(BASE+p,work/n,60_000_000)
     m={'schema':'flash-candidate-v1','source':'OpenAssistant/oasst1','revision':REV,'license':'Apache-2.0','status':'quarantine','training_admission':0,'final_evaluation_admission':0,'files':{p.name:{'sha256':sha(p),'bytes':p.stat().st_size} for p in work.iterdir()}}
     validate_manifest(work,m)
+    # Reconcile exact source bytes against the first verified acquisition.
+    expected={'train.parquet':'bbfadf5ed1278ba2208c837fdcad865adf65f5df55d80abadab2745db13fcb5e','validation.parquet':'24002597bb13a7edd42d92f773762f25e285f72c31a70449393d0ded1dc7b416','LICENSE':'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4','README.md':'68483ac2fcc2f3f7779f453352363827678070ef35b6d746ccb2ca6958540fff'}
+    assert all(m['files'][k]['sha256']==v for k,v in expected.items())
     counts={};rows=[];all_groups={}
     for split in ('train','validation'):
         table=pq.read_table(work/(split+'.parquet'),columns=['message_id','parent_id','message_tree_id','text','role','lang','deleted','synthetic','review_result'])
@@ -57,7 +60,7 @@ def main(root,work,out):
         take=candidates[:(1000 if split=='train' else 300)];rows.extend(take)
         counts[split]={'source_messages':len(raw),'eligible_candidate_pairs':len(candidates),'screened_pairs':len(take)}
     if min(counts[s]['screened_pairs'] for s in counts)==0:raise ValueError('empty source candidates')
-    report=audit_splits(rows,blocked_text(root));report.update({'scope':'candidate subset only; no privacy/content review or historical clearance; no raw conversations retained','source_counts':counts,'source_tree_count':len(all_groups),'source_manifest':m})
+    survivors,cleanup=quarantine_groups(rows,blocked_text(root));report=cleanup['initial'];report['group_quarantine']=cleanup;report['surviving_by_split']=dict(collections.Counter(r['split'] for r in survivors));report.update({'scope':'candidate subset only; no privacy/content review or historical clearance; no raw conversations retained','source_counts':counts,'source_tree_count':len(all_groups),'source_manifest':m})
     # Only aggregate counts, manifests and pseudonymous message IDs; no text or user IDs.
     for name,value in [('candidate-audit.json',report),('source-manifest.json',m)]:
         (out/name).write_text(json.dumps(value,indent=2)+'\n')
