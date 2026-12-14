@@ -26,6 +26,19 @@ class GateTests(unittest.TestCase):
         with self.assertRaises(PermissionError):authorize_training(r)
     def test_empty(self):
         with self.assertRaises(ValueError):audit_splits([row(1,'train','!!!','answer')])
+    def test_cross_passage(self):
+        p=' '.join('word'+str(i) for i in range(32))
+        a=' '.join('alpha'+str(i) for i in range(100))
+        b=' '.join('beta'+str(i) for i in range(100))
+        self.assertEqual(audit_splits([row(1,'train',a+' '+p,'first'),row(2,'validation',p+' '+b,'second')])['cross_split_pairs'],1)
+    def test_group_quarantine(self):
+        r=[row(1,'train','Shared question','First answer','treeA'),row(2,'train','other prompt','other answer','treeA'),row(3,'validation','shared question','third answer','treeB'),row(4,'validation','unique','unique answer','treeC')]
+        survivors,report=quarantine_groups(r)
+        self.assertEqual([x['id'] for x in survivors],['4'])
+        self.assertEqual(report['quarantined_group_count'],2)
+        self.assertEqual(report['excluded_records'],3)
+        self.assertEqual(report['final']['cross_split_pairs'],0)
+        self.assertEqual(report['admitted'],0)
     def test_manifest(self):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d);rev='a'*40
