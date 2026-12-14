@@ -60,7 +60,7 @@ def main(root,work,out):
         take=candidates[:(1000 if split=='train' else 300)];rows.extend(take)
         counts[split]={'source_messages':len(raw),'eligible_candidate_pairs':len(candidates),'screened_pairs':len(take)}
     if min(counts[s]['screened_pairs'] for s in counts)==0:raise ValueError('empty source candidates')
-    survivors,cleanup=quarantine_groups(rows,blocked_text(root));report=cleanup['initial'];report['group_quarantine']=cleanup;report['surviving_by_split']=dict(collections.Counter(r['split'] for r in survivors));report.update({'scope':'candidate subset only; no privacy/content review or historical clearance; no raw conversations retained','source_counts':counts,'source_tree_count':len(all_groups),'source_manifest':m})
+    survivors,cleanup=quarantine_groups(rows,blocked_text(root));report=dict(cleanup['initial']);report['group_quarantine']=cleanup;report['surviving_by_split']=dict(collections.Counter(r['split'] for r in survivors));report.update({'scope':'candidate subset only; no privacy/content review or historical clearance; no raw conversations retained','source_counts':counts,'source_tree_count':len(all_groups),'source_manifest':m})
     # Only aggregate counts, manifests and pseudonymous message IDs; no text or user IDs.
     for name,value in [('candidate-audit.json',report),('source-manifest.json',m)]:
         (out/name).write_text(json.dumps(value,indent=2)+'\n')
