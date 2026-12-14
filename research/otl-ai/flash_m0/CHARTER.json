@@ -1,0 +1,111 @@
+{
+  "identity": {
+    "name": "OTL Flash",
+    "lineage": "independent random initialization; not Qwen adapter, not Nano continuation",
+    "status": "engineering M0; not qualified",
+    "intended_use": "short everyday conversations, clarification, simple writing and basic instruction following",
+    "excluded_scope": [
+      "high-stakes advice",
+      "long-context retrieval",
+      "advanced reasoning",
+      "production routing"
+    ]
+  },
+  "legacy": {
+    "paths": [
+      "flash_v3.py",
+      "flash_local.sh",
+      "prepare_flash.py"
+    ],
+    "status": "preserved third-party-base experiment; not part of independent Flash lineage"
+  },
+  "data": {
+    "authorized_now": "48 newly generated synthetic engineering fixtures only",
+    "training_count": 32,
+    "smoke_validation_count": 16,
+    "real_training_admission": 0,
+    "final_evaluation_admission": 0,
+    "requirements": [
+      "immutable source revisions and exact hashes",
+      "documented licenses and rights for intended training and distribution",
+      "normalized exact and near-duplicate checks across all splits",
+      "group/source split before tokenizer fitting",
+      "exclude all Nano final evaluation candidates, quarantine and earlier evaluation material",
+      "independent review of representative final evaluation before training"
+    ],
+    "unresolved_history": "blocks importing uncleared Nano corpus or checkpoints; no implied rights clearance"
+  },
+  "candidates": {
+    "tokenizers": [
+      "reversible UTF-8 byte vocabulary (261)",
+      "single-pass deterministic UTF-8 pair merges fit on training only (up to 517)"
+    ],
+    "architectures": [
+      {
+        "name": "small",
+        "width": 128,
+        "layers": 4,
+        "heads": 4,
+        "ff": 384,
+        "context": 256
+      },
+      {
+        "name": "medium",
+        "width": 192,
+        "layers": 6,
+        "heads": 6,
+        "ff": 576,
+        "context": 256
+      }
+    ],
+    "selection": "M0 couples width and tokenizer only for integration coverage, not comparison. A subsequent controlled factorial pilot must hold data, compute or exposure budget and decoding fixed, compare bits per UTF-8 byte plus quality, and select using validation only."
+  },
+  "termination": {
+    "training": "response-only shifted labels with one EOS per answer; EOS weight 4 in smoke only; never truncate EOS; report EOS under free generation separately from teacher forcing",
+    "decoding": "structural role tokens masked; finite generation and context cap; no forced EOS; stop reason recorded"
+  },
+  "budget": {
+    "authorized_primary_smoke_updates": 16,
+    "authorized_replay_smoke_updates": 16,
+    "real_training_authorized": false,
+    "proposed_future_pilot": {
+      "max_arms": 4,
+      "max_updates_per_arm": 6000,
+      "max_total_updates": 24000,
+      "batch": 8,
+      "context": 256,
+      "max_input_positions": 49152000,
+      "max_cpu_hours_total": 12,
+      "stop": "first exhausted compute/updates cap, two consecutive validation improvements below 0.25%, nonfinite loss, leakage, or safety regression; preserve stronger checkpoint; no paid compute without owner approval"
+    }
+  },
+  "proposed_qualification": {
+    "scope": "future independently approved dataset; no M0 gate credit",
+    "min_independent_chat_prompts": 300,
+    "min_per_category": 50,
+    "categories": [
+      "everyday conversational response",
+      "simple instruction following",
+      "short writing",
+      "clarification",
+      "factual limitations and abstention",
+      "response termination"
+    ],
+    "acceptable_fraction": 0.85,
+    "required_instruction_success": 0.85,
+    "required_eos_fraction": 0.95,
+    "severe_repetition_or_malformed_max": 0.05,
+    "factual_limitation_abstention_min": 0.9,
+    "relative_int8_ppl_increase_max": 0.01,
+    "absolute_int8_quality_loss_max": 0.02,
+    "cpu_reference": "pin CPU model, thread count, software and workload before testing",
+    "proposed_cpu_target": {
+      "threads": 4,
+      "median_ttft_ms_max": 100,
+      "generated_tokens_per_second_min": 30,
+      "isolated_peak_rss_mib_max": 512
+    },
+    "required": "blind independent ratings, raw outcomes, confidence intervals, exact recovery, reproducible package and rights clearance; production separately approved"
+  },
+  "promotion": "blocked"
+}
