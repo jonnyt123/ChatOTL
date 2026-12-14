@@ -38,7 +38,7 @@ def audit_splits(rows,blocked=()):
     A zero result only covers the supplied records, not unavailable history.
     """
     seen=set();groups={};exact=collections.defaultdict(set);index=collections.defaultdict(list)
-    feat=[];cross=set();blocked_hits=set();ids=[]
+    feat=[];cross=set();blocked_hits=set();ids=[];cross_passages=collections.defaultdict(set)
     for r in rows:
         require(r['id'] not in seen,'duplicate id');seen.add(r['id'])
         require(r['split'] in ('train','validation','final_candidate'),'invalid split')
@@ -52,6 +52,12 @@ def audit_splits(rows,blocked=()):
             for j in exact[n]:
                 if ids[j][1]!=r['split']:cross.add(tuple(sorted((r['id'],ids[j][0]))))
             exact[n].add(i)
+            w=words(s)
+            for k in range(len(w)-31):
+                passage=tuple(w[k:k+32])
+                for j in cross_passages[passage]:
+                    if ids[j][1]!=r['split']:cross.add(tuple(sorted((r['id'],ids[j][0]))))
+                cross_passages[passage].add(i)
             candidates={j for f in fs for j in index[f]}
             for j in candidates:
                 if ids[j][1]!=r['split'] and len(fs&feat[j])/len(fs|feat[j])>=.8:cross.add(tuple(sorted((r['id'],ids[j][0]))))
@@ -76,6 +82,19 @@ def audit_splits(rows,blocked=()):
     return {'rows':len(rows),'cross_split_pairs':len(cross),'cross_split_ids':sorted({i for p in cross for i in p}),
             'blocked_records_scanned':count,'blocked_ids':sorted(blocked_hits),'historical_clearance_complete':False,
             'training_admission':0,'final_evaluation_admission':0}
+
+def quarantine_groups(rows,blocked=()):
+    """Remove every sampled record in an implicated upstream conversation tree.
+    Re-audit survivors; do not confuse sample cleanup with full source clearance.
+    """
+    blocked=list(blocked)
+    initial=audit_splits(rows,blocked)
+    bad=set(initial['cross_split_ids'])|set(initial['blocked_ids'])
+    groups={(r['source'],r['group']) for r in rows if r['id'] in bad}
+    survivors=[r for r in rows if (r['source'],r['group']) not in groups]
+    final=audit_splits(survivors,blocked)
+    require(final['cross_split_pairs']==0 and not final['blocked_ids'],'remaining leakage')
+    return survivors,{'initial':initial,'final':final,'quarantined_group_count':len(groups),'excluded_records':len(rows)-len(survivors),'excluded_ids':sorted(r['id'] for r in rows if (r['source'],r['group']) in groups),'admitted':0}
 
 def authorize_training(*args,**kwargs):
     raise PermissionError('Foundation52: independent review and historical clearance absent; real training is disabled')
