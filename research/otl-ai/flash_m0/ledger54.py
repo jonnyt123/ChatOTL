@@ -57,7 +57,7 @@ class Ledger54:
             r=db.execute('SELECT updates,positions,cpu,status,kind FROM work54 WHERE ticket=?',(ticket,)).fetchone()
             require(r is not None and r[3]=='reserved','closed or unknown ticket')
             violation=updates>r[0] or positions>r[1] or cpu>r[2]
-            ok=success and not violation and (r[4]!='primary' or (updates==r[0] and h is not None))
+            ok=success and not violation and (r[4]!='primary' or (updates==r[0] and positions>=updates and h is not None))
             db.execute('UPDATE work54 SET status=?,actual_updates=?,actual_positions=?,actual_cpu=?,checkpoint=? WHERE ticket=?',('completed' if ok else 'failed',updates,positions,cpu,h,ticket))
             if not ok:db.execute("UPDATE scope54 SET halted=COALESCE(halted,'failed or over-budget execution')")
         require(ok,'execution failed; ledger halted')
@@ -69,6 +69,7 @@ class Ledger54:
             require(halted is None and v==identity,'validation manifest mismatch or halted')
             r=db.execute('SELECT arm,kind,status,checkpoint,observed FROM work54 WHERE ticket=?',(ticket,)).fetchone()
             require(r is not None and r[1:]==('primary','completed',h,0),'checkpoint/ticket mismatch or duplicate observation')
+            require(db.execute('SELECT COUNT(*) FROM observations54 WHERE arm=? AND checkpoint=?',(r[0],h)).fetchone()[0]==0,'checkpoint already observed')
             prev=db.execute('SELECT best,plateau FROM observations54 WHERE arm=? ORDER BY rowid DESC LIMIT 1',(r[0],)).fetchone()
             best=bpb if prev is None else min(prev[0],bpb)
             plateau=0 if prev is None or (prev[0]-bpb)/prev[0]>=.0025 else prev[1]+1
