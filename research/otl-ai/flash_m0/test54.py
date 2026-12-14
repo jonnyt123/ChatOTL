@@ -49,11 +49,16 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.l.observe(t,self.ck,self.val,4.)
         self.ck.write_text('checkpoint fixture');self.l.observe(t,self.ck,self.val,4.)
         with self.assertRaises(ValueError):self.l.observe(t,self.ck,self.val,4.)
+    def test_repeated_checkpoint(self):
+        t=self.finish();self.l.observe(t,self.ck,self.val,4.)
+        t=self.finish()
+        with self.assertRaises(ValueError):self.l.observe(t,self.ck,self.val,3.9)
     def test_validation_binding(self):
         t=self.finish();self.val.write_text('changed')
         with self.assertRaises(ValueError):self.l.observe(t,self.ck,self.val,4.)
     def test_plateau(self):
-        for b in (4.,3.999,3.998):
+        for i,b in enumerate((4.,3.999,3.998)):
+            self.ck.write_text(f'checkpoint fixture {i}')
             t=self.finish();r=self.l.observe(t,self.ck,self.val,b)
         self.assertTrue(r['stop_arm'])
         with self.assertRaises(ValueError):self.l.reserve('small-bytes',1,100,1)
