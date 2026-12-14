@@ -26,6 +26,7 @@ jobs:
           git -C "$GITHUB_WORKSPACE" archive 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 research/otl-ai/foundation61/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
           git -C "$GITHUB_WORKSPACE" archive fb6a034f0a10e3101999f7f6f3e15ba0ae2028f1 research/otl-ai/foundation63/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
           ulimit -t 180
+          # router63 now preserves this inherited hard CPU limit.
           python verify63.py "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation61/learning-output" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation63/learning-output" "$RUNNER_TEMP/otl-result/audit.json"
           (cd "$RUNNER_TEMP/otl-result"; sha256sum audit.json > SHA256SUMS; sha256sum -c SHA256SUMS)
       - name: Retain research outputs
