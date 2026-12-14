@@ -29,7 +29,7 @@ def fixtures():
         for k in op:
             prompt=f'{k}:{",".join(s)}' if style==0 else f'apply {k} to {",".join(s)}' if style==1 else f'input {",".join(s)}; perform {k}'
             rows.append(dict(id=f'{panel}-{len(rows)}',split=panel,group=key,op=k,prompt=prompt,answer=answer(k,s),symbols=s))
-    for panel,alphabet,lengths,count,style in [('train','ABCDEFGH',(2,3,4),180,0),('validation','ABCDEFGH',(2,3,4),40,0),('new_combinations','ABCDEFGH',(2,3,4),40,0),('new_symbols','IJKLMNOP',(2,3,4),40,0),('new_wording','ABCDEFGH',(2,3,4),40,2),('longer','ABCDEFGH',(5,6),40,0)]:
+    for panel,alphabet,lengths,count,style in [('train','ABCDEFGH',(3,4),180,0),('validation','ABCDEFGH',(3,4),40,0),('new_combinations','ABCDEFGH',(3,4),40,0),('new_symbols','IJKLMNOP',(3,4),40,0),('new_wording','ABCDEFGH',(3,4),40,2),('longer','ABCDEFGH',(5,6),40,0)]:
         pool=[''.join(x) for n in lengths for x in itertools.combinations_with_replacement(alphabet,n) if ''.join(x) not in used]
         rng.shuffle(pool);require(len(pool)>=count,'pool')
         for j,k in enumerate(pool[:count]):
@@ -44,6 +44,7 @@ def fixtures():
     require(len({r['prompt'] for r in rows})==len(rows),'duplicate prompts')
     groups={}
     for r in rows:require(groups.setdefault(r['group'],r['split'])==r['split'],'group leakage')
+    require(not ({r['prompt'] for r in rows if r['split']=='train'} & {r['prompt'] for r in fixtures58()}),'F58 contamination')
     return rows
 def scope():return hashlib.sha256(canonical(fixtures())).hexdigest()
 def init(mode,parent):
