@@ -1,6 +1,6 @@
 {
   "milestone": "Foundation63 factorized semantic routing",
-  "status": "learning and regression complete; independent audit pending; promotion blocked",
+  "status": "initial learning and independent audit complete; continuation running; promotion blocked",
   "learning": {
     "run": 49400049650,
     "retained_commit": "fb6a034f0a10e3101999f7f6f3e15ba0ae2028f1",
@@ -930,7 +930,80 @@
     "failed_run": 49400453466,
     "repair": "f70d722f988adb0b2c1c4efbf60e4db27d014d31",
     "retry": 49400600566,
-    "status": "pending"
+    "status": "success",
+    "retained_commit": "4dfdb1ab8cf022bb1ed5a63d6ee8491b1b73575a",
+    "report": {
+      "verified_hashes": 12,
+      "reports": {
+        "frozen": {
+          "parameters": 15077,
+          "tensors": 5,
+          "optimizer_states": 0,
+          "cases": 837,
+          "semantic_gate": false,
+          "inference": {
+            "max_delta": 0.000004291534423828125,
+            "agreement": 52,
+            "count": 52,
+            "pass_gate": true
+          },
+          "archived_raw": 41,
+          "validation_feasible": false
+        },
+        "continue": {
+          "parameters": 15077,
+          "tensors": 5,
+          "optimizer_states": 5,
+          "cases": 837,
+          "semantic_gate": false,
+          "inference": {
+            "max_delta": 0.00000667572021484375,
+            "agreement": 52,
+            "count": 52,
+            "pass_gate": true
+          },
+          "archived_raw": 29,
+          "validation_feasible": false
+        },
+        "factor": {
+          "parameters": 28270,
+          "tensors": 13,
+          "optimizer_states": 13,
+          "cases": 837,
+          "semantic_gate": false,
+          "inference": {
+            "max_delta": 0.000011444091796875,
+            "agreement": 52,
+            "count": 52,
+            "pass_gate": true
+          },
+          "archived_raw": 29,
+          "validation_feasible": false
+        },
+        "compose": {
+          "parameters": 47662,
+          "tensors": 21,
+          "optimizer_states": 21,
+          "cases": 837,
+          "semantic_gate": false,
+          "inference": {
+            "max_delta": 0.00000476837158203125,
+            "agreement": 52,
+            "count": 52,
+            "pass_gate": true
+          },
+          "archived_raw": 23,
+          "validation_feasible": false
+        }
+      },
+      "all_predictions_reproduced": true,
+      "raw_last_delimiter_pipeline_reexecuted": true,
+      "recorded_learning_cpu_seconds": 56.749410428999994,
+      "actual_updates": 6060,
+      "actual_positions": 3102720,
+      "training_admission": 0,
+      "optimizer_updates": 0
+    }
   },
   "decision": "reject all broad instruction routing candidates; retain F61 slot and prior controls",
   "budget": {
@@ -938,8 +1011,8 @@
     "per_arm_cap": 6000,
     "position_cap": 49152000,
     "cpu_cap_seconds": 43200,
-    "additional_training_authorized": false,
-    "reason": "independent audit and continuation ledger qualification pending"
+    "additional_training_authorized": true,
+    "reason": "pinned successful independent audit; one guarded continuation, no additional arms"
   },
   "training_admission": 0,
   "final_evaluation_admission": 0,
@@ -954,5 +1027,17 @@
     "ledger local only; caller authenticates prior evidence",
     "synthetic phrase families share fragments",
     "no additional paid resources configured; billing not audited"
-  ]
+  ],
+  "continuation": {
+    "run": 49401036852,
+    "source": "8fbd6708398a70dd93e36e581a694a5139caa5ba",
+    "runner": "ab975c12c544bbf46b84d221f4deaebbc9db65a5",
+    "tests": "e733097b1519821f6627047bd85785161ae373ae",
+    "audit_source": "bc2de9a855ed098ff73c1bd7905ed4b12bc6f2fb",
+    "status": "in_progress",
+    "configured_primary_updates": 12000,
+    "configured_replay_updates": 60,
+    "configured_positions": 6174720,
+    "actual_completion_verified": false
+  }
 }
