@@ -1,0 +1,177 @@
+{
+  "milestone": "Flash M0 engineering smoke",
+  "status": "passed engineering only",
+  "run": 49186848105,
+  "job": 151312435432,
+  "execution_source": "32c3baec8a27d57b425aed41c92f54956ef60eb6",
+  "retained_commit": "3d065096cb9ea663662c85d635ddafe4281dfc24",
+  "benchmark_blob": "a285bf170e89f3dfefc5c5ef28678506a7346830",
+  "unit_tests": {
+    "passed": 16,
+    "total": 16
+  },
+  "actual_primary_updates": 16,
+  "actual_replay_updates": 16,
+  "fixtures_sha256": "f55630f60f8ca3fea0a42caf4f8e7a274dacaf89fa57dabe3554b28c0336395e",
+  "arms": {
+    "small": {
+      "parameters": 727936,
+      "config": {
+        "vocab": 261,
+        "width": 128,
+        "layers": 4,
+        "heads": 4,
+        "ff": 384,
+        "context": 256
+      },
+      "training": {
+        "updates": 8,
+        "answer_target_exposures_including_eos": 320,
+        "eos_target_exposures": 32,
+        "losses": [
+          5.624043941497803,
+          4.848025798797607,
+          4.3277997970581055,
+          4.1145524978637695,
+          3.8362879753112793,
+          3.663713216781616,
+          3.495941638946533,
+          3.4126369953155518
+        ]
+      },
+      "replay_updates": 8,
+      "recovery_bit_exact": true,
+      "reload_generation_exact": true,
+      "optimizer_states": 52,
+      "initial": {
+        "response_target_nll": 5.514026880264282,
+        "response_targets": 160,
+        "teacher_forced_eos_exact": 0,
+        "eos_targets": 16
+      },
+      "final": {
+        "response_target_nll": 3.5112927675247194,
+        "response_targets": 160,
+        "teacher_forced_eos_exact": 16,
+        "eos_targets": 16
+      },
+      "stored_int8_dequantized": {
+        "response_target_nll": 3.51156542301178,
+        "response_targets": 160,
+        "teacher_forced_eos_exact": 16,
+        "eos_targets": 16
+      },
+      "fp32_forward": {
+        "batch": 4,
+        "positions": 200,
+        "median_forward_ms": 3.264650999994956
+      },
+      "stored_int8_forward": {
+        "batch": 4,
+        "positions": 200,
+        "median_forward_ms": 3.2286534999741434
+      },
+      "checkpoint_sha256": "b1f4a8510be65ad695825601d919937411390bbb36233362234f21dff2be0a3a",
+      "stored_int8_sha256": "1a53bae025665ea877d978ea6b21680dffe0d75eb31e01003480099b58afb2f8",
+      "generation_smoke": {
+        "token_ids": [
+          72,
+          116,
+          105,
+          106,
+          37,
+          60,
+          54,
+          60,
+          51
+        ],
+        "text": "Code 717.",
+        "stop_reason": "eos",
+        "eos": true
+      },
+      "expected_smoke_answer": "Code 732.",
+      "answer_correct": false
+    },
+    "medium": {
+      "parameters": 2341824,
+      "config": {
+        "vocab": 347,
+        "width": 192,
+        "layers": 6,
+        "heads": 6,
+        "ff": 576,
+        "context": 256
+      },
+      "training": {
+        "updates": 8,
+        "answer_target_exposures_including_eos": 192,
+        "eos_target_exposures": 32,
+        "losses": [
+          5.784984111785889,
+          4.4608964920043945,
+          3.808609962463379,
+          3.434159755706787,
+          3.1892952919006348,
+          3.0403599739074707,
+          2.827608823776245,
+          2.5420961380004883
+        ]
+      },
+      "replay_updates": 8,
+      "recovery_bit_exact": true,
+      "reload_generation_exact": true,
+      "optimizer_states": 76,
+      "initial": {
+        "response_target_nll": 5.7837363084157305,
+        "response_targets": 96,
+        "teacher_forced_eos_exact": 0,
+        "eos_targets": 16
+      },
+      "final": {
+        "response_target_nll": 4.242272655169169,
+        "response_targets": 96,
+        "teacher_forced_eos_exact": 3,
+        "eos_targets": 16
+      },
+      "stored_int8_dequantized": {
+        "response_target_nll": 4.240721742312114,
+        "response_targets": 96,
+        "teacher_forced_eos_exact": 3,
+        "eos_targets": 16
+      },
+      "fp32_forward": {
+        "batch": 4,
+        "positions": 112,
+        "median_forward_ms": 5.227723500013326
+      },
+      "stored_int8_forward": {
+        "batch": 4,
+        "positions": 112,
+        "median_forward_ms": 5.123634000000266
+      },
+      "checkpoint_sha256": "cc63846f758736fadc107c6788bef9df4ae2ac651067fe0ee25e59a5b6401c99",
+      "stored_int8_sha256": "aa875e42c690117b40c27ed826f8eaed1a5c77eca5a10df3b5d39d1f405720f7",
+      "generation_smoke": {
+        "token_ids": [
+          263,
+          262,
+          51
+        ],
+        "text": "de 7.",
+        "stop_reason": "eos",
+        "eos": true
+      },
+      "expected_smoke_answer": "Code 732.",
+      "answer_correct": false
+    }
+  },
+  "limitations": [
+    "two arms differ in tokenizer and architecture; no comparative selection",
+    "smoke binaries verified in temporary runner and discarded; no downloadable weights",
+    "no independent evaluation, real corpus clearance or production qualification",
+    "one free-generation diagnostic per arm; no general termination rate",
+    "future real training remains unauthorized"
+  ],
+  "nano_diagnostic_commit": "79eb2d601907b01cb01d8232f235fe4cc88f8043",
+  "promotion": "blocked"
+}
