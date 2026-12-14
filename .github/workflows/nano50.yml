@@ -1,0 +1,135 @@
+name: OTL Nano frozen diagnostics and score-free input preparation
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/nano50.yml]
+permissions:
+  contents: write
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch immutable research inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          705ce7e8fcde5ce976bb439fb9c2f3ff271b2e33 research/otl-ai/foundation44/wide-output
+          0b62589cd92bd558bdcf8e5466943f7248a9d5a1 research/otl-ai/foundation47/wide-output
+          722427c46f27d96afca20e89226ddcd2df10874a research/otl-ai/foundation35/quality-output
+          INPUTS
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation25/nano50_diagnostic.py
+          python research/otl-ai/foundation25/nano50_diagnostic.py "$root" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation50/diagnostic-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          # Create a data-only snapshot. No workflow files, no source history changes.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/otl-output-index"
+          git read-tree --empty
+          git add -f "$dest"
+          tree=$(git write-tree)
+          test -z "$(git ls-tree -r --name-only "$tree" | grep '^\.github/' || true)"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result_commit=$(printf 'research(nano50): immutable data-only output [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          branch=research/nano50-diagnostic-${GITHUB_RUN_ID}
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "$result_commit:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$result_commit"
+          printf 'F40_RETAINED %s %s\n' "$result_commit" "$branch"
+  inputs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch immutable research inputs
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/otl-inputs"
+          mkdir "$root"
+          while read -r commit path; do
+            git fetch --depth=1 origin "$commit"
+            git archive "$commit" "$path" | tar -xf - -C "$root"
+          done <<'INPUTS'
+          d105f2fd6730ff4cd9dbc0873ca85f4279c20431 research/otl-ai/foundation49/panel-output
+          2143531d4e53648913092d94d1dcd51d27b9b7ec research/otl-ai/foundation45/quality-output
+          d81912431e8de5a56af33a3a574c45f1ecd275c9 research/otl-ai/foundation48/nano-rehearsal-output
+          INPUTS
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          python -m py_compile research/otl-ai/foundation25/nano49_inputs.py research/otl-ai/foundation25/nano50_screen.py
+          python research/otl-ai/foundation25/nano50_screen.py "$root" "$RUNNER_TEMP/screen-work" "$RUNNER_TEMP/screen-result"
+          python research/otl-ai/foundation25/nano49_inputs.py "$root/foundation49/panel-output" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/screen-result"; sha256sum -c SHA256SUMS)
+          cp "$RUNNER_TEMP/screen-result/manifest.json" "$RUNNER_TEMP/otl-result/supplemental-screen.json"
+          cp "$RUNNER_TEMP/screen-result/rejected.txt" "$RUNNER_TEMP/otl-result/supplemental-rejected.txt"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum supplemental-screen.json supplemental-rejected.txt >> SHA256SUMS)
+          python - "$RUNNER_TEMP/otl-result" <<'PY'
+          import pathlib,json,sys
+          p=pathlib.Path(sys.argv[1]);rows=json.loads((p/"narrative-candidates.json").read_text());assert len(rows)==len({r["id"] for r in rows})==256
+          assert all(r["source_book"]!=r["donor_book"] and r["target_start"]==72 and r["ordered"][72:]==r["shuffled"][72:]==r["unrelated"][72:] and len(r["ordered"])==len(r["shuffled"])==len(r["unrelated"])==96 for r in rows)
+          print("NANO50_INPUTS_VERIFIED",len(rows))
+          PY
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation50/inputs-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          # Create a data-only snapshot. No workflow files, no source history changes.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/otl-output-index"
+          git read-tree --empty
+          git add -f "$dest"
+          tree=$(git write-tree)
+          test -z "$(git ls-tree -r --name-only "$tree" | grep '^\.github/' || true)"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result_commit=$(printf 'research(nano50): immutable data-only output [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          branch=research/nano50-inputs-${GITHUB_RUN_ID}
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "$result_commit:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$result_commit"
+          printf 'F40_RETAINED %s %s\n' "$result_commit" "$branch"
