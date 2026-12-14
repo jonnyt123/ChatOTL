@@ -1,0 +1,5147 @@
+{
+  "milestone": "Foundation58 compositional synthetic learning, shape-invariant quantization and private review utility",
+  "base": "82aafced3b12517366ceb35d1906707e45b0085d",
+  "status": "synthetic learning and independent binary audit passed; real training blocked",
+  "run": 49393486403,
+  "execution_source": "a4ae529df194117ad893d1d4e3ed5cd3ce4656e6",
+  "learning": {
+    "job": 152023723673,
+    "retained_commit": "f14cf90a2d706afb198c3f21c861647425b2e44d",
+    "benchmark_blob": "97b1e389db7756f15a518e4626dc14b3c7799eec",
+    "report": {
+      "scope": "synthetic compositional diagnostic only; no external data or real qualification",
+      "parameters": 727936,
+      "splits": {
+        "train": 128,
+        "validation": 64,
+        "holdout": 64
+      },
+      "fixture_sha256": "583e9b37ba4619aebaf240ccf67be355a849b7e9022e7e6c462637db4403fde4",
+      "validation_before": {
+        "count": 64,
+        "exact": 0,
+        "eos": 0,
+        "nll": 5.675980049371719,
+        "by_op": {
+          "join": 0,
+          "swap": 0,
+          "first": 0,
+          "last": 0
+        },
+        "cases": [
+          {
+            "id": "0-1-join",
+            "op": "join",
+            "expected": "AB",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "0-1-swap",
+            "op": "swap",
+            "expected": "BA",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "0-1-first",
+            "op": "first",
+            "expected": "A",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "0-1-last",
+            "op": "last",
+            "expected": "B",
+            "actual": "���|||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "0-5-join",
+            "op": "join",
+            "expected": "AF",
+            "actual": "||||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "0-5-swap",
+            "op": "swap",
+            "expected": "FA",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "0-5-first",
+            "op": "first",
+            "expected": "A",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "0-5-last",
+            "op": "last",
+            "expected": "F",
+            "actual": "�|||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "1-0-join",
+            "op": "join",
+            "expected": "BA",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "1-0-swap",
+            "op": "swap",
+            "expected": "AB",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "1-0-first",
+            "op": "first",
+            "expected": "B",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "1-0-last",
+            "op": "last",
+            "expected": "A",
+            "actual": "�|||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "1-4-join",
+            "op": "join",
+            "expected": "BE",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "1-4-swap",
+            "op": "swap",
+            "expected": "EB",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "1-4-first",
+            "op": "first",
+            "expected": "B",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "1-4-last",
+            "op": "last",
+            "expected": "E",
+            "actual": "���|||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "2-3-join",
+            "op": "join",
+            "expected": "CD",
+            "actual": "||||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "2-3-swap",
+            "op": "swap",
+            "expected": "DC",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "2-3-first",
+            "op": "first",
+            "expected": "C",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "2-3-last",
+            "op": "last",
+            "expected": "D",
+            "actual": "�|||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "2-7-join",
+            "op": "join",
+            "expected": "CH",
+            "actual": "||||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "2-7-swap",
+            "op": "swap",
+            "expected": "HC",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "2-7-first",
+            "op": "first",
+            "expected": "C",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "2-7-last",
+            "op": "last",
+            "expected": "H",
+            "actual": "���|||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "3-2-join",
+            "op": "join",
+            "expected": "DC",
+            "actual": "||||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "3-2-swap",
+            "op": "swap",
+            "expected": "CD",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "3-2-first",
+            "op": "first",
+            "expected": "D",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "3-2-last",
+            "op": "last",
+            "expected": "C",
+            "actual": "�|||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "3-6-join",
+            "op": "join",
+            "expected": "DG",
+            "actual": "||||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "3-6-swap",
+            "op": "swap",
+            "expected": "GD",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "3-6-first",
+            "op": "first",
+            "expected": "D",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "3-6-last",
+            "op": "last",
+            "expected": "G",
+            "actual": "�|||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "4-1-join",
+            "op": "join",
+            "expected": "EB",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "4-1-swap",
+            "op": "swap",
+            "expected": "BE",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "4-1-first",
+            "op": "first",
+            "expected": "E",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "4-1-last",
+            "op": "last",
+            "expected": "B",
+            "actual": "���|||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "4-5-join",
+            "op": "join",
+            "expected": "EF",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "4-5-swap",
+            "op": "swap",
+            "expected": "FE",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "4-5-first",
+            "op": "first",
+            "expected": "E",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "4-5-last",
+            "op": "last",
+            "expected": "F",
+            "actual": "�|||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "5-0-join",
+            "op": "join",
+            "expected": "FA",
+            "actual": "||||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "5-0-swap",
+            "op": "swap",
+            "expected": "AF",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "5-0-first",
+            "op": "first",
+            "expected": "F",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "5-0-last",
+            "op": "last",
+            "expected": "A",
+            "actual": "�|||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "5-4-join",
+            "op": "join",
+            "expected": "FE",
+            "actual": "||||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "5-4-swap",
+            "op": "swap",
+            "expected": "EF",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "5-4-first",
+            "op": "first",
+            "expected": "F",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "5-4-last",
+            "op": "last",
+            "expected": "E",
+            "actual": "�|||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "6-3-join",
+            "op": "join",
+            "expected": "GD",
+            "actual": "||||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "6-3-swap",
+            "op": "swap",
+            "expected": "DG",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "6-3-first",
+            "op": "first",
+            "expected": "G",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "6-3-last",
+            "op": "last",
+            "expected": "D",
+            "actual": "�|||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "6-7-join",
+            "op": "join",
+            "expected": "GH",
+            "actual": "||||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "6-7-swap",
+            "op": "swap",
+            "expected": "HG",
+            "actual": "�||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "6-7-first",
+            "op": "first",
+            "expected": "G",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "6-7-last",
+            "op": "last",
+            "expected": "H",
+            "actual": "���|||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "7-2-join",
+            "op": "join",
+            "expected": "HC",
+            "actual": "||||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "7-2-swap",
+            "op": "swap",
+            "expected": "CH",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "7-2-first",
+            "op": "first",
+            "expected": "H",
+            "actual": "444444",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "7-2-last",
+            "op": "last",
+            "expected": "C",
+            "actual": "�|||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "7-6-join",
+            "op": "join",
+            "expected": "HG",
+            "actual": "||||||",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "7-6-swap",
+            "op": "swap",
+            "expected": "GH",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "7-6-first",
+            "op": "first",
+            "expected": "H",
+            "actual": "|||||�",
+            "stop": "budget",
+            "exact": false
+          },
+          {
+            "id": "7-6-last",
+            "op": "last",
+            "expected": "G",
+            "actual": "���|||",
+            "stop": "budget",
+            "exact": false
+          }
+        ]
+      },
+      "scores": {
+        "train": {
+          "count": 128,
+          "exact": 128,
+          "eos": 128,
+          "nll": 0.011229318747064098,
+          "by_op": {
+            "join": 32,
+            "swap": 32,
+            "first": 32,
+            "last": 32
+          },
+          "cases": [
+            {
+              "id": "0-2-join",
+              "op": "join",
+              "expected": "AC",
+              "actual": "AC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-2-swap",
+              "op": "swap",
+              "expected": "CA",
+              "actual": "CA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-2-first",
+              "op": "first",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-2-last",
+              "op": "last",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-3-join",
+              "op": "join",
+              "expected": "AD",
+              "actual": "AD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-3-swap",
+              "op": "swap",
+              "expected": "DA",
+              "actual": "DA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-3-first",
+              "op": "first",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-3-last",
+              "op": "last",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-6-join",
+              "op": "join",
+              "expected": "AG",
+              "actual": "AG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-6-swap",
+              "op": "swap",
+              "expected": "GA",
+              "actual": "GA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-6-first",
+              "op": "first",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-6-last",
+              "op": "last",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-7-join",
+              "op": "join",
+              "expected": "AH",
+              "actual": "AH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-7-swap",
+              "op": "swap",
+              "expected": "HA",
+              "actual": "HA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-7-first",
+              "op": "first",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-7-last",
+              "op": "last",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-1-join",
+              "op": "join",
+              "expected": "BB",
+              "actual": "BB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-1-swap",
+              "op": "swap",
+              "expected": "BB",
+              "actual": "BB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-1-first",
+              "op": "first",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-1-last",
+              "op": "last",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-2-join",
+              "op": "join",
+              "expected": "BC",
+              "actual": "BC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-2-swap",
+              "op": "swap",
+              "expected": "CB",
+              "actual": "CB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-2-first",
+              "op": "first",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-2-last",
+              "op": "last",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-5-join",
+              "op": "join",
+              "expected": "BF",
+              "actual": "BF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-5-swap",
+              "op": "swap",
+              "expected": "FB",
+              "actual": "FB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-5-first",
+              "op": "first",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-5-last",
+              "op": "last",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-6-join",
+              "op": "join",
+              "expected": "BG",
+              "actual": "BG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-6-swap",
+              "op": "swap",
+              "expected": "GB",
+              "actual": "GB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-6-first",
+              "op": "first",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-6-last",
+              "op": "last",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-0-join",
+              "op": "join",
+              "expected": "CA",
+              "actual": "CA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-0-swap",
+              "op": "swap",
+              "expected": "AC",
+              "actual": "AC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-0-first",
+              "op": "first",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-0-last",
+              "op": "last",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-1-join",
+              "op": "join",
+              "expected": "CB",
+              "actual": "CB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-1-swap",
+              "op": "swap",
+              "expected": "BC",
+              "actual": "BC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-1-first",
+              "op": "first",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-1-last",
+              "op": "last",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-4-join",
+              "op": "join",
+              "expected": "CE",
+              "actual": "CE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-4-swap",
+              "op": "swap",
+              "expected": "EC",
+              "actual": "EC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-4-first",
+              "op": "first",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-4-last",
+              "op": "last",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-5-join",
+              "op": "join",
+              "expected": "CF",
+              "actual": "CF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-5-swap",
+              "op": "swap",
+              "expected": "FC",
+              "actual": "FC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-5-first",
+              "op": "first",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-5-last",
+              "op": "last",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-0-join",
+              "op": "join",
+              "expected": "DA",
+              "actual": "DA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-0-swap",
+              "op": "swap",
+              "expected": "AD",
+              "actual": "AD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-0-first",
+              "op": "first",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-0-last",
+              "op": "last",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-3-join",
+              "op": "join",
+              "expected": "DD",
+              "actual": "DD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-3-swap",
+              "op": "swap",
+              "expected": "DD",
+              "actual": "DD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-3-first",
+              "op": "first",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-3-last",
+              "op": "last",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-4-join",
+              "op": "join",
+              "expected": "DE",
+              "actual": "DE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-4-swap",
+              "op": "swap",
+              "expected": "ED",
+              "actual": "ED",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-4-first",
+              "op": "first",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-4-last",
+              "op": "last",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-7-join",
+              "op": "join",
+              "expected": "DH",
+              "actual": "DH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-7-swap",
+              "op": "swap",
+              "expected": "HD",
+              "actual": "HD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-7-first",
+              "op": "first",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-7-last",
+              "op": "last",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-2-join",
+              "op": "join",
+              "expected": "EC",
+              "actual": "EC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-2-swap",
+              "op": "swap",
+              "expected": "CE",
+              "actual": "CE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-2-first",
+              "op": "first",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-2-last",
+              "op": "last",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-3-join",
+              "op": "join",
+              "expected": "ED",
+              "actual": "ED",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-3-swap",
+              "op": "swap",
+              "expected": "DE",
+              "actual": "DE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-3-first",
+              "op": "first",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-3-last",
+              "op": "last",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-6-join",
+              "op": "join",
+              "expected": "EG",
+              "actual": "EG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-6-swap",
+              "op": "swap",
+              "expected": "GE",
+              "actual": "GE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-6-first",
+              "op": "first",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-6-last",
+              "op": "last",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-7-join",
+              "op": "join",
+              "expected": "EH",
+              "actual": "EH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-7-swap",
+              "op": "swap",
+              "expected": "HE",
+              "actual": "HE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-7-first",
+              "op": "first",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-7-last",
+              "op": "last",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-1-join",
+              "op": "join",
+              "expected": "FB",
+              "actual": "FB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-1-swap",
+              "op": "swap",
+              "expected": "BF",
+              "actual": "BF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-1-first",
+              "op": "first",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-1-last",
+              "op": "last",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-2-join",
+              "op": "join",
+              "expected": "FC",
+              "actual": "FC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-2-swap",
+              "op": "swap",
+              "expected": "CF",
+              "actual": "CF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-2-first",
+              "op": "first",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-2-last",
+              "op": "last",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-5-join",
+              "op": "join",
+              "expected": "FF",
+              "actual": "FF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-5-swap",
+              "op": "swap",
+              "expected": "FF",
+              "actual": "FF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-5-first",
+              "op": "first",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-5-last",
+              "op": "last",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-6-join",
+              "op": "join",
+              "expected": "FG",
+              "actual": "FG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-6-swap",
+              "op": "swap",
+              "expected": "GF",
+              "actual": "GF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-6-first",
+              "op": "first",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-6-last",
+              "op": "last",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-0-join",
+              "op": "join",
+              "expected": "GA",
+              "actual": "GA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-0-swap",
+              "op": "swap",
+              "expected": "AG",
+              "actual": "AG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-0-first",
+              "op": "first",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-0-last",
+              "op": "last",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-1-join",
+              "op": "join",
+              "expected": "GB",
+              "actual": "GB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-1-swap",
+              "op": "swap",
+              "expected": "BG",
+              "actual": "BG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-1-first",
+              "op": "first",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-1-last",
+              "op": "last",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-4-join",
+              "op": "join",
+              "expected": "GE",
+              "actual": "GE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-4-swap",
+              "op": "swap",
+              "expected": "EG",
+              "actual": "EG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-4-first",
+              "op": "first",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-4-last",
+              "op": "last",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-5-join",
+              "op": "join",
+              "expected": "GF",
+              "actual": "GF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-5-swap",
+              "op": "swap",
+              "expected": "FG",
+              "actual": "FG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-5-first",
+              "op": "first",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-5-last",
+              "op": "last",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-0-join",
+              "op": "join",
+              "expected": "HA",
+              "actual": "HA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-0-swap",
+              "op": "swap",
+              "expected": "AH",
+              "actual": "AH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-0-first",
+              "op": "first",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-0-last",
+              "op": "last",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-3-join",
+              "op": "join",
+              "expected": "HD",
+              "actual": "HD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-3-swap",
+              "op": "swap",
+              "expected": "DH",
+              "actual": "DH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-3-first",
+              "op": "first",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-3-last",
+              "op": "last",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-4-join",
+              "op": "join",
+              "expected": "HE",
+              "actual": "HE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-4-swap",
+              "op": "swap",
+              "expected": "EH",
+              "actual": "EH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-4-first",
+              "op": "first",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-4-last",
+              "op": "last",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-7-join",
+              "op": "join",
+              "expected": "HH",
+              "actual": "HH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-7-swap",
+              "op": "swap",
+              "expected": "HH",
+              "actual": "HH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-7-first",
+              "op": "first",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-7-last",
+              "op": "last",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            }
+          ]
+        },
+        "validation": {
+          "count": 64,
+          "exact": 64,
+          "eos": 64,
+          "nll": 0.01272988846176304,
+          "by_op": {
+            "join": 16,
+            "swap": 16,
+            "first": 16,
+            "last": 16
+          },
+          "cases": [
+            {
+              "id": "0-1-join",
+              "op": "join",
+              "expected": "AB",
+              "actual": "AB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-1-swap",
+              "op": "swap",
+              "expected": "BA",
+              "actual": "BA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-1-first",
+              "op": "first",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-1-last",
+              "op": "last",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-5-join",
+              "op": "join",
+              "expected": "AF",
+              "actual": "AF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-5-swap",
+              "op": "swap",
+              "expected": "FA",
+              "actual": "FA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-5-first",
+              "op": "first",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-5-last",
+              "op": "last",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-0-join",
+              "op": "join",
+              "expected": "BA",
+              "actual": "BA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-0-swap",
+              "op": "swap",
+              "expected": "AB",
+              "actual": "AB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-0-first",
+              "op": "first",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-0-last",
+              "op": "last",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-4-join",
+              "op": "join",
+              "expected": "BE",
+              "actual": "BE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-4-swap",
+              "op": "swap",
+              "expected": "EB",
+              "actual": "EB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-4-first",
+              "op": "first",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-4-last",
+              "op": "last",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-3-join",
+              "op": "join",
+              "expected": "CD",
+              "actual": "CD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-3-swap",
+              "op": "swap",
+              "expected": "DC",
+              "actual": "DC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-3-first",
+              "op": "first",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-3-last",
+              "op": "last",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-7-join",
+              "op": "join",
+              "expected": "CH",
+              "actual": "CH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-7-swap",
+              "op": "swap",
+              "expected": "HC",
+              "actual": "HC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-7-first",
+              "op": "first",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-7-last",
+              "op": "last",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-2-join",
+              "op": "join",
+              "expected": "DC",
+              "actual": "DC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-2-swap",
+              "op": "swap",
+              "expected": "CD",
+              "actual": "CD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-2-first",
+              "op": "first",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-2-last",
+              "op": "last",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-6-join",
+              "op": "join",
+              "expected": "DG",
+              "actual": "DG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-6-swap",
+              "op": "swap",
+              "expected": "GD",
+              "actual": "GD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-6-first",
+              "op": "first",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-6-last",
+              "op": "last",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-1-join",
+              "op": "join",
+              "expected": "EB",
+              "actual": "EB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-1-swap",
+              "op": "swap",
+              "expected": "BE",
+              "actual": "BE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-1-first",
+              "op": "first",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-1-last",
+              "op": "last",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-5-join",
+              "op": "join",
+              "expected": "EF",
+              "actual": "EF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-5-swap",
+              "op": "swap",
+              "expected": "FE",
+              "actual": "FE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-5-first",
+              "op": "first",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-5-last",
+              "op": "last",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-0-join",
+              "op": "join",
+              "expected": "FA",
+              "actual": "FA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-0-swap",
+              "op": "swap",
+              "expected": "AF",
+              "actual": "AF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-0-first",
+              "op": "first",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-0-last",
+              "op": "last",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-4-join",
+              "op": "join",
+              "expected": "FE",
+              "actual": "FE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-4-swap",
+              "op": "swap",
+              "expected": "EF",
+              "actual": "EF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-4-first",
+              "op": "first",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-4-last",
+              "op": "last",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-3-join",
+              "op": "join",
+              "expected": "GD",
+              "actual": "GD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-3-swap",
+              "op": "swap",
+              "expected": "DG",
+              "actual": "DG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-3-first",
+              "op": "first",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-3-last",
+              "op": "last",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-7-join",
+              "op": "join",
+              "expected": "GH",
+              "actual": "GH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-7-swap",
+              "op": "swap",
+              "expected": "HG",
+              "actual": "HG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-7-first",
+              "op": "first",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-7-last",
+              "op": "last",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-2-join",
+              "op": "join",
+              "expected": "HC",
+              "actual": "HC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-2-swap",
+              "op": "swap",
+              "expected": "CH",
+              "actual": "CH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-2-first",
+              "op": "first",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-2-last",
+              "op": "last",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-6-join",
+              "op": "join",
+              "expected": "HG",
+              "actual": "HG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-6-swap",
+              "op": "swap",
+              "expected": "GH",
+              "actual": "GH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-6-first",
+              "op": "first",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-6-last",
+              "op": "last",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            }
+          ]
+        },
+        "holdout": {
+          "count": 64,
+          "exact": 61,
+          "eos": 64,
+          "nll": 0.04681481772568077,
+          "by_op": {
+            "join": 15,
+            "swap": 14,
+            "first": 16,
+            "last": 16
+          },
+          "cases": [
+            {
+              "id": "0-0-join",
+              "op": "join",
+              "expected": "AA",
+              "actual": "AA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-0-swap",
+              "op": "swap",
+              "expected": "AA",
+              "actual": "AA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-0-first",
+              "op": "first",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-0-last",
+              "op": "last",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-4-join",
+              "op": "join",
+              "expected": "AE",
+              "actual": "AE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-4-swap",
+              "op": "swap",
+              "expected": "EA",
+              "actual": "EA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-4-first",
+              "op": "first",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "0-4-last",
+              "op": "last",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-3-join",
+              "op": "join",
+              "expected": "BD",
+              "actual": "BD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-3-swap",
+              "op": "swap",
+              "expected": "DB",
+              "actual": "DB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-3-first",
+              "op": "first",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-3-last",
+              "op": "last",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-7-join",
+              "op": "join",
+              "expected": "BH",
+              "actual": "BH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-7-swap",
+              "op": "swap",
+              "expected": "HB",
+              "actual": "HH",
+              "stop": "eos",
+              "exact": false
+            },
+            {
+              "id": "1-7-first",
+              "op": "first",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "1-7-last",
+              "op": "last",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-2-join",
+              "op": "join",
+              "expected": "CC",
+              "actual": "CC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-2-swap",
+              "op": "swap",
+              "expected": "CC",
+              "actual": "CC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-2-first",
+              "op": "first",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-2-last",
+              "op": "last",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-6-join",
+              "op": "join",
+              "expected": "CG",
+              "actual": "CG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-6-swap",
+              "op": "swap",
+              "expected": "GC",
+              "actual": "GC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-6-first",
+              "op": "first",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "2-6-last",
+              "op": "last",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-1-join",
+              "op": "join",
+              "expected": "DB",
+              "actual": "DB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-1-swap",
+              "op": "swap",
+              "expected": "BD",
+              "actual": "BD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-1-first",
+              "op": "first",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-1-last",
+              "op": "last",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-5-join",
+              "op": "join",
+              "expected": "DF",
+              "actual": "DF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-5-swap",
+              "op": "swap",
+              "expected": "FD",
+              "actual": "FD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-5-first",
+              "op": "first",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "3-5-last",
+              "op": "last",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-0-join",
+              "op": "join",
+              "expected": "EA",
+              "actual": "EA",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-0-swap",
+              "op": "swap",
+              "expected": "AE",
+              "actual": "AE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-0-first",
+              "op": "first",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-0-last",
+              "op": "last",
+              "expected": "A",
+              "actual": "A",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-4-join",
+              "op": "join",
+              "expected": "EE",
+              "actual": "AE",
+              "stop": "eos",
+              "exact": false
+            },
+            {
+              "id": "4-4-swap",
+              "op": "swap",
+              "expected": "EE",
+              "actual": "EE",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-4-first",
+              "op": "first",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "4-4-last",
+              "op": "last",
+              "expected": "E",
+              "actual": "E",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-3-join",
+              "op": "join",
+              "expected": "FD",
+              "actual": "FD",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-3-swap",
+              "op": "swap",
+              "expected": "DF",
+              "actual": "DF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-3-first",
+              "op": "first",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-3-last",
+              "op": "last",
+              "expected": "D",
+              "actual": "D",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-7-join",
+              "op": "join",
+              "expected": "FH",
+              "actual": "FH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-7-swap",
+              "op": "swap",
+              "expected": "HF",
+              "actual": "HF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-7-first",
+              "op": "first",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "5-7-last",
+              "op": "last",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-2-join",
+              "op": "join",
+              "expected": "GC",
+              "actual": "GC",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-2-swap",
+              "op": "swap",
+              "expected": "CG",
+              "actual": "CG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-2-first",
+              "op": "first",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-2-last",
+              "op": "last",
+              "expected": "C",
+              "actual": "C",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-6-join",
+              "op": "join",
+              "expected": "GG",
+              "actual": "GG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-6-swap",
+              "op": "swap",
+              "expected": "GG",
+              "actual": "GG",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-6-first",
+              "op": "first",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "6-6-last",
+              "op": "last",
+              "expected": "G",
+              "actual": "G",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-1-join",
+              "op": "join",
+              "expected": "HB",
+              "actual": "HB",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-1-swap",
+              "op": "swap",
+              "expected": "BH",
+              "actual": "BB",
+              "stop": "eos",
+              "exact": false
+            },
+            {
+              "id": "7-1-first",
+              "op": "first",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-1-last",
+              "op": "last",
+              "expected": "B",
+              "actual": "B",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-5-join",
+              "op": "join",
+              "expected": "HF",
+              "actual": "HF",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-5-swap",
+              "op": "swap",
+              "expected": "FH",
+              "actual": "FH",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-5-first",
+              "op": "first",
+              "expected": "H",
+              "actual": "H",
+              "stop": "eos",
+              "exact": true
+            },
+            {
+              "id": "7-5-last",
+              "op": "last",
+              "expected": "F",
+              "actual": "F",
+              "stop": "eos",
+              "exact": true
+            }
+          ]
+        }
+      },
+      "primary_updates": 400,
+      "replay_updates": 20,
+      "primary_positions": 41600,
+      "primary_targets": 7987,
+      "primary_eos": 3200,
+      "replay_positions": 2080,
+      "replay_targets": 403,
+      "replay_eos": 160,
+      "recovery_bit_exact": true,
+      "losses": [
+        5.796658039093018,
+        4.529324054718018,
+        4.067968845367432,
+        3.869781494140625,
+        3.7023842334747314,
+        3.676815986633301,
+        3.6300551891326904,
+        3.3598461151123047,
+        3.385977268218994,
+        3.256261110305786,
+        3.2123918533325195,
+        3.104254961013794,
+        3.0560028553009033,
+        2.9567816257476807,
+        2.907918930053711,
+        2.78173565864563,
+        2.635136127471924,
+        2.5290839672088623,
+        2.552799940109253,
+        2.3791894912719727,
+        2.2326810359954834,
+        2.23934268951416,
+        2.114237070083618,
+        2.047919988632202,
+        1.8355504274368286,
+        1.9163371324539185,
+        1.7971817255020142,
+        1.719545602798462,
+        1.6101855039596558,
+        1.6334056854248047,
+        1.6583988666534424,
+        1.5535012483596802,
+        1.3228182792663574,
+        1.5250468254089355,
+        1.339537262916565,
+        1.315110683441162,
+        1.3569883108139038,
+        1.2425893545150757,
+        1.2881628274917603,
+        1.119194507598877,
+        1.1388018131256104,
+        1.041815161705017,
+        1.1588432788848877,
+        0.9468947052955627,
+        0.9269821643829346,
+        1.0212812423706055,
+        0.9683818221092224,
+        0.9725534319877625,
+        0.858559250831604,
+        0.852229118347168,
+        0.9111133813858032,
+        0.8593549132347107,
+        0.8735937476158142,
+        0.7827789783477783,
+        0.8513198494911194,
+        0.7445572018623352,
+        0.6949572563171387,
+        0.8167593479156494,
+        0.6960607171058655,
+        0.6822437047958374,
+        0.6787479519844055,
+        0.795917272567749,
+        0.7856253981590271,
+        0.6183333992958069,
+        0.7660359144210815,
+        0.7186050415039062,
+        0.6197205781936646,
+        0.6168943643569946,
+        0.7478813529014587,
+        0.6250867247581482,
+        0.600165605545044,
+        0.5789993405342102,
+        0.6698079109191895,
+        0.6025885939598083,
+        0.6137609481811523,
+        0.4750777781009674,
+        0.5071980953216553,
+        0.5983030796051025,
+        0.581104576587677,
+        0.47494450211524963,
+        0.5192633271217346,
+        0.4973353147506714,
+        0.4019160568714142,
+        0.5000077486038208,
+        0.4517720937728882,
+        0.5014606714248657,
+        0.4534528851509094,
+        0.4265331029891968,
+        0.44214871525764465,
+        0.40416407585144043,
+        0.3813326060771942,
+        0.4754866361618042,
+        0.4386458694934845,
+        0.4880789518356323,
+        0.39772695302963257,
+        0.3450700640678406,
+        0.45036888122558594,
+        0.43302983045578003,
+        0.3176184296607971,
+        0.41214123368263245,
+        0.3128587007522583,
+        0.3318609297275543,
+        0.3088979423046112,
+        0.27495506405830383,
+        0.414349228143692,
+        0.21342957019805908,
+        0.227858766913414,
+        0.23556751012802124,
+        0.26247793436050415,
+        0.36244872212409973,
+        0.2895965874195099,
+        0.38293078541755676,
+        0.27656519412994385,
+        0.4892212450504303,
+        0.2249971181154251,
+        0.1480531543493271,
+        0.3031802773475647,
+        0.28699514269828796,
+        0.19113680720329285,
+        0.23138487339019775,
+        0.22755001485347748,
+        0.17984069883823395,
+        0.21320152282714844,
+        0.12552817165851593,
+        0.21547432243824005,
+        0.41761836409568787,
+        0.3055400550365448,
+        0.1400151401758194,
+        0.3090989887714386,
+        0.39111605286598206,
+        0.176065593957901,
+        0.2592999339103699,
+        0.15985506772994995,
+        0.34652358293533325,
+        0.2639016807079315,
+        0.16037960350513458,
+        0.1907317340373993,
+        0.1663653403520584,
+        0.21107099950313568,
+        0.1738160252571106,
+        0.22683773934841156,
+        0.1893279105424881,
+        0.10610061883926392,
+        0.2098451554775238,
+        0.15515486896038055,
+        0.13607317209243774,
+        0.12472663074731827,
+        0.15415087342262268,
+        0.07129436731338501,
+        0.12334392219781876,
+        0.13472799956798553,
+        0.12199307233095169,
+        0.21958854794502258,
+        0.17484554648399353,
+        0.14925533533096313,
+        0.17921103537082672,
+        0.20067381858825684,
+        0.30232328176498413,
+        0.09452884644269943,
+        0.1319216787815094,
+        0.0950644388794899,
+        0.13425880670547485,
+        0.07142946124076843,
+        0.16548968851566315,
+        0.2145501971244812,
+        0.20539769530296326,
+        0.2598780691623688,
+        0.16208738088607788,
+        0.17399805784225464,
+        0.15164856612682343,
+        0.1264227330684662,
+        0.14268994331359863,
+        0.14655801653862,
+        0.11915174871683121,
+        0.2203999012708664,
+        0.1796909123659134,
+        0.12610743939876556,
+        0.14192815124988556,
+        0.09398312121629715,
+        0.22459988296031952,
+        0.17319642007350922,
+        0.11742384731769562,
+        0.17156505584716797,
+        0.08027573674917221,
+        0.15251164138317108,
+        0.1013389378786087,
+        0.16756048798561096,
+        0.2120715230703354,
+        0.1539674550294876,
+        0.09091813862323761,
+        0.16508322954177856,
+        0.0660126656293869,
+        0.20169171690940857,
+        0.06857002526521683,
+        0.16035093367099762,
+        0.1486981213092804,
+        0.09960411489009857,
+        0.13400475680828094,
+        0.044008638709783554,
+        0.07883575558662415,
+        0.12768201529979706,
+        0.13911943137645721,
+        0.0751032829284668,
+        0.07400604337453842,
+        0.07594148069620132,
+        0.13264191150665283,
+        0.058365434408187866,
+        0.11705291271209717,
+        0.11501596122980118,
+        0.04718676954507828,
+        0.17796936631202698,
+        0.06995563954114914,
+        0.15920239686965942,
+        0.061346180737018585,
+        0.1252555400133133,
+        0.07645357400178909,
+        0.09405048191547394,
+        0.08258287608623505,
+        0.05595363304018974,
+        0.045335765928030014,
+        0.050826359540224075,
+        0.10158847272396088,
+        0.06039944291114807,
+        0.06356573849916458,
+        0.052849337458610535,
+        0.03073716349899769,
+        0.061809927225112915,
+        0.05307392030954361,
+        0.045649439096450806,
+        0.0343344546854496,
+        0.04401608556509018,
+        0.05449642241001129,
+        0.061106808483600616,
+        0.029330333694815636,
+        0.04539879038929939,
+        0.03609216958284378,
+        0.041096094995737076,
+        0.03712357208132744,
+        0.024611394852399826,
+        0.04631001129746437,
+        0.026811247691512108,
+        0.03205680102109909,
+        0.02524920552968979,
+        0.03255254402756691,
+        0.02011384256184101,
+        0.029032321646809578,
+        0.020642109215259552,
+        0.021367037668824196,
+        0.014764192514121532,
+        0.02642805688083172,
+        0.035326890647411346,
+        0.02280709333717823,
+        0.018383067101240158,
+        0.019671950489282608,
+        0.022524947300553322,
+        0.026146097108721733,
+        0.017818206921219826,
+        0.02310427464544773,
+        0.021332990378141403,
+        0.018502386286854744,
+        0.019560908898711205,
+        0.021676747128367424,
+        0.015384817495942116,
+        0.014392663724720478,
+        0.014048485085368156,
+        0.02056904323399067,
+        0.019426502287387848,
+        0.015158161520957947,
+        0.017627529799938202,
+        0.016365965828299522,
+        0.014062810689210892,
+        0.013945624232292175,
+        0.01431818213313818,
+        0.01482322160154581,
+        0.014629900455474854,
+        0.014918343164026737,
+        0.01569741778075695,
+        0.013690663501620293,
+        0.013936661183834076,
+        0.01322101429104805,
+        0.012935654260218143,
+        0.016583524644374847,
+        0.014803364872932434,
+        0.010842912830412388,
+        0.01323202345520258,
+        0.015484151430428028,
+        0.014161386527121067,
+        0.012042432092130184,
+        0.013599542900919914,
+        0.016871429979801178,
+        0.009917103685438633,
+        0.011972125619649887,
+        0.011785569600760937,
+        0.011943183839321136,
+        0.011667043901979923,
+        0.010366659611463547,
+        0.010776322335004807,
+        0.011914139613509178,
+        0.010218068957328796,
+        0.015652945265173912,
+        0.010458419099450111,
+        0.010199141688644886,
+        0.013262798078358173,
+        0.009174002334475517,
+        0.01007326040416956,
+        0.010415282100439072,
+        0.011249024420976639,
+        0.008090972900390625,
+        0.0107612619176507,
+        0.013204705901443958,
+        0.009658874943852425,
+        0.009813505224883556,
+        0.010924361646175385,
+        0.009635508991777897,
+        0.010244492441415787,
+        0.009919977746903896,
+        0.010365348309278488,
+        0.008908446878194809,
+        0.00940101407468319,
+        0.009147594682872295,
+        0.010397303849458694,
+        0.009666643105447292,
+        0.008626711554825306,
+        0.009585010819137096,
+        0.007913276553153992,
+        0.009456506930291653,
+        0.01001790538430214,
+        0.0102461539208889,
+        0.007532944902777672,
+        0.009512534365057945,
+        0.009035864844918251,
+        0.010271857492625713,
+        0.007388337515294552,
+        0.008283414877951145,
+        0.008320098742842674,
+        0.00868790689855814,
+        0.007615395821630955,
+        0.008863257244229317,
+        0.008850975893437862,
+        0.0076212044805288315,
+        0.006766674108803272,
+        0.0074414643459022045,
+        0.007937472313642502,
+        0.008378864265978336,
+        0.0073534478433430195,
+        0.00762539217248559,
+        0.008131707087159157,
+        0.008025669492781162,
+        0.008350688964128494,
+        0.00799381360411644,
+        0.008089439012110233,
+        0.00685700960457325,
+        0.007387931924313307,
+        0.008559875190258026,
+        0.008196453563869,
+        0.008057212457060814,
+        0.007283999118953943,
+        0.006581662688404322,
+        0.007038641255348921,
+        0.007913176901638508,
+        0.005779148079454899,
+        0.005924467463046312,
+        0.007951886393129826,
+        0.0066382004879415035,
+        0.0064159901812672615,
+        0.005554447416216135,
+        0.006899630650877953,
+        0.005594749469310045,
+        0.007308166939765215,
+        0.006041899789124727,
+        0.0062499092891812325,
+        0.006510667037218809,
+        0.005718201398849487,
+        0.007905658334493637,
+        0.006608939729630947,
+        0.007109915371984243,
+        0.0072038318030536175,
+        0.006931173149496317,
+        0.007379401475191116,
+        0.0062727858312428,
+        0.006991214118897915,
+        0.00569168059155345,
+        0.0059027299284935,
+        0.005887004546821117,
+        0.004911219701170921,
+        0.006618402432650328,
+        0.0069213430397212505,
+        0.007134119980037212,
+        0.007281418889760971,
+        0.0056454092264175415,
+        0.006572471931576729,
+        0.005421450361609459,
+        0.006384697277098894,
+        0.0058781602419912815,
+        0.0060185459442436695,
+        0.005438094958662987,
+        0.0062090312130749226,
+        0.005765334237366915,
+        0.005650573410093784,
+        0.007142787333577871
+      ],
+      "cpu_seconds": 10.124369207,
+      "training_admission": 0,
+      "final_evaluation_admission": 0
+    }
+  },
+  "quantization": {
+    "job": 152023723859,
+    "retained_commit": "4468b138bb536ba0982b7401d7150df7a5b62597",
+    "benchmark_blob": "41f21b0e46866e5edd74b6a448fa4887f6c42365",
+    "report": {
+      "scope": "synthetic random initialized model; timings shared-process, not isolated RSS; no language qualification",
+      "integer_kernel_supported": true,
+      "contexts": [
+        {
+          "context": 256,
+          "modes": {
+            "fp32": {
+              "layers": 0,
+              "cache_parity": {
+                "max_logit_delta": 5.066394805908203e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": true,
+              "full": {
+                "synthetic_target_nll": 5.713622093200684,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.0031938139999994064,
+                  "total_seconds": 0.05040250099999355,
+                  "last_token_seconds": 0.050400702999993996,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 3.015569500000481,
+                "incremental_decisions_per_second": 311.7897429655461
+              },
+              "cache": {
+                "synthetic_target_nll": 5.713622093200684,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.0034621820000069192,
+                  "total_seconds": 0.01208180199999731,
+                  "last_token_seconds": 0.012080810000000497,
+                  "cache_bytes": 1048576
+                },
+                "ttft_ms": 3.252371499996798,
+                "incremental_decisions_per_second": 1840.5515470380788
+              }
+            },
+            "fixed-all": {
+              "layers": 16,
+              "cache_parity": {
+                "max_logit_delta": 2.980232238769531e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 8.344818591687897e-8,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.034792929887771606,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00009597462397570311,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": true,
+              "full": {
+                "synthetic_target_nll": 5.714170455932617,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.004409936000001835,
+                  "total_seconds": 0.06319468600000278,
+                  "last_token_seconds": 0.06319355700000528,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 4.2503800000019965,
+                "incremental_decisions_per_second": 243.73049409623155
+              },
+              "cache": {
+                "synthetic_target_nll": 5.714170932769775,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.0039717309999929284,
+                  "total_seconds": 0.019504066999999736,
+                  "last_token_seconds": 0.01950344499999801,
+                  "cache_bytes": 1048576
+                },
+                "ttft_ms": 3.9849289999907,
+                "incremental_decisions_per_second": 990.4540370063295
+              }
+            },
+            "fixed-ff": {
+              "layers": 8,
+              "cache_parity": {
+                "max_logit_delta": 4.172325134277344e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.026621073484420776,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.00013511557931866758,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.712850093841553,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.003506606000001966,
+                  "total_seconds": 0.06086260899999729,
+                  "last_token_seconds": 0.06086148100000344,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 3.368052500000829,
+                "incremental_decisions_per_second": 273.7002822068826
+              },
+              "cache": {
+                "synthetic_target_nll": 5.712850093841553,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.0037668319999966116,
+                  "total_seconds": 0.016444487999990542,
+                  "last_token_seconds": 0.016443785999996408,
+                  "cache_bytes": 1048576
+                },
+                "ttft_ms": 3.6618805000045995,
+                "incremental_decisions_per_second": 1225.0706294056386
+              }
+            },
+            "fixed-proj": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 5.066394805908203e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.018209606409072876,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00015322557358188327,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.7144975662231445,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.003479286000001025,
+                  "total_seconds": 0.05718858899999191,
+                  "last_token_seconds": 0.05718776099999445,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 3.3038559999951644,
+                "incremental_decisions_per_second": 284.86868152000403
+              },
+              "cache": {
+                "synthetic_target_nll": 5.7144975662231445,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.00368761699999709,
+                  "total_seconds": 0.014733191000004808,
+                  "last_token_seconds": 0.01473260299999879,
+                  "cache_bytes": 1048576
+                },
+                "ttft_ms": 3.620508000004463,
+                "incremental_decisions_per_second": 1400.6227355433123
+              }
+            },
+            "fixed-qkv": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 5.811452865600586e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.004854412749409676,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.00003271482834643624,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.713435173034668,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.004120028999992087,
+                  "total_seconds": 0.05586476999999945,
+                  "last_token_seconds": 0.05586353699999336,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 3.181433000001732,
+                "incremental_decisions_per_second": 289.68933377873503
+              },
+              "cache": {
+                "synthetic_target_nll": 5.713435173034668,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.005022503000006395,
+                  "total_seconds": 0.016038217000001964,
+                  "last_token_seconds": 0.01603727299999491,
+                  "cache_bytes": 1048576
+                },
+                "ttft_ms": 3.539117999999064,
+                "incremental_decisions_per_second": 1370.4359059688175
+              }
+            },
+            "dynamic-ff": {
+              "layers": 8,
+              "cache_parity": {
+                "max_logit_delta": 0.0359325110912323,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00026777230139285457,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.03162290155887604,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.00016741312669132924,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": false,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.712665557861328,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.003352974999998537,
+                  "total_seconds": 0.05564964699999564,
+                  "last_token_seconds": 0.05564866799998924,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 3.138316000004693,
+                "incremental_decisions_per_second": 297.69420654625196
+              },
+              "cache": {
+                "synthetic_target_nll": 5.714195251464844,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.0035223699999988867,
+                  "total_seconds": 0.014663596000005441,
+                  "last_token_seconds": 0.01466295400000206,
+                  "cache_bytes": 1048576
+                },
+                "ttft_ms": 3.4707975000003444,
+                "incremental_decisions_per_second": 1393.5843002132967
+              }
+            },
+            "dynamic-proj": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 0.022084474563598633,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.00008794613891416336,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.022444814443588257,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00018977938688746754,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": false,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.7147064208984375,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.00349725699999226,
+                  "total_seconds": 0.05610023399999875,
+                  "last_token_seconds": 0.05609922600000061,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 3.324976999991236,
+                "incremental_decisions_per_second": 289.8268990489486
+              },
+              "cache": {
+                "synthetic_target_nll": 5.714203834533691,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.003732120999998756,
+                  "total_seconds": 0.014419266999993852,
+                  "last_token_seconds": 0.01441874900000073,
+                  "cache_bytes": 1048576
+                },
+                "ttft_ms": 4.117512999997075,
+                "incremental_decisions_per_second": 1335.6208065676717
+              }
+            },
+            "dynamic-qkv": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 0.0009441673755645752,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.000008345551916755234,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.005538949742913246,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.000008095250891848593,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": false,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.713668346405029,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.0032990960000063296,
+                  "total_seconds": 0.05324899500000413,
+                  "last_token_seconds": 0.0532481190000027,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 3.096578000004513,
+                "incremental_decisions_per_second": 290.834837426131
+              },
+              "cache": {
+                "synthetic_target_nll": 5.713620662689209,
+                "free": {
+                  "ids": [
+                    62,
+                    62,
+                    62,
+                    245,
+                    245,
+                    245,
+                    245,
+                    245,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.003532999000000814,
+                  "total_seconds": 0.015136888999990106,
+                  "last_token_seconds": 0.015136114999990014,
+                  "cache_bytes": 1048576
+                },
+                "ttft_ms": 3.459845999998379,
+                "incremental_decisions_per_second": 1506.6441500375702
+              }
+            }
+          }
+        },
+        {
+          "context": 512,
+          "modes": {
+            "fp32": {
+              "layers": 0,
+              "cache_parity": {
+                "max_logit_delta": 5.960464477539062e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": true,
+              "full": {
+                "synthetic_target_nll": 5.685234069824219,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    27,
+                    181,
+                    181,
+                    181,
+                    181,
+                    181,
+                    140,
+                    140
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.00642164399999956,
+                  "total_seconds": 0.10585870799999952,
+                  "last_token_seconds": 0.10585760200000038,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 6.232251500009056,
+                "incremental_decisions_per_second": 147.9224265605074
+              },
+              "cache": {
+                "synthetic_target_nll": 5.685234069824219,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    27,
+                    181,
+                    181,
+                    181,
+                    181,
+                    181,
+                    140,
+                    140
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.006620083999990811,
+                  "total_seconds": 0.015865838999999937,
+                  "last_token_seconds": 0.015865148999992584,
+                  "cache_bytes": 2097152
+                },
+                "ttft_ms": 6.648898500003497,
+                "incremental_decisions_per_second": 1707.0300561893243
+              }
+            },
+            "fixed-all": {
+              "layers": 16,
+              "cache_parity": {
+                "max_logit_delta": 2.682209014892578e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.035324469208717346,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00008622135739932979,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.685724258422852,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    27,
+                    181,
+                    181,
+                    181,
+                    181,
+                    181,
+                    140,
+                    140
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.007251705000001607,
+                  "total_seconds": 0.12090021299999876,
+                  "last_token_seconds": 0.12089920100000029,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 7.050824500005604,
+                "incremental_decisions_per_second": 110.96064313647021
+              },
+              "cache": {
+                "synthetic_target_nll": 5.685724258422852,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    27,
+                    181,
+                    181,
+                    181,
+                    181,
+                    181,
+                    140,
+                    140
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.007298966999996992,
+                  "total_seconds": 0.023522004000000152,
+                  "last_token_seconds": 0.02352122599999973,
+                  "cache_bytes": 2097152
+                },
+                "ttft_ms": 7.22872450000267,
+                "incremental_decisions_per_second": 946.6239162895963
+              }
+            },
+            "fixed-ff": {
+              "layers": 8,
+              "cache_parity": {
+                "max_logit_delta": 3.2782554626464844e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.02917546033859253,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.000021135974771047117,
+                "free_ids_equal": false,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.685354232788086,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    108,
+                    108,
+                    212,
+                    212,
+                    210,
+                    117,
+                    107,
+                    208,
+                    208,
+                    208,
+                    208,
+                    208
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.006731466999994495,
+                  "total_seconds": 0.11446982100000014,
+                  "last_token_seconds": 0.11446886699999936,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 6.659450500002606,
+                "incremental_decisions_per_second": 135.4996866660117
+              },
+              "cache": {
+                "synthetic_target_nll": 5.685354232788086,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    108,
+                    108,
+                    212,
+                    212,
+                    210,
+                    117,
+                    107,
+                    208,
+                    208,
+                    208,
+                    208,
+                    208
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.007099379999999655,
+                  "total_seconds": 0.02048663900001202,
+                  "last_token_seconds": 0.02048567300001025,
+                  "cache_bytes": 2097152
+                },
+                "ttft_ms": 7.004157500006158,
+                "incremental_decisions_per_second": 1148.6053327758113
+              }
+            },
+            "fixed-proj": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 5.662441253662109e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.019439056515693665,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00036140839400133906,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.687288761138916,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    27,
+                    181,
+                    181,
+                    181,
+                    181,
+                    181,
+                    140,
+                    140
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.006841670000000022,
+                  "total_seconds": 0.11359396600001048,
+                  "last_token_seconds": 0.11359291000000837,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 6.694285500003616,
+                "incremental_decisions_per_second": 141.6398073919499
+              },
+              "cache": {
+                "synthetic_target_nll": 5.687288761138916,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    27,
+                    181,
+                    181,
+                    181,
+                    181,
+                    181,
+                    140,
+                    140
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.007192941999988989,
+                  "total_seconds": 0.02188868099999297,
+                  "last_token_seconds": 0.021887870000000476,
+                  "cache_bytes": 2097152
+                },
+                "ttft_ms": 7.073746499997924,
+                "incremental_decisions_per_second": 1311.7260570317026
+              }
+            },
+            "fixed-qkv": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 0.00000713299959897995,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 8.387765038087025e-8,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.004190180450677872,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.00005644647230518274,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": true,
+              "full": {
+                "synthetic_target_nll": 5.684913158416748,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    27,
+                    181,
+                    181,
+                    181,
+                    181,
+                    181,
+                    140,
+                    140
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.007179368999999269,
+                  "total_seconds": 0.11159691099999236,
+                  "last_token_seconds": 0.11159595199998762,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 6.533775000001185,
+                "incremental_decisions_per_second": 145.04880824708178
+              },
+              "cache": {
+                "synthetic_target_nll": 5.684913635253906,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    27,
+                    181,
+                    181,
+                    181,
+                    181,
+                    181,
+                    140,
+                    140
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.008004692000000091,
+                  "total_seconds": 0.019959554999999796,
+                  "last_token_seconds": 0.019958514000009586,
+                  "cache_bytes": 2097152
+                },
+                "ttft_ms": 7.876502999998536,
+                "incremental_decisions_per_second": 1228.8506105562803
+              }
+            },
+            "dynamic-ff": {
+              "layers": 8,
+              "cache_parity": {
+                "max_logit_delta": 0.04118209332227707,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.00017035698003353694,
+                "free_ids_equal": false,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.035743750631809235,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00042724863287157966,
+                "free_ids_equal": false,
+                "free_stop_equal": true
+              },
+              "cache_pass": false,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.6876630783081055,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    53,
+                    122,
+                    208,
+                    208,
+                    208,
+                    208,
+                    208,
+                    208
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.006489308999988452,
+                  "total_seconds": 0.10698978599999975,
+                  "last_token_seconds": 0.10698870299999896,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 6.3329235000040285,
+                "incremental_decisions_per_second": 149.7267628817886
+              },
+              "cache": {
+                "synthetic_target_nll": 5.686694145202637,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    108,
+                    108,
+                    212,
+                    212,
+                    210,
+                    117,
+                    107,
+                    208,
+                    208,
+                    208,
+                    208,
+                    208
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.007256874000006519,
+                  "total_seconds": 0.019462572000009004,
+                  "last_token_seconds": 0.01946204200000068,
+                  "cache_bytes": 2097152
+                },
+                "ttft_ms": 7.24743850000209,
+                "incremental_decisions_per_second": 1312.4403331817477
+              }
+            },
+            "dynamic-proj": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 0.02203744649887085,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.0004385397924351331,
+                "free_ids_equal": false,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.020657718181610107,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.000454758949240075,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": false,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.687819480895996,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    27,
+                    181,
+                    181,
+                    181,
+                    181,
+                    181,
+                    140,
+                    140
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.006649159999994936,
+                  "total_seconds": 0.11076193899999964,
+                  "last_token_seconds": 0.11076093599999126,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 6.6181039999975155,
+                "incremental_decisions_per_second": 141.81091929423985
+              },
+              "cache": {
+                "synthetic_target_nll": 5.6853251457214355,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    108,
+                    108,
+                    212,
+                    212,
+                    210,
+                    117,
+                    107,
+                    208,
+                    208,
+                    208,
+                    208,
+                    208
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.0071692169999977295,
+                  "total_seconds": 0.018668766000004666,
+                  "last_token_seconds": 0.018668079999997644,
+                  "cache_bytes": 2097152
+                },
+                "ttft_ms": 6.990840499994988,
+                "incremental_decisions_per_second": 1323.6871251927032
+              }
+            },
+            "dynamic-qkv": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 0.0004954934120178223,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.0000020127754211118898,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.005279898643493652,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00008672459489389439,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": false,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.685727119445801,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    27,
+                    181,
+                    181,
+                    181,
+                    181,
+                    181,
+                    140,
+                    140
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.0063704639999997426,
+                  "total_seconds": 0.1059791400000023,
+                  "last_token_seconds": 0.10597810000000152,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 6.290951000003986,
+                "incremental_decisions_per_second": 130.50579364810508
+              },
+              "cache": {
+                "synthetic_target_nll": 5.685715675354004,
+                "free": {
+                  "ids": [
+                    258,
+                    258,
+                    258,
+                    258,
+                    241,
+                    241,
+                    241,
+                    247,
+                    27,
+                    181,
+                    181,
+                    181,
+                    181,
+                    181,
+                    140,
+                    140
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.006693566999999234,
+                  "total_seconds": 0.01800266200000067,
+                  "last_token_seconds": 0.018002041000002578,
+                  "cache_bytes": 2097152
+                },
+                "ttft_ms": 6.574689499998954,
+                "incremental_decisions_per_second": 1375.3661109969416
+              }
+            }
+          }
+        },
+        {
+          "context": 1024,
+          "modes": {
+            "fp32": {
+              "layers": 0,
+              "cache_parity": {
+                "max_logit_delta": 5.587935447692871e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": true,
+              "full": {
+                "synthetic_target_nll": 5.673025608062744,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.014431053999999222,
+                  "total_seconds": 0.22888790799999015,
+                  "last_token_seconds": 0.22888610799999753,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 14.917217499991864,
+                "incremental_decisions_per_second": 63.90647337043206
+              },
+              "cache": {
+                "synthetic_target_nll": 5.673025608062744,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.014134044000002177,
+                  "total_seconds": 0.024679903999995645,
+                  "last_token_seconds": 0.024679282999997554,
+                  "cache_bytes": 4194304
+                },
+                "ttft_ms": 14.025835500007133,
+                "incremental_decisions_per_second": 1485.9133188509263
+              }
+            },
+            "fixed-all": {
+              "layers": 16,
+              "cache_parity": {
+                "max_logit_delta": 2.980232238769531e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.03451564908027649,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.00007052081259140142,
+                "free_ids_equal": false,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.672625541687012,
+                "free": {
+                  "ids": [
+                    7,
+                    53,
+                    168,
+                    147,
+                    147,
+                    147,
+                    147,
+                    117,
+                    117,
+                    199,
+                    199,
+                    199,
+                    199,
+                    199,
+                    199,
+                    199
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.018441683000006037,
+                  "total_seconds": 0.24633244000000332,
+                  "last_token_seconds": 0.24633070800000212,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 17.931426499998793,
+                "incremental_decisions_per_second": 59.515154083800496
+              },
+              "cache": {
+                "synthetic_target_nll": 5.672625541687012,
+                "free": {
+                  "ids": [
+                    7,
+                    53,
+                    168,
+                    147,
+                    147,
+                    147,
+                    147,
+                    117,
+                    117,
+                    199,
+                    199,
+                    199,
+                    199,
+                    199,
+                    199,
+                    199
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.017367259000010904,
+                  "total_seconds": 0.03558706600000505,
+                  "last_token_seconds": 0.03558623900001123,
+                  "cache_bytes": 4194304
+                },
+                "ttft_ms": 17.552070000000697,
+                "incremental_decisions_per_second": 843.9966685763876
+              }
+            },
+            "fixed-ff": {
+              "layers": 8,
+              "cache_parity": {
+                "max_logit_delta": 2.980232238769531e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.030467063188552856,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.000012523958374366373,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": true,
+              "full": {
+                "synthetic_target_nll": 5.673096656799316,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.01686267200000202,
+                  "total_seconds": 0.2898623060000034,
+                  "last_token_seconds": 0.28986057299999857,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 17.23462850000601,
+                "incremental_decisions_per_second": 53.60083571278483
+              },
+              "cache": {
+                "synthetic_target_nll": 5.673096656799316,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.021101368000003617,
+                  "total_seconds": 0.03663027499999316,
+                  "last_token_seconds": 0.0366295139999977,
+                  "cache_bytes": 4194304
+                },
+                "ttft_ms": 20.74965199999923,
+                "incremental_decisions_per_second": 1003.2888812818517
+              }
+            },
+            "fixed-proj": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 5.364418029785156e-7,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.0202978253364563,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00039757263832806977,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": true,
+              "full": {
+                "synthetic_target_nll": 5.675281047821045,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.013995362999992267,
+                  "total_seconds": 0.23170836699999597,
+                  "last_token_seconds": 0.2317064279999954,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 14.422552500001018,
+                "incremental_decisions_per_second": 64.1528438939662
+              },
+              "cache": {
+                "synthetic_target_nll": 5.675281047821045,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.015285477000006154,
+                  "total_seconds": 0.028829581000010762,
+                  "last_token_seconds": 0.028828928999999448,
+                  "cache_bytes": 4194304
+                },
+                "ttft_ms": 15.524839000001123,
+                "incremental_decisions_per_second": 1086.0120060797994
+              }
+            },
+            "fixed-qkv": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 0.000001519918441772461,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": -8.405748153084147e-8,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.003402799367904663,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.00004841476525940802,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": true,
+              "cross_precision_pass": true,
+              "full": {
+                "synthetic_target_nll": 5.672750949859619,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.014155016000003684,
+                  "total_seconds": 0.2260894049999962,
+                  "last_token_seconds": 0.22608790799999667,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 13.934022999997353,
+                "incremental_decisions_per_second": 58.931482412285376
+              },
+              "cache": {
+                "synthetic_target_nll": 5.672750473022461,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.017362766999994506,
+                  "total_seconds": 0.036873924999994756,
+                  "last_token_seconds": 0.03687312200000292,
+                  "cache_bytes": 4194304
+                },
+                "ttft_ms": 15.051137500002199,
+                "incremental_decisions_per_second": 1038.4666748777393
+              }
+            },
+            "dynamic-ff": {
+              "layers": 8,
+              "cache_parity": {
+                "max_logit_delta": 0.03280557692050934,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.00002034943169582082,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.035246968269348145,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": -0.0004179976174220057,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": false,
+              "cross_precision_pass": true,
+              "full": {
+                "synthetic_target_nll": 5.670654296875,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.014825242000000571,
+                  "total_seconds": 0.24714777399999832,
+                  "last_token_seconds": 0.24714618299999813,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 15.088330499999358,
+                "incremental_decisions_per_second": 62.49862242619758
+              },
+              "cache": {
+                "synthetic_target_nll": 5.670538902282715,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.015319574000002945,
+                  "total_seconds": 0.02885025700000199,
+                  "last_token_seconds": 0.02884962500000654,
+                  "cache_bytes": 4194304
+                },
+                "ttft_ms": 15.578911499993353,
+                "incremental_decisions_per_second": 1114.3446089893878
+              }
+            },
+            "dynamic-proj": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 0.026429802179336548,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00009345623163969918,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.025082305073738098,
+                "argmax_matches": 15,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00011943989832219337,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": false,
+              "cross_precision_pass": false,
+              "full": {
+                "synthetic_target_nll": 5.673703193664551,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.01417462999999941,
+                  "total_seconds": 0.23515124799999398,
+                  "last_token_seconds": 0.23514983999999117,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 14.021218500005261,
+                "incremental_decisions_per_second": 69.87421551170186
+              },
+              "cache": {
+                "synthetic_target_nll": 5.674233436584473,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.01611712700000112,
+                  "total_seconds": 0.029169908000000078,
+                  "last_token_seconds": 0.02916924000000165,
+                  "cache_bytes": 4194304
+                },
+                "ttft_ms": 15.731802499999503,
+                "incremental_decisions_per_second": 1148.1699988155588
+              }
+            },
+            "dynamic-qkv": {
+              "layers": 4,
+              "cache_parity": {
+                "max_logit_delta": 0.00027292966842651367,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.0000026896716525115494,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "fp32_parity": {
+                "max_logit_delta": 0.003978699445724487,
+                "argmax_matches": 16,
+                "forced_decisions": 16,
+                "relative_nll_delta": 0.00001395286637695392,
+                "free_ids_equal": true,
+                "free_stop_equal": true
+              },
+              "cache_pass": false,
+              "cross_precision_pass": true,
+              "full": {
+                "synthetic_target_nll": 5.673104763031006,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.014055431999992152,
+                  "total_seconds": 0.22860032200000546,
+                  "last_token_seconds": 0.22859812500000487,
+                  "cache_bytes": 0
+                },
+                "ttft_ms": 15.538391000006868,
+                "incremental_decisions_per_second": 63.34255241251622
+              },
+              "cache": {
+                "synthetic_target_nll": 5.673120021820068,
+                "free": {
+                  "ids": [
+                    7,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    122,
+                    217,
+                    217,
+                    145,
+                    145,
+                    145,
+                    145
+                  ],
+                  "stop_reason": "budget",
+                  "first_seconds": 0.022450477000006686,
+                  "total_seconds": 0.03584644400000059,
+                  "last_token_seconds": 0.035845876000010435,
+                  "cache_bytes": 4194304
+                },
+                "ttft_ms": 15.32039550000519,
+                "incremental_decisions_per_second": 1184.88405494774
+              }
+            }
+          }
+        }
+      ],
+      "cpu_seconds": 50.690469312999994,
+      "peak_process_rss_kib": 485336,
+      "optimizer_updates": 0,
+      "training_admission": 0
+    }
+  },
+  "tests": {
+    "job": 152023723073,
+    "retained_commit": "6b32c725302c483b2de66bb14b359dc372f04b0f",
+    "this_batch": 73,
+    "new": 8,
+    "prior_reexecuted": 65,
+    "distinct_verified_cumulative": 106
+  },
+  "audit": {
+    "failed_run": 49393691858,
+    "failure": "git archive path relative to wrong directory",
+    "repair_commit": "dbc9e7fb325a9c11bfc482c1f40e1e80fa6ddce4",
+    "run": 49393916159,
+    "job": 152025240491,
+    "retained_commit": "8ec8fa88f08017c7f62df9bfc15619642ae95822",
+    "report": {
+      "scope": "independent binary and synthetic-score reproduction only",
+      "hashes": {
+        "benchmark.json": "d26252a5ec7a8b8a99875ecf66b4cb4c4bf2b11af131304ceb1b665a8b817783",
+        "fixtures.json": "583e9b37ba4619aebaf240ccf67be355a849b7e9022e7e6c462637db4403fde4",
+        "synthetic-step400.pt": "117a61614f16989baa166a022cdc1aca66fde0c5da7f0ef3b63ad8a571c52e6b",
+        "synthetic-fp32.safetensors": "98fa491d8efe066defcdf6186577b70ba77dff4c6c57d2abdb168c49a343c2d1",
+        "execution-source.txt": "dd0be2430e2cb5a9c72c0057ff412ec7bc8ac63c964b5039b4dfff0941e561fa"
+      },
+      "weights_tensors": 52,
+      "optimizer_states": 52,
+      "primary": {
+        "positions": 41600,
+        "targets": 7987,
+        "eos": 3200
+      },
+      "replay": {
+        "positions": 2080,
+        "targets": 403,
+        "eos": 160
+      },
+      "scores": {
+        "train": {
+          "count": 128,
+          "exact": 128,
+          "eos": 128,
+          "nll": 0.011229318747064098,
+          "by_op": {
+            "join": 32,
+            "swap": 32,
+            "first": 32,
+            "last": 32
+          }
+        },
+        "validation": {
+          "count": 64,
+          "exact": 64,
+          "eos": 64,
+          "nll": 0.01272988846176304,
+          "by_op": {
+            "join": 16,
+            "swap": 16,
+            "first": 16,
+            "last": 16
+          }
+        },
+        "holdout": {
+          "count": 64,
+          "exact": 61,
+          "eos": 64,
+          "nll": 0.04681481772568077,
+          "by_op": {
+            "join": 15,
+            "swap": 14,
+            "first": 16,
+            "last": 16
+          }
+        }
+      },
+      "all_case_outcomes_reproduced": true,
+      "training_admission": 0,
+      "final_evaluation_admission": 0,
+      "optimizer_updates": 0
+    }
+  },
+  "manifests": {
+    "learning": "d26252a5ec7a8b8a99875ecf66b4cb4c4bf2b11af131304ceb1b665a8b817783  benchmark.json\n583e9b37ba4619aebaf240ccf67be355a849b7e9022e7e6c462637db4403fde4  fixtures.json\n117a61614f16989baa166a022cdc1aca66fde0c5da7f0ef3b63ad8a571c52e6b  synthetic-step400.pt\n98fa491d8efe066defcdf6186577b70ba77dff4c6c57d2abdb168c49a343c2d1  synthetic-fp32.safetensors\ndd0be2430e2cb5a9c72c0057ff412ec7bc8ac63c964b5039b4dfff0941e561fa  execution-source.txt\n",
+    "quantization": "2e4a3899496de4eecf1c01186bea88359f99d4ac1e776add3605933788570c8e  benchmark.json\ndd0be2430e2cb5a9c72c0057ff412ec7bc8ac63c964b5039b4dfff0941e561fa  execution-source.txt\n",
+    "tests": "954a56646740e07baf8a47bdd8310004a863fe9e9f80328526d53cc9848b93dd  tests.log\ndd0be2430e2cb5a9c72c0057ff412ec7bc8ac63c964b5039b4dfff0941e561fa  execution-source.txt\n",
+    "audit": "eee1fd8391e7dc16212fc9609bc29d35dbfe4999ef0ac5b08728b778aa72a48d  audit.json\n734f832ad34c0f6d38fac11a714cd646b4021fbba5a0dee77aa71369dc355972  execution-source.txt\n"
+  },
+  "decision": {
+    "preferred_inference": "FP32 KV cache",
+    "fixed_scale": "12/12 same-precision cache parity; no all-context cross-precision pass; slower than FP32",
+    "dynamic": "rejected all nine cache parity combinations",
+    "synthetic_checkpoint": "retained research only, no architecture promotion"
+  },
+  "private_review": {
+    "source": "review_app58.py",
+    "scope": "local terminal, source integrity and item hash checks, private SQLite, signed export; fictional test records only",
+    "genuine_approvals": 0,
+    "live_identity_enrollment": false
+  },
+  "resource_limits": {
+    "learning_process_cpu_cap": 600,
+    "quant_process_cpu_cap": 600,
+    "audit_process_cpu_cap": 120,
+    "learning_measured_cpu_seconds": 10.124369207,
+    "quant_measured_cpu_seconds": 50.690469312999994,
+    "global_distributed_ledger_enforcement": false
+  },
+  "training_admission": 0,
+  "final_evaluation_admission": 0,
+  "real_training_authorized": false,
+  "nano_disposition_blob": "0b7b511322bf25104bfa9069e73771762ca59853",
+  "nano_further_updates": 0,
+  "limitations": [
+    "shared operand alphabet and templates; ordered pair split only, not independent natural-language or novel-symbol generalization",
+    "no independent human source/evaluation approval",
+    "quantization timing shared process not isolated per-mode RSS",
+    "private terminal utility trusted local directory, not authenticated multi-user application",
+    "individual process CPU caps not aggregate distributed persistent accounting; prior ledger and original real pilot charter unchanged"
+  ],
+  "promotion": "blocked"
+}
