@@ -1,0 +1,52 @@
+name: OTL Flash M2 pilot budget and independent review intake
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash53-controls.yml]
+permissions:
+  contents: write
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/flash_m0
+          python -m py_compile budget53.py review53.py
+          mkdir "$RUNNER_TEMP/otl-result"
+          python -m unittest -v test_budget_review53.py 2>&1 | tee "$RUNNER_TEMP/otl-result/tests.log"
+          python review53.py "$RUNNER_TEMP/otl-review"
+          cp "$RUNNER_TEMP/otl-review/"* "$RUNNER_TEMP/otl-result/"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum *.json tests.log > SHA256SUMS)
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation53/controls-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          # Create a data-only snapshot. No workflow files, no source history changes.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/otl-output-index"
+          git read-tree --empty
+          git add -f "$dest"
+          tree=$(git write-tree)
+          test -z "$(git ls-tree -r --name-only "$tree" | grep '^\.github/' || true)"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result_commit=$(printf 'research(flash53): immutable data-only output [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          branch=research/flash53-controls-${GITHUB_RUN_ID}
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "$result_commit:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$result_commit"
+          printf 'F40_RETAINED %s %s\n' "$result_commit" "$branch"
