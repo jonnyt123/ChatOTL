@@ -18,7 +18,12 @@ def baseline(parent,old,out):
     rows=fixtures();reports={}
     for arm in ('frozen','continue','fresh'):
         m,_,_=restore58(parent,400) if arm=='frozen' else load59(old/arm/'checkpoint.pt',1200,arm,parent)
-        reports[arm]={p:score59(m,[r for r in rows if r['split']==p]) for p in sorted({r['split'] for r in rows})}
+        tok=Tokenizer();m.eval();cases={}
+        for r in rows:
+            d=decode(m,[BOS,USER]+tok.encode(r['prompt'])+[ASSISTANT],12,True)
+            a=tok.decode(d['ids'],errors='replace')
+            cases.setdefault(r['split'],[]).append(dict(id=r['id'],actual=a,expected=r['answer'],stop=d['stop_reason'],exact=a==r['answer'] and d['stop_reason']=='eos',malformed=not(a=='?' or bool(a) and all(c in r['symbols'] for c in a) and len(a)<=8),false_abstention=a=='?' and r['answer']!='?'))
+        reports[arm]={p:dict(count=len(v),exact=sum(x['exact'] for x in v),eos=sum(x['stop']=='eos' for x in v),malformed=sum(x['malformed'] for x in v),false_abstention=sum(x['false_abstention'] for x in v),cases=v) for p,v in cases.items()}
     (out/'benchmark.json').write_text(json.dumps(dict(scope='raw prompt causal baselines; pointer receives structured operands; not matched interface',scores=reports,primary_updates=0,replay_updates=0),indent=2)+'\n')
 @torch.inference_mode()
 def inference(root,out):
