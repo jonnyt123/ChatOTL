@@ -130,7 +130,7 @@ def execute(m,ins,s,composed=False,cache=True):
     trace=[]
     for p in parts:
         s,stop,seq=generate(m,p,s,cache);trace+=seq
-        if stop!='eos' or not s or '?' in s:return s,stop,trace
+        if stop!='eos' or not s or '?' in s or len(s)>N:return s,stop if len(s)<=N else 'invalid',trace
     return s,'eos',trace
 @torch.inference_mode()
 def score(m,rows,composed=False):
