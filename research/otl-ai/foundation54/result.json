@@ -1,0 +1,392 @@
+{
+  "milestone": "Foundation54 Flash tokenizer, context feasibility and executor controls",
+  "base": "21029a3272df4f9dc5e91dc135abbcf4273bb988",
+  "status": "engineering and read-only corpus accounting passed; real training blocked",
+  "run": 49218967540,
+  "execution_source": "d522bef90ee46bdbe4922ad6f5112cdcb43160d3",
+  "context": {
+    "job": 151415909232,
+    "retained_commit": "e9a3faa3dd4e080ee47e7e16f25d0fc465b6c6dd",
+    "benchmark_blob": "ba8d81f8732acfd439a28770d9b9adf7e5d75650",
+    "tokenizer_vocab": 443,
+    "merges": 182,
+    "hierarchical_merges": 173,
+    "train_fixtures": 48,
+    "validation_fixtures": 16,
+    "validation_bytes": 4278,
+    "validation_tokens": 101,
+    "contexts": [
+      {
+        "context": 256,
+        "parameters": 727936,
+        "batch": 1,
+        "supervised_targets": 128,
+        "forward_median_ms": 2.9971669999966366,
+        "forward_backward_ms": 12.46309900000142,
+        "peak_rss_kib": 432068,
+        "future_invariance_max_delta": 0,
+        "loss": 5.595387935638428,
+        "optimizer_updates": 0,
+        "cross_context_prefix_max_delta": 0
+      },
+      {
+        "context": 512,
+        "parameters": 760704,
+        "batch": 1,
+        "supervised_targets": 256,
+        "forward_median_ms": 6.0541760000063505,
+        "forward_backward_ms": 24.235631000003366,
+        "peak_rss_kib": 442408,
+        "future_invariance_max_delta": 0,
+        "loss": 5.582987308502197,
+        "optimizer_updates": 0,
+        "cross_context_prefix_max_delta": 0
+      },
+      {
+        "context": 1024,
+        "parameters": 826240,
+        "batch": 1,
+        "supervised_targets": 512,
+        "forward_median_ms": 14.391557999999804,
+        "forward_backward_ms": 53.34261699999843,
+        "peak_rss_kib": 466668,
+        "future_invariance_max_delta": 0,
+        "loss": 5.593159198760986,
+        "optimizer_updates": 0,
+        "cross_context_prefix_max_delta": 0
+      }
+    ],
+    "hierarchical_model_forward_verified": true,
+    "exact_eos_boundary_verified": true,
+    "tokenizer_manifest_equal_across_jobs": true
+  },
+  "accounting": {
+    "job": 151415908919,
+    "retained_commit": "6561d77a0322ce0f032a0da3956d13a96cac69b2",
+    "blob": "873d74ef95aa8b0a08db6632d35526249aff9727",
+    "foundation53_survivors": 15773,
+    "foundation53_survivor_hash": "19afeae01159c340829d96c746aa2f68800e933d6c36c7bb61c1ae16ab5edec0",
+    "additional_screen": {
+      "flag_counts": {
+        "sensitive_topic_extended": 12,
+        "payment_like": 5
+      },
+      "direct_records": 17,
+      "groups": 12,
+      "excluded": 75,
+      "survivors": 15698,
+      "survivor_ids_sha256": "352f2db34953684e15182f4d493b4d8748fdc892751a0f21b2353063587d0891",
+      "scope": "additional heuristic flags only; no approval"
+    },
+    "distributions": {
+      "foundation53_survivors": {
+        "train": {
+          "answer_utf8_bytes": 10261949,
+          "tokenizers": {
+            "bytes": {
+              "count": 15005,
+              "sum_positions": 11957792,
+              "min": 7,
+              "max": 4006,
+              "p50": 653,
+              "p90": 1662,
+              "p95": 1885,
+              "p99": 2163,
+              "fits": {
+                "256": 2811,
+                "512": 6105,
+                "1024": 10213
+              },
+              "response_targets": 10276954
+            },
+            "pairs": {
+              "count": 15005,
+              "sum_positions": 10723526,
+              "min": 7,
+              "max": 3656,
+              "p50": 586,
+              "p90": 1491,
+              "p95": 1695,
+              "p99": 1938,
+              "fits": {
+                "256": 3240,
+                "512": 6689,
+                "1024": 10952
+              },
+              "response_targets": 9211797
+            },
+            "hierarchical": {
+              "count": 15005,
+              "sum_positions": 11434805,
+              "min": 7,
+              "max": 3815,
+              "p50": 625,
+              "p90": 1587,
+              "p95": 1801,
+              "p99": 2064,
+              "fits": {
+                "256": 2972,
+                "512": 6320,
+                "1024": 10512
+              },
+              "response_targets": 9822704
+            }
+          },
+          "fit_all_tokenizers": {
+            "256": 2811,
+            "512": 6105,
+            "1024": 10213
+          }
+        },
+        "validation": {
+          "answer_utf8_bytes": 514863,
+          "tokenizers": {
+            "bytes": {
+              "count": 768,
+              "sum_positions": 615012,
+              "min": 32,
+              "max": 3565,
+              "p50": 634,
+              "p90": 1711,
+              "p95": 1887,
+              "p99": 2242,
+              "fits": {
+                "256": 123,
+                "512": 317,
+                "1024": 536
+              },
+              "response_targets": 515631
+            },
+            "pairs": {
+              "count": 768,
+              "sum_positions": 551843,
+              "min": 30,
+              "max": 3247,
+              "p50": 571,
+              "p90": 1528,
+              "p95": 1692,
+              "p99": 2009,
+              "fits": {
+                "256": 151,
+                "512": 349,
+                "1024": 568
+              },
+              "response_targets": 462494
+            },
+            "hierarchical": {
+              "count": 768,
+              "sum_positions": 588711,
+              "min": 32,
+              "max": 3470,
+              "p50": 609,
+              "p90": 1643,
+              "p95": 1805,
+              "p99": 2139,
+              "fits": {
+                "256": 136,
+                "512": 331,
+                "1024": 548
+              },
+              "response_targets": 493258
+            }
+          },
+          "fit_all_tokenizers": {
+            "256": 123,
+            "512": 317,
+            "1024": 536
+          }
+        }
+      },
+      "additional_screen_survivors": {
+        "train": {
+          "answer_utf8_bytes": 10203524,
+          "tokenizers": {
+            "bytes": {
+              "count": 14938,
+              "sum_positions": 11890292,
+              "min": 7,
+              "max": 4006,
+              "p50": 652,
+              "p90": 1662,
+              "p95": 1885,
+              "p99": 2163,
+              "fits": {
+                "256": 2808,
+                "512": 6091,
+                "1024": 10176
+              },
+              "response_targets": 10218462
+            },
+            "pairs": {
+              "count": 14938,
+              "sum_positions": 10663197,
+              "min": 7,
+              "max": 3656,
+              "p50": 585,
+              "p90": 1491,
+              "p95": 1694,
+              "p99": 1938,
+              "fits": {
+                "256": 3236,
+                "512": 6674,
+                "1024": 10913
+              },
+              "response_targets": 9159572
+            },
+            "hierarchical": {
+              "count": 14938,
+              "sum_positions": 11370189,
+              "min": 7,
+              "max": 3815,
+              "p50": 624,
+              "p90": 1587,
+              "p95": 1800,
+              "p99": 2064,
+              "fits": {
+                "256": 2969,
+                "512": 6305,
+                "1024": 10474
+              },
+              "response_targets": 9766718
+            }
+          },
+          "fit_all_tokenizers": {
+            "256": 2808,
+            "512": 6091,
+            "1024": 10176
+          }
+        },
+        "validation": {
+          "answer_utf8_bytes": 511499,
+          "tokenizers": {
+            "bytes": {
+              "count": 760,
+              "sum_positions": 610989,
+              "min": 32,
+              "max": 3565,
+              "p50": 639,
+              "p90": 1711,
+              "p95": 1887,
+              "p99": 2242,
+              "fits": {
+                "256": 119,
+                "512": 311,
+                "1024": 530
+              },
+              "response_targets": 512259
+            },
+            "pairs": {
+              "count": 760,
+              "sum_positions": 548148,
+              "min": 30,
+              "max": 3247,
+              "p50": 575,
+              "p90": 1528,
+              "p95": 1692,
+              "p99": 2009,
+              "fits": {
+                "256": 147,
+                "512": 343,
+                "1024": 562
+              },
+              "response_targets": 459398
+            },
+            "hierarchical": {
+              "count": 760,
+              "sum_positions": 584870,
+              "min": 32,
+              "max": 3470,
+              "p50": 615,
+              "p90": 1643,
+              "p95": 1805,
+              "p99": 2139,
+              "fits": {
+                "256": 132,
+                "512": 325,
+                "1024": 542
+              },
+              "response_targets": 490033
+            }
+          },
+          "fit_all_tokenizers": {
+            "256": 119,
+            "512": 311,
+            "1024": 530
+          }
+        }
+      }
+    },
+    "prospective_budget": {
+      "256": {
+        "batch8_positions_per_full_update": 2048,
+        "global_max_full_updates": 24000,
+        "per_arm_max_updates": 6000,
+        "equal_four_arm_full_updates": 6000
+      },
+      "512": {
+        "batch8_positions_per_full_update": 4096,
+        "global_max_full_updates": 12000,
+        "per_arm_max_updates": 6000,
+        "equal_four_arm_full_updates": 3000
+      },
+      "1024": {
+        "batch8_positions_per_full_update": 8192,
+        "global_max_full_updates": 6000,
+        "per_arm_max_updates": 6000,
+        "equal_four_arm_full_updates": 1500
+      }
+    }
+  },
+  "cpu_probe": [
+    {
+      "mode": "short",
+      "exit_code": 0,
+      "cpu_seconds": 0.011727999999999999,
+      "wall_timeout": false,
+      "snapshot": {
+        "primary_updates": 0,
+        "reserved_positions": 1,
+        "reserved_cpu_seconds": 2,
+        "observed_cpu_seconds": 0.011727999999999999,
+        "halted": null,
+        "pending": 0
+      }
+    },
+    {
+      "mode": "limit",
+      "exit_code": -9,
+      "cpu_seconds": 0.9999119999999999,
+      "wall_timeout": false,
+      "snapshot": {
+        "primary_updates": 0,
+        "reserved_positions": 2,
+        "reserved_cpu_seconds": 4,
+        "observed_cpu_seconds": 1.0116399999999999,
+        "halted": "failed or over-budget execution",
+        "pending": 0
+      }
+    }
+  ],
+  "tests": {
+    "this_batch": 31,
+    "new": 15,
+    "prior_reexecuted": 16,
+    "distinct_verified_cumulative": 64
+  },
+  "limits": [
+    "no real corpus fitting or optimization",
+    "hierarchical tokenizer is less efficient than fixed pair tokenizer on conversational candidates",
+    "context probes use batch one; no batch eight memory or learned long-context qualification",
+    "additional lexical flags not independent privacy/content review",
+    "trusted CPU probe single process; no authenticated review or actual training process-tree executor",
+    "pilot ledger remains context256; larger contexts require approved amendment",
+    "historical and independent evaluation approval incomplete"
+  ],
+  "training_admission": 0,
+  "final_evaluation_admission": 0,
+  "actual_neural_updates": 0,
+  "real_training_authorized": false,
+  "nano_disposition_blob": "0b7b511322bf25104bfa9069e73771762ca59853",
+  "nano_further_updates": 0,
+  "promotion": "blocked"
+}
