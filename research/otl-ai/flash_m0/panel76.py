@@ -10,7 +10,7 @@ from model import require
 
 KEY='snli/fresh76_dev'
 
-def panel(args):
+def reconstruct(args):
     held,probe,schedules,scope=parent.inputs(args)
     # Reuse the prior exhaustive block builder, including every historical
     # panel (now including fresh73), all approved and scheduled training,
@@ -24,11 +24,15 @@ def panel(args):
     require(not {z['index'] for z in identities}&{z['index'] for z in old},'prior fresh index')
     require(not {z['group'] for z in identities}&{z['group'] for z in old},'prior fresh group')
     require(not {h for z in identities for h in z['sentence_sha256']}&{h for z in old for h in z['sentence_sha256']},'prior fresh sentence')
-    return dict(schema='F76-eval-quarantine-v1',panel=KEY,source='snli/validation',
+    manifest=dict(schema='F76-eval-quarantine-v1',panel=KEY,source='snli/validation',
                 identities=identities,digest=p.digest(identities),count=len(rows),
                 label_counts=dict(counts),historical_panels=sorted(held),parent_manifest=scope['manifest'],
                 parent_trace=scope['traces']['bind'],prior_fresh_digest=scope['fresh']['digest'],
                 optimizer_updates=0,training_admission=0,final_evaluation_admission=0,promotion=False)
+    return held,probe,schedules,scope,rows,manifest
+
+def panel(args):
+    return reconstruct(args)[-1]
 
 if __name__=='__main__':
     *args,out=sys.argv[1:]
