@@ -38,7 +38,9 @@ class Binding(unittest.TestCase):
     def test_binding_identity(self):
         seen,groups=l.d.c.quarantine(self.examples)
         self.assertFalse(groups)
-        self.assertEqual(len(seen),3)
+        self.assertEqual(seen,{l.d.c.sentkey('A driver thanked a nurse'),
+                               l.d.c.sentkey('A nurse thanked a driver')})
+        self.assertEqual(l.d.c.sentkey(self.examples[0]['a']),l.d.c.sentkey(self.examples[0]['b']))
 
     def test_gradient(self):
         m,_=l.init('context_bind')
