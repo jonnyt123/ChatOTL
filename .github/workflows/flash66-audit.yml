@@ -30,7 +30,8 @@ jobs:
           git -C "$GITHUB_WORKSPACE" archive e89a62879dad349f41b6a1a7cd886d870f6945dd research/otl-ai/foundation65/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
           git -C "$GITHUB_WORKSPACE" archive d027cc572a4df605cbdff8bdd57e5cf0199964d4 research/otl-ai/foundation66/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
           ulimit -t 900
-          # router63 now preserves this inherited hard CPU limit.
+          # Exercise the exact canonical gate before auditing frozen checkpoints.
+          python -c "from challenge66 import gate; assert gate(dict(valid=100,invalid=100,false_reject=30,false_accept=5,wrong_accepted=3)); assert not gate(dict(valid=100,invalid=100,false_reject=100,false_accept=0,wrong_accepted=0))"
           python verify66.py "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation61/learning-output" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation65/learning-output" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation65/audit-output/audit.json" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation66/learning-output" "$RUNNER_TEMP/otl-result/audit.json"
           (cd "$RUNNER_TEMP/otl-result"; sha256sum audit.json > SHA256SUMS; sha256sum -c SHA256SUMS)
       - name: Retain research outputs
