@@ -28,7 +28,13 @@ Q={
 D={
  'train':(('from left to right','from right to left'),('starting at the front','starting at the back'),('beginning with the first','beginning with the last'),('in forward direction','in backward direction'),('from head toward tail','from tail toward head'),('starting at the beginning','starting at the ending'),('from the earliest position','from the latest position'),('in ascending index order','in descending index order'),('starting at the left edge','starting at the right edge'),('from start toward finish','from finish toward start')),
  'validation':(('starting at the leading edge','starting at the trailing edge'),('from initial toward final','from final toward initial'),('in natural progression','in inverted progression')),
- 'test':(('from the foremost position','from the hindmost position'),('from the outset onward','from the conclusion backward'),('starting at the near end','starting at the far end'))}
+ 'test':(('from foremost to hindmost','from hindmost to foremost'),('from outset to conclusion','from conclusion to outset'),('from low to high index','from high to low index'))}
+# Singular requests specify the exact position rather than an arbitrary
+# element along a traversal. Keep paired directions semantically unambiguous.
+D_SINGLE={
+ 'train':(('at the leftmost position','at the rightmost position'),('at the front','at the back'),('at the first position','at the last position'),('at the start of the list','at the end of the list'),('at the head','at the tail'),('at the beginning','at the ending'),('at the earliest position','at the latest position'),('at the minimum index','at the maximum index'),('on the left edge','on the right edge'),('at the start','at the finish')),
+ 'validation':(('at the leading edge','at the trailing edge'),('at the initial position','at the final position'),('at the natural first position','at the natural last position')),
+ 'test':(('at the foremost position','at the hindmost position'),('at the outset','at the conclusion'),('with the lowest index','with the highest index'))}
 T={'train':('return {} {}','show {} {}','give {} {}','emit {} {}','output {} {}','read {} {}'),
    'validation':('provide {} {}','retrieve {} {}','report {} {}'),
    'test':('present {} {}','deliver {} {}','display {} {}')}
@@ -50,12 +56,12 @@ def fixtures():
         seen.update(keys)
         for i,t in enumerate(texts):
             op=i%4;valid=i<4
-            rows.append(dict(split=split,text=t,label=op if valid else 4,kind='positive' if valid else 'negative',op=op if valid or t.startswith('avoid ') or t.startswith('do not ') else -1,pol=0 if valid else int(t.startswith(('avoid ','do not '))),amb=int(not valid and ' or ' in t),group=g,pair=g+'/'+str(op)))
+            rows.append(dict(split=split,text=t,label=op if valid else 4,kind='positive' if valid else 'negative',op=op if valid or t.startswith('avoid ') or t.startswith('do not ') else -1,pol=0 if valid else int(t.startswith(('avoid ','do not '))),amb=int(not valid and (' or ' in t or 'unspecified' in t)),group=g,pair=g+'/'+str(op)))
     for split,l,t in [('train','train','train'),('validation','validation','validation'),('lexical','test','train'),('template','train','test'),('combined','test','test')]:
         for qi,q in enumerate(Q[l]):
             for di,d in enumerate(D[l]):
                 for ti,fmt in enumerate(T[t]):
-                    pos=[fmt.format(q[k//2],d[k%2]) for k in range(4)]
+                    pos=[fmt.format(q[k//2],(d if k<2 else D_SINGLE[l][di])[k%2]) for k in range(4)]
                     # Alternate matched rejection contrasts; short unsupported strings are separately sampled below.
                     neg=[('do not ' if (qi+di+ti+k)%2 else 'avoid ')+w for k,w in enumerate(pos)]
                     group(split,split+'/grid/'+str(qi)+'/'+str(di)+'/'+str(ti),pos,neg)
@@ -69,9 +75,9 @@ def fixtures():
         # with matched valid instructions not used by another panel.
         for j,w in enumerate(BAD[l]):
             # Four rejection types and four explicit valid controls with an independent wrapper.
-            prefix={'train':'work item '+str(j)+': ','validation':'check '+str(j)+': ','test':'case '+str(j)+': '}[t]
+            prefix={'train':'work item ','validation':'check ','test':'case '}[t]+str(j)+': '
             fmt=T[t][j%len(T[t])]
-            pos=[prefix+fmt.format(Q[l][0][k//2],D[l][0][k%2]) for k in range(4)]
+            pos=[prefix+fmt.format(Q[l][0][k//2],(D[l][0] if k<2 else D_SINGLE[l][0])[k%2]) for k in range(4)]
             # Invalid labels reflect unsupported operations or genuinely unspecified choices.
             neg=[prefix+w,prefix+'choose an unspecified operation',prefix+'copy or reverse',prefix+'first or last']
             group(split,split+'/reject/'+str(j),pos,neg)
@@ -99,14 +105,14 @@ class Encoder(nn.Module):
     def __init__(self,hybrid=False,compose=False):
         super().__init__();self.hybrid=hybrid;self.compose=compose
         self.emb=nn.Embedding(257,48,padding_idx=0);self.pos=nn.Parameter(torch.zeros(1,WIDTH,48))
-        if hybrid:
-            self.subword=nn.Embedding(4097,24,padding_idx=0)
-            self.subproj=nn.Linear(72,48,bias=False)
         self.conv=nn.Conv1d(48,48,5,padding=2)
         self.encoder=nn.TransformerEncoder(nn.TransformerEncoderLayer(48,4,96,dropout=0.,batch_first=True,norm_first=True),2,enable_nested_tensor=False)
         self.norm=nn.LayerNorm(96);self.sem=nn.Linear(96,48)
         self.route=nn.Linear(48,5);self.direction=nn.Linear(48,2);self.cardinality=nn.Linear(48,2)
         self.pol=nn.Linear(96,2);self.amb=nn.Linear(96,2)
+        if hybrid:
+            self.subword=nn.Embedding(4097,24,padding_idx=0)
+            self.subproj=nn.Linear(72,48,bias=False)
     def ngrams(self,x):
         # Learned hashed UTF-8 subword n-grams (not a pretrained BPE vocabulary).
         # Padding and incomplete windows map to zero; no cross-end wraparound.
