@@ -1,0 +1,67 @@
+{
+  "milestone": "Foundation65 hybrid compositional lexical learning",
+  "status": "learning workflow launched; no completed learning yet verified; promotion blocked",
+  "parent": {
+    "foundation64_closed": "6193e0859d4adf889f348a054e8a17206f91bc75",
+    "final_audit": "675f57b0792e3def1f33c5adeb57d3ae78fafc63",
+    "frozen_attention": "19080af928a7619c4a8b0e4429871ddb3adf9d35",
+    "frozen_slot": "65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5"
+  },
+  "learning": {
+    "run": 49473103392,
+    "job": 152298083829,
+    "source": "4b899dbc287f8fbb05a80815b2ade3e4c75483bc",
+    "architecture": "d4e843117fae6220421202ded3846884634abaed",
+    "configured_primary_updates": 18000,
+    "configured_replay_updates": 60,
+    "configured_positions": 18493440,
+    "completed_primary_updates_verified": 0,
+    "retention_verified": false
+  },
+  "regression": {
+    "source": "99e1d2c0d7be0cffdbbd3e78816b73f518ae7e87",
+    "new": 10,
+    "status": "pending"
+  },
+  "audit": {
+    "source": "3c4ef205ed4cd3b154eb967365d0da5230fe4970",
+    "status": "pending"
+  },
+  "budget": {
+    "arms": [
+      "frozen",
+      "byte",
+      "hybrid",
+      "composition"
+    ],
+    "primary_cap": 24000,
+    "per_arm_cap": 6000,
+    "position_cap": 49152000,
+    "cpu_cap_seconds": 43200,
+    "process_cpu_cap_seconds": 3600,
+    "one_time_reservation_ref": "research/flash65-reserved",
+    "additional_training_authorized": false,
+    "reason": "full per-arm workload allocated; never duplicate reserved work"
+  },
+  "qualification": {
+    "valid_acceptance_min": 0.7,
+    "invalid_false_acceptance_max": 0.05,
+    "accepted_route_accuracy_min": 0.95,
+    "archive61_raw_min": 41,
+    "archive_nonregression": true,
+    "fp32_max_delta": 0.00002,
+    "bit_exact_recovery": true
+  },
+  "training_admission": 0,
+  "final_evaluation_admission": 0,
+  "nano_further_updates": 0,
+  "real_training_authorized": false,
+  "limitations": [
+    "synthetic authored Cartesian and direct paraphrase families; no externally licensed authentic dialogue acquired",
+    "exact normalized historical exclusion, not proof of semantic independence",
+    "hashed byte ngrams, not trained BPE",
+    "shared model initialization matched but hybrid adds parameters; composition changes loss and route fusion",
+    "CPU accounting excludes CI setup and independent audit",
+    "account billing not independently audited"
+  ]
+}
