@@ -51,8 +51,32 @@ def ledger_check(root):
 
 
 
+
+def binary_counts(logits,y):
+    # Alternate mass decision is diagnostic only; historical metric is unchanged.
+    require(logits.ndim==2 and logits.shape[1]==3 and len(y)==len(logits),'binary input')
+    require(torch.isfinite(logits).all() and ((y>=0)&(y<=2)).all(),'binary values')
+    y=y.ne(0).long()
+    historical=logits.argmax(1).ne(0).long()
+    mass=logits[:,1:].logsumexp(1).gt(logits[:,0]).long()
+    def matrix(pred):
+        return torch.bincount(y*2+pred,minlength=4).view(2,2).tolist()
+    return dict(historical=matrix(historical),mass_diagnostic=matrix(mass),
+                disagreements=int(historical.ne(mass).sum()),count=len(y))
+
+@torch.inference_mode()
+def binary_panels(m,arm,held):
+    out={}
+    for key,rows in held.items():
+        if key.startswith('paws'):
+            continue
+        logits=torch.cat([m(*l.batch(rows[i:i+19],arm.startswith('context'))[0])[0].double()
+                          for i in range(0,len(rows),19)])
+        out[key]=binary_counts(logits,torch.tensor([z['label'] for z in rows]))
+    return out
+
 def main(*args):
-    *source,previous_audit,previous_learn,root,pin,out=args
+    *source,cache,previous_audit,previous_learn,root,pin,out=args
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     root=pathlib.Path(root)
@@ -65,6 +89,7 @@ def main(*args):
     sh=p.digest(scope)
     manifest=read(root/'manifest.json')
     ledger=ledger_check(root)
+    targets=v.base.parse_targets(cache,held)
     reports={}
     preds={}
     exposure=None
@@ -83,7 +108,8 @@ def main(*args):
         require(sum(w.numel() for w in m.parameters())==b['parameters']==329977,'capacity')
         panels,preds[arm]=score(m,arm,held,b['panels'])
         reports[arm]=dict(panels=panels,parameters=b['parameters'],tensors=len(m.state_dict()),
-                          optimizer_states=n,triplets=triplet_scores(preds[arm][prior_model.TRIPLES]),
+                          optimizer_states=n,syntax=v.base.syntax(m,arm,targets),
+                          binary_diagnostics=binary_panels(m,arm,held),triplets=triplet_scores(preds[arm][prior_model.TRIPLES]),
                           structural=role_probe(m,arm,probe,local,b['probe_scores']))
     previous_learn=pathlib.Path(previous_learn)
     require(l.d.c.filehash(previous_audit)==l.PARENT_AUDIT and
@@ -94,7 +120,7 @@ def main(*args):
         m.load_state_dict(load_file(str(previous_learn/arm/'weights.safetensors')))
         m.requires_grad_(False).eval()
         panels,preds['f71_'+arm]=score(m,arm,held,read(previous_learn/arm/'benchmark.json')['panels'])
-        frozen[arm]=dict(panels=panels,triplets=triplet_scores(preds['f71_'+arm][prior_model.TRIPLES]),
+        frozen[arm]=dict(panels=panels,binary_diagnostics=binary_panels(m,arm,held),triplets=triplet_scores(preds['f71_'+arm][prior_model.TRIPLES]),
                          structural=role_probe(m,arm,probe,local))
     paired={}
     for a,b in [('lexical_control','lexical_margin'),('context_control','context_margin'),
