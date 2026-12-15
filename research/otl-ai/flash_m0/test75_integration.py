@@ -20,7 +20,7 @@ class HistoricalFixture(unittest.TestCase):
         aliases={'context_control_a':'context_control_a','context_control_b':'context_control_b',
                  'context_align_a':'context_wide_a','context_align_b':'context_wide_b'}
         scope=copy.deepcopy(p['scope'])
-        scope.update(schema='F75-mixed-receptive-field-v1',parent=l.PARENT,parent_audit=l.PARENT_AUDIT,
+        scope.update(schema='F75-contextual-alignment-v1',parent=l.PARENT,parent_audit=l.PARENT_AUDIT,
                      parent_closure=l.PARENT_CLOSURE,seeds=l.SEEDS,
                      objectives={'control':'F71 binding','align':'F71 binding'},
                      architecture={'control':'exact unique anchors only','align':'exact unique anchors + masked cosine soft alignment with null fallback for unmatched tokens'},
