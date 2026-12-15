@@ -174,6 +174,17 @@ def evaluate_language(m,rows):
                 correct+=int(ml.argmax(1).eq(mt).sum());targets+=len(mt);nll+=float(F.cross_entropy(ml,mt,reduction='sum'))
             results[key]=dict(count=len(rs),exact=sum(conf[i][i] for i in range(n)),confusion=conf,cosine_by_label=[sum(z)/len(z) for z in scores],balanced_chance=1/n,masked_targets=targets,masked_exact=correct,masked_nll=nll/targets,predictions=pred)
     return results
+@torch.inference_mode()
+def natural_parity(m,rows):
+    m.eval();result={}
+    for source in ('snli','paws'):
+        selected=rows[source+'/test'][:32];x,_=clean(selected)
+        a,ac=m.pairs(x,source);parts=[m.pairs(z,source) for z in x.split(2)]
+        b=torch.cat([z[0] for z in parts]);bc=torch.cat([z[1] for z in parts])
+        delta=max(float((a-b).abs().max()),float((ac-bc).abs().max()))
+        agree=int(a.argmax(1).eq(b.argmax(1)).sum())
+        result[source]=dict(max_delta=delta,agreement=agree,count=len(selected),pass_gate=delta<=2e-5 and agree==len(selected))
+    return result
 def ledger_open(path):
     db=sqlite3.connect(path);db.execute('CREATE TABLE work(arm TEXT PRIMARY KEY,primary_updates INTEGER,replay_updates INTEGER,positions INTEGER,cpu REAL,status TEXT)');db.commit();return db
 def reserve(db,arm):
@@ -199,7 +210,9 @@ def main(parent,f65,f64,audit,audit_sha,local,retained,out):
     start=time.process_time();base,base_inf=r66.evaluate(parent65,slot);base64,base64_inf=r66.evaluate(parent64,slot)
     # Frozen reference is a route retention control; no learned natural-pair
     # head is claimed for it.
-    (out/'frozen.json').write_text(json.dumps(dict(f65=base,f64=base64,f65_inference=base_inf,f64_inference=base64_inf,cpu_seconds=time.process_time()-start,training_admission=0),indent=2))
+    frozen_cpu=time.process_time()-start
+    (out/'frozen.json').write_text(json.dumps(dict(f65=base,f64=base64,f65_inference=base_inf,f64_inference=base64_inf,cpu_seconds=frozen_cpu,training_admission=0),indent=2))
+    with db:db.execute('INSERT INTO work VALUES(?,?,?,?,?,?)',('frozen',0,0,0,frozen_cpu,'complete'))
     sh=scope(filehash(retained),hashlib.sha256(canonical(r66.training())).hexdigest(),audit_sha)
     for arm in ARMS:
         reserve(db,arm);start=time.process_time();d=out/arm;d.mkdir();m,o,rng=init(parent65)
@@ -210,15 +223,15 @@ def main(parent,f65,f64,audit,audit_sha,local,retained,out):
         (d/'recovery.pt').unlink();save_file({k:t.detach().clone().contiguous() for k,t in m.state_dict().items()},str(d/'weights.safetensors'))
         require(equal(load_file(str(d/'weights.safetensors')),m.state_dict()),'binary')
         require(all(int(st['step'])==STEPS for st in o.state_dict()['state'].values()),'optimizer steps')
-        language=evaluate_language(m,rows);e,inf=r66.evaluate(m,slot)
+        language=evaluate_language(m,rows);language_inf=natural_parity(m,rows);e,inf=r66.evaluate(m,slot)
         q=verify.qualification(e,inf,base);q64=verify.qualification(e,inf,base64);stress=challenge.evaluate(m,slot,e['threshold'])
         cpu=time.process_time()-start;require(math.isfinite(cpu) and cpu<=1200,'arm CPU')
-        report=dict(arm=arm,scope=sh,parameters=sum(t.numel() for t in m.parameters()),primary_updates=STEPS,replay_updates=REPLAY,positions=(STEPS+REPLAY)*POSITIONS,cpu_seconds=cpu,recovery_bit_exact=True,language=language,routing=e,inference=inf,qualification_f65=q,qualification_f64=q64,challenge=stress,training_admission=0,promotion=False)
+        report=dict(arm=arm,scope=sh,parameters=sum(t.numel() for t in m.parameters()),primary_updates=STEPS,replay_updates=REPLAY,positions=(STEPS+REPLAY)*POSITIONS,cpu_seconds=cpu,recovery_bit_exact=True,language=language,language_inference=language_inf,routing=e,inference=inf,qualification_f65=q,qualification_f64=q64,challenge=stress,training_admission=0,promotion=False)
         (d/'benchmark.json').write_text(json.dumps(report,indent=2))
         with db:require(db.execute("UPDATE work SET cpu=?,status='complete' WHERE arm=? AND status='reserved'",(cpu,arm)).rowcount==1,'reservation')
         print('F67',arm,json.dumps(dict(language={k:{x:y for x,y in v.items() if x!='predictions'} for k,v in language.items()},routing_qualified=q['qualified'] and q64['qualified'] and stress['passed'])),flush=True)
     db.row_factory=sqlite3.Row;ledger=[dict(z) for z in db.execute('SELECT * FROM work ORDER BY arm')];db.close()
-    require(len(ledger)==3 and all(z['status']=='complete' for z in ledger),'ledger')
+    require(len(ledger)==4 and all(z['status']=='complete' for z in ledger) and sum(z['cpu'] for z in ledger)<=43200,'ledger')
     (out/'ledger.json').write_text(json.dumps(ledger,indent=2))
     (out/'scope.json').write_text(json.dumps(dict(scope=sh,corpus_manifest_sha256=filehash(retained),audit_sha256=audit_sha,positions_per_update=POSITIONS,primary_updates=3*STEPS,replay_updates=3*REPLAY,positions=3*(STEPS+REPLAY)*POSITIONS,training_admission=0,promotion=False),indent=2))
 if __name__=='__main__':main(*sys.argv[1:])
