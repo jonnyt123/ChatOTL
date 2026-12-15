@@ -3,6 +3,7 @@ Fixed before any Foundation66 benchmark results are inspected.
 All requests are authored synthetic examples; no customer conversation data."""
 import math
 import router66 as r
+from router63 import gate
 import copy60 as copy
 import primitive61 as prior
 from model import require
@@ -48,5 +49,5 @@ def evaluate(model,slot,threshold):
         a=[x for x in cases if x['kind']==kind]
         by_kind[kind]=dict(count=len(a),false_accept=sum(x['route']<4 for x in a))
     # Same original thresholds, and no recalibration on this extra panel.
-    passed=r.r.r.gate(metrics)
+    passed=gate(metrics)
     return dict(metrics=metrics,by_kind=by_kind,all_eight_exact=sum(all(x['exact'] for x in cases[i:i+8]) for i in range(0,len(cases),8)),groups=len(cases)//8,passed=passed,cases=cases)
