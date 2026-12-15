@@ -1,0 +1,108 @@
+name: OTL Flash Foundation68 contextual language learning
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash68.yml]
+concurrency:
+  group: flash68-single
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          cd research/otl-ai/flash_m0
+          mkdir "$RUNNER_TEMP/otl-inputs"
+          for pin in 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 8b0a6d281d2b2d08248edf16aa0a72087f15ff74 19080af928a7619c4a8b0e4429871ddb3adf9d35 06ea04507211ba9c856c5b537fdda9c37005acff d027cc572a4df605cbdff8bdd57e5cf0199964d4 c70f58642f97e5443c0672435f4cc18874a40c22 dc99793d36c58dbba87ea04c4aabd8d9481c4d16 cffcabdff59c55cd444437b27c65befcceba48ba f4c5979b564251d9f8735c64b7b25af558f48cf9; do
+            git fetch --depth=1 origin "$pin"
+          done
+          git -C "$GITHUB_WORKSPACE" archive 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 research/otl-ai/foundation61/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 8b0a6d281d2b2d08248edf16aa0a72087f15ff74 research/otl-ai/foundation65/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 19080af928a7619c4a8b0e4429871ddb3adf9d35 research/otl-ai/foundation64/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 06ea04507211ba9c856c5b537fdda9c37005acff research/otl-ai/foundation66/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive d027cc572a4df605cbdff8bdd57e5cf0199964d4 research/otl-ai/foundation66/learning-output/fixtures.json | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive c70f58642f97e5443c0672435f4cc18874a40c22 research/otl-ai/foundation67/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive dc99793d36c58dbba87ea04c4aabd8d9481c4d16 research/otl-ai/foundation67/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive cffcabdff59c55cd444437b27c65befcceba48ba research/otl-ai/foundation67/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive f4c5979b564251d9f8735c64b7b25af558f48cf9 research/otl-ai/foundation68/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          parent="$root/foundation61/learning-output"
+          f65="$root/foundation65/learning-output"
+          f64="$root/foundation64/learning-output"
+          audit="$root/foundation66/audit-output/audit.json"
+          audit_sha=7ccb0ecaa8d44d4a2eaf83b6ea8f697302b8c42381dcfcb2435eeb1454dc34d7
+          manifest="$root/foundation67/corpus-output/manifest.json"
+          local="$RUNNER_TEMP/local-corpus"
+          a67="$root/foundation67/audit-output/audit.json"
+          learn67="$root/foundation67/learning-output"
+          newpin="$root/foundation68/corpus-output/manifest.json"
+          newlocal="$RUNNER_TEMP/local-corpus68"
+          (cd "$parent"; sha256sum -c SHA256SUMS)
+          printf '%s  %s\n' "$audit_sha" "$audit" | sha256sum -c -
+          printf '%s  %s\n' 75c1aba51db009da6c1fe1c7313468a9a64c5c57047b7345698ed7dfa8017cc8 "$manifest" | sha256sum -c -
+          python -m pip install --disable-pip-version-check --no-cache-dir pyarrow==22.0.0
+          python -m pip check
+          python -m unittest -v test68_corpus.py test68_language.py test67_audit.py test67_corpus.py test67_language.py test66.py test65.py test64_continuation.py test64.py test63_continuation.py test63.py test62.py test61.py test60.py test59.py test58.py test57.py test56.py test55.py test54.py test_model.py
+          python -c 'import json,challenge66; print(json.dumps(challenge66.fixtures(),ensure_ascii=False))' > "$RUNNER_TEMP/otl-inputs/challenge.json"
+          python corpus67.py "$RUNNER_TEMP/otl-cache" "$local" "$root/foundation66/learning-output/fixtures.json" "$RUNNER_TEMP/otl-inputs/challenge.json"
+          cmp "$local/manifest.json" "$manifest"
+          python corpus68.py "$RUNNER_TEMP/otl-cache" "$local" "$manifest" "$newlocal"
+          cmp "$newlocal/manifest.json" "$newpin"
+          python -c 'import sys,torch,language68 as l; torch.set_num_threads(2); rows,p,t=l.authenticate(*sys.argv[1:]); l.pools(rows); print("F68_PARENT_AND_CORPUS_OK")' "$f65" "$f64" "$a67" "$learn67" "$local" "$manifest" "$newlocal" "$newpin" "$audit"
+          # One irreversible remote reservation; a failed run requires manual reconciliation.
+          reservation=refs/heads/research/flash68-reserved
+          test -z "$(git ls-remote --heads origin "$reservation")"
+          # Use an isolated data-only root commit; no workflow files or history.
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/flash68-reservation-index"
+          git read-tree --empty
+          blob=$(printf 'source=%s\nrun=%s\nprimary=6000\nreplay=60\npositions=46540800\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" | git hash-object -w --stdin)
+          git update-index --add --cacheinfo "100644,$blob,reservation.txt"
+          tree=$(git write-tree)
+          reservation_commit=$(printf 'research(flash68): one-time learning reservation [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          git push origin "$reservation_commit:$reservation"
+          test "$(git ls-remote --heads origin "$reservation" | cut -f1)" = "$reservation_commit"
+          printf 'F68_RESERVED %s\n' "$reservation_commit"
+          python language68.py "$parent" "$f65" "$f64" "$a67" "$learn67" "$local" "$manifest" "$newlocal" "$newpin" "$audit" "$RUNNER_TEMP/otl-result"
+          (cd "$RUNNER_TEMP/otl-result"; find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/flash68-checksums"; mv "$RUNNER_TEMP/flash68-checksums" SHA256SUMS; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation68/learning-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp -R "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          # Create a data-only snapshot. No workflow files, no source history changes.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/otl-output-index"
+          git read-tree --empty
+          git add -f "$dest"
+          tree=$(git write-tree)
+          test -z "$(git ls-tree -r --name-only "$tree" | grep '^\.github/' || true)"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result_commit=$(printf 'research(flash68): immutable data-only output [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          branch=research/flash68-learn-${GITHUB_RUN_ID}
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "$result_commit:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$result_commit"
+          printf 'F68_RETAINED %s %s\n' "$result_commit" "$branch"
