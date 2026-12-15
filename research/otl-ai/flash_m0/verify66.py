@@ -3,6 +3,7 @@ No optimizer updates or promotion. Auxiliary head diagnostics are held-out only.
 import json,pathlib,sys,random,math,sqlite3,torch
 from safetensors.torch import load_file
 import router66 as r
+import challenge66 as challenge
 import verify63_continuation as v
 from model import canonical,require,equal
 import copy60 as copy
@@ -70,6 +71,7 @@ def main(parent,initial,audit,root,out):
     base,base_inf=r.evaluate(frozen,slot);b=json.loads((root/'frozen.json').read_text())
     require(base==b['evaluation'] and parity_gate(base_inf)==parity_gate(b['inference']),'frozen reproduction')
     frozen_cases=raw_pipeline(frozen,slot,base)
+    frozen_challenge=challenge.evaluate(frozen,slot,base['threshold'])
     ledger=json.loads((root/'ledger.json').read_text())
     with sqlite3.connect(root/'ledger.sqlite') as db:
         db.row_factory=sqlite3.Row
@@ -100,9 +102,10 @@ def main(parent,initial,audit,root,out):
         e,inf=r.evaluate(m,slot);qual=r.qualification(e,inf,base,verified)
         require(e==b['evaluation'] and parity_gate(inf)==parity_gate(b['inference']),'prediction reproduction')
         require(qual==b['qualification'],'qualification')
-        reports[arm]=dict(parameters=sum(t.numel() for t in m.parameters()),tensors=len(m.state_dict()),optimizer_states=len(o.state_dict()['state']),reproduced_cases=raw_pipeline(m,slot,e),evaluation=v.compact(e),inference=inf,qualification=qual,auxiliary=auxiliary(m),grouped=grouped_diagnostics(e,rows),historical_primary_exposures=historical,historical_replay_exposures=sum(last),concept_primary_exposures=concept_exposures,concept_replay_exposures=r.REPLAY*r.CONCEPT_BATCH,promotion=False)
+        stress=challenge.evaluate(m,slot,e['threshold'])
+        reports[arm]=dict(challenge=stress,challenge_gate=stress['passed'],parameters=sum(t.numel() for t in m.parameters()),tensors=len(m.state_dict()),optimizer_states=len(o.state_dict()['state']),reproduced_cases=raw_pipeline(m,slot,e),evaluation=v.compact(e),inference=inf,qualification=qual,auxiliary=auxiliary(m),grouped=grouped_diagnostics(e,rows),historical_primary_exposures=historical,historical_replay_exposures=sum(last),concept_primary_exposures=concept_exposures,concept_replay_exposures=r.REPLAY*r.CONCEPT_BATCH,promotion=False)
     n=sum(z['primary_updates'] for z in ledger);replay=sum(z['replay_updates'] for z in ledger);pos=sum(z['positions'] for z in ledger);cpu=sum(z['cpu'] for z in ledger)
     require(n==18000 and replay==60 and pos==27740160 and 0<=cpu<=43200,'budget')
     a,b=r.training()
-    pathlib.Path(out).write_text(json.dumps(dict(verified_hashes=len(hashes),reports=reports,frozen=dict(evaluation=v.compact(base),inference=base_inf,reproduced_cases=frozen_cases,grouped=grouped_diagnostics(base,rows)),primary_updates=n,replay_updates=replay,positions=pos,recorded_cpu_seconds=cpu,reproduced_cases=sum(z['reproduced_cases'] for z in reports.values()),fresh_training_rows=len(a),historical_training_rows=len(b),concept_training_rows=sum(len(g) for g in r.concept_rows()),training_admission=0,optimizer_updates=0,promotion='blocked'),indent=2)+'\n')
+    pathlib.Path(out).write_text(json.dumps(dict(verified_hashes=len(hashes),reports=reports,frozen=dict(evaluation=v.compact(base),inference=base_inf,reproduced_cases=frozen_cases,grouped=grouped_diagnostics(base,rows),challenge=frozen_challenge),primary_updates=n,replay_updates=replay,positions=pos,recorded_cpu_seconds=cpu,reproduced_cases=sum(z['reproduced_cases'] for z in reports.values()),fresh_training_rows=len(a),historical_training_rows=len(b),concept_training_rows=sum(len(g) for g in r.concept_rows()),training_admission=0,optimizer_updates=0,promotion='blocked'),indent=2)+'\n')
 if __name__=='__main__':main(*sys.argv[1:])
