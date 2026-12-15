@@ -160,12 +160,14 @@ def main(*args):
     require(l.d.c.filehash(previous_audit)==l.PARENT_AUDIT and
             verify_manifest(previous_learn)==read(pathlib.Path(previous_audit))['hashes'],'historical control')
     frozen={}
+    old_reports=read(pathlib.Path(previous_audit))['reports']
     for arm in previous_model.ARMS:
         m=prior_model.BindingNet()
         m.load_state_dict(load_file(str(previous_learn/arm/'weights.safetensors')))
         m.requires_grad_(False).eval()
         panels,preds['f72_'+arm]=score(m,arm,held,read(previous_learn/arm/'benchmark.json')['panels'],True)
-        frozen[arm]=dict(panels=panels,binary_diagnostics=binary_panels(m,arm,held),triplets=triplet_scores(preds['f71_'+arm][prior_model.TRIPLES]),
+        require(all(panels[k]['prediction_sha256']==q['prediction_sha256'] for k,q in old_reports[arm]['panels'].items()),'frozen prediction drift')
+        frozen[arm]=dict(panels=panels,binary_diagnostics=binary_panels(m,arm,held),triplets=triplet_scores(preds['f72_'+arm][prior_model.TRIPLES]),fresh_triplets=triplet_scores(preds['f72_'+arm][l.FRESH]),
                          structural=role_probe(m,arm,probe,local))
     paired={}
     for a,b in [('context_control_a','context_contrast_a'),('context_control_b','context_contrast_b'),
