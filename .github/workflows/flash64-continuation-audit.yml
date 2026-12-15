@@ -1,0 +1,63 @@
+name: OTL Flash Foundation64 independent continuation audit
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash64-continuation-audit.yml]
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          cd research/otl-ai/flash_m0
+          git fetch --depth=1 origin 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5
+          git fetch --depth=1 origin 19080af928a7619c4a8b0e4429871ddb3adf9d35
+          git fetch --depth=1 origin 8af6729147017dffd84ee3a4e48834d349c7c1d7
+          git fetch --depth=1 origin 5d54a1210c22ad59783f1b22e2793737942930e3
+          mkdir "$RUNNER_TEMP/otl-inputs" "$RUNNER_TEMP/otl-result"
+          git -C "$GITHUB_WORKSPACE" archive 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 research/otl-ai/foundation61/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 19080af928a7619c4a8b0e4429871ddb3adf9d35 research/otl-ai/foundation64/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 8af6729147017dffd84ee3a4e48834d349c7c1d7 research/otl-ai/foundation64/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 5d54a1210c22ad59783f1b22e2793737942930e3 research/otl-ai/foundation64/continuation-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          ulimit -t 600
+          # router63 now preserves this inherited hard CPU limit.
+          python verify64_continuation.py "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation61/learning-output" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation64/learning-output" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation64/audit-output/audit.json" "$RUNNER_TEMP/otl-inputs/research/otl-ai/foundation64/continuation-output" "$RUNNER_TEMP/otl-result/audit.json"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum audit.json > SHA256SUMS; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation64/continuation-audit-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          # Create a data-only snapshot. No workflow files, no source history changes.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/otl-output-index"
+          git read-tree --empty
+          git add -f "$dest"
+          tree=$(git write-tree)
+          test -z "$(git ls-tree -r --name-only "$tree" | grep '^\.github/' || true)"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result_commit=$(printf 'research(flash64): immutable data-only output [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          branch=research/flash64-continuation-audit-${GITHUB_RUN_ID}
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "$result_commit:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$result_commit"
+          printf 'F64_RETAINED %s %s\n' "$result_commit" "$branch"
