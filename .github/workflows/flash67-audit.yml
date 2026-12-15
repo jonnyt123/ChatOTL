@@ -1,0 +1,96 @@
+name: OTL Flash Foundation67 independent natural language audit
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [research/otl-ai/foundation67/audit-input.txt]
+concurrency:
+  group: flash67-audit
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Execute and verify
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          cd research/otl-ai/flash_m0
+          mkdir "$RUNNER_TEMP/otl-inputs"
+          for pin in 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 8b0a6d281d2b2d08248edf16aa0a72087f15ff74 19080af928a7619c4a8b0e4429871ddb3adf9d35 06ea04507211ba9c856c5b537fdda9c37005acff d027cc572a4df605cbdff8bdd57e5cf0199964d4 c70f58642f97e5443c0672435f4cc18874a40c22; do
+            git fetch --depth=1 origin "$pin"
+          done
+          git -C "$GITHUB_WORKSPACE" archive 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 research/otl-ai/foundation61/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 8b0a6d281d2b2d08248edf16aa0a72087f15ff74 research/otl-ai/foundation65/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 19080af928a7619c4a8b0e4429871ddb3adf9d35 research/otl-ai/foundation64/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 06ea04507211ba9c856c5b537fdda9c37005acff research/otl-ai/foundation66/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive d027cc572a4df605cbdff8bdd57e5cf0199964d4 research/otl-ai/foundation66/learning-output/fixtures.json | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive c70f58642f97e5443c0672435f4cc18874a40c22 research/otl-ai/foundation67/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          parent="$root/foundation61/learning-output"
+          f65="$root/foundation65/learning-output"
+          f64="$root/foundation64/learning-output"
+          audit="$root/foundation66/audit-output/audit.json"
+          audit_sha=7ccb0ecaa8d44d4a2eaf83b6ea8f697302b8c42381dcfcb2435eeb1454dc34d7
+          manifest="$root/foundation67/corpus-output/manifest.json"
+          local="$RUNNER_TEMP/local-corpus"
+          (cd "$parent"; sha256sum -c SHA256SUMS)
+          printf '%s  %s\n' "$audit_sha" "$audit" | sha256sum -c -
+          printf '%s  %s\n' 75c1aba51db009da6c1fe1c7313468a9a64c5c57047b7345698ed7dfa8017cc8 "$manifest" | sha256sum -c -
+          python -m pip install --disable-pip-version-check --no-cache-dir pyarrow==22.0.0
+          python -m pip check
+          python -m unittest -v test67_audit.py test67_corpus.py test67_language.py test66.py test65.py test64_continuation.py test64.py test63_continuation.py test63.py test62.py test61.py test60.py test59.py test58.py test57.py test56.py test55.py test54.py test_model.py
+          python -c 'import json,challenge66; print(json.dumps(challenge66.fixtures(),ensure_ascii=False))' > "$RUNNER_TEMP/otl-inputs/challenge.json"
+          python corpus67.py "$RUNNER_TEMP/otl-cache" "$local" "$root/foundation66/learning-output/fixtures.json" "$RUNNER_TEMP/otl-inputs/challenge.json"
+          cmp "$local/manifest.json" "$manifest"
+          python -c 'import sys,language67 as l; l.pools(l.authenticate(*sys.argv[1:]))' "$audit" "$audit_sha" "$local" "$manifest" "$f65" "$f64"
+          # The pin is committed only after successful learning retention.
+          pinfile="$GITHUB_WORKSPACE/research/otl-ai/foundation67/audit-input.txt"
+          pin="$(cat "$pinfile")"
+          [[ "$pin" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git ls-remote --heads origin refs/heads/research/flash67-learn-49478125758 | cut -f1)" = "$pin"
+          test "$(git ls-remote --heads origin refs/heads/research/flash67-reserved | cut -f1)" = 2bbd74feb33fb545d8bbbb6aae801f369b8a9752
+          git fetch --depth=1 origin "$pin"
+          git -C "$GITHUB_WORKSPACE" archive "$pin" research/otl-ai/foundation67/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          learned="$root/foundation67/learning-output"
+          test "$(cat "$learned/execution-source.txt")" = 0d7c25208fcd8b197da7ef532d30275c7d4933c6
+          (cd "$learned"; sha256sum -c SHA256SUMS)
+          mkdir "$RUNNER_TEMP/otl-result"
+          ulimit -t 1800
+          python verify67.py "$parent" "$f65" "$f64" "$audit" "$audit_sha" "$local" "$manifest" "$learned" "$RUNNER_TEMP/otl-result/audit.json"
+          (cd "$RUNNER_TEMP/otl-result"; sha256sum audit.json > SHA256SUMS; sha256sum -c SHA256SUMS)
+      - name: Retain research outputs
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation67/audit-output
+          test ! -e "$dest"
+          mkdir -p "$dest"
+          cp -R "$RUNNER_TEMP/otl-result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum execution-source.txt >> SHA256SUMS; sha256sum -c SHA256SUMS)
+          # Create a data-only snapshot. No workflow files, no source history changes.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/otl-output-index"
+          git read-tree --empty
+          git add -f "$dest"
+          tree=$(git write-tree)
+          test -z "$(git ls-tree -r --name-only "$tree" | grep '^\.github/' || true)"
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result_commit=$(printf 'research(flash67): immutable data-only output [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          branch=research/flash67-audit-${GITHUB_RUN_ID}
+          retained=0
+          for attempt in 1 2 3; do
+            if git push origin "$result_commit:refs/heads/$branch"; then retained=1; break; fi
+            sleep "$((attempt * 5))"
+          done
+          test "$retained" -eq 1
+          test "$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)" = "$result_commit"
+          printf 'F67_AUDIT_RETAINED %s %s\n' "$result_commit" "$branch"
