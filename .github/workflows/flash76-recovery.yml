@@ -48,7 +48,7 @@ jobs:
           for job in 152930131936 152930132021; do
             test "$(gh api repos/$GITHUB_REPOSITORY/actions/jobs/$job --jq .conclusion)" = failure
             test "$(gh api repos/$GITHUB_REPOSITORY/actions/jobs/$job --jq .run_id)" = 49652828639
-            gh api repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs > "$RUNNER_TEMP/$job.log"
+            gh api --allow-escape-sequences repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs > "$RUNNER_TEMP/$job.log"
           done
           python -m unittest discover -s research/otl-ai/flash_m0 -p test76_recovery.py -v
           python research/otl-ai/flash_m0/recovery76.py "$RUNNER_TEMP/152930131936.log" "$RUNNER_TEMP/152930132021.log"
