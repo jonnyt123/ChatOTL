@@ -1,0 +1,22 @@
+name: OTL Flash Foundation74 closure integration regression
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash74-closure-test.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify authentic historical schema without training
+        run: |
+          set -euo pipefail
+          pin=0f6f368666cf3fa5175f16f2a5335c29a9b798fe
+          git fetch --depth=1 origin "$pin"
+          git show "$pin:research/otl-ai/foundation73/result.json" | cmp - research/otl-ai/foundation73/result.json
+          cd research/otl-ai/flash_m0
+          python -m py_compile analyze74.py
+          python -m unittest -v test72_analysis.py test73_analysis.py test74_analysis.py test74_integration.py
