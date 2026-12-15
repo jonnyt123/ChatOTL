@@ -27,12 +27,12 @@ jobs:
           for pin in 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 8b0a6d281d2b2d08248edf16aa0a72087f15ff74 19080af928a7619c4a8b0e4429871ddb3adf9d35 06ea04507211ba9c856c5b537fdda9c37005acff d027cc572a4df605cbdff8bdd57e5cf0199964d4 c70f58642f97e5443c0672435f4cc18874a40c22; do
             git fetch --depth=1 origin "$pin"
           done
-          git archive 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 research/otl-ai/foundation61/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
-          git archive 8b0a6d281d2b2d08248edf16aa0a72087f15ff74 research/otl-ai/foundation65/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
-          git archive 19080af928a7619c4a8b0e4429871ddb3adf9d35 research/otl-ai/foundation64/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
-          git archive 06ea04507211ba9c856c5b537fdda9c37005acff research/otl-ai/foundation66/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
-          git archive d027cc572a4df605cbdff8bdd57e5cf0199964d4 research/otl-ai/foundation66/learning-output/fixtures.json | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
-          git archive c70f58642f97e5443c0672435f4cc18874a40c22 research/otl-ai/foundation67/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 research/otl-ai/foundation61/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 8b0a6d281d2b2d08248edf16aa0a72087f15ff74 research/otl-ai/foundation65/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 19080af928a7619c4a8b0e4429871ddb3adf9d35 research/otl-ai/foundation64/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 06ea04507211ba9c856c5b537fdda9c37005acff research/otl-ai/foundation66/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive d027cc572a4df605cbdff8bdd57e5cf0199964d4 research/otl-ai/foundation66/learning-output/fixtures.json | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive c70f58642f97e5443c0672435f4cc18874a40c22 research/otl-ai/foundation67/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
           root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
           parent="$root/foundation61/learning-output"
           f65="$root/foundation65/learning-output"
@@ -51,6 +51,8 @@ jobs:
           python corpus67.py "$RUNNER_TEMP/otl-cache" "$local" "$root/foundation66/learning-output/fixtures.json" "$RUNNER_TEMP/otl-inputs/challenge.json"
           cmp "$local/manifest.json" "$manifest"
           python -c 'import sys,language67 as l; l.pools(l.authenticate(*sys.argv[1:]))' "$audit" "$audit_sha" "$local" "$manifest" "$f65" "$f64"
+          # Verify actual parent checkpoint restoration before reserving optimizer work.
+          python -c 'import sys,pathlib,torch,language67 as l; from safetensors.torch import load_file; from model import require,equal; torch.set_num_threads(2); a,b=map(pathlib.Path,sys.argv[1:3]); m,_,_=l.r65.restore(a/"byte/checkpoint.pt","byte",6000); n,_,_=l.r64.restore(b/"attention/checkpoint.pt","attention",4000); require(equal(load_file(str(a/"byte/weights.safetensors")),m.state_dict()) and equal(load_file(str(b/"attention/weights.safetensors")),n.state_dict()),"parent binary"); l.r65.old.parents(sys.argv[3]); print("F67_PARENT_RESTORE_OK")' "$f65" "$f64" "$parent"
           # One irreversible remote reservation; a failed run requires manual reconciliation.
           reservation=refs/heads/research/flash67-reserved
           test -z "$(git ls-remote --heads origin "$reservation")"
