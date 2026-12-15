@@ -1,0 +1,19 @@
+name: OTL Flash Foundation73 read-only reconciliation tests
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash73-reconcile.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify closure accounting without training
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/flash_m0
+          python -m py_compile analyze73.py
+          python -m unittest -v test72_analysis.py test73_analysis.py
