@@ -1,6 +1,6 @@
 {
   "milestone": "Foundation68 contextual language interaction",
-  "status": "learning completed and retained; independent audit active; all operational candidates rejected",
+  "status": "closed after independent audit. All operational candidates rejected. Further Foundation68 training prohibited.",
   "parent": {
     "foundation67_closed": "bd49f7d21f774fb287e4534f850c2acc1f43c512",
     "foundation67_audit": "dc99793d36c58dbba87ea04c4aabd8d9481c4d16",
@@ -18983,14 +18983,56 @@
   },
   "audit": {
     "source": "bfc448fcc2f54405b7a20a6db20582bba019b25d",
-    "status": "in_progress",
+    "status": "passed",
     "workflow_commit": "0710e85bdc780898353835462216da36549cad80",
     "trigger_pin": "research/otl-ai/foundation68/audit-input.txt",
     "regression_commit": "e2f002918552ead87cfe0a4183b47dc5e9569bba",
     "new_tests": 6,
     "pin_commit": "9411c9fe6fb6fc9bc1c2e47fdf10a04396b6eeb2",
     "run": 49580826369,
-    "job": 152671424068
+    "job": 152671424068,
+    "retained": "f39b0ea55c5a686a74d903d0ed676366836641cb",
+    "sha256": "fc2985fb75cc3b2c738b8f79216357fc00162fa08cc5f2563bc30bdd5c9d44d6",
+    "tests_passed": 208,
+    "tests_seconds": 25.973,
+    "verified_hashes": 14,
+    "fp32_tensors": 165,
+    "optimizer_states": 165,
+    "optimizer_step": 2000,
+    "trained_max_fp32_delta": 0.0000050067901611328125,
+    "trained_natural_predictions": 10500,
+    "frozen_natural_predictions": 3500,
+    "trained_route_cases": 53283,
+    "frozen_route_cases": {
+      "f67": 17761,
+      "f65": 17761,
+      "f64": 17761
+    },
+    "reconstructed_exposures_per_arm": {
+      "primary": {
+        "snli": 6000,
+        "mnli": 6000,
+        "paws": 4000,
+        "route": 16000,
+        "masked_targets": 426126
+      },
+      "replay": {
+        "snli": 60,
+        "mnli": 60,
+        "paws": 40,
+        "route": 160,
+        "masked_targets": 4314
+      },
+      "unique_primary": {
+        "snli": 6000,
+        "mnli": 5400,
+        "paws": 4000,
+        "route": 10709
+      },
+      "reconstructed_schedule_sha256": "5ac2f46055161c9db389b880b852ed8f03e56be81903393c6a88d4a9e4dd1d9d"
+    },
+    "recovery": "Three live bit-exact comparisons recorded during learning. Audit verified flags and final states without further updates.",
+    "optimizer_updates": 0
   },
   "budget": {
     "max_arms": 4,
@@ -19000,8 +19042,10 @@
     "cpu_cap_seconds": 43200,
     "process_cpu_cap_seconds": 3600,
     "additional_training_authorized": false,
-    "reason": "original reservation completed; independent audit pending; residual 2611200 positions not authorized",
-    "unallocated_positions": 2611200
+    "reason": "Reservation exhausted. Residual positions closed and nontransferable.",
+    "unallocated_positions": 2611200,
+    "closed_positions": 2611200,
+    "available_positions": 0
   },
   "qualification": {
     "valid_acceptance_min": 0.7,
