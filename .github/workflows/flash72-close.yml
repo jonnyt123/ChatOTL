@@ -1,0 +1,57 @@
+name: OTL Flash Foundation72 final read-only reconciliation
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash72-close.yml]
+permissions:
+  contents: write
+concurrency:
+  group: flash72-close
+  cancel-in-progress: false
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Execute authenticated Python reconciliation
+        run: |
+          set -euo pipefail
+          pin=7ccc13f735a9e7b332c931e33f2fabbffb81507a
+          parent=aaf851c621e8d2314fabccee350aba20c798e6da
+          lock=6faaa49a5c669758b5e5a836112a2cea3d9dc71d
+          test "$(git ls-remote --heads origin refs/heads/research/flash72-reserved | cut -f1)" = "$lock"
+          test "$(git ls-remote --heads origin refs/heads/research/flash72-learn-49633030332 | cut -f1)" = 96d05a0b3fcca6bb5ef21e314d0ecd5a84d2da8e
+          test "$(git ls-remote --heads origin refs/heads/research/flash72-audit-49633369165 | cut -f1)" = "$pin"
+          git fetch --depth=1 origin "$pin"
+          git fetch --depth=1 origin "$parent"
+          git fetch --depth=1 origin "$lock"
+          printf 'source=156a45beeb425048bcddbdb856e6cfad2664f11d\nrun=49633030332\nprimary=23920\nreplay=80\npositions=49152000\n' > "$RUNNER_TEMP/expected"
+          git show "$lock:reservation.txt" | cmp - "$RUNNER_TEMP/expected"
+          git show "$pin:research/otl-ai/foundation72/audit-output/audit.json" > "$RUNNER_TEMP/audit.json"
+          git show "$parent:research/otl-ai/foundation71/result.json" > "$RUNNER_TEMP/parent.json"
+          printf '%s  %s\n' 251c24d654b84c774907881ff09f6c3c224218f08680eeab4131a8bfcba78fcc "$RUNNER_TEMP/audit.json" | sha256sum -c -
+          parent_sha=$(sha256sum "$RUNNER_TEMP/parent.json" | cut -d' ' -f1)
+          cd research/otl-ai/flash_m0
+          python -m unittest -v test72_analysis.py
+          python analyze72.py "$RUNNER_TEMP/audit.json" "$RUNNER_TEMP/parent.json" 251c24d654b84c774907881ff09f6c3c224218f08680eeab4131a8bfcba78fcc "$parent_sha" > "$RUNNER_TEMP/reconciliation.json"
+          python -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open("../foundation72/result.json")); assert a["models"]==b["comparison"]["models"] and a["prior_panel_best"]==b["comparison"]["prior_panel_best"] and a["qualification"]==b["qualification"] and a["budget_available_positions"]==0 and not a["promotion"]; print("F72_CLOSURE_PASS",a["primary_updates"],a["replay_updates"],a["charged_positions"])' "$RUNNER_TEMP/reconciliation.json"
+      - name: Retain reconciliation
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation72/closure-output
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/reconciliation.json" "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum reconciliation.json execution-source.txt > SHA256SUMS; sha256sum -c SHA256SUMS)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/closure-index"
+          git read-tree --empty
+          git add -f "$dest"
+          tree=$(git write-tree)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result=$(printf 'research(flash72): immutable closure reconciliation [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          git push origin "$result:refs/heads/research/flash72-close-$GITHUB_RUN_ID"
+          test "$(git ls-remote --heads origin "refs/heads/research/flash72-close-$GITHUB_RUN_ID" | cut -f1)" = "$result"
+          printf 'F72_CLOSURE_RETAINED %s\n' "$result"
