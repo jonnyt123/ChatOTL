@@ -1,0 +1,81 @@
+name: OTL Flash Foundation74 authenticated closure
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash74-close.yml]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: flash74-close
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Authenticate completed learning and independent audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          parent=0f6f368666cf3fa5175f16f2a5335c29a9b798fe
+          closure=b5d182058497c58c00820485b7d51e36debb168f
+          test "$(git ls-remote --heads origin refs/heads/research/flash73-close-49647842297 | cut -f1)" = "$closure"
+          for attempt in $(seq 1 48); do
+            learn_status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49648692062" --jq '.status+":"+(.conclusion//"")')
+            audit_status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49648786200" --jq '.status+":"+(.conclusion//"")')
+            if [[ "$learn_status" == completed:* && "$learn_status" != completed:success ]]; then exit 1; fi
+            if [[ "$audit_status" == completed:* && "$audit_status" != completed:success ]]; then exit 1; fi
+            if [[ "$learn_status" == completed:success && "$audit_status" == completed:success ]]; then break; fi
+            sleep 10
+          done
+          test "$learn_status" = completed:success
+          test "$audit_status" = completed:success
+          learn=$(git ls-remote --heads origin refs/heads/research/flash74-learn-49648692062 | cut -f1)
+          audit=$(git ls-remote --heads origin refs/heads/research/flash74-audit-49648786200 | cut -f1)
+          lock=$(git ls-remote --heads origin refs/heads/research/flash74-reserved | cut -f1)
+          [[ "$learn" =~ ^[0-9a-f]{40}$ && "$audit" =~ ^[0-9a-f]{40}$ && "$lock" =~ ^[0-9a-f]{40}$ ]]
+          for pin in "$learn" "$audit" "$lock" "$parent" "$closure"; do git fetch --depth=1 origin "$pin"; done
+          printf 'source=181e39caef5d0087a6e64f1ad23abb4f0c21cb7a\nrun=49648692062\nprimary=23920\nreplay=80\npositions=49152000\n' > "$RUNNER_TEMP/expected"
+          git show "$lock:reservation.txt" | cmp - "$RUNNER_TEMP/expected"
+          mkdir "$RUNNER_TEMP/f74"
+          git archive "$learn" research/otl-ai/foundation74/learning-output | tar -xf - -C "$RUNNER_TEMP/f74"
+          git archive "$audit" research/otl-ai/foundation74/audit-output | tar -xf - -C "$RUNNER_TEMP/f74"
+          git archive "$closure" research/otl-ai/foundation73/closure-output | tar -xf - -C "$RUNNER_TEMP/f74"
+          root="$RUNNER_TEMP/f74/research/otl-ai"
+          (cd "$root/foundation74/learning-output"; sha256sum -c SHA256SUMS)
+          (cd "$root/foundation74/audit-output"; sha256sum -c SHA256SUMS)
+          (cd "$root/foundation73/closure-output"; sha256sum -c SHA256SUMS)
+          printf '%s  %s\n' 432560c56ba01bdd414c7d11f8f5aef75686f327eafa44fccedb0ae88bc862c5 "$root/foundation73/closure-output/reconciliation.json" | sha256sum -c -
+          test "$(cat "$root/foundation74/learning-output/execution-source.txt")" = 181e39caef5d0087a6e64f1ad23abb4f0c21cb7a
+          test "$(cat "$root/foundation74/audit-output/execution-source.txt")" = e1bc441ccc4bce3915354ac5a9cf47db396cc003
+          git show "$parent:research/otl-ai/foundation73/result.json" > "$RUNNER_TEMP/parent.json"
+          python -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a["retained_commit"]==sys.argv[3] and a["optimizer_updates"]==0 and not a["promotion"] and b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False' "$root/foundation74/audit-output/audit.json" "$RUNNER_TEMP/parent.json" "$learn"
+          printf '%s\n%s\n%s\n' "$learn" "$audit" "$lock" > "$RUNNER_TEMP/pins"
+          cd research/otl-ai/flash_m0
+          python -m unittest -v test72_analysis.py test73_analysis.py test74_analysis.py
+          audit_file="$root/foundation74/audit-output/audit.json"
+          python analyze74.py "$audit_file" "$RUNNER_TEMP/parent.json" "$(sha256sum "$audit_file" | cut -d' ' -f1)" "$(sha256sum "$RUNNER_TEMP/parent.json" | cut -d' ' -f1)" > "$RUNNER_TEMP/reconciliation.json"
+          python -c 'import json,sys; a=json.load(open(sys.argv[1])); assert a["primary_updates"]==23920 and a["replay_updates"]==80 and a["charged_positions"]==49152000 and a["budget_available_positions"]==0 and not a["promotion"]; print("F74_CLOSURE_PASS",a["fresh_count"],a["replicated_effects"])' "$RUNNER_TEMP/reconciliation.json"
+      - name: Retain authenticated read-only reconciliation
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation74/closure-output
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/reconciliation.json" "$dest/"
+          cp "$RUNNER_TEMP/pins" "$dest/verified-pins.txt"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum reconciliation.json verified-pins.txt execution-source.txt > SHA256SUMS; sha256sum -c SHA256SUMS)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/f74-closure-index"
+          git read-tree --empty
+          git add -f "$dest"
+          tree=$(git write-tree)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result=$(printf 'research(flash74): immutable authenticated reconciliation [skip ci]\n' | git commit-tree "$tree")
+          unset GIT_INDEX_FILE
+          git push origin "$result:refs/heads/research/flash74-close-$GITHUB_RUN_ID"
+          test "$(git ls-remote --heads origin "refs/heads/research/flash74-close-$GITHUB_RUN_ID" | cut -f1)" = "$result"
+          printf 'F74_CLOSURE_RETAINED %s\n' "$result"
