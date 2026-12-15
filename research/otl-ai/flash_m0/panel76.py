@@ -26,7 +26,7 @@ def reconstruct(args):
     require(not {h for z in identities for h in z['sentence_sha256']}&{h for z in old for h in z['sentence_sha256']},'prior fresh sentence')
     manifest=dict(schema='F76-eval-quarantine-v1',panel=KEY,source='snli/validation',
                 identities=identities,digest=p.digest(identities),count=len(rows),
-                label_counts=dict(counts),historical_panels=sorted(held),parent_manifest=scope['manifest'],
+                label_counts={str(k):v for k,v in counts.items()},historical_panels=sorted(held),parent_manifest=scope['manifest'],
                 parent_trace=scope['traces']['bind'],prior_fresh_digest=scope['fresh']['digest'],
                 optimizer_updates=0,training_admission=0,final_evaluation_admission=0,promotion=False)
     return held,probe,schedules,scope,rows,manifest
