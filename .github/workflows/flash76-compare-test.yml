@@ -1,0 +1,22 @@
+name: OTL Flash Foundation76 read-only replication gate regression
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash76-compare-test.yml, research/otl-ai/flash_m0/test76_compare.py]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Exercise exact replication rejection gates without optimizer updates
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 packaging==25.0 safetensors==0.7.0
+          cd research/otl-ai/flash_m0
+          python -m unittest -v test76_compare.py test76_preflight.py test76_panel_json.py test76_recovery.py
