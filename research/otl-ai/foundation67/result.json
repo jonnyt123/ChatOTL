@@ -1,6 +1,6 @@
 {
   "milestone": "Foundation67 natural language representation learning",
-  "status": "licensed corpus acquired and independently checksummed; learning workflow active; actual training completion unverified; promotion blocked",
+  "status": "initial learning failed before reservation; repaired root-relative archive extraction; replacement workflow active; promotion blocked",
   "parent": {
     "foundation66_closed": "20aabf1bbcf39312a27b9ba2f0597a263fe8bb7c",
     "foundation66_audit": "06ea04507211ba9c856c5b537fdda9c37005acff",
@@ -35,7 +35,7 @@
     "full_historical_suite_pending": true
   },
   "learning": {
-    "workflow_commit": "512a9be53098a728fe23d8fda79f1b669ca29624",
+    "workflow_commit": "0d7c25208fcd8b197da7ef532d30275c7d4933c6",
     "source": "4b0cedd54ad1776af8300358fc3c8e5df0224828",
     "configured_arms": [
       "semantic",
@@ -50,9 +50,21 @@
     "configured_primary_per_arm": 3800,
     "completed_primary_updates_verified": 0,
     "remote_reservation_ref": "research/flash67-reserved",
-    "run": 49477802767,
-    "job": 152313558854,
-    "status": "in_progress"
+    "run": 49478125758,
+    "job": 152314633717,
+    "status": "in_progress",
+    "initial_run": 49477802767,
+    "initial_job": 152313558854,
+    "initial_failure": {
+      "stage": "historical archive extraction",
+      "error": "git archive executed in research/otl-ai/flash_m0 with repository-root pathspec",
+      "completed_primary_updates": 0,
+      "completed_replay_updates": 0,
+      "reservation_ref_resolved": false,
+      "retained_output_ref_resolved": false
+    },
+    "repair_commit": "0d7c25208fcd8b197da7ef532d30275c7d4933c6",
+    "reservation_verified": false
   },
   "audit": {
     "source": "f2b7177791ca57671b766e627420f4bb12a9f6bf",
@@ -66,7 +78,7 @@
     "cpu_cap_seconds": 43200,
     "process_cpu_cap_seconds": 3600,
     "additional_training_authorized": false,
-    "reason": "single planned reserved run; do not duplicate; position ceiling nearly binding"
+    "reason": "replacement of verified pre-reservation failure; original experiment only, no duplicate learning"
   },
   "qualification": {
     "valid_acceptance_min": 0.7,
