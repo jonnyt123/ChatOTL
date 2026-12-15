@@ -53,7 +53,7 @@ jobs:
           printf '%s  %s\n' 75c1aba51db009da6c1fe1c7313468a9a64c5c57047b7345698ed7dfa8017cc8 "$manifest" | sha256sum -c -
           python -m pip install --disable-pip-version-check --no-cache-dir pyarrow==22.0.0
           python -m pip check
-          python -m unittest -v test68_corpus.py test68_language.py test67_audit.py test67_corpus.py test67_language.py test66.py test65.py test64_continuation.py test64.py test63_continuation.py test63.py test62.py test61.py test60.py test59.py test58.py test57.py test56.py test55.py test54.py test_model.py
+          python -m unittest -v test68_audit.py test68_corpus.py test68_language.py test67_audit.py test67_corpus.py test67_language.py test66.py test65.py test64_continuation.py test64.py test63_continuation.py test63.py test62.py test61.py test60.py test59.py test58.py test57.py test56.py test55.py test54.py test_model.py
           python -c 'import json,challenge66; print(json.dumps(challenge66.fixtures(),ensure_ascii=False))' > "$RUNNER_TEMP/otl-inputs/challenge.json"
           python corpus67.py "$RUNNER_TEMP/otl-cache" "$local" "$root/foundation66/learning-output/fixtures.json" "$RUNNER_TEMP/otl-inputs/challenge.json"
           cmp "$local/manifest.json" "$manifest"
