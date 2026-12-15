@@ -1,0 +1,94 @@
+{
+  "milestone": "Foundation68 contextual language interaction",
+  "status": "licensed corpus acquired and retained; learning workflow active; training completion unverified; promotion blocked",
+  "parent": {
+    "foundation67_closed": "bd49f7d21f774fb287e4534f850c2acc1f43c512",
+    "foundation67_audit": "dc99793d36c58dbba87ea04c4aabd8d9481c4d16",
+    "foundation67_audit_sha256": "3ca8ce1ebfba189be26722d3bd954d8d69f72e4dbfa4807e11ca280e46cd42df",
+    "foundation67_learning": "cffcabdff59c55cd444437b27c65befcceba48ba",
+    "foundation67_corpus": "c70f58642f97e5443c0672435f4cc18874a40c22",
+    "foundation67_corpus_sha256": "75c1aba51db009da6c1fe1c7313468a9a64c5c57047b7345698ed7dfa8017cc8"
+  },
+  "corpus": {
+    "source": "868af55c6b4c8bfaa38e62fbc6084771130f4153",
+    "run": 49484922140,
+    "job": 152337163167,
+    "retained": "f4c5979b564251d9f8735c64b7b25af558f48cf9",
+    "manifest_sha256": "079dc4aeeba2bb99f54b52a7644da19abe843cc853460af07158d0259e124809",
+    "verified_additional_files": 4,
+    "additional_source_bytes": 224408850,
+    "additional_panels": {
+      "mnli/train": 5400,
+      "mnli/validation_matched": 450,
+      "mnli/validation_mismatched": 450,
+      "hans/test": 600
+    },
+    "total_training_pairs": 20400,
+    "total_heldout_pairs": 3500,
+    "raw_text_retained_remotely": false
+  },
+  "regression": {
+    "acquisition_passed": 11,
+    "acquisition_seconds": 0.01,
+    "new_corpus_tests": 5,
+    "new_model_tests": 7,
+    "full_suite_pending": true
+  },
+  "learning": {
+    "source": "96418d1cec8b770a7ade4c2075e3121cbbb863e9",
+    "workflow_commit": "4fcab5880b89f139f041680091756c23c62fd7c4",
+    "run": 49485288735,
+    "job": 152338378678,
+    "status": "in_progress",
+    "arms": [
+      "random_cross",
+      "inherited_self",
+      "inherited_cross"
+    ],
+    "frozen_control": "F67 retention, with immutable F65/F64 teacher/reference checkpoints",
+    "configured_primary_per_arm": 2000,
+    "configured_primary_updates": 6000,
+    "configured_replay_updates": 60,
+    "configured_positions": 46540800,
+    "positions_per_update": 7680,
+    "reservation_ref": "research/flash68-reserved",
+    "reservation_verified": false,
+    "completed_primary_updates_verified": 0
+  },
+  "audit": {
+    "source": "2743c286bfec5cda2ac996af7c50f3f37a404c63",
+    "status": "auditor implemented; pending retained checkpoints"
+  },
+  "budget": {
+    "max_arms": 4,
+    "per_arm_primary_cap": 6000,
+    "primary_cap": 24000,
+    "position_cap": 49152000,
+    "cpu_cap_seconds": 43200,
+    "process_cpu_cap_seconds": 3600,
+    "additional_training_authorized": false,
+    "reason": "single bounded experiment; no duplicate reserved workload"
+  },
+  "qualification": {
+    "valid_acceptance_min": 0.7,
+    "invalid_false_acceptance_max": 0.05,
+    "accepted_route_accuracy_min": 0.95,
+    "archive61_raw_min": 41,
+    "archive_nonregression": true,
+    "fp32_max_delta": 0.00002,
+    "bit_exact_recovery": true
+  },
+  "training_admission": 0,
+  "final_evaluation_admission": 0,
+  "promotion": false,
+  "nano_further_updates": 0,
+  "limitations": [
+    "Research encoders, not generative LLMs.",
+    "Only three trainable matched arms: random cross, inherited self, inherited cross; not full factorial because of arm cap.",
+    "MultiNLI restricted to written nonfiction genres; mismatched dev subset is not official test. HANS mirror test is synthetic diagnostic, no HANS training.",
+    "128-byte length bias and exact normalized overlap isolation are not proof of semantic near-duplicate isolation.",
+    "Step-indexed exposure reconstruction is deterministic expected schedule, not retained per-step execution trace.",
+    "Source rights and derivative redistribution obligations require review before any public release.",
+    "Account-level billing not independently audited."
+  ]
+}
