@@ -87,6 +87,8 @@ def run(*args):
     result=dict(scope=scope,replication_passed=True,hashes=check['hashes'],ledger=check['ledger'],
                 reports=reports,frozen=frozen,exposure=exposure,paired=paired,prior_panel_best=prior_best,
                 qualification=history['qualification'],optimizer_updates=0,budget_available_positions=0,
+                original_failed_updates=0,original_cpu_conservative_charge=14400,
+                recovery_cpu_process_cap=14400,combined_cpu_process_cap=28800,
                 charged_positions=49152000,primary_updates=23920,replay_updates=80,
                 training_admission=0,final_evaluation_admission=0,promotion=False)
     pathlib.Path(out).write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
