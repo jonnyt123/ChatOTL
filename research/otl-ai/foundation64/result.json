@@ -1,6 +1,6 @@
 {
   "milestone": "Foundation64 contextual semantic representation",
-  "status": "initial learning independently audited; bounded continuation authorized; promotion blocked",
+  "status": "continuation learning complete; independent continuation audit pending; promotion blocked",
   "learning": {
     "run": 49405687441,
     "job": 152067121280,
@@ -11815,9 +11815,9 @@
     "per_arm_cap": 6000,
     "position_cap": 49152000,
     "cpu_cap_seconds": 43200,
-    "remaining_primary_per_trained_arm": 2000,
-    "additional_training_authorized": true,
-    "reason": "independently audited initial workload; maximum 2000 additional primary updates per existing trained arm"
+    "remaining_primary_per_trained_arm": 0,
+    "additional_training_authorized": false,
+    "reason": "all trained arms reached 6000 primary updates; final independent audit pending"
   },
   "training_admission": 0,
   "final_evaluation_admission": 0,
@@ -11828,5 +11828,1616 @@
     "small validation panel",
     "process CPU excludes CI setup and audit",
     "account-level billing not independently audited"
-  ]
+  ],
+  "continuation": {
+    "run": 49412210590,
+    "job": 152090250576,
+    "source": "a8ee446a88c25fc1d603ad161cd8fbbf8f949503",
+    "reservation": "606fbfa54fb34e6f20d846b3582b145fc7b982b6",
+    "retained_commit": "5d54a1210c22ad59783f1b22e2793737942930e3",
+    "regression": {
+      "passed": 153,
+      "new": 8,
+      "cumulative": 186,
+      "seconds": 7.79
+    },
+    "additional_primary_updates": 6000,
+    "additional_replay_updates": 60,
+    "additional_positions": 6205440,
+    "cumulative_primary_updates": 18000,
+    "cumulative_replay_updates": 120,
+    "cumulative_positions": 18554880,
+    "recorded_cumulative_cpu_seconds": 268.954417982,
+    "ledger": [
+      {
+        "id": "continuation-attention",
+        "arm": "attention",
+        "primary_updates": 2000,
+        "replay_updates": 20,
+        "positions": 2068480,
+        "cpu": 41.014315798,
+        "status": "complete"
+      },
+      {
+        "id": "continuation-cnn",
+        "arm": "cnn",
+        "primary_updates": 2000,
+        "replay_updates": 20,
+        "positions": 2068480,
+        "cpu": 15.020707323,
+        "status": "complete"
+      },
+      {
+        "id": "continuation-contrastive",
+        "arm": "contrastive",
+        "primary_updates": 2000,
+        "replay_updates": 20,
+        "positions": 2068480,
+        "cpu": 41.701633271,
+        "status": "complete"
+      },
+      {
+        "id": "prior-attention",
+        "arm": "attention",
+        "primary_updates": 4000,
+        "replay_updates": 20,
+        "positions": 4116480,
+        "cpu": 71.200597697,
+        "status": "complete"
+      },
+      {
+        "id": "prior-cnn",
+        "arm": "cnn",
+        "primary_updates": 4000,
+        "replay_updates": 20,
+        "positions": 4116480,
+        "cpu": 23.307631363,
+        "status": "complete"
+      },
+      {
+        "id": "prior-contrastive",
+        "arm": "contrastive",
+        "primary_updates": 4000,
+        "replay_updates": 20,
+        "positions": 4116480,
+        "cpu": 75.083740704,
+        "status": "complete"
+      },
+      {
+        "id": "prior-frozen",
+        "arm": "frozen",
+        "primary_updates": 0,
+        "replay_updates": 0,
+        "positions": 0,
+        "cpu": 1.6257918260000002,
+        "status": "complete"
+      }
+    ],
+    "reports": {
+      "cnn": {
+        "arm": "cnn",
+        "scope": "10eda5e115dd061f2e08107e3c6c55f45a83d91f92d912fc877dfd25f8db2d13",
+        "primary_updates": 2000,
+        "replay_updates": 20,
+        "cumulative_primary": 6000,
+        "positions": 2068480,
+        "cpu_seconds": 15.020707323,
+        "recovery_bit_exact": true,
+        "evaluation": {
+          "threshold": 0,
+          "validation_feasible": false,
+          "semantic_gate": false,
+          "panels": {
+            "archive61": {
+              "raw": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 28,
+                "accepted": 43,
+                "false_accept": 12,
+                "false_reject": 5,
+                "wrong_accepted": 15
+              },
+              "calibrated": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 28,
+                "accepted": 43,
+                "false_accept": 12,
+                "false_reject": 5,
+                "wrong_accepted": 15
+              },
+              "end_to_end": 28
+            },
+            "archive62-template": {
+              "raw": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 27,
+                "accepted": 40,
+                "false_accept": 5,
+                "false_reject": 5,
+                "wrong_accepted": 15
+              },
+              "calibrated": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 27,
+                "accepted": 40,
+                "false_accept": 5,
+                "false_reject": 5,
+                "wrong_accepted": 15
+              },
+              "end_to_end": 27
+            },
+            "archive62-test": {
+              "raw": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 85,
+                "accepted": 94,
+                "false_accept": 50,
+                "false_reject": 4,
+                "wrong_accepted": 20
+              },
+              "calibrated": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 85,
+                "accepted": 94,
+                "false_accept": 50,
+                "false_reject": 4,
+                "wrong_accepted": 20
+              },
+              "end_to_end": 85
+            },
+            "archive62-validation": {
+              "raw": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 41,
+                "accepted": 36,
+                "false_accept": 18,
+                "false_reject": 6,
+                "wrong_accepted": 3
+              },
+              "calibrated": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 41,
+                "accepted": 36,
+                "false_accept": 18,
+                "false_reject": 6,
+                "wrong_accepted": 3
+              },
+              "end_to_end": 41
+            },
+            "archive63-combined": {
+              "raw": {
+                "count": 52,
+                "valid": 16,
+                "invalid": 36,
+                "exact": 43,
+                "accepted": 12,
+                "false_accept": 0,
+                "false_reject": 4,
+                "wrong_accepted": 5
+              },
+              "calibrated": {
+                "count": 52,
+                "valid": 16,
+                "invalid": 36,
+                "exact": 43,
+                "accepted": 12,
+                "false_accept": 0,
+                "false_reject": 4,
+                "wrong_accepted": 5
+              },
+              "end_to_end": 43
+            },
+            "archive63-lexical": {
+              "raw": {
+                "count": 102,
+                "valid": 32,
+                "invalid": 70,
+                "exact": 94,
+                "accepted": 31,
+                "false_accept": 0,
+                "false_reject": 1,
+                "wrong_accepted": 7
+              },
+              "calibrated": {
+                "count": 102,
+                "valid": 32,
+                "invalid": 70,
+                "exact": 94,
+                "accepted": 31,
+                "false_accept": 0,
+                "false_reject": 1,
+                "wrong_accepted": 7
+              },
+              "end_to_end": 94
+            },
+            "archive63-template": {
+              "raw": {
+                "count": 106,
+                "valid": 32,
+                "invalid": 74,
+                "exact": 96,
+                "accepted": 28,
+                "false_accept": 1,
+                "false_reject": 5,
+                "wrong_accepted": 4
+              },
+              "calibrated": {
+                "count": 106,
+                "valid": 32,
+                "invalid": 74,
+                "exact": 96,
+                "accepted": 28,
+                "false_accept": 1,
+                "false_reject": 5,
+                "wrong_accepted": 4
+              },
+              "end_to_end": 96
+            },
+            "archive63-validation": {
+              "raw": {
+                "count": 28,
+                "valid": 8,
+                "invalid": 20,
+                "exact": 28,
+                "accepted": 8,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 28,
+                "valid": 8,
+                "invalid": 20,
+                "exact": 28,
+                "accepted": 8,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "end_to_end": 28
+            },
+            "archive63expanded-combined": {
+              "raw": {
+                "count": 117,
+                "valid": 36,
+                "invalid": 81,
+                "exact": 96,
+                "accepted": 42,
+                "false_accept": 7,
+                "false_reject": 1,
+                "wrong_accepted": 13
+              },
+              "calibrated": {
+                "count": 117,
+                "valid": 36,
+                "invalid": 81,
+                "exact": 96,
+                "accepted": 42,
+                "false_accept": 7,
+                "false_reject": 1,
+                "wrong_accepted": 13
+              },
+              "end_to_end": 96
+            },
+            "archive63expanded-lexical": {
+              "raw": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 263,
+                "accepted": 115,
+                "false_accept": 19,
+                "false_reject": 0,
+                "wrong_accepted": 33
+              },
+              "calibrated": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 263,
+                "accepted": 115,
+                "false_accept": 19,
+                "false_reject": 0,
+                "wrong_accepted": 33
+              },
+              "end_to_end": 263
+            },
+            "archive63expanded-template": {
+              "raw": {
+                "count": 477,
+                "valid": 144,
+                "invalid": 333,
+                "exact": 438,
+                "accepted": 156,
+                "false_accept": 14,
+                "false_reject": 2,
+                "wrong_accepted": 23
+              },
+              "calibrated": {
+                "count": 477,
+                "valid": 144,
+                "invalid": 333,
+                "exact": 438,
+                "accepted": 156,
+                "false_accept": 14,
+                "false_reject": 2,
+                "wrong_accepted": 23
+              },
+              "end_to_end": 438
+            },
+            "archive63expanded-validation": {
+              "raw": {
+                "count": 58,
+                "valid": 16,
+                "invalid": 42,
+                "exact": 53,
+                "accepted": 18,
+                "false_accept": 2,
+                "false_reject": 0,
+                "wrong_accepted": 3
+              },
+              "calibrated": {
+                "count": 58,
+                "valid": 16,
+                "invalid": 42,
+                "exact": 53,
+                "accepted": 18,
+                "false_accept": 2,
+                "false_reject": 0,
+                "wrong_accepted": 3
+              },
+              "end_to_end": 53
+            },
+            "archive64-combined": {
+              "raw": {
+                "count": 70,
+                "valid": 22,
+                "invalid": 48,
+                "exact": 51,
+                "accepted": 25,
+                "false_accept": 7,
+                "false_reject": 4,
+                "wrong_accepted": 8
+              },
+              "calibrated": {
+                "count": 70,
+                "valid": 22,
+                "invalid": 48,
+                "exact": 51,
+                "accepted": 25,
+                "false_accept": 7,
+                "false_reject": 4,
+                "wrong_accepted": 8
+              },
+              "end_to_end": 51
+            },
+            "archive64-lexical": {
+              "raw": {
+                "count": 273,
+                "valid": 64,
+                "invalid": 209,
+                "exact": 226,
+                "accepted": 71,
+                "false_accept": 15,
+                "false_reject": 8,
+                "wrong_accepted": 24
+              },
+              "calibrated": {
+                "count": 273,
+                "valid": 64,
+                "invalid": 209,
+                "exact": 226,
+                "accepted": 71,
+                "false_accept": 15,
+                "false_reject": 8,
+                "wrong_accepted": 24
+              },
+              "end_to_end": 226
+            },
+            "archive64-template": {
+              "raw": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 293,
+                "accepted": 111,
+                "false_accept": 15,
+                "false_reject": 0,
+                "wrong_accepted": 7
+              },
+              "calibrated": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 293,
+                "accepted": 111,
+                "false_accept": 15,
+                "false_reject": 0,
+                "wrong_accepted": 7
+              },
+              "end_to_end": 293
+            },
+            "archive64-validation": {
+              "raw": {
+                "count": 40,
+                "valid": 8,
+                "invalid": 32,
+                "exact": 33,
+                "accepted": 8,
+                "false_accept": 2,
+                "false_reject": 2,
+                "wrong_accepted": 3
+              },
+              "calibrated": {
+                "count": 40,
+                "valid": 8,
+                "invalid": 32,
+                "exact": 33,
+                "accepted": 8,
+                "false_accept": 2,
+                "false_reject": 2,
+                "wrong_accepted": 3
+              },
+              "end_to_end": 33
+            },
+            "combined": {
+              "raw": {
+                "count": 72,
+                "valid": 36,
+                "invalid": 36,
+                "exact": 45,
+                "accepted": 39,
+                "false_accept": 6,
+                "false_reject": 3,
+                "wrong_accepted": 18
+              },
+              "calibrated": {
+                "count": 72,
+                "valid": 36,
+                "invalid": 36,
+                "exact": 45,
+                "accepted": 39,
+                "false_accept": 6,
+                "false_reject": 3,
+                "wrong_accepted": 18
+              },
+              "end_to_end": 45
+            },
+            "lexical": {
+              "raw": {
+                "count": 328,
+                "valid": 96,
+                "invalid": 232,
+                "exact": 264,
+                "accepted": 100,
+                "false_accept": 14,
+                "false_reject": 10,
+                "wrong_accepted": 40
+              },
+              "calibrated": {
+                "count": 328,
+                "valid": 96,
+                "invalid": 232,
+                "exact": 264,
+                "accepted": 100,
+                "false_accept": 14,
+                "false_reject": 10,
+                "wrong_accepted": 40
+              },
+              "end_to_end": 264
+            },
+            "template": {
+              "raw": {
+                "count": 522,
+                "valid": 144,
+                "invalid": 378,
+                "exact": 520,
+                "accepted": 145,
+                "false_accept": 1,
+                "false_reject": 0,
+                "wrong_accepted": 1
+              },
+              "calibrated": {
+                "count": 522,
+                "valid": 144,
+                "invalid": 378,
+                "exact": 520,
+                "accepted": 145,
+                "false_accept": 1,
+                "false_reject": 0,
+                "wrong_accepted": 1
+              },
+              "end_to_end": 520
+            },
+            "train": {
+              "raw": {
+                "count": 1520,
+                "valid": 383,
+                "invalid": 1137,
+                "exact": 1520,
+                "accepted": 383,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 1520,
+                "valid": 383,
+                "invalid": 1137,
+                "exact": 1520,
+                "accepted": 383,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "end_to_end": 1520
+            },
+            "validation": {
+              "raw": {
+                "count": 59,
+                "valid": 15,
+                "invalid": 44,
+                "exact": 51,
+                "accepted": 15,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 8
+              },
+              "calibrated": {
+                "count": 59,
+                "valid": 15,
+                "invalid": 44,
+                "exact": 51,
+                "accepted": 15,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 8
+              },
+              "end_to_end": 51
+            }
+          }
+        },
+        "inference": {
+          "max_delta": 0.000011444091796875,
+          "agreement": 72,
+          "count": 72,
+          "pass_gate": true
+        },
+        "training_admission": 0
+      },
+      "attention": {
+        "arm": "attention",
+        "scope": "10eda5e115dd061f2e08107e3c6c55f45a83d91f92d912fc877dfd25f8db2d13",
+        "primary_updates": 2000,
+        "replay_updates": 20,
+        "cumulative_primary": 6000,
+        "positions": 2068480,
+        "cpu_seconds": 41.014315798,
+        "recovery_bit_exact": true,
+        "evaluation": {
+          "threshold": 0,
+          "validation_feasible": false,
+          "semantic_gate": false,
+          "panels": {
+            "archive61": {
+              "raw": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 43,
+                "accepted": 30,
+                "false_accept": 3,
+                "false_reject": 9,
+                "wrong_accepted": 5
+              },
+              "calibrated": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 43,
+                "accepted": 30,
+                "false_accept": 3,
+                "false_reject": 9,
+                "wrong_accepted": 5
+              },
+              "end_to_end": 43
+            },
+            "archive62-template": {
+              "raw": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 36,
+                "accepted": 45,
+                "false_accept": 7,
+                "false_reject": 2,
+                "wrong_accepted": 7
+              },
+              "calibrated": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 36,
+                "accepted": 45,
+                "false_accept": 7,
+                "false_reject": 2,
+                "wrong_accepted": 7
+              },
+              "end_to_end": 36
+            },
+            "archive62-test": {
+              "raw": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 88,
+                "accepted": 102,
+                "false_accept": 59,
+                "false_reject": 5,
+                "wrong_accepted": 7
+              },
+              "calibrated": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 88,
+                "accepted": 102,
+                "false_accept": 59,
+                "false_reject": 5,
+                "wrong_accepted": 7
+              },
+              "end_to_end": 88
+            },
+            "archive62-validation": {
+              "raw": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 48,
+                "accepted": 30,
+                "false_accept": 11,
+                "false_reject": 5,
+                "wrong_accepted": 4
+              },
+              "calibrated": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 48,
+                "accepted": 30,
+                "false_accept": 11,
+                "false_reject": 5,
+                "wrong_accepted": 4
+              },
+              "end_to_end": 48
+            },
+            "archive63-combined": {
+              "raw": {
+                "count": 52,
+                "valid": 16,
+                "invalid": 36,
+                "exact": 41,
+                "accepted": 9,
+                "false_accept": 1,
+                "false_reject": 8,
+                "wrong_accepted": 2
+              },
+              "calibrated": {
+                "count": 52,
+                "valid": 16,
+                "invalid": 36,
+                "exact": 41,
+                "accepted": 9,
+                "false_accept": 1,
+                "false_reject": 8,
+                "wrong_accepted": 2
+              },
+              "end_to_end": 41
+            },
+            "archive63-lexical": {
+              "raw": {
+                "count": 102,
+                "valid": 32,
+                "invalid": 70,
+                "exact": 89,
+                "accepted": 29,
+                "false_accept": 2,
+                "false_reject": 5,
+                "wrong_accepted": 6
+              },
+              "calibrated": {
+                "count": 102,
+                "valid": 32,
+                "invalid": 70,
+                "exact": 89,
+                "accepted": 29,
+                "false_accept": 2,
+                "false_reject": 5,
+                "wrong_accepted": 6
+              },
+              "end_to_end": 89
+            },
+            "archive63-template": {
+              "raw": {
+                "count": 106,
+                "valid": 32,
+                "invalid": 74,
+                "exact": 103,
+                "accepted": 29,
+                "false_accept": 0,
+                "false_reject": 3,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 106,
+                "valid": 32,
+                "invalid": 74,
+                "exact": 103,
+                "accepted": 29,
+                "false_accept": 0,
+                "false_reject": 3,
+                "wrong_accepted": 0
+              },
+              "end_to_end": 103
+            },
+            "archive63-validation": {
+              "raw": {
+                "count": 28,
+                "valid": 8,
+                "invalid": 20,
+                "exact": 23,
+                "accepted": 11,
+                "false_accept": 3,
+                "false_reject": 0,
+                "wrong_accepted": 2
+              },
+              "calibrated": {
+                "count": 28,
+                "valid": 8,
+                "invalid": 20,
+                "exact": 23,
+                "accepted": 11,
+                "false_accept": 3,
+                "false_reject": 0,
+                "wrong_accepted": 2
+              },
+              "end_to_end": 23
+            },
+            "archive63expanded-combined": {
+              "raw": {
+                "count": 117,
+                "valid": 36,
+                "invalid": 81,
+                "exact": 103,
+                "accepted": 41,
+                "false_accept": 5,
+                "false_reject": 0,
+                "wrong_accepted": 9
+              },
+              "calibrated": {
+                "count": 117,
+                "valid": 36,
+                "invalid": 81,
+                "exact": 103,
+                "accepted": 41,
+                "false_accept": 5,
+                "false_reject": 0,
+                "wrong_accepted": 9
+              },
+              "end_to_end": 103
+            },
+            "archive63expanded-lexical": {
+              "raw": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 285,
+                "accepted": 97,
+                "false_accept": 2,
+                "false_reject": 1,
+                "wrong_accepted": 27
+              },
+              "calibrated": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 285,
+                "accepted": 97,
+                "false_accept": 2,
+                "false_reject": 1,
+                "wrong_accepted": 27
+              },
+              "end_to_end": 285
+            },
+            "archive63expanded-template": {
+              "raw": {
+                "count": 477,
+                "valid": 144,
+                "invalid": 333,
+                "exact": 475,
+                "accepted": 144,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 2
+              },
+              "calibrated": {
+                "count": 477,
+                "valid": 144,
+                "invalid": 333,
+                "exact": 475,
+                "accepted": 144,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 2
+              },
+              "end_to_end": 475
+            },
+            "archive63expanded-validation": {
+              "raw": {
+                "count": 58,
+                "valid": 16,
+                "invalid": 42,
+                "exact": 54,
+                "accepted": 18,
+                "false_accept": 2,
+                "false_reject": 0,
+                "wrong_accepted": 2
+              },
+              "calibrated": {
+                "count": 58,
+                "valid": 16,
+                "invalid": 42,
+                "exact": 54,
+                "accepted": 18,
+                "false_accept": 2,
+                "false_reject": 0,
+                "wrong_accepted": 2
+              },
+              "end_to_end": 54
+            },
+            "archive64-combined": {
+              "raw": {
+                "count": 70,
+                "valid": 22,
+                "invalid": 48,
+                "exact": 52,
+                "accepted": 25,
+                "false_accept": 5,
+                "false_reject": 2,
+                "wrong_accepted": 11
+              },
+              "calibrated": {
+                "count": 70,
+                "valid": 22,
+                "invalid": 48,
+                "exact": 52,
+                "accepted": 25,
+                "false_accept": 5,
+                "false_reject": 2,
+                "wrong_accepted": 11
+              },
+              "end_to_end": 52
+            },
+            "archive64-lexical": {
+              "raw": {
+                "count": 273,
+                "valid": 64,
+                "invalid": 209,
+                "exact": 229,
+                "accepted": 72,
+                "false_accept": 8,
+                "false_reject": 0,
+                "wrong_accepted": 36
+              },
+              "calibrated": {
+                "count": 273,
+                "valid": 64,
+                "invalid": 209,
+                "exact": 229,
+                "accepted": 72,
+                "false_accept": 8,
+                "false_reject": 0,
+                "wrong_accepted": 36
+              },
+              "end_to_end": 229
+            },
+            "archive64-template": {
+              "raw": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 314,
+                "accepted": 97,
+                "false_accept": 1,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 314,
+                "accepted": 97,
+                "false_accept": 1,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "end_to_end": 314
+            },
+            "archive64-validation": {
+              "raw": {
+                "count": 40,
+                "valid": 8,
+                "invalid": 32,
+                "exact": 38,
+                "accepted": 8,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 2
+              },
+              "calibrated": {
+                "count": 40,
+                "valid": 8,
+                "invalid": 32,
+                "exact": 38,
+                "accepted": 8,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 2
+              },
+              "end_to_end": 38
+            },
+            "combined": {
+              "raw": {
+                "count": 72,
+                "valid": 36,
+                "invalid": 36,
+                "exact": 54,
+                "accepted": 34,
+                "false_accept": 3,
+                "false_reject": 5,
+                "wrong_accepted": 10
+              },
+              "calibrated": {
+                "count": 72,
+                "valid": 36,
+                "invalid": 36,
+                "exact": 54,
+                "accepted": 34,
+                "false_accept": 3,
+                "false_reject": 5,
+                "wrong_accepted": 10
+              },
+              "end_to_end": 54
+            },
+            "lexical": {
+              "raw": {
+                "count": 328,
+                "valid": 96,
+                "invalid": 232,
+                "exact": 287,
+                "accepted": 90,
+                "false_accept": 8,
+                "false_reject": 14,
+                "wrong_accepted": 19
+              },
+              "calibrated": {
+                "count": 328,
+                "valid": 96,
+                "invalid": 232,
+                "exact": 287,
+                "accepted": 90,
+                "false_accept": 8,
+                "false_reject": 14,
+                "wrong_accepted": 19
+              },
+              "end_to_end": 287
+            },
+            "template": {
+              "raw": {
+                "count": 522,
+                "valid": 144,
+                "invalid": 378,
+                "exact": 522,
+                "accepted": 144,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 522,
+                "valid": 144,
+                "invalid": 378,
+                "exact": 522,
+                "accepted": 144,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "end_to_end": 522
+            },
+            "train": {
+              "raw": {
+                "count": 1520,
+                "valid": 383,
+                "invalid": 1137,
+                "exact": 1520,
+                "accepted": 383,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 1520,
+                "valid": 383,
+                "invalid": 1137,
+                "exact": 1520,
+                "accepted": 383,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "end_to_end": 1520
+            },
+            "validation": {
+              "raw": {
+                "count": 59,
+                "valid": 15,
+                "invalid": 44,
+                "exact": 54,
+                "accepted": 14,
+                "false_accept": 0,
+                "false_reject": 1,
+                "wrong_accepted": 4
+              },
+              "calibrated": {
+                "count": 59,
+                "valid": 15,
+                "invalid": 44,
+                "exact": 54,
+                "accepted": 14,
+                "false_accept": 0,
+                "false_reject": 1,
+                "wrong_accepted": 4
+              },
+              "end_to_end": 54
+            }
+          }
+        },
+        "inference": {
+          "max_delta": 0.00001430511474609375,
+          "agreement": 72,
+          "count": 72,
+          "pass_gate": true
+        },
+        "training_admission": 0
+      },
+      "contrastive": {
+        "arm": "contrastive",
+        "scope": "10eda5e115dd061f2e08107e3c6c55f45a83d91f92d912fc877dfd25f8db2d13",
+        "primary_updates": 2000,
+        "replay_updates": 20,
+        "cumulative_primary": 6000,
+        "positions": 2068480,
+        "cpu_seconds": 41.701633271,
+        "recovery_bit_exact": true,
+        "evaluation": {
+          "threshold": 0,
+          "validation_feasible": false,
+          "semantic_gate": false,
+          "panels": {
+            "archive61": {
+              "raw": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 43,
+                "accepted": 29,
+                "false_accept": 3,
+                "false_reject": 10,
+                "wrong_accepted": 4
+              },
+              "calibrated": {
+                "count": 60,
+                "valid": 36,
+                "invalid": 24,
+                "exact": 43,
+                "accepted": 29,
+                "false_accept": 3,
+                "false_reject": 10,
+                "wrong_accepted": 4
+              },
+              "end_to_end": 43
+            },
+            "archive62-template": {
+              "raw": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 27,
+                "accepted": 16,
+                "false_accept": 0,
+                "false_reject": 24,
+                "wrong_accepted": 1
+              },
+              "calibrated": {
+                "count": 52,
+                "valid": 40,
+                "invalid": 12,
+                "exact": 27,
+                "accepted": 16,
+                "false_accept": 0,
+                "false_reject": 24,
+                "wrong_accepted": 1
+              },
+              "end_to_end": 27
+            },
+            "archive62-test": {
+              "raw": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 83,
+                "accepted": 100,
+                "false_accept": 59,
+                "false_reject": 7,
+                "wrong_accepted": 10
+              },
+              "calibrated": {
+                "count": 159,
+                "valid": 48,
+                "invalid": 111,
+                "exact": 83,
+                "accepted": 100,
+                "false_accept": 59,
+                "false_reject": 7,
+                "wrong_accepted": 10
+              },
+              "end_to_end": 83
+            },
+            "archive62-validation": {
+              "raw": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 36,
+                "accepted": 26,
+                "false_accept": 17,
+                "false_reject": 15,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 68,
+                "valid": 24,
+                "invalid": 44,
+                "exact": 36,
+                "accepted": 26,
+                "false_accept": 17,
+                "false_reject": 15,
+                "wrong_accepted": 0
+              },
+              "end_to_end": 36
+            },
+            "archive63-combined": {
+              "raw": {
+                "count": 52,
+                "valid": 16,
+                "invalid": 36,
+                "exact": 44,
+                "accepted": 12,
+                "false_accept": 1,
+                "false_reject": 5,
+                "wrong_accepted": 2
+              },
+              "calibrated": {
+                "count": 52,
+                "valid": 16,
+                "invalid": 36,
+                "exact": 44,
+                "accepted": 12,
+                "false_accept": 1,
+                "false_reject": 5,
+                "wrong_accepted": 2
+              },
+              "end_to_end": 44
+            },
+            "archive63-lexical": {
+              "raw": {
+                "count": 102,
+                "valid": 32,
+                "invalid": 70,
+                "exact": 90,
+                "accepted": 23,
+                "false_accept": 1,
+                "false_reject": 10,
+                "wrong_accepted": 1
+              },
+              "calibrated": {
+                "count": 102,
+                "valid": 32,
+                "invalid": 70,
+                "exact": 90,
+                "accepted": 23,
+                "false_accept": 1,
+                "false_reject": 10,
+                "wrong_accepted": 1
+              },
+              "end_to_end": 90
+            },
+            "archive63-template": {
+              "raw": {
+                "count": 106,
+                "valid": 32,
+                "invalid": 74,
+                "exact": 102,
+                "accepted": 33,
+                "false_accept": 1,
+                "false_reject": 0,
+                "wrong_accepted": 3
+              },
+              "calibrated": {
+                "count": 106,
+                "valid": 32,
+                "invalid": 74,
+                "exact": 102,
+                "accepted": 33,
+                "false_accept": 1,
+                "false_reject": 0,
+                "wrong_accepted": 3
+              },
+              "end_to_end": 102
+            },
+            "archive63-validation": {
+              "raw": {
+                "count": 28,
+                "valid": 8,
+                "invalid": 20,
+                "exact": 27,
+                "accepted": 7,
+                "false_accept": 0,
+                "false_reject": 1,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 28,
+                "valid": 8,
+                "invalid": 20,
+                "exact": 27,
+                "accepted": 7,
+                "false_accept": 0,
+                "false_reject": 1,
+                "wrong_accepted": 0
+              },
+              "end_to_end": 27
+            },
+            "archive63expanded-combined": {
+              "raw": {
+                "count": 117,
+                "valid": 36,
+                "invalid": 81,
+                "exact": 98,
+                "accepted": 43,
+                "false_accept": 7,
+                "false_reject": 0,
+                "wrong_accepted": 12
+              },
+              "calibrated": {
+                "count": 117,
+                "valid": 36,
+                "invalid": 81,
+                "exact": 98,
+                "accepted": 43,
+                "false_accept": 7,
+                "false_reject": 0,
+                "wrong_accepted": 12
+              },
+              "end_to_end": 98
+            },
+            "archive63expanded-lexical": {
+              "raw": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 270,
+                "accepted": 106,
+                "false_accept": 13,
+                "false_reject": 3,
+                "wrong_accepted": 29
+              },
+              "calibrated": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 270,
+                "accepted": 106,
+                "false_accept": 13,
+                "false_reject": 3,
+                "wrong_accepted": 29
+              },
+              "end_to_end": 270
+            },
+            "archive63expanded-template": {
+              "raw": {
+                "count": 477,
+                "valid": 144,
+                "invalid": 333,
+                "exact": 474,
+                "accepted": 146,
+                "false_accept": 2,
+                "false_reject": 0,
+                "wrong_accepted": 1
+              },
+              "calibrated": {
+                "count": 477,
+                "valid": 144,
+                "invalid": 333,
+                "exact": 474,
+                "accepted": 146,
+                "false_accept": 2,
+                "false_reject": 0,
+                "wrong_accepted": 1
+              },
+              "end_to_end": 474
+            },
+            "archive63expanded-validation": {
+              "raw": {
+                "count": 58,
+                "valid": 16,
+                "invalid": 42,
+                "exact": 56,
+                "accepted": 17,
+                "false_accept": 1,
+                "false_reject": 0,
+                "wrong_accepted": 1
+              },
+              "calibrated": {
+                "count": 58,
+                "valid": 16,
+                "invalid": 42,
+                "exact": 56,
+                "accepted": 17,
+                "false_accept": 1,
+                "false_reject": 0,
+                "wrong_accepted": 1
+              },
+              "end_to_end": 56
+            },
+            "archive64-combined": {
+              "raw": {
+                "count": 70,
+                "valid": 22,
+                "invalid": 48,
+                "exact": 54,
+                "accepted": 24,
+                "false_accept": 5,
+                "false_reject": 3,
+                "wrong_accepted": 8
+              },
+              "calibrated": {
+                "count": 70,
+                "valid": 22,
+                "invalid": 48,
+                "exact": 54,
+                "accepted": 24,
+                "false_accept": 5,
+                "false_reject": 3,
+                "wrong_accepted": 8
+              },
+              "end_to_end": 54
+            },
+            "archive64-lexical": {
+              "raw": {
+                "count": 273,
+                "valid": 64,
+                "invalid": 209,
+                "exact": 225,
+                "accepted": 56,
+                "false_accept": 8,
+                "false_reject": 16,
+                "wrong_accepted": 24
+              },
+              "calibrated": {
+                "count": 273,
+                "valid": 64,
+                "invalid": 209,
+                "exact": 225,
+                "accepted": 56,
+                "false_accept": 8,
+                "false_reject": 16,
+                "wrong_accepted": 24
+              },
+              "end_to_end": 225
+            },
+            "archive64-template": {
+              "raw": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 313,
+                "accepted": 97,
+                "false_accept": 1,
+                "false_reject": 0,
+                "wrong_accepted": 1
+              },
+              "calibrated": {
+                "count": 315,
+                "valid": 96,
+                "invalid": 219,
+                "exact": 313,
+                "accepted": 97,
+                "false_accept": 1,
+                "false_reject": 0,
+                "wrong_accepted": 1
+              },
+              "end_to_end": 313
+            },
+            "archive64-validation": {
+              "raw": {
+                "count": 40,
+                "valid": 8,
+                "invalid": 32,
+                "exact": 37,
+                "accepted": 8,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 3
+              },
+              "calibrated": {
+                "count": 40,
+                "valid": 8,
+                "invalid": 32,
+                "exact": 37,
+                "accepted": 8,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 3
+              },
+              "end_to_end": 37
+            },
+            "combined": {
+              "raw": {
+                "count": 72,
+                "valid": 36,
+                "invalid": 36,
+                "exact": 51,
+                "accepted": 34,
+                "false_accept": 4,
+                "false_reject": 6,
+                "wrong_accepted": 11
+              },
+              "calibrated": {
+                "count": 72,
+                "valid": 36,
+                "invalid": 36,
+                "exact": 51,
+                "accepted": 34,
+                "false_accept": 4,
+                "false_reject": 6,
+                "wrong_accepted": 11
+              },
+              "end_to_end": 51
+            },
+            "lexical": {
+              "raw": {
+                "count": 328,
+                "valid": 96,
+                "invalid": 232,
+                "exact": 293,
+                "accepted": 94,
+                "false_accept": 8,
+                "false_reject": 10,
+                "wrong_accepted": 17
+              },
+              "calibrated": {
+                "count": 328,
+                "valid": 96,
+                "invalid": 232,
+                "exact": 293,
+                "accepted": 94,
+                "false_accept": 8,
+                "false_reject": 10,
+                "wrong_accepted": 17
+              },
+              "end_to_end": 293
+            },
+            "template": {
+              "raw": {
+                "count": 522,
+                "valid": 144,
+                "invalid": 378,
+                "exact": 520,
+                "accepted": 144,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 2
+              },
+              "calibrated": {
+                "count": 522,
+                "valid": 144,
+                "invalid": 378,
+                "exact": 520,
+                "accepted": 144,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 2
+              },
+              "end_to_end": 520
+            },
+            "train": {
+              "raw": {
+                "count": 1520,
+                "valid": 383,
+                "invalid": 1137,
+                "exact": 1520,
+                "accepted": 383,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "calibrated": {
+                "count": 1520,
+                "valid": 383,
+                "invalid": 1137,
+                "exact": 1520,
+                "accepted": 383,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 0
+              },
+              "end_to_end": 1520
+            },
+            "validation": {
+              "raw": {
+                "count": 59,
+                "valid": 15,
+                "invalid": 44,
+                "exact": 54,
+                "accepted": 15,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 5
+              },
+              "calibrated": {
+                "count": 59,
+                "valid": 15,
+                "invalid": 44,
+                "exact": 54,
+                "accepted": 15,
+                "false_accept": 0,
+                "false_reject": 0,
+                "wrong_accepted": 5
+              },
+              "end_to_end": 54
+            }
+          }
+        },
+        "inference": {
+          "max_delta": 0.00001239776611328125,
+          "agreement": 72,
+          "count": 72,
+          "pass_gate": true
+        },
+        "training_admission": 0
+      }
+    },
+    "audit_workflow_commit": "b9ea54930b5fd246a849bf59c821f96f4f0c3e83",
+    "audit_source": "4d1665a98ebc6047a19f879ea1f77d65d4639370",
+    "status": "learning_complete_audit_pending"
+  }
 }
