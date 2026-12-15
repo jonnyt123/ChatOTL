@@ -22,6 +22,7 @@ CAP=49152000
 F67_AUDIT='3ca8ce1ebfba189be26722d3bd954d8d69f72e4dbfa4807e11ca280e46cd42df'
 F67_SCOPE='d9e608826d5ea6b9f09a62c8d39f797490e9a532e3cce85c18199cc2e3c86992'
 F67_CHECKPOINT='11fbdb9628e8decddb0d003006b5365834f13a1723fbb54c9c034727541935d5'
+F68_CORPUS='079dc4aeeba2bb99f54b52a7644da19abe843cc853460af07158d0259e124809'
 class Contextual(l.Language):
     def __init__(self,base,inherited,cross):
         # Same seeded new layers and parameter counts in all three arms.
@@ -100,7 +101,7 @@ def authenticate(f65,f64,a67,learn67,old_local,old_pin,new_local,new_pin,a66):
     require(all(not z['qualification_f65']['qualified'] and not z['qualification_f64']['qualified'] for z in audit['reports'].values()),'F67 dispositions')
     h=v.verify_manifest(pathlib.Path(learn67));require(len(h)==14 and h['retention/checkpoint.pt']==F67_CHECKPOINT,'F67 parent pin')
     old=l.authenticate(a66,'7ccb0ecaa8d44d4a2eaf83b6ea8f697302b8c42381dcfcb2435eeb1454dc34d7',old_local,old_pin,f65,f64)
-    raw=pathlib.Path(new_pin).read_bytes();require(raw==(pathlib.Path(new_local)/'manifest.json').read_bytes(),'F68 corpus pin')
+    raw=pathlib.Path(new_pin).read_bytes();require(filehash(new_pin)==F68_CORPUS and raw==(pathlib.Path(new_local)/'manifest.json').read_bytes(),'F68 corpus pin')
     manifest=json.loads(raw);new=json.loads((pathlib.Path(new_local)/'local-pairs.json').read_bytes())
     require(manifest['schema']=='F68-corpus-v1' and manifest['parent_sha256']==data.F67_SHA and manifest['optimizer_updates']==manifest['training_admission']==0,'F68 source scope')
     require(set(new)=={'mnli/train','mnli/validation_matched','mnli/validation_mismatched','hans/test'} and set(new)==set(manifest['panels']),'panels')
@@ -111,6 +112,10 @@ def authenticate(f65,f64,a67,learn67,old_local,old_pin,new_local,new_pin,a66):
         if source=='mnli':
             require(len(z)==3*len(data.GENRES[split])*data.CAP[split] and all(q['genre'] in data.GENRES[split] for q in z),'genre scope')
         else:require(len(z)==600,'HANS count')
+    used={k for panel in old.values() for row in panel for k in data.c.keys(row)}
+    for panel in new.values():
+        current={k for row in panel for k in data.c.keys(row)}
+        require(not current&used,'cross-corpus sentence isolation');used.update(current)
     f65=pathlib.Path(f65);f64=pathlib.Path(f64);learn67=pathlib.Path(learn67)
     p65,_,_=l.r65.restore(f65/'byte/checkpoint.pt','byte',6000);p64,_,_=l.r64.restore(f64/'attention/checkpoint.pt','attention',4000)
     p67,_,_=l.restore(learn67/'retention/checkpoint.pt',p65,'retention',3800,F67_SCOPE)
@@ -137,9 +142,22 @@ def additional(m,rows):
                 g=groups.setdefault(name,dict(count=0,exact=0));g['count']+=1;g['exact']+=int(j==k)
         out[key]=dict(count=len(rs),exact=sum(matrix[i][i] for i in range(n)),confusion=matrix,groups=groups,predictions=pred)
     return out
+@torch.inference_mode()
+def extra_parity(m,rows):
+    m.eval();out={}
+    for key in ('mnli/validation_matched','mnli/validation_mismatched','hans/test'):
+        rs=rows[key][:32];x,_=l.clean(rs)
+        a,ac=m.pairs(x,'snli');parts=[m.pairs(z,'snli') for z in x.split(2)]
+        b=torch.cat([z[0] for z in parts]);bc=torch.cat([z[1] for z in parts])
+        delta=max(float((a-b).abs().max()),float((ac-bc).abs().max()))
+        agree=int(a.argmax(1).eq(b.argmax(1)).sum())
+        out[key]=dict(max_delta=delta,agreement=agree,count=len(rs),pass_gate=delta<=2e-5 and agree==len(rs))
+    return out
+def natural_retention(result,base):
+    return {k:dict(before=z['exact'],after=result['language'][k]['exact'],nonregression=result['language'][k]['exact']>=z['exact']) for k,z in base['language'].items()}
 def evaluate(m,rows,slot):
     natural=l.evaluate_language(m,rows);extra=additional(m,rows);parity=l.natural_parity(m,rows);e,inf=l.r66.evaluate(m,slot)
-    return dict(language=natural,additional=extra,language_inference=parity,routing=e,inference=inf,challenge=l.challenge.evaluate(m,slot,e['threshold']))
+    return dict(language=natural,additional=extra,language_inference=parity,additional_inference=extra_parity(m,rows),routing=e,inference=inf,challenge=l.challenge.evaluate(m,slot,e['threshold']))
 def reserve(db,arm):
     require(arm in ARMS and STEPS<=6000,'arm')
     with db:
@@ -169,7 +187,7 @@ def main(parent,f65,f64,a67,learn67,old_local,old_pin,new_local,new_pin,a66,out)
         require(len(o.state_dict()['state'])==len(list(m.parameters())) and all(int(st['step'])==STEPS for st in o.state_dict()['state'].values()),'optimizer')
         result=evaluate(m,rows,slot);q65=v.qualification(result['routing'],result['inference'],e65);q64=v.qualification(result['routing'],result['inference'],e64);q67=v.qualification(result['routing'],result['inference'],base['routing'])
         cpu=time.process_time()-start;require(math.isfinite(cpu) and cpu<=1200,'CPU')
-        report=dict(arm=arm,scope=sh,parameters=sum(t.numel() for t in m.parameters()),primary_updates=STEPS,replay_updates=REPLAY,positions=(STEPS+REPLAY)*POSITIONS,cpu_seconds=cpu,recovery_bit_exact=True,**result,qualification_f65=q65,qualification_f64=q64,qualification_f67=q67,training_admission=0,promotion=False)
+        report=dict(arm=arm,scope=sh,parameters=sum(t.numel() for t in m.parameters()),primary_updates=STEPS,replay_updates=REPLAY,positions=(STEPS+REPLAY)*POSITIONS,cpu_seconds=cpu,recovery_bit_exact=True,**result,qualification_f65=q65,qualification_f64=q64,qualification_f67=q67,natural_retention=natural_retention(result,base),training_admission=0,promotion=False)
         (d/'benchmark.json').write_text(json.dumps(report,indent=2))
         with db:require(db.execute("UPDATE work SET cpu=?,status='complete' WHERE arm=? AND status='reserved'",(cpu,arm)).rowcount==1,'reservation')
         print('F68',arm,json.dumps(dict(natural={k:z['exact'] for k,z in result['language'].items()},additional={k:z['exact'] for k,z in result['additional'].items()},qualified=q65['qualified'] and q64['qualified'] and q67['qualified'] and result['challenge']['passed'])),flush=True)
