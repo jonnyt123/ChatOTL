@@ -1,0 +1,89 @@
+{
+  "milestone": "Foundation67 natural language representation learning",
+  "status": "licensed corpus acquired and retained; learning workflow committed; actual training completion unverified; promotion blocked",
+  "parent": {
+    "foundation66_closed": "20aabf1bbcf39312a27b9ba2f0597a263fe8bb7c",
+    "foundation66_audit": "06ea04507211ba9c856c5b537fdda9c37005acff",
+    "foundation66_audit_sha256": "7ccb0ecaa8d44d4a2eaf83b6ea8f697302b8c42381dcfcb2435eeb1454dc34d7",
+    "frozen_f65": "8b0a6d281d2b2d08248edf16aa0a72087f15ff74",
+    "frozen_f64": "19080af928a7619c4a8b0e4429871ddb3adf9d35"
+  },
+  "corpus": {
+    "initial_run": 49477141653,
+    "initial_job": 152311368097,
+    "failure": "Stanford archive download timed out; six importer tests passed",
+    "repair": "b1f9e6899640857bdc6132e6764a9baf63b2330d",
+    "run": 49477561130,
+    "job": 152312769828,
+    "retained": "c70f58642f97e5443c0672435f4cc18874a40c22",
+    "manifest_sha256": "75c1aba51db009da6c1fe1c7313468a9a64c5c57047b7345698ed7dfa8017cc8",
+    "verified_source_files": 4,
+    "source_bytes": 105449472,
+    "panels": {
+      "snli/train": 9000,
+      "paws/train": 6000,
+      "snli/validation": 600,
+      "paws/validation": 400,
+      "snli/test": 600,
+      "paws/test": 400
+    },
+    "raw_text_retained_remotely": false
+  },
+  "regression": {
+    "preflight_passed": 13,
+    "seconds": 3.94,
+    "full_historical_suite_pending": true
+  },
+  "learning": {
+    "workflow_commit": "512a9be53098a728fe23d8fda79f1b669ca29624",
+    "source": "4b0cedd54ad1776af8300358fc3c8e5df0224828",
+    "configured_arms": [
+      "semantic",
+      "lexical",
+      "retention"
+    ],
+    "frozen_control": "F65 byte; F64 fixed teacher/reference",
+    "configured_primary_updates": 11400,
+    "configured_replay_updates": 60,
+    "configured_positions": 46940160,
+    "positions_per_update": 4096,
+    "configured_primary_per_arm": 3800,
+    "completed_primary_updates_verified": 0,
+    "remote_reservation_ref": "research/flash67-reserved"
+  },
+  "audit": {
+    "source": "f2b7177791ca57671b766e627420f4bb12a9f6bf",
+    "status": "awaiting trained weights"
+  },
+  "budget": {
+    "maximum_arms": 4,
+    "primary_cap": 24000,
+    "per_arm_cap": 6000,
+    "position_cap": 49152000,
+    "cpu_cap_seconds": 43200,
+    "process_cpu_cap_seconds": 3600,
+    "additional_training_authorized": false,
+    "reason": "single planned reserved run; do not duplicate; position ceiling nearly binding"
+  },
+  "qualification": {
+    "valid_acceptance_min": 0.7,
+    "invalid_false_acceptance_max": 0.05,
+    "accepted_route_accuracy_min": 0.95,
+    "archive61_raw_min": 41,
+    "archive_nonregression": true,
+    "fp32_max_delta": 0.00002,
+    "bit_exact_recovery": true
+  },
+  "training_admission": 0,
+  "final_evaluation_admission": 0,
+  "nano_further_updates": 0,
+  "promotion": false,
+  "limitations": [
+    "research encoder, not generative LLM",
+    "128-byte sentence cap introduces length bias; exact normalized overlap isolation not full near-duplicate or semantic isolation",
+    "SNLI caption inference and PAWS-Wiki are limited language domains",
+    "historical quarantine covers inherited F66 routing fixtures and audit challenge, not all historical general-language corpora",
+    "dataset and derived-model redistribution obligations require review before release",
+    "account-level billing not independently audited"
+  ]
+}
