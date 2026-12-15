@@ -1,0 +1,72 @@
+name: OTL Flash Foundation76 zero-update numerical preflight
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash76-preflight.yml]
+permissions:
+  contents: read
+jobs:
+  runner_a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    outputs:
+      default: ${{ steps.probe.outputs.default }}
+      controlled: ${{ steps.probe.outputs.controlled }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Probe numerical behavior without updates
+        id: probe
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 packaging==25.0 safetensors==0.7.0
+          cd research/otl-ai/flash_m0
+          python -m unittest -v test76_preflight.py
+          lscpu
+          export PYTHONHASHSEED=73031 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+          python numerical76.py default > "$RUNNER_TEMP/default.json"
+          ATEN_CPU_CAPABILITY=default MKL_CBWR=COMPATIBLE python numerical76.py controlled > "$RUNNER_TEMP/controlled.json"
+          cat "$RUNNER_TEMP/default.json" "$RUNNER_TEMP/controlled.json"
+          printf 'default=%s\ncontrolled=%s\n' "$(cat "$RUNNER_TEMP/default.json")" "$(cat "$RUNNER_TEMP/controlled.json")" >> "$GITHUB_OUTPUT"
+  runner_b:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    outputs:
+      default: ${{ steps.probe.outputs.default }}
+      controlled: ${{ steps.probe.outputs.controlled }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Probe numerical behavior without updates
+        id: probe
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.3.5 packaging==25.0 safetensors==0.7.0
+          cd research/otl-ai/flash_m0
+          python -m unittest -v test76_preflight.py
+          lscpu
+          export PYTHONHASHSEED=73067 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+          python numerical76.py default > "$RUNNER_TEMP/default.json"
+          ATEN_CPU_CAPABILITY=default MKL_CBWR=COMPATIBLE python numerical76.py controlled > "$RUNNER_TEMP/controlled.json"
+          cat "$RUNNER_TEMP/default.json" "$RUNNER_TEMP/controlled.json"
+          printf 'default=%s\ncontrolled=%s\n' "$(cat "$RUNNER_TEMP/default.json")" "$(cat "$RUNNER_TEMP/controlled.json")" >> "$GITHUB_OUTPUT"
+  reconcile:
+    needs: [runner_a, runner_b]
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Compare exact numerical fingerprints
+        env:
+          A_DEFAULT: ${{ needs.runner_a.outputs.default }}
+          B_DEFAULT: ${{ needs.runner_b.outputs.default }}
+          A_CONTROLLED: ${{ needs.runner_a.outputs.controlled }}
+          B_CONTROLLED: ${{ needs.runner_b.outputs.controlled }}
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/flash_m0
+          python compare76_preflight.py "$A_DEFAULT" "$B_DEFAULT" "$A_CONTROLLED" "$B_CONTROLLED"
