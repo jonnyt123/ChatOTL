@@ -92,7 +92,8 @@ def pools(rows):
     a,b=r66.training()
     legacy=list({data.sentkey(x['text']):x for x in a+b}.values())
     held={data.sentkey(x['text']) for x in r66.fixtures() if x['split']!='train'}|{data.sentkey(x['text']) for x in challenge.fixtures()}
-    require(not held&{data.sentkey(x['text']) for x in legacy},'historical leakage')
+    natural_held={data.sentkey(z[k]) for name,items in rows.items() if not name.endswith('/train') for z in items for k in ('a','b')}
+    require(not (held|natural_held)&{data.sentkey(x['text']) for x in legacy},'historical or natural-heldout rehearsal leakage')
     p['route']=[[z for z in legacy if z['label']==k] for k in range(5)]
     require(all(p['route']),'empty route class')
     return p
