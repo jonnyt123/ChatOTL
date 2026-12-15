@@ -22,7 +22,7 @@ jobs:
           cd research/otl-ai/flash_m0
           python -m pip install --disable-pip-version-check --no-cache-dir pyarrow==22.0.0
           python -m pip check
-          python -m unittest -v test67_corpus.py
+          python -m unittest -v test67_corpus.py test67_language.py
           git fetch --depth=1 origin d027cc572a4df605cbdff8bdd57e5cf0199964d4
           mkdir "$RUNNER_TEMP/otl-inputs" "$RUNNER_TEMP/otl-result"
           git -C "$GITHUB_WORKSPACE" archive d027cc572a4df605cbdff8bdd57e5cf0199964d4 research/otl-ai/foundation66/learning-output/fixtures.json | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
