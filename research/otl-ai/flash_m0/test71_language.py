@@ -50,6 +50,8 @@ class Binding(unittest.TestCase):
         self.assertTrue(torch.isfinite(loss))
         self.assertGreater(m.tag.weight.grad.abs().sum(),0)
         self.assertGreater(m.nli.weight.grad.abs().sum(),0)
+        self.assertGreater(m.paraphrase.weight.grad.abs().sum(),0)
+        self.assertTrue(all(w.grad is not None for w in m.parameters()))
 
     def test_cap(self):
         with patch.object(l.d,'STEPS',5981):

@@ -138,6 +138,10 @@ def objective(m,rows,x,targets):
     if rows[6]['source']=='binding':
         # Binary structural supervision of the shared support score. No
         # fabricated neutral or contradiction label for the exchanged clause.
+        # Both heads must rank preserved roles above exchanged roles. No
+        # PAWS class is assigned. Every optimizer tensor receives a gradient.
+        similarity=s[6:,1]-s[6:,0]
+        loss=loss+.12*F.softplus(1+similarity[1]-similarity[0])
         a,b=support(n[6:]).unbind()
         loss=loss+.35*(F.softplus(-a)+F.softplus(b)+F.softplus(1.5+b-a))
     else:
@@ -175,6 +179,7 @@ def preflight(*args):
             loss=objective(m,rows,x,t)
             require(torch.isfinite(loss).item(),'loss')
             loss.backward()
+            require(all(w.grad is not None for w in m.parameters()),'preflight optimizer coverage')
             nn.utils.clip_grad_norm_(m.parameters(),1.,error_if_nonfinite=True)
             o.zero_grad(set_to_none=True)
         old.evaluate(m,arm,held)
