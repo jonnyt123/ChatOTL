@@ -149,20 +149,20 @@ jobs:
           printf '%s  %s\n' b2bea8544aa0dff753af369b10cde3c5841696b81997bd6d18f02dd4bbeb446e "$root/foundation74/closure-output/reconciliation.json" | sha256sum -c -
           python -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open("../foundation74/result.json")); assert a==b["comparison"] and a["budget_available_positions"]==b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False and not a["promotion"]' "$root/foundation74/closure-output/reconciliation.json"
           for attempt in $(seq 1 90); do
-            status=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49654670252 --jq '.status+":"+(.conclusion//"")')
+            status=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49654875440 --jq '.status+":"+(.conclusion//"")')
             if [[ "$status" == completed:* ]]; then break; fi
             sleep 10
           done
           test "$status" = completed:success
           test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49652828639 --jq .conclusion)" = failure
           test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49653536580 --jq .conclusion)" = success
-          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49654670252 --jq .head_sha)" = b9d71ddd77ae585595a179c185414b5f08325bcf
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49654875440 --jq .head_sha)" = 68ad4b8282902d5151b1a57834a3c07a55118d03
           test "$(git ls-remote --heads origin refs/heads/research/flash76-reserved-a | cut -f1)" = e3384fd10525d8f3adb4a174e861e5c2ce839271
           test "$(git ls-remote --heads origin refs/heads/research/flash76-reserved-b | cut -f1)" = 15fc63971864882f5bbcff85e0856cc5ff758141
           recovery=$(git ls-remote --heads origin refs/heads/research/flash76-recovery-reserved | cut -f1)
           [[ "$recovery" =~ ^[0-9a-f]{40}$ ]]
           git fetch --depth=1 origin "$recovery"
-          printf 'source=b9d71ddd77ae585595a179c185414b5f08325bcf\nrun=49654670252\npanel=3693c8c056e23f3355b25a2577c5dc00a2b14630\nreplicas=a,b\nprimary=23920\nreplay=80\npositions=49152000\noriginal=6c03e37a3485bea6230771308046038806d10b23\noriginal_a=e3384fd10525d8f3adb4a174e861e5c2ce839271\noriginal_b=15fc63971864882f5bbcff85e0856cc5ff758141\noriginal_updates=0\noriginal_cpu_charge=14400\nrecovery_cpu_cap=14400\n' | cmp - <(git show "$recovery:reservation.txt")
+          printf 'source=68ad4b8282902d5151b1a57834a3c07a55118d03\nrun=49654875440\npanel=3693c8c056e23f3355b25a2577c5dc00a2b14630\nreplicas=a,b\nprimary=23920\nreplay=80\npositions=49152000\noriginal=6c03e37a3485bea6230771308046038806d10b23\noriginal_a=e3384fd10525d8f3adb4a174e861e5c2ce839271\noriginal_b=15fc63971864882f5bbcff85e0856cc5ff758141\noriginal_updates=0\noriginal_cpu_charge=14400\nrecovery_cpu_cap=14400\n' | cmp - <(git show "$recovery:reservation.txt")
           for job in 152930131936 152930132021; do git show "$recovery:$job.log" > "$RUNNER_TEMP/$job.log"; done
           python recovery76.py "$RUNNER_TEMP/152930131936.log" "$RUNNER_TEMP/152930132021.log"
           test "$(git ls-remote --heads origin refs/heads/research/flash76-reserved | cut -f1)" = 6c03e37a3485bea6230771308046038806d10b23
@@ -177,7 +177,7 @@ jobs:
           printf '%s  %s\n' 8d8d2ff1e78878ae0e334110c9fd0f8f1957f210a845e91225587cfdae5c8992 "$root/foundation76/panel-output/manifest.json" | sha256sum -c -
           printf '%s  %s\n' 144d319b9569d36a857b3cbb6bdc2e114b522980b3ade2b9255489c4856fad77 "$root/foundation75/forensic-output/audit.json" | sha256sum -c -
           for replica in a b; do
-            pin=$(git ls-remote --heads origin "refs/heads/research/flash76-learn-49654670252-$replica" | cut -f1)
+            pin=$(git ls-remote --heads origin "refs/heads/research/flash76-learn-49654875440-$replica" | cut -f1)
             claim=$(git ls-remote --heads origin "refs/heads/research/flash76-recovery-claimed-$replica" | cut -f1)
             [[ "$pin" =~ ^[0-9a-f]{40}$ && "$claim" =~ ^[0-9a-f]{40}$ ]]
             git fetch --depth=1 origin "$pin"
@@ -186,14 +186,14 @@ jobs:
             git -C "$GITHUB_WORKSPACE" archive "$pin" "research/otl-ai/foundation76/replica-$replica" | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
             (cd "$root/foundation76/replica-$replica"; sha256sum -c SHA256SUMS)
             test "$(cat "$root/foundation76/replica-$replica/claim.txt")" = "$claim"
-            test "$(cat "$root/foundation76/replica-$replica/execution-source.txt")" = b9d71ddd77ae585595a179c185414b5f08325bcf
+            test "$(cat "$root/foundation76/replica-$replica/execution-source.txt")" = 68ad4b8282902d5151b1a57834a3c07a55118d03
           done
-          pin=$(git ls-remote --heads origin refs/heads/research/flash76-replication-49654670252 | cut -f1)
+          pin=$(git ls-remote --heads origin refs/heads/research/flash76-replication-49654875440 | cut -f1)
           [[ "$pin" =~ ^[0-9a-f]{40}$ ]]
           git fetch --depth=1 origin "$pin"
           git -C "$GITHUB_WORKSPACE" archive "$pin" research/otl-ai/foundation76/replication-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
           (cd "$root/foundation76/replication-output"; sha256sum -c SHA256SUMS)
-          test "$(cat "$root/foundation76/replication-output/execution-source.txt")" = b9d71ddd77ae585595a179c185414b5f08325bcf
+          test "$(cat "$root/foundation76/replication-output/execution-source.txt")" = 68ad4b8282902d5151b1a57834a3c07a55118d03
           mkdir "$RUNNER_TEMP/result"
           python -m unittest -v test76_recovery.py test76_panel_json.py test76_preflight.py
           python -m py_compile verify76.py
