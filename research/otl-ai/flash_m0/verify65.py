@@ -32,16 +32,42 @@ def auxiliary(m):
             di+=int(d.sum());ca+=int(c.sum());both+=int((d&c).sum())
         out[s]=dict(count=len(selected),direction_exact=di,cardinality_exact=ca,both_exact=both)
     return out
+def grouped_diagnostics(e,rows):
+    """Require balanced complete groups; measure joint correctness, not just averages."""
+    result={}
+    for split in ('train','validation','lexical','template','combined'):
+        selected=[x for x in rows if x['split']==split]
+        panel=e['panels'][split];cases=panel['cases']
+        require(len(selected)==len(cases),'panel cardinality')
+        groups={};matrix=[[0]*5 for _ in range(5)]
+        for row,case in zip(selected,cases):
+            require(row['text']==case['text'] and row['label']==case['label'],'fixture identity')
+            require(0<=case['route']<=4,'route bounds')
+            matrix[case['label']][case['route']]+=1
+            groups.setdefault(row['group'],[]).append(case)
+        for g in groups.values():
+            require([x['label'] for x in g]==[0,1,2,3,4,4,4,4],'balanced group')
+        metrics=panel['calibrated'];valid=4*len(groups)
+        require(metrics['valid']==metrics['invalid']==valid,'balanced panel')
+        require(sum(matrix[i][i] for i in range(5))==metrics['exact'],'confusion exact')
+        require(sum(matrix[4][:4])==metrics['false_accept'] and sum(matrix[i][4] for i in range(4))==metrics['false_reject'],'confusion reject')
+        require(sum(matrix[i][j] for i in range(4) for j in range(4) if i!=j)==metrics['wrong_accepted'],'confusion wrong')
+        result[split]=dict(groups=len(groups),all_four_valid_correct=sum(all(x['route']==x['label'] for x in g[:4]) for g in groups.values()),all_four_invalid_rejected=sum(all(x['route']==4 for x in g[4:]) for g in groups.values()),all_eight_correct=sum(all(x['route']==x['label'] for x in g) for g in groups.values()),all_eight_execution_exact=sum(all(x['exact'] for x in g) for g in groups.values()),confusion_matrix=matrix)
+    return result
+def parity_gate(inf):
+    require(math.isfinite(inf['max_delta']) and inf['max_delta']>=0 and inf['count']>0,'parity bounds')
+    require(inf['pass_gate']==(inf['max_delta']<=2e-5 and inf['agreement']==inf['count']),'parity threshold')
+    return inf['pass_gate']
 def main(parent,initial,audit,root,out):
     torch.set_num_threads(2);torch.use_deterministic_algorithms(True)
     r.authenticate(audit,initial);root=pathlib.Path(root);initial=pathlib.Path(initial)
     hashes=v.verify_manifest(root);require(len(hashes)==14,'retained files')
-    require((root/'fixtures.json').read_bytes()==canonical(r.fixtures()),'fixtures')
+    rows=r.fixtures();require((root/'fixtures.json').read_bytes()==canonical(rows),'fixtures')
     slot,_=r.old.parents(parent);p=r.pools()
     frozen,_,_=r.r.restore(initial/'attention/checkpoint.pt','attention',4000)
     require(equal(load_file(str(initial/'attention/weights.safetensors')),frozen.state_dict()),'frozen binary')
     base,base_inf=r.evaluate(frozen,slot);b=json.loads((root/'frozen.json').read_text())
-    require(base==b['evaluation'] and base_inf['pass_gate']==b['inference']['pass_gate'],'frozen reproduction')
+    require(base==b['evaluation'] and parity_gate(base_inf)==parity_gate(b['inference']),'frozen reproduction')
     frozen_cases=raw_pipeline(frozen,slot,base)
     ledger=json.loads((root/'ledger.json').read_text())
     with sqlite3.connect(root/'ledger.sqlite') as db:
@@ -65,11 +91,11 @@ def main(parent,initial,audit,root,out):
         for _ in range(r.STEPS):r.sample(q,p)
         require(q.getstate()==rng.getstate(),'sampler')
         e,inf=r.evaluate(m,slot);qual=v.qualification(e,inf,base)
-        require(e==b['evaluation'] and inf['pass_gate']==b['inference']['pass_gate'],'prediction reproduction')
+        require(e==b['evaluation'] and parity_gate(inf)==parity_gate(b['inference']),'prediction reproduction')
         require(qual==b['qualification'],'qualification')
-        reports[arm]=dict(parameters=sum(t.numel() for t in m.parameters()),tensors=len(m.state_dict()),optimizer_states=len(o.state_dict()['state']),reproduced_cases=raw_pipeline(m,slot,e),evaluation=v.compact(e),inference=inf,qualification=qual,auxiliary=auxiliary(m),promotion=False)
+        reports[arm]=dict(parameters=sum(t.numel() for t in m.parameters()),tensors=len(m.state_dict()),optimizer_states=len(o.state_dict()['state']),reproduced_cases=raw_pipeline(m,slot,e),evaluation=v.compact(e),inference=inf,qualification=qual,auxiliary=auxiliary(m),grouped=grouped_diagnostics(e,rows),promotion=False)
     n=sum(z['primary_updates'] for z in ledger);replay=sum(z['replay_updates'] for z in ledger);pos=sum(z['positions'] for z in ledger);cpu=sum(z['cpu'] for z in ledger)
     require(n==18000 and replay==60 and pos==18493440 and 0<=cpu<=43200,'budget')
     a,b=r.training()
-    pathlib.Path(out).write_text(json.dumps(dict(verified_hashes=len(hashes),reports=reports,frozen=dict(evaluation=v.compact(base),inference=base_inf,reproduced_cases=frozen_cases),primary_updates=n,replay_updates=replay,positions=pos,recorded_cpu_seconds=cpu,reproduced_cases=sum(z['reproduced_cases'] for z in reports.values()),fresh_training_rows=len(a),historical_training_rows=len(b),training_admission=0,optimizer_updates=0,promotion='blocked'),indent=2)+'\n')
+    pathlib.Path(out).write_text(json.dumps(dict(verified_hashes=len(hashes),reports=reports,frozen=dict(evaluation=v.compact(base),inference=base_inf,reproduced_cases=frozen_cases,grouped=grouped_diagnostics(base,rows)),primary_updates=n,replay_updates=replay,positions=pos,recorded_cpu_seconds=cpu,reproduced_cases=sum(z['reproduced_cases'] for z in reports.values()),fresh_training_rows=len(a),historical_training_rows=len(b),training_admission=0,optimizer_updates=0,promotion='blocked'),indent=2)+'\n')
 if __name__=='__main__':main(*sys.argv[1:])
