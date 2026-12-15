@@ -15,6 +15,31 @@ def compare(actual,retained):
         require(set(actual[k])==set(retained[k]),'parity panels')
         for name in actual[k]:a67.parity(actual[k][name],retained[k][name])
     a67.parity(actual['inference'],retained['inference'])
+def reconcile_predictions(rows,result):
+    """Independently bind every prediction to its official source row and label."""
+    panels={**result['language'],**result['additional']}
+    expected={k for k in rows if not k.endswith('/train')}
+    require(set(panels)==expected,'held-out panel coverage')
+    summary={}
+    for key,panel in panels.items():
+        selected=rows[key];pred=panel['predictions']
+        n=2 if key.startswith(('paws/','hans/')) else 3
+        require(len(selected)==len(pred)==panel['count'],'prediction cardinality '+key)
+        require(len({z['index'] for z in selected})==len(selected),'source row uniqueness '+key)
+        matrix=[[0]*n for _ in range(n)];groups={}
+        for row,case in zip(selected,pred):
+            y=row['label'];k=case['prediction']
+            require(case['index']==row['index'] and case['label']==y,'source identity '+key)
+            require(type(y) is int and type(k) is int and 0<=y<n and 0<=k<n,'class bounds '+key)
+            matrix[y][k]+=1
+            if key in result['additional']:
+                name=(row.get('genre','') or 'hans')+'/'+l.overlap(row)+'/'+str(y)
+                g=groups.setdefault(name,dict(count=0,exact=0));g['count']+=1;g['exact']+=int(y==k)
+        exact=sum(matrix[i][i] for i in range(n))
+        require(matrix==panel['confusion'] and exact==panel['exact'],'confusion reconciliation '+key)
+        if key in result['additional']:require(groups==panel['groups'],'diagnostic group reconciliation '+key)
+        summary[key]=dict(count=len(pred),exact=exact,confusion=matrix)
+    return summary
 def exposures(p):
     total=collections.Counter();replay=collections.Counter();seen=collections.defaultdict(set);hashes=[]
     import hashlib
@@ -36,7 +61,7 @@ def main(parent,f65,f64,audit67,learn67,oldlocal,oldpin,newlocal,newpin,audit66,
     sh=l.scope(newpin);scope=json.loads((root/'scope.json').read_text())
     require(scope==dict(scope=sh,manifest_sha256=filehash(newpin),primary_updates=3*l.STEPS,replay_updates=3*l.REPLAY,positions=3*(l.STEPS+l.REPLAY)*l.POSITIONS,training_admission=0,promotion=False),'scope')
     slot,_=l.l.r65.old.parents(parent)
-    frozen=json.loads((root/'frozen.json').read_text());base=l.evaluate(p67,rows,slot);compare(base,frozen['base'])
+    frozen=json.loads((root/'frozen.json').read_text());base=l.evaluate(p67,rows,slot);compare(base,frozen['base']);frozen_predictions=reconcile_predictions(rows,base)
     e65,i65=l.l.r66.evaluate(teachers[0],slot);e64,i64=l.l.r66.evaluate(teachers[1],slot)
     require(e65==frozen['f65'] and e64==frozen['f64'],'historical frozen reproduction');a67.parity(i65,frozen['f65_inference']);a67.parity(i64,frozen['f64_inference'])
     frozen_cases=dict(f67=a66.raw_pipeline(p67,slot,base['routing']),f65=a66.raw_pipeline(teachers[0],slot,e65),f64=a66.raw_pipeline(teachers[1],slot,e64))
@@ -56,12 +81,12 @@ def main(parent,f65,f64,audit67,learn67,oldlocal,oldpin,newlocal,newpin,audit66,
         require(all(t.dtype==torch.float32 and torch.isfinite(t).all() for t in m.state_dict().values()),'finite FP32')
         require(len(o.state_dict()['state'])==len(list(m.parameters())),'optimizer coverage')
         require(all(int(s['step'])==l.STEPS and all(torch.isfinite(t).all() for t in s.values() if torch.is_tensor(t)) for s in o.state_dict()['state'].values()),'optimizer step')
-        r=l.evaluate(m,rows,slot);compare(r,b)
+        r=l.evaluate(m,rows,slot);compare(r,b);prediction_reconciliation=reconcile_predictions(rows,r)
         for name,e in [('f65',e65),('f64',e64),('f67',base['routing'])]:
             require(v.qualification(r['routing'],r['inference'],e)==b['qualification_'+name],'historical qualification')
         require(l.natural_retention(r,base)==b['natural_retention'],'natural retention')
-        reports[arm]=dict(parameters=sum(t.numel() for t in m.parameters()),tensors=len(m.state_dict()),optimizer_states=len(o.state_dict()['state']),route_cases=a66.raw_pipeline(m,slot,r['routing']),natural_cases=sum(z['count'] for z in r['language'].values())+sum(z['count'] for z in r['additional'].values()),language={k:{a:b for a,b in z.items() if a!='predictions'} for k,z in r['language'].items()},additional={k:{a:b for a,b in z.items() if a!='predictions'} for k,z in r['additional'].items()},language_inference=r['language_inference'],additional_inference=r['additional_inference'],route_inference=r['inference'],qualification_f65=b['qualification_f65'],qualification_f64=b['qualification_f64'],qualification_f67=b['qualification_f67'],natural_retention=b['natural_retention'],challenge=r['challenge'],promotion=False)
+        reports[arm]=dict(prediction_reconciliation=prediction_reconciliation,parameters=sum(t.numel() for t in m.parameters()),tensors=len(m.state_dict()),optimizer_states=len(o.state_dict()['state']),route_cases=a66.raw_pipeline(m,slot,r['routing']),natural_cases=sum(z['count'] for z in r['language'].values())+sum(z['count'] for z in r['additional'].values()),language={k:{a:b for a,b in z.items() if a!='predictions'} for k,z in r['language'].items()},additional={k:{a:b for a,b in z.items() if a!='predictions'} for k,z in r['additional'].items()},language_inference=r['language_inference'],additional_inference=r['additional_inference'],route_inference=r['inference'],qualification_f65=b['qualification_f65'],qualification_f64=b['qualification_f64'],qualification_f67=b['qualification_f67'],natural_retention=b['natural_retention'],challenge=r['challenge'],promotion=False)
     n=sum(z['primary_updates'] for z in ledger);replay=sum(z['replay_updates'] for z in ledger);pos=sum(z['positions'] for z in ledger);cpu=sum(z['cpu'] for z in ledger)
     require(n==3*l.STEPS and replay==3*l.REPLAY and pos==3*(l.STEPS+l.REPLAY)*l.POSITIONS<=l.CAP and 0<=cpu<=43200,'budget')
-    pathlib.Path(out).write_text(json.dumps(dict(verified_hashes=len(hashes),reports=reports,frozen_route_cases=frozen_cases,frozen_language={k:{a:b for a,b in z.items() if a!='predictions'} for k,z in base['language'].items()},frozen_additional={k:{a:b for a,b in z.items() if a!='predictions'} for k,z in base['additional'].items()},reconstructed_exposures_per_arm=exposure,primary_updates=n,replay_updates=replay,positions=pos,recorded_cpu_seconds=cpu,manifest_sha256=filehash(newpin),optimizer_updates=0,training_admission=0,promotion='blocked'),indent=2)+'\n')
+    pathlib.Path(out).write_text(json.dumps(dict(verified_hashes=len(hashes),reports=reports,frozen_prediction_reconciliation=frozen_predictions,frozen_route_cases=frozen_cases,frozen_language={k:{a:b for a,b in z.items() if a!='predictions'} for k,z in base['language'].items()},frozen_additional={k:{a:b for a,b in z.items() if a!='predictions'} for k,z in base['additional'].items()},reconstructed_exposures_per_arm=exposure,primary_updates=n,replay_updates=replay,positions=pos,recorded_cpu_seconds=cpu,manifest_sha256=filehash(newpin),optimizer_updates=0,training_admission=0,promotion='blocked'),indent=2)+'\n')
 if __name__=='__main__':main(*sys.argv[1:])
