@@ -7,6 +7,7 @@ class Language68(unittest.TestCase):
         torch.set_num_threads(1)
         cls.p65,_,_=l.l.r65.init('byte');cls.p64,_,_=l.l.r64.init('attention')
         cls.p67,_,_=l.l.init(cls.p65)
+        with torch.no_grad():cls.p67.shared.emb.weight[1].add_(.25)
         cls.p65.eval();cls.p64.eval();cls.p67.eval()
         cls.rows={}
         for source,n in [('snli',3),('mnli',3),('paws',2)]:
