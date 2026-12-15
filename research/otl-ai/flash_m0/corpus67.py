@@ -3,7 +3,8 @@ Retained output is a provenance/index manifest, not redistributed raw text.
 Official split membership is preserved; exact sentence and pair leakage excluded.
 """
 import collections,hashlib,heapq,json,pathlib,re,sys,unicodedata,urllib.request,zipfile
-SNLI_URL='https://nlp.stanford.edu/projects/snli/snli_1.0.zip'
+SNLI_URL='https://archive.nyu.edu/bitstream/2451/41728/2/snli_1.0.zip'
+SNLI_ORIGINAL='https://nlp.stanford.edu/projects/snli/snli_1.0.zip'
 SNLI_SHA='afb3d70a5af5d8de0d9d81e2637e0fb8c22d1235c2749d83125ca43dab0dbd3e'
 SNLI_SIZE=94550081
 PAWS_REV='161ece9501cf0a11f3e48bd356eaa82de46d6a09'
@@ -12,7 +13,7 @@ WIDTH=128
 CAP={'train':3000,'validation':200,'test':200}
 LABELS={'snli':('entailment','neutral','contradiction'),'paws':('not_paraphrase','paraphrase')}
 PROVENANCE={
- 'snli':{'version':'1.0','authors':'Samuel R. Bowman, Gabor Angeli, Christopher Potts, Christopher D. Manning; Stanford NLP Group','source':'https://nlp.stanford.edu/projects/snli/','license':'CC-BY-SA-4.0','license_url':'https://creativecommons.org/licenses/by-sa/4.0/','paper':'https://aclanthology.org/D15-1075/','checksum_source':'https://huggingface.co/datasets/stanfordnlp/snli/blob/28d6eeaaec6b6c764041ddc461144bd0b272d1f5/dataset_infos.json','notes':'Human-written caption inference pairs; source Flickr30K. Research use only in this project; distribution obligations for source and derivatives must be reviewed before release.'},
+ 'snli':{'version':'1.0','authors':'Samuel R. Bowman, Gabor Angeli, Christopher Potts, Christopher D. Manning; Stanford NLP Group','source':'https://nlp.stanford.edu/projects/snli/','license':'CC-BY-SA-4.0','license_url':'https://creativecommons.org/licenses/by-sa/4.0/','paper':'https://aclanthology.org/D15-1075/','official_archive':'https://archive.nyu.edu/handle/2451/41728','original_download':SNLI_ORIGINAL,'checksum_source':'https://huggingface.co/datasets/stanfordnlp/snli/blob/28d6eeaaec6b6c764041ddc461144bd0b272d1f5/dataset_infos.json','notes':'Human-written caption inference pairs; source Flickr30K. Research use only in this project; distribution obligations for source and derivatives must be reviewed before release.'},
  'paws':{'version':PAWS_REV,'authors':'Yuan Zhang, Jason Baldridge, Luheng He; Google LLC','source':'https://github.com/google-research-datasets/paws','license':'Publisher custom permissive data terms','license_url':'https://github.com/google-research-datasets/paws/blob/master/LICENSE','paper':'https://aclanthology.org/N19-1131/','notes':'PAWS-Wiki labeled_final only; word swapping/backtranslation with human annotation; no QQP. Wikipedia text provenance retained. No raw text redistributed by this experiment.'}}
 def canonical(x):return json.dumps(x,sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()
 def digest(x):return hashlib.sha256(x).hexdigest()
