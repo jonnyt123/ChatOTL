@@ -1,0 +1,8814 @@
+{
+  "milestone": "OTL Flash Foundation70",
+  "status": "Closed after independent audit. All operational candidates rejected. Position budget exhausted.",
+  "parent": {
+    "foundation69": "cc273392f83ebc0c80b99768191642f438623364",
+    "audit": "86c79f3a0e90d8cd31ffab8058bb7d43cf3e351d",
+    "audit_sha256": "a3ce01ca482135793326814d07005ba213eb340556afba93121e5d2d48a4f068",
+    "learning": "b267ed07ca99f76bb9ff476eb80cdeee2922ca5c",
+    "reservation": "23152b613a1cbd0f7f3a3e944bebfc364ba1de5e",
+    "sha256": "df259ee2cabb12073f9b2d37e84e5398fbe21b2d73055bbe1de13dca281f90e6"
+  },
+  "corpus": {
+    "source": "af67440e6a2441b9fe9175f7658b9bb0eab35f0d",
+    "run": 49611492517,
+    "job": 152781749555,
+    "retained": "5a51c07433826494f7ffe30fe531bfffec0be424",
+    "passed": 235,
+    "manifest_sha256": "74b88b72ca5dddfee2ec0c9844df27f08b79f8412d5772f4d659e0c6dc2ec2c3",
+    "stats": {
+      "mnli": {
+        "available": {
+          "full": [
+            2515,
+            90,
+            190
+          ],
+          "high": [
+            5518,
+            704,
+            2426
+          ],
+          "ordinary": [
+            29885,
+            36818,
+            35344
+          ]
+        },
+        "complete_premises": 27309,
+        "scan": {
+          "blocked": 16882,
+          "duplicate": 37,
+          "eligible": 113490,
+          "ineligible": 262293,
+          "scanned": 392702
+        },
+        "strata": {
+          "full": 360,
+          "high": 1500,
+          "matched": 3000,
+          "ordinary": 1120
+        },
+        "unique": 16704,
+        "unique_syntax_tags": [
+          175367,
+          44456,
+          35141,
+          52682
+        ]
+      },
+      "paws": {
+        "available": [
+          9692,
+          8574
+        ],
+        "crossings": [
+          5706,
+          2983
+        ],
+        "previously_selected": 3979,
+        "scan": {
+          "blocked": 19152,
+          "duplicate": 23,
+          "eligible": 12290,
+          "ineligible": 17936,
+          "scanned": 49401
+        },
+        "unique": 11960
+      },
+      "snli": {
+        "available": {
+          "full": [
+            8039,
+            335,
+            113
+          ],
+          "high": [
+            12312,
+            5146,
+            4490
+          ],
+          "ordinary": [
+            67267,
+            90441,
+            86632
+          ]
+        },
+        "complete_premises": 48799,
+        "scan": {
+          "blocked": 253981,
+          "duplicate": 244,
+          "eligible": 274775,
+          "ineligible": 21152,
+          "scanned": 550152
+        },
+        "strata": {
+          "full": 452,
+          "high": 1500,
+          "matched": 3000,
+          "ordinary": 1028
+        },
+        "unique": 17484,
+        "unique_syntax_tags": [
+          211425,
+          41798,
+          29588,
+          59651
+        ]
+      }
+    },
+    "source_pins": {
+      "manifest67": "75c1aba51db009da6c1fe1c7313468a9a64c5c57047b7345698ed7dfa8017cc8",
+      "manifest68": "079dc4aeeba2bb99f54b52a7644da19abe843cc853460af07158d0259e124809"
+    },
+    "attribution": {
+      "hans": {
+        "authors": "Tom McCoy, Ellie Pavlick, Tal Linzen",
+        "license": "MIT",
+        "mirror": "https://huggingface.co/datasets/tasksource/hans",
+        "notes": "Mirror test split only; generated diagnostic benchmark, not naturally occurring text. No HANS training data used.",
+        "paper": "https://aclanthology.org/P19-1334/",
+        "revision": "8f107047d34fdfb57abfde38ec5196d63f7dee33",
+        "source": "https://github.com/tommccoy1/hans"
+      },
+      "mnli": {
+        "authors": "Adina Williams, Nikita Nangia, Samuel R. Bowman",
+        "exclusions": "Fiction, telephone, face-to-face and letters excluded. No raw text redistribution; research only pending derivative rights review.",
+        "license": "Open American National Corpus terms for selected nonfiction genres; original dataset has mixed licenses",
+        "license_url": "https://huggingface.co/datasets/nyu-mll/multi_nli/blob/main/README.md",
+        "paper": "https://aclanthology.org/N18-1101/",
+        "revision": "da70db2af9d09693783c3320c4249840212ee221",
+        "source": "https://courant.nyu.edu/~sbowman/multinli/",
+        "version": "MultiNLI 1.0"
+      },
+      "paws": {
+        "authors": "Yuan Zhang, Jason Baldridge, Luheng He; Google LLC",
+        "license": "Publisher custom permissive data terms",
+        "license_url": "https://github.com/google-research-datasets/paws/blob/master/LICENSE",
+        "notes": "PAWS-Wiki labeled_final only; word swapping/backtranslation with human annotation; no QQP. Wikipedia text provenance retained. No raw text redistributed by this experiment.",
+        "paper": "https://aclanthology.org/N19-1131/",
+        "source": "https://github.com/google-research-datasets/paws",
+        "version": "161ece9501cf0a11f3e48bd356eaa82de46d6a09"
+      },
+      "snli": {
+        "authors": "Samuel R. Bowman, Gabor Angeli, Christopher Potts, Christopher D. Manning; Stanford NLP Group",
+        "checksum_source": "https://huggingface.co/datasets/stanfordnlp/snli/blob/28d6eeaaec6b6c764041ddc461144bd0b272d1f5/dataset_infos.json",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "notes": "Human-written caption inference pairs; source Flickr30K. Research use only in this project; distribution obligations for source and derivatives must be reviewed before release.",
+        "official_archive": "https://archive.nyu.edu/handle/2451/41728",
+        "original_download": "https://nlp.stanford.edu/projects/snli/snli_1.0.zip",
+        "paper": "https://aclanthology.org/D15-1075/",
+        "source": "https://nlp.stanford.edu/projects/snli/",
+        "version": "1.0"
+      }
+    },
+    "identities": {
+      "mnli": "eb4bb24e941a41059f933568f10520ba0f09b51849aea01f12448d3d6f47947f",
+      "paws": "8551ba46829551c00f09d03bd40baa5a223d9e21f91591753632b1c595a7c65c",
+      "snli": "ccd25cb2e7e80cef34833d2e28db33a068114889d70de9843a598d43a7128484"
+    },
+    "distinct_training_pairs": 46148,
+    "previously_selected_paws": 3979,
+    "new_vs_prior_selection": 42169,
+    "original_heldout_pairs": 3500,
+    "additional_heldout_pairs": {
+      "snli_high_overlap": 294,
+      "paws_crossings": 240
+    },
+    "raw_text_retained_remotely": false,
+    "status": "verified"
+  },
+  "learning": {
+    "source": "7af58b06695513f68e9389df4556487c2d9440ec",
+    "run": 49612146423,
+    "job": 152784094258,
+    "retained": "cccf188db333bc0639c083f6a88fdf7bbbb0360a",
+    "passed": 244,
+    "reservation": "dfc6c623fb2559d94aa90eddd7f5aacd8ba2b4a3",
+    "reservation_ref": "research/flash70-reserved",
+    "ledger": [
+      {
+        "arm": "context_ce",
+        "primary_updates": 5980,
+        "replay_updates": 20,
+        "positions": 12288000,
+        "cpu": 28.306925356000004,
+        "status": "complete"
+      },
+      {
+        "arm": "context_split",
+        "primary_updates": 5980,
+        "replay_updates": 20,
+        "positions": 12288000,
+        "cpu": 29.531382491000002,
+        "status": "complete"
+      },
+      {
+        "arm": "lexical_ce",
+        "primary_updates": 5980,
+        "replay_updates": 20,
+        "positions": 12288000,
+        "cpu": 26.813763535,
+        "status": "complete"
+      },
+      {
+        "arm": "lexical_split",
+        "primary_updates": 5980,
+        "replay_updates": 20,
+        "positions": 12288000,
+        "cpu": 27.75086855,
+        "status": "complete"
+      }
+    ],
+    "recorded_cpu_seconds": 112.40293993200001,
+    "scope": {
+      "schema": "F70-roles-v1",
+      "manifest": "74b88b72ca5dddfee2ec0c9844df27f08b79f8412d5772f4d659e0c6dc2ec2c3",
+      "parent": "df259ee2cabb12073f9b2d37e84e5398fbe21b2d73055bbe1de13dca281f90e6",
+      "work": {
+        "arms": [
+          "lexical_ce",
+          "context_ce",
+          "lexical_split",
+          "context_split"
+        ],
+        "primary": 23920,
+        "replay": 80,
+        "positions": 49152000,
+        "positions_per_update": 2048,
+        "cpu_cap_seconds": 43200
+      },
+      "trace_sha256": "acd9cb321802421492d0209dabf9a5befdaf65fd7b1784e3264210ac4b2025cf",
+      "seed": 70031,
+      "positions": "two passes x two 64-word buffers x eight pairs; both strings <=128 UTF-8 bytes",
+      "route_updates": 0,
+      "training_admission": 0,
+      "final_evaluation_admission": 0,
+      "promotion": false
+    },
+    "recovery_bit_exact": 4,
+    "recovery_evidence": "Live equality of last 20 losses, parameters, optimizer states and RNG per arm. Independent audit checks both saved stages and loss traces with no new optimizer updates.",
+    "status": "completed",
+    "parameters_per_model": 325177
+  },
+  "audit": {
+    "source": "98577fa04ec7ebd4cda7943d29ceebf4fd08439f",
+    "run": 49612748834,
+    "job": 152786255530,
+    "retained": "06060fb8ebb6f02bbe81c7ab8268d5a3800936aa",
+    "passed": 251,
+    "sha256": "2d8bc3b5e1be5dd8fcd44b76a6c3468d111231bf1122f5822e9f5b3d39ab87e0",
+    "hashes": 25,
+    "trained_predictions": 16136,
+    "frozen69_predictions": 16136,
+    "final_fp32_tensors": 52,
+    "final_optimizer_states": 52,
+    "final_step": 5980,
+    "recovery_step": 5960,
+    "max_delta": 9.5367431640625e-7,
+    "optimizer_updates": 0,
+    "exposure_per_arm": {
+      "primary": {
+        "snli": 17940,
+        "mnli": 17940,
+        "paws": 11960
+      },
+      "replay": {
+        "snli": 60,
+        "mnli": 60,
+        "paws": 40
+      },
+      "unique": {
+        "snli": 17484,
+        "mnli": 16704,
+        "paws": 11960
+      },
+      "high_overlap": {
+        "snli/0": 1952,
+        "snli/1": 1952,
+        "snli/2": 1952,
+        "paws/0": 5955,
+        "paws/1": 5970,
+        "mnli/0": 1860,
+        "mnli/1": 1860,
+        "mnli/2": 1860
+      },
+      "contained": {
+        "paws/1": 1964,
+        "paws/0": 2116,
+        "mnli/0": 360,
+        "mnli/1": 360,
+        "mnli/2": 360,
+        "snli/0": 452,
+        "snli/1": 452,
+        "snli/2": 452
+      },
+      "same_premise": {
+        "mnli": 3000,
+        "snli": 3000
+      },
+      "padded_positions_including_replay": 3857952,
+      "trace_sha256": "1422deb6d5817848c625f066b0121ab46670227ed5a6965a7af3f6df4de87f6a"
+    },
+    "status": "passed"
+  },
+  "budget": {
+    "max_arms": 4,
+    "per_arm_primary_cap": 6000,
+    "primary_cap": 24000,
+    "position_cap": 49152000,
+    "cpu_cap_seconds": 43200,
+    "process_cpu_cap_seconds": 7200,
+    "additional_training_authorized": false,
+    "reason": "Position ceiling reached including recovery. No further training.",
+    "unallocated_positions": 0,
+    "closed_positions": 0,
+    "available_positions": 0,
+    "used_primary_updates": 23920,
+    "used_replay_updates": 80,
+    "charged_positions": 49152000,
+    "dynamically_padded_positions_including_replay": 15431808
+  },
+  "qualification": {
+    "valid_acceptance_min": 0.7,
+    "invalid_false_acceptance_max": 0.05,
+    "accepted_route_accuracy_min": 0.95,
+    "archive61_raw_min": 41,
+    "archive_nonregression": true,
+    "fp32_max_delta": 0.00002,
+    "bit_exact_recovery": true
+  },
+  "operational": {
+    "admission": 0,
+    "promotion": false,
+    "routing": "Separate language-only encoders with no route head. Route gates unevaluated and fail closed. Historical specialists untouched.",
+    "archive_nonregression_established": false,
+    "nano_further_updates": 0,
+    "context_charter": 256,
+    "closed_training": [
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70
+    ],
+    "further_training_authorized": false,
+    "nano_snapshot": 492640,
+    "specialist_updates": 0,
+    "reason": "No arm matched or exceeded all historical panels. These research encoders have no route head. The separate route thresholds and F61 archival requirement remain binding and unqualified.",
+    "research_only": true
+  },
+  "design": [
+    "Independent random initialization. All four models share the seed, parameters at initialization, sample order, capacity and supervision. Lexical inputs are sorted before alignment. Contextual inputs preserve order and alignment changes.",
+    "The split objective factorizes entailment and conditional neutral versus contradiction and adds a same-premise ranking loss. CE uses ordinary three-way cross-entropy. Both use separately supervised paraphrase and source parse prediction heads.",
+    "SNLI and MultiNLI high-overlap sampling balances each source and label, including full containment. No rewritten pairs. HANS is evaluation-only. The two fresh panels are from the original test splits.",
+    "Two 64-word buffers per pair over two passes, eight pairs per step. No truncation. At most 128 UTF-8 bytes per side inside the original context-256 charter. All buffers charged at capacity, including recovery."
+  ],
+  "findings": [
+    "The contextual split model got 870/1500 across SNLI test and both MNLI development panels. The best frozen F69 total was 846/1500. SNLI test tied the historical best at 359/600.",
+    "On 294 fresh high-overlap SNLI examples, contextual CE scored 182 versus 163 for lexical CE and 136 for the strongest frozen F69 model. Against the latter, neutral correct increased from 9 to 42 and contradiction from 33 to 66, while entailment fell from 94 to 74.",
+    "On PAWS test, contextual split gained 143 and lost 44 relative to lexical split. It scored 317/400 versus the F69 best of 308. On the fresh PAWS crossing panel the gain over the strongest F69 model was just one example, 178 versus 177 of 240.",
+    "Relative to contextual CE, contextual split got 31 more neutral examples correct and 37 fewer contradictions across the three historical NLI panels. Its 14 extra correct entailments yielded eight more correct overall.",
+    "Both contextual models classified all 103 HANS crossing examples as entailment. They missed all 72 crossing negatives, including all 14 direct swaps. The order-blind CE control got six direct swaps correct, which cannot demonstrate order understanding.",
+    "Contextual split recognized 104/300 HANS negatives, all without crossings. It lost 115 entailments versus the frozen F69 contextual margin model. Its overall HANS score was 289/600. The strongest F70 HANS total was lexical CE at 307, still below the historical 316.",
+    "Contextual split predicted 13487/18430 held-out automatic parse tags versus 12359 for lexical split. The diagnostics show a gap between identifying syntactic positions and using them to resolve argument reversal."
+  ],
+  "limitations": [
+    "Single seed and repeated historical panels. The two fresh challenge subsets were deliberately selected for difficulty. No claim of population superiority.",
+    "Parse labels are automatic syntactic proxies. Word crossing need not change meaning. The direct argument swap subset is small and diagnostic only.",
+    "HANS uses the collapsed three-class argmax shared with F69. NLL combines probability mass of the two non-entailment classes. Diagnostics arrays contain total then correct.",
+    "F69 comparisons change data, capacity, supervision and update count. The F70 comparisons control for these changes.",
+    "Screening uses original splits, source groups, normalized text and one-token deletion signatures for longer strings. Semantic near-duplicate freedom is unproven. No raw text included. Derivative redistribution rights require separate review.",
+    "Pair classifiers only. No route qualification or conversational admission. No generation or production deployment."
+  ],
+  "comparison": {
+    "prior_panel_best": {
+      "snli/validation": 358,
+      "snli/test": 359,
+      "paws/validation": 342,
+      "paws/test": 308,
+      "mnli/validation_matched": 251,
+      "mnli/validation_mismatched": 247,
+      "hans/test": 316,
+      "snli/hard_test": 136,
+      "paws/crossing_test": 177
+    },
+    "f69": {
+      "lexical_ce": {
+        "scores": {
+          "snli/validation": 335,
+          "snli/test": 334,
+          "paws/validation": 210,
+          "paws/test": 196,
+          "mnli/validation_matched": 230,
+          "mnli/validation_mismatched": 242,
+          "hans/test": 299,
+          "snli/hard_test": 114,
+          "paws/crossing_test": 130
+        },
+        "nli_confusion": [
+          [
+            234,
+            169,
+            97
+          ],
+          [
+            68,
+            330,
+            102
+          ],
+          [
+            77,
+            181,
+            242
+          ]
+        ],
+        "nli_correct": 806,
+        "neutral_to_contradiction": 102,
+        "contradiction_to_neutral": 181,
+        "hans_entailment": 299,
+        "hans_nonentailment": 0,
+        "argument_swaps": [
+          14,
+          0
+        ],
+        "fresh_nli_confusion": [
+          [
+            98,
+            0,
+            0
+          ],
+          [
+            92,
+            4,
+            2
+          ],
+          [
+            83,
+            3,
+            12
+          ]
+        ]
+      },
+      "context_ce": {
+        "scores": {
+          "snli/validation": 341,
+          "snli/test": 348,
+          "paws/validation": 336,
+          "paws/test": 299,
+          "mnli/validation_matched": 251,
+          "mnli/validation_mismatched": 247,
+          "hans/test": 300,
+          "snli/hard_test": 127,
+          "paws/crossing_test": 177
+        },
+        "nli_confusion": [
+          [
+            260,
+            153,
+            87
+          ],
+          [
+            64,
+            334,
+            102
+          ],
+          [
+            74,
+            174,
+            252
+          ]
+        ],
+        "nli_correct": 846,
+        "neutral_to_contradiction": 102,
+        "contradiction_to_neutral": 174,
+        "hans_entailment": 300,
+        "hans_nonentailment": 0,
+        "argument_swaps": [
+          14,
+          0
+        ],
+        "fresh_nli_confusion": [
+          [
+            98,
+            0,
+            0
+          ],
+          [
+            78,
+            10,
+            10
+          ],
+          [
+            76,
+            3,
+            19
+          ]
+        ]
+      },
+      "lexical_margin": {
+        "scores": {
+          "snli/validation": 333,
+          "snli/test": 346,
+          "paws/validation": 205,
+          "paws/test": 211,
+          "mnli/validation_matched": 219,
+          "mnli/validation_mismatched": 237,
+          "hans/test": 300,
+          "snli/hard_test": 124,
+          "paws/crossing_test": 129
+        },
+        "nli_confusion": [
+          [
+            218,
+            143,
+            139
+          ],
+          [
+            45,
+            276,
+            179
+          ],
+          [
+            65,
+            127,
+            308
+          ]
+        ],
+        "nli_correct": 802,
+        "neutral_to_contradiction": 179,
+        "contradiction_to_neutral": 127,
+        "hans_entailment": 300,
+        "hans_nonentailment": 0,
+        "argument_swaps": [
+          14,
+          0
+        ],
+        "fresh_nli_confusion": [
+          [
+            98,
+            0,
+            0
+          ],
+          [
+            82,
+            3,
+            13
+          ],
+          [
+            73,
+            2,
+            23
+          ]
+        ]
+      },
+      "context_margin": {
+        "scores": {
+          "snli/validation": 358,
+          "snli/test": 359,
+          "paws/validation": 342,
+          "paws/test": 308,
+          "mnli/validation_matched": 241,
+          "mnli/validation_mismatched": 239,
+          "hans/test": 300,
+          "snli/hard_test": 136,
+          "paws/crossing_test": 173
+        },
+        "nli_confusion": [
+          [
+            250,
+            118,
+            132
+          ],
+          [
+            55,
+            262,
+            183
+          ],
+          [
+            66,
+            107,
+            327
+          ]
+        ],
+        "nli_correct": 839,
+        "neutral_to_contradiction": 183,
+        "contradiction_to_neutral": 107,
+        "hans_entailment": 300,
+        "hans_nonentailment": 0,
+        "argument_swaps": [
+          14,
+          0
+        ],
+        "fresh_nli_confusion": [
+          [
+            94,
+            1,
+            3
+          ],
+          [
+            73,
+            9,
+            16
+          ],
+          [
+            64,
+            1,
+            33
+          ]
+        ]
+      }
+    },
+    "f70": {
+      "context_ce": {
+        "scores": {
+          "snli/validation": 363,
+          "snli/test": 359,
+          "paws/validation": 338,
+          "paws/test": 304,
+          "mnli/validation_matched": 244,
+          "mnli/validation_mismatched": 259,
+          "hans/test": 270,
+          "snli/hard_test": 182,
+          "paws/crossing_test": 173
+        },
+        "nli_confusion": [
+          [
+            268,
+            115,
+            117
+          ],
+          [
+            81,
+            278,
+            141
+          ],
+          [
+            68,
+            116,
+            316
+          ]
+        ],
+        "nli_correct": 862,
+        "neutral_to_contradiction": 141,
+        "contradiction_to_neutral": 116,
+        "hans_entailment": 212,
+        "hans_nonentailment": 58,
+        "argument_swaps": [
+          14,
+          0
+        ],
+        "fresh_nli_confusion": [
+          [
+            74,
+            12,
+            12
+          ],
+          [
+            27,
+            42,
+            29
+          ],
+          [
+            24,
+            8,
+            66
+          ]
+        ],
+        "delta_vs_prior_panel_best": {
+          "snli/validation": 5,
+          "snli/test": 0,
+          "paws/validation": -4,
+          "paws/test": -4,
+          "mnli/validation_matched": -7,
+          "mnli/validation_mismatched": 12,
+          "hans/test": -46,
+          "snli/hard_test": 46,
+          "paws/crossing_test": -4
+        },
+        "all_panel_totals_nonregressing": false
+      },
+      "context_split": {
+        "scores": {
+          "snli/validation": 344,
+          "snli/test": 359,
+          "paws/validation": 334,
+          "paws/test": 317,
+          "mnli/validation_matched": 252,
+          "mnli/validation_mismatched": 259,
+          "hans/test": 289,
+          "snli/hard_test": 178,
+          "paws/crossing_test": 178
+        },
+        "nli_confusion": [
+          [
+            282,
+            131,
+            87
+          ],
+          [
+            87,
+            309,
+            104
+          ],
+          [
+            80,
+            141,
+            279
+          ]
+        ],
+        "nli_correct": 870,
+        "neutral_to_contradiction": 104,
+        "contradiction_to_neutral": 141,
+        "hans_entailment": 185,
+        "hans_nonentailment": 104,
+        "argument_swaps": [
+          14,
+          0
+        ],
+        "fresh_nli_confusion": [
+          [
+            74,
+            15,
+            9
+          ],
+          [
+            33,
+            39,
+            26
+          ],
+          [
+            24,
+            9,
+            65
+          ]
+        ],
+        "delta_vs_prior_panel_best": {
+          "snli/validation": -14,
+          "snli/test": 0,
+          "paws/validation": -8,
+          "paws/test": 9,
+          "mnli/validation_matched": 1,
+          "mnli/validation_mismatched": 12,
+          "hans/test": -27,
+          "snli/hard_test": 42,
+          "paws/crossing_test": 1
+        },
+        "all_panel_totals_nonregressing": false
+      },
+      "lexical_ce": {
+        "scores": {
+          "snli/validation": 355,
+          "snli/test": 344,
+          "paws/validation": 207,
+          "paws/test": 216,
+          "mnli/validation_matched": 232,
+          "mnli/validation_mismatched": 234,
+          "hans/test": 307,
+          "snli/hard_test": 163,
+          "paws/crossing_test": 132
+        },
+        "nli_confusion": [
+          [
+            265,
+            177,
+            58
+          ],
+          [
+            100,
+            330,
+            70
+          ],
+          [
+            80,
+            205,
+            215
+          ]
+        ],
+        "nli_correct": 810,
+        "neutral_to_contradiction": 70,
+        "contradiction_to_neutral": 205,
+        "hans_entailment": 294,
+        "hans_nonentailment": 13,
+        "argument_swaps": [
+          14,
+          6
+        ],
+        "fresh_nli_confusion": [
+          [
+            84,
+            9,
+            5
+          ],
+          [
+            40,
+            42,
+            16
+          ],
+          [
+            35,
+            26,
+            37
+          ]
+        ],
+        "delta_vs_prior_panel_best": {
+          "snli/validation": -3,
+          "snli/test": -15,
+          "paws/validation": -135,
+          "paws/test": -92,
+          "mnli/validation_matched": -19,
+          "mnli/validation_mismatched": -13,
+          "hans/test": -9,
+          "snli/hard_test": 27,
+          "paws/crossing_test": -45
+        },
+        "all_panel_totals_nonregressing": false
+      },
+      "lexical_split": {
+        "scores": {
+          "snli/validation": 348,
+          "snli/test": 356,
+          "paws/validation": 196,
+          "paws/test": 218,
+          "mnli/validation_matched": 248,
+          "mnli/validation_mismatched": 243,
+          "hans/test": 301,
+          "snli/hard_test": 162,
+          "paws/crossing_test": 131
+        },
+        "nli_confusion": [
+          [
+            288,
+            136,
+            76
+          ],
+          [
+            102,
+            315,
+            83
+          ],
+          [
+            106,
+            150,
+            244
+          ]
+        ],
+        "nli_correct": 847,
+        "neutral_to_contradiction": 83,
+        "contradiction_to_neutral": 150,
+        "hans_entailment": 298,
+        "hans_nonentailment": 3,
+        "argument_swaps": [
+          14,
+          0
+        ],
+        "fresh_nli_confusion": [
+          [
+            90,
+            2,
+            6
+          ],
+          [
+            48,
+            33,
+            17
+          ],
+          [
+            41,
+            18,
+            39
+          ]
+        ],
+        "delta_vs_prior_panel_best": {
+          "snli/validation": -10,
+          "snli/test": -3,
+          "paws/validation": -146,
+          "paws/test": -90,
+          "mnli/validation_matched": -3,
+          "mnli/validation_mismatched": -4,
+          "hans/test": -15,
+          "snli/hard_test": 26,
+          "paws/crossing_test": -46
+        },
+        "all_panel_totals_nonregressing": false
+      }
+    }
+  },
+  "reports": {
+    "context_ce": {
+      "panels": {
+        "snli/validation": {
+          "count": 600,
+          "exact": 363,
+          "confusion": [
+            [
+              132,
+              31,
+              37
+            ],
+            [
+              20,
+              107,
+              73
+            ],
+            [
+              27,
+              49,
+              124
+            ]
+          ],
+          "nll": 0.869451256592837,
+          "max_delta": 7.152557373046875e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              181,
+              115
+            ],
+            "crossing/0": [
+              19,
+              17
+            ],
+            "high_overlap/0": [
+              51,
+              35
+            ],
+            "negation_asymmetry/0": [
+              2,
+              0
+            ],
+            "no_crossing/1": [
+              195,
+              106
+            ],
+            "negation_asymmetry/1": [
+              4,
+              1
+            ],
+            "crossing/1": [
+              5,
+              1
+            ],
+            "high_overlap/1": [
+              9,
+              7
+            ],
+            "no_crossing/2": [
+              196,
+              124
+            ],
+            "high_overlap/2": [
+              13,
+              8
+            ],
+            "negation_asymmetry/2": [
+              8,
+              8
+            ],
+            "crossing/2": [
+              4,
+              0
+            ]
+          },
+          "prediction_sha256": "e070f2abe53575e21e5eff0bf9b5a04f0963a6f47477e68bf34e11dc3fb4c134",
+          "groups": {
+            "snli/low/0": [
+              149,
+              97
+            ],
+            "snli/high/0": [
+              51,
+              35
+            ],
+            "snli/low/1": [
+              191,
+              100
+            ],
+            "snli/high/1": [
+              9,
+              7
+            ],
+            "snli/low/2": [
+              187,
+              116
+            ],
+            "snli/high/2": [
+              13,
+              8
+            ]
+          },
+          "original_max_delta": 7.152557373046875e-7
+        },
+        "snli/test": {
+          "count": 600,
+          "exact": 359,
+          "confusion": [
+            [
+              126,
+              23,
+              51
+            ],
+            [
+              34,
+              102,
+              64
+            ],
+            [
+              26,
+              43,
+              131
+            ]
+          ],
+          "nll": 0.9063844683581853,
+          "max_delta": 5.960464477539062e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              179,
+              108
+            ],
+            "high_overlap/0": [
+              44,
+              33
+            ],
+            "negation_asymmetry/0": [
+              4,
+              2
+            ],
+            "crossing/0": [
+              21,
+              18
+            ],
+            "no_crossing/1": [
+              187,
+              94
+            ],
+            "crossing/1": [
+              13,
+              8
+            ],
+            "negation_asymmetry/1": [
+              5,
+              2
+            ],
+            "high_overlap/1": [
+              4,
+              1
+            ],
+            "no_crossing/2": [
+              195,
+              131
+            ],
+            "high_overlap/2": [
+              6,
+              2
+            ],
+            "crossing/2": [
+              5,
+              0
+            ],
+            "negation_asymmetry/2": [
+              11,
+              11
+            ]
+          },
+          "prediction_sha256": "370bd33a7c7a52915f69d1e9e6ae73c3ef997b6aa966af13a722013b52d2115c",
+          "groups": {
+            "snli/high/0": [
+              44,
+              33
+            ],
+            "snli/low/0": [
+              156,
+              93
+            ],
+            "snli/low/1": [
+              196,
+              101
+            ],
+            "snli/high/1": [
+              4,
+              1
+            ],
+            "snli/low/2": [
+              194,
+              129
+            ],
+            "snli/high/2": [
+              6,
+              2
+            ]
+          },
+          "original_max_delta": 5.960464477539062e-7
+        },
+        "paws/validation": {
+          "count": 400,
+          "exact": 338,
+          "confusion": [
+            [
+              182,
+              18
+            ],
+            [
+              44,
+              156
+            ]
+          ],
+          "nll": 0.3643814603472738,
+          "max_delta": 7.152557373046875e-7,
+          "diagnostics": {
+            "crossing/0": [
+              198,
+              181
+            ],
+            "high_overlap/0": [
+              197,
+              179
+            ],
+            "no_crossing/0": [
+              2,
+              1
+            ],
+            "crossing/1": [
+              105,
+              61
+            ],
+            "high_overlap/1": [
+              200,
+              156
+            ],
+            "no_crossing/1": [
+              95,
+              95
+            ]
+          },
+          "prediction_sha256": "d050c8ae4b96b287b56c0f042202c0583c1cadf19e035e6065a37c4f4af7febd",
+          "groups": {
+            "paws/high/0": [
+              197,
+              179
+            ],
+            "paws/low/0": [
+              3,
+              3
+            ],
+            "paws/high/1": [
+              200,
+              156
+            ]
+          },
+          "original_max_delta": 7.152557373046875e-7
+        },
+        "paws/test": {
+          "count": 400,
+          "exact": 304,
+          "confusion": [
+            [
+              159,
+              41
+            ],
+            [
+              55,
+              145
+            ]
+          ],
+          "nll": 0.5833977248356892,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "crossing/0": [
+              184,
+              156
+            ],
+            "high_overlap/0": [
+              199,
+              159
+            ],
+            "no_crossing/0": [
+              16,
+              3
+            ],
+            "crossing/1": [
+              118,
+              65
+            ],
+            "high_overlap/1": [
+              200,
+              145
+            ],
+            "no_crossing/1": [
+              82,
+              80
+            ],
+            "negation_asymmetry/1": [
+              1,
+              1
+            ]
+          },
+          "prediction_sha256": "303b82389bba58701b3e2f3718fb358b0a1545c8dc8024f2b0fe0a37b37e31df",
+          "groups": {
+            "paws/high/0": [
+              199,
+              159
+            ],
+            "paws/low/0": [
+              1,
+              0
+            ],
+            "paws/high/1": [
+              200,
+              145
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "mnli/validation_matched": {
+          "count": 450,
+          "exact": 244,
+          "confusion": [
+            [
+              66,
+              46,
+              38
+            ],
+            [
+              23,
+              89,
+              38
+            ],
+            [
+              19,
+              42,
+              89
+            ]
+          ],
+          "nll": 0.9855677914985885,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              104,
+              30
+            ],
+            "high_overlap/0": [
+              33,
+              23
+            ],
+            "crossing/0": [
+              46,
+              36
+            ],
+            "negation_asymmetry/0": [
+              13,
+              1
+            ],
+            "no_crossing/1": [
+              119,
+              73
+            ],
+            "negation_asymmetry/1": [
+              23,
+              6
+            ],
+            "crossing/1": [
+              31,
+              16
+            ],
+            "high_overlap/1": [
+              5,
+              1
+            ],
+            "no_crossing/2": [
+              122,
+              77
+            ],
+            "crossing/2": [
+              28,
+              12
+            ],
+            "negation_asymmetry/2": [
+              61,
+              60
+            ],
+            "high_overlap/2": [
+              19,
+              15
+            ]
+          },
+          "prediction_sha256": "11ef19e3c48925a181ed6f9440da6fa09fc669c6fdf00e340355ed32fd66423e",
+          "groups": {
+            "government/low/0": [
+              37,
+              19
+            ],
+            "government/high/0": [
+              13,
+              8
+            ],
+            "government/low/1": [
+              49,
+              29
+            ],
+            "government/high/1": [
+              1,
+              1
+            ],
+            "government/low/2": [
+              41,
+              28
+            ],
+            "government/high/2": [
+              9,
+              7
+            ],
+            "travel/low/0": [
+              36,
+              11
+            ],
+            "travel/high/0": [
+              14,
+              11
+            ],
+            "travel/low/1": [
+              49,
+              32
+            ],
+            "travel/high/1": [
+              1,
+              0
+            ],
+            "travel/low/2": [
+              47,
+              22
+            ],
+            "travel/high/2": [
+              3,
+              1
+            ],
+            "slate/low/0": [
+              44,
+              13
+            ],
+            "slate/high/0": [
+              6,
+              4
+            ],
+            "slate/low/1": [
+              46,
+              27
+            ],
+            "slate/high/1": [
+              4,
+              0
+            ],
+            "slate/high/2": [
+              7,
+              6
+            ],
+            "slate/low/2": [
+              43,
+              25
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "mnli/validation_mismatched": {
+          "count": 450,
+          "exact": 259,
+          "confusion": [
+            [
+              76,
+              46,
+              28
+            ],
+            [
+              24,
+              87,
+              39
+            ],
+            [
+              23,
+              31,
+              96
+            ]
+          ],
+          "nll": 0.9423197621719548,
+          "max_delta": 7.152557373046875e-7,
+          "diagnostics": {
+            "crossing/0": [
+              48,
+              36
+            ],
+            "high_overlap/0": [
+              27,
+              21
+            ],
+            "no_crossing/0": [
+              102,
+              40
+            ],
+            "negation_asymmetry/0": [
+              9,
+              0
+            ],
+            "no_crossing/1": [
+              125,
+              76
+            ],
+            "crossing/1": [
+              25,
+              11
+            ],
+            "negation_asymmetry/1": [
+              28,
+              5
+            ],
+            "no_crossing/2": [
+              122,
+              83
+            ],
+            "high_overlap/2": [
+              12,
+              9
+            ],
+            "crossing/2": [
+              28,
+              13
+            ],
+            "negation_asymmetry/2": [
+              78,
+              75
+            ],
+            "high_overlap/1": [
+              1,
+              1
+            ]
+          },
+          "prediction_sha256": "e33d1b0b4fc43ac9734e86905b568eaf0677f6eb1f147f91a008bbad8df58e5e",
+          "groups": {
+            "verbatim/high/0": [
+              5,
+              4
+            ],
+            "verbatim/low/0": [
+              45,
+              22
+            ],
+            "verbatim/low/1": [
+              50,
+              27
+            ],
+            "verbatim/high/2": [
+              7,
+              5
+            ],
+            "verbatim/low/2": [
+              43,
+              27
+            ],
+            "oup/low/0": [
+              41,
+              16
+            ],
+            "oup/high/0": [
+              9,
+              6
+            ],
+            "oup/low/1": [
+              49,
+              30
+            ],
+            "oup/high/1": [
+              1,
+              1
+            ],
+            "oup/low/2": [
+              46,
+              26
+            ],
+            "oup/high/2": [
+              4,
+              4
+            ],
+            "nineeleven/low/0": [
+              36,
+              17
+            ],
+            "nineeleven/high/0": [
+              14,
+              11
+            ],
+            "nineeleven/low/1": [
+              50,
+              29
+            ],
+            "nineeleven/low/2": [
+              49,
+              34
+            ],
+            "nineeleven/high/2": [
+              1,
+              0
+            ]
+          },
+          "original_max_delta": 7.152557373046875e-7
+        },
+        "hans/test": {
+          "count": 600,
+          "exact": 270,
+          "confusion": [
+            [
+              212,
+              88
+            ],
+            [
+              242,
+              58
+            ]
+          ],
+          "nll": 0.8006565665939153,
+          "max_delta": 6.258487701416016e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              269,
+              181
+            ],
+            "high_overlap/0": [
+              300,
+              212
+            ],
+            "negation_asymmetry/0": [
+              2,
+              0
+            ],
+            "crossing/0": [
+              31,
+              31
+            ],
+            "crossing/1": [
+              72,
+              0
+            ],
+            "high_overlap/1": [
+              300,
+              58
+            ],
+            "no_crossing/1": [
+              228,
+              58
+            ],
+            "swapped_definite_arguments/1": [
+              14,
+              0
+            ],
+            "negation_asymmetry/1": [
+              3,
+              3
+            ]
+          },
+          "prediction_sha256": "10ea391f825b4b02461344ba00c5ee281162c7d500e1a6420e6dfb3b4e8dfbc5",
+          "groups": {
+            "hans/high/0": [
+              300,
+              212
+            ],
+            "hans/high/1": [
+              300,
+              58
+            ]
+          },
+          "original_max_delta": 6.258487701416016e-7
+        },
+        "snli/hard_test": {
+          "count": 294,
+          "exact": 182,
+          "confusion": [
+            [
+              74,
+              12,
+              12
+            ],
+            [
+              27,
+              42,
+              29
+            ],
+            [
+              24,
+              8,
+              66
+            ]
+          ],
+          "nll": 0.8715151304004023,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              90,
+              66
+            ],
+            "high_overlap/0": [
+              98,
+              74
+            ],
+            "crossing/0": [
+              8,
+              8
+            ],
+            "negation_asymmetry/0": [
+              1,
+              0
+            ],
+            "no_crossing/1": [
+              92,
+              41
+            ],
+            "high_overlap/1": [
+              98,
+              42
+            ],
+            "crossing/1": [
+              6,
+              1
+            ],
+            "no_crossing/2": [
+              92,
+              65
+            ],
+            "high_overlap/2": [
+              98,
+              66
+            ],
+            "crossing/2": [
+              6,
+              1
+            ],
+            "negation_asymmetry/2": [
+              4,
+              4
+            ]
+          },
+          "prediction_sha256": "54c0a1f3128b06d8b375e64d9c4f7408e0a26a5d74923fb71b655d4f2c1618d6",
+          "groups": {
+            "snli/high/0": [
+              98,
+              74
+            ],
+            "snli/high/1": [
+              98,
+              42
+            ],
+            "snli/high/2": [
+              98,
+              66
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "paws/crossing_test": {
+          "count": 240,
+          "exact": 173,
+          "confusion": [
+            [
+              112,
+              8
+            ],
+            [
+              59,
+              61
+            ]
+          ],
+          "nll": 0.694273393142696,
+          "max_delta": 9.5367431640625e-7,
+          "diagnostics": {
+            "crossing/0": [
+              120,
+              112
+            ],
+            "high_overlap/0": [
+              120,
+              112
+            ],
+            "crossing/1": [
+              120,
+              61
+            ],
+            "high_overlap/1": [
+              120,
+              61
+            ]
+          },
+          "prediction_sha256": "11f66c23e110d390d269429184d6a47aa9d0fc812d8c7256518887703adc6f28",
+          "groups": {
+            "paws/high/0": [
+              120,
+              112
+            ],
+            "paws/high/1": [
+              120,
+              61
+            ]
+          },
+          "original_max_delta": 9.5367431640625e-7
+        }
+      },
+      "parameters": 325177,
+      "tensors": 13,
+      "optimizer_states": 13,
+      "syntax": {
+        "labels": [
+          "other",
+          "clause_np_noun",
+          "vp_np_noun",
+          "verb"
+        ],
+        "tokens": 18430,
+        "exact": 13648,
+        "confusion": [
+          [
+            8051,
+            952,
+            1707,
+            707
+          ],
+          [
+            135,
+            1840,
+            107,
+            107
+          ],
+          [
+            249,
+            184,
+            947,
+            190
+          ],
+          [
+            160,
+            90,
+            194,
+            2810
+          ]
+        ]
+      }
+    },
+    "context_split": {
+      "panels": {
+        "snli/validation": {
+          "count": 600,
+          "exact": 344,
+          "confusion": [
+            [
+              119,
+              48,
+              33
+            ],
+            [
+              26,
+              109,
+              65
+            ],
+            [
+              26,
+              58,
+              116
+            ]
+          ],
+          "nll": 0.910841078344154,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              181,
+              103
+            ],
+            "crossing/0": [
+              19,
+              16
+            ],
+            "high_overlap/0": [
+              51,
+              32
+            ],
+            "negation_asymmetry/0": [
+              2,
+              0
+            ],
+            "no_crossing/1": [
+              195,
+              107
+            ],
+            "negation_asymmetry/1": [
+              4,
+              1
+            ],
+            "crossing/1": [
+              5,
+              2
+            ],
+            "high_overlap/1": [
+              9,
+              5
+            ],
+            "no_crossing/2": [
+              196,
+              116
+            ],
+            "high_overlap/2": [
+              13,
+              6
+            ],
+            "negation_asymmetry/2": [
+              8,
+              8
+            ],
+            "crossing/2": [
+              4,
+              0
+            ]
+          },
+          "prediction_sha256": "15fa668e3a5e8e31c56e17775cc4ca90a296a5a01d12b3013af14b234862ae5c",
+          "groups": {
+            "snli/low/0": [
+              149,
+              87
+            ],
+            "snli/high/0": [
+              51,
+              32
+            ],
+            "snli/low/1": [
+              191,
+              104
+            ],
+            "snli/high/1": [
+              9,
+              5
+            ],
+            "snli/low/2": [
+              187,
+              110
+            ],
+            "snli/high/2": [
+              13,
+              6
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "snli/test": {
+          "count": 600,
+          "exact": 359,
+          "confusion": [
+            [
+              132,
+              29,
+              39
+            ],
+            [
+              39,
+              102,
+              59
+            ],
+            [
+              36,
+              39,
+              125
+            ]
+          ],
+          "nll": 0.9175666179034664,
+          "max_delta": 9.5367431640625e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              179,
+              115
+            ],
+            "high_overlap/0": [
+              44,
+              34
+            ],
+            "negation_asymmetry/0": [
+              4,
+              1
+            ],
+            "crossing/0": [
+              21,
+              17
+            ],
+            "no_crossing/1": [
+              187,
+              96
+            ],
+            "crossing/1": [
+              13,
+              6
+            ],
+            "negation_asymmetry/1": [
+              5,
+              2
+            ],
+            "high_overlap/1": [
+              4,
+              1
+            ],
+            "no_crossing/2": [
+              195,
+              125
+            ],
+            "high_overlap/2": [
+              6,
+              2
+            ],
+            "crossing/2": [
+              5,
+              0
+            ],
+            "negation_asymmetry/2": [
+              11,
+              10
+            ]
+          },
+          "prediction_sha256": "e2cdb28fc79f7b71df726796aa2fb50c4f627d48b5e9cddd475540cc14e8e4f9",
+          "groups": {
+            "snli/high/0": [
+              44,
+              34
+            ],
+            "snli/low/0": [
+              156,
+              98
+            ],
+            "snli/low/1": [
+              196,
+              101
+            ],
+            "snli/high/1": [
+              4,
+              1
+            ],
+            "snli/low/2": [
+              194,
+              123
+            ],
+            "snli/high/2": [
+              6,
+              2
+            ]
+          },
+          "original_max_delta": 9.5367431640625e-7
+        },
+        "paws/validation": {
+          "count": 400,
+          "exact": 334,
+          "confusion": [
+            [
+              184,
+              16
+            ],
+            [
+              50,
+              150
+            ]
+          ],
+          "nll": 0.39545873802634435,
+          "max_delta": 9.5367431640625e-7,
+          "diagnostics": {
+            "crossing/0": [
+              198,
+              184
+            ],
+            "high_overlap/0": [
+              197,
+              181
+            ],
+            "no_crossing/0": [
+              2,
+              0
+            ],
+            "crossing/1": [
+              105,
+              55
+            ],
+            "high_overlap/1": [
+              200,
+              150
+            ],
+            "no_crossing/1": [
+              95,
+              95
+            ]
+          },
+          "prediction_sha256": "3aea2667ecbff798a8e59d7bb3dfb50e3dd8923dde275fa63d37f8904c708e93",
+          "groups": {
+            "paws/high/0": [
+              197,
+              181
+            ],
+            "paws/low/0": [
+              3,
+              3
+            ],
+            "paws/high/1": [
+              200,
+              150
+            ]
+          },
+          "original_max_delta": 9.5367431640625e-7
+        },
+        "paws/test": {
+          "count": 400,
+          "exact": 317,
+          "confusion": [
+            [
+              172,
+              28
+            ],
+            [
+              55,
+              145
+            ]
+          ],
+          "nll": 0.5258384254852017,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "crossing/0": [
+              184,
+              169
+            ],
+            "high_overlap/0": [
+              199,
+              172
+            ],
+            "no_crossing/0": [
+              16,
+              3
+            ],
+            "crossing/1": [
+              118,
+              66
+            ],
+            "high_overlap/1": [
+              200,
+              145
+            ],
+            "no_crossing/1": [
+              82,
+              79
+            ],
+            "negation_asymmetry/1": [
+              1,
+              1
+            ]
+          },
+          "prediction_sha256": "ced6d57169f12902aede06dbcaaf50e9d8b2b42ea0d3e72924fd1fc11e7086d6",
+          "groups": {
+            "paws/high/0": [
+              199,
+              172
+            ],
+            "paws/low/0": [
+              1,
+              0
+            ],
+            "paws/high/1": [
+              200,
+              145
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "mnli/validation_matched": {
+          "count": 450,
+          "exact": 252,
+          "confusion": [
+            [
+              74,
+              52,
+              24
+            ],
+            [
+              22,
+              104,
+              24
+            ],
+            [
+              22,
+              54,
+              74
+            ]
+          ],
+          "nll": 1.0155076721520198,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              104,
+              36
+            ],
+            "high_overlap/0": [
+              33,
+              22
+            ],
+            "crossing/0": [
+              46,
+              38
+            ],
+            "negation_asymmetry/0": [
+              13,
+              1
+            ],
+            "no_crossing/1": [
+              119,
+              91
+            ],
+            "negation_asymmetry/1": [
+              23,
+              7
+            ],
+            "crossing/1": [
+              31,
+              13
+            ],
+            "high_overlap/1": [
+              5,
+              1
+            ],
+            "no_crossing/2": [
+              122,
+              62
+            ],
+            "crossing/2": [
+              28,
+              12
+            ],
+            "negation_asymmetry/2": [
+              61,
+              56
+            ],
+            "high_overlap/2": [
+              19,
+              14
+            ]
+          },
+          "prediction_sha256": "67c2262a8f1e5ac0971da8675bfa89a86f10f934d6f883ffc3401eaeb0d80f66",
+          "groups": {
+            "government/low/0": [
+              37,
+              20
+            ],
+            "government/high/0": [
+              13,
+              7
+            ],
+            "government/low/1": [
+              49,
+              37
+            ],
+            "government/high/1": [
+              1,
+              1
+            ],
+            "government/low/2": [
+              41,
+              25
+            ],
+            "government/high/2": [
+              9,
+              7
+            ],
+            "travel/low/0": [
+              36,
+              16
+            ],
+            "travel/high/0": [
+              14,
+              11
+            ],
+            "travel/low/1": [
+              49,
+              36
+            ],
+            "travel/high/1": [
+              1,
+              0
+            ],
+            "travel/low/2": [
+              47,
+              20
+            ],
+            "travel/high/2": [
+              3,
+              1
+            ],
+            "slate/low/0": [
+              44,
+              16
+            ],
+            "slate/high/0": [
+              6,
+              4
+            ],
+            "slate/low/1": [
+              46,
+              30
+            ],
+            "slate/high/1": [
+              4,
+              0
+            ],
+            "slate/high/2": [
+              7,
+              5
+            ],
+            "slate/low/2": [
+              43,
+              16
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "mnli/validation_mismatched": {
+          "count": 450,
+          "exact": 259,
+          "confusion": [
+            [
+              76,
+              50,
+              24
+            ],
+            [
+              26,
+              103,
+              21
+            ],
+            [
+              22,
+              48,
+              80
+            ]
+          ],
+          "nll": 0.9686280125134242,
+          "max_delta": 7.152557373046875e-7,
+          "diagnostics": {
+            "crossing/0": [
+              48,
+              32
+            ],
+            "high_overlap/0": [
+              27,
+              16
+            ],
+            "no_crossing/0": [
+              102,
+              44
+            ],
+            "negation_asymmetry/0": [
+              9,
+              1
+            ],
+            "no_crossing/1": [
+              125,
+              91
+            ],
+            "crossing/1": [
+              25,
+              12
+            ],
+            "negation_asymmetry/1": [
+              28,
+              11
+            ],
+            "no_crossing/2": [
+              122,
+              70
+            ],
+            "high_overlap/2": [
+              12,
+              7
+            ],
+            "crossing/2": [
+              28,
+              10
+            ],
+            "negation_asymmetry/2": [
+              78,
+              70
+            ],
+            "high_overlap/1": [
+              1,
+              1
+            ]
+          },
+          "prediction_sha256": "783572a23c075eede6b17e5996e0b067ad944e861bf00792bfaa44ca1ab786cc",
+          "groups": {
+            "verbatim/high/0": [
+              5,
+              2
+            ],
+            "verbatim/low/0": [
+              45,
+              22
+            ],
+            "verbatim/low/1": [
+              50,
+              32
+            ],
+            "verbatim/high/2": [
+              7,
+              3
+            ],
+            "verbatim/low/2": [
+              43,
+              21
+            ],
+            "oup/low/0": [
+              41,
+              17
+            ],
+            "oup/high/0": [
+              9,
+              6
+            ],
+            "oup/low/1": [
+              49,
+              34
+            ],
+            "oup/high/1": [
+              1,
+              1
+            ],
+            "oup/low/2": [
+              46,
+              24
+            ],
+            "oup/high/2": [
+              4,
+              4
+            ],
+            "nineeleven/low/0": [
+              36,
+              21
+            ],
+            "nineeleven/high/0": [
+              14,
+              8
+            ],
+            "nineeleven/low/1": [
+              50,
+              36
+            ],
+            "nineeleven/low/2": [
+              49,
+              28
+            ],
+            "nineeleven/high/2": [
+              1,
+              0
+            ]
+          },
+          "original_max_delta": 7.152557373046875e-7
+        },
+        "hans/test": {
+          "count": 600,
+          "exact": 289,
+          "confusion": [
+            [
+              185,
+              115
+            ],
+            [
+              196,
+              104
+            ]
+          ],
+          "nll": 0.7693256048075925,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              269,
+              154
+            ],
+            "high_overlap/0": [
+              300,
+              185
+            ],
+            "negation_asymmetry/0": [
+              2,
+              0
+            ],
+            "crossing/0": [
+              31,
+              31
+            ],
+            "crossing/1": [
+              72,
+              0
+            ],
+            "high_overlap/1": [
+              300,
+              104
+            ],
+            "no_crossing/1": [
+              228,
+              104
+            ],
+            "swapped_definite_arguments/1": [
+              14,
+              0
+            ],
+            "negation_asymmetry/1": [
+              3,
+              3
+            ]
+          },
+          "prediction_sha256": "97929b284f97f51fb37c89b5ff17bc6fd83ba503b6c8f4560a26d402d438f6a2",
+          "groups": {
+            "hans/high/0": [
+              300,
+              185
+            ],
+            "hans/high/1": [
+              300,
+              104
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "snli/hard_test": {
+          "count": 294,
+          "exact": 178,
+          "confusion": [
+            [
+              74,
+              15,
+              9
+            ],
+            [
+              33,
+              39,
+              26
+            ],
+            [
+              24,
+              9,
+              65
+            ]
+          ],
+          "nll": 0.8794671287972947,
+          "max_delta": 7.152557373046875e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              90,
+              66
+            ],
+            "high_overlap/0": [
+              98,
+              74
+            ],
+            "crossing/0": [
+              8,
+              8
+            ],
+            "negation_asymmetry/0": [
+              1,
+              0
+            ],
+            "no_crossing/1": [
+              92,
+              39
+            ],
+            "high_overlap/1": [
+              98,
+              39
+            ],
+            "crossing/1": [
+              6,
+              0
+            ],
+            "no_crossing/2": [
+              92,
+              63
+            ],
+            "high_overlap/2": [
+              98,
+              65
+            ],
+            "crossing/2": [
+              6,
+              2
+            ],
+            "negation_asymmetry/2": [
+              4,
+              4
+            ]
+          },
+          "prediction_sha256": "d06305e69ee36e9e0bbf0701d7be0c863f6b443ee5b65746b068cbf0e8e4b813",
+          "groups": {
+            "snli/high/0": [
+              98,
+              74
+            ],
+            "snli/high/1": [
+              98,
+              39
+            ],
+            "snli/high/2": [
+              98,
+              65
+            ]
+          },
+          "original_max_delta": 7.152557373046875e-7
+        },
+        "paws/crossing_test": {
+          "count": 240,
+          "exact": 178,
+          "confusion": [
+            [
+              114,
+              6
+            ],
+            [
+              56,
+              64
+            ]
+          ],
+          "nll": 0.7064188701210573,
+          "max_delta": 9.5367431640625e-7,
+          "diagnostics": {
+            "crossing/0": [
+              120,
+              114
+            ],
+            "high_overlap/0": [
+              120,
+              114
+            ],
+            "crossing/1": [
+              120,
+              64
+            ],
+            "high_overlap/1": [
+              120,
+              64
+            ]
+          },
+          "prediction_sha256": "516e85dc9762af5456111bdd891986860c1a42ea8f2122fef5656724602f28f9",
+          "groups": {
+            "paws/high/0": [
+              120,
+              114
+            ],
+            "paws/high/1": [
+              120,
+              64
+            ]
+          },
+          "original_max_delta": 9.5367431640625e-7
+        }
+      },
+      "parameters": 325177,
+      "tensors": 13,
+      "optimizer_states": 13,
+      "syntax": {
+        "labels": [
+          "other",
+          "clause_np_noun",
+          "vp_np_noun",
+          "verb"
+        ],
+        "tokens": 18430,
+        "exact": 13487,
+        "confusion": [
+          [
+            7914,
+            1018,
+            1647,
+            838
+          ],
+          [
+            123,
+            1844,
+            101,
+            121
+          ],
+          [
+            229,
+            191,
+            912,
+            238
+          ],
+          [
+            162,
+            100,
+            175,
+            2817
+          ]
+        ]
+      }
+    },
+    "lexical_ce": {
+      "panels": {
+        "snli/validation": {
+          "count": 600,
+          "exact": 355,
+          "confusion": [
+            [
+              135,
+              41,
+              24
+            ],
+            [
+              40,
+              136,
+              24
+            ],
+            [
+              31,
+              85,
+              84
+            ]
+          ],
+          "nll": 0.8450309096125895,
+          "max_delta": 7.152557373046875e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              181,
+              124
+            ],
+            "crossing/0": [
+              19,
+              11
+            ],
+            "high_overlap/0": [
+              51,
+              43
+            ],
+            "negation_asymmetry/0": [
+              2,
+              0
+            ],
+            "no_crossing/1": [
+              195,
+              133
+            ],
+            "negation_asymmetry/1": [
+              4,
+              1
+            ],
+            "crossing/1": [
+              5,
+              3
+            ],
+            "high_overlap/1": [
+              9,
+              5
+            ],
+            "no_crossing/2": [
+              196,
+              83
+            ],
+            "high_overlap/2": [
+              13,
+              8
+            ],
+            "negation_asymmetry/2": [
+              8,
+              8
+            ],
+            "crossing/2": [
+              4,
+              1
+            ]
+          },
+          "prediction_sha256": "06cf142da963a65fdff1aad27903a25f4fa8450490e9844a94dfcd0b12c14ce8",
+          "groups": {
+            "snli/low/0": [
+              149,
+              92
+            ],
+            "snli/high/0": [
+              51,
+              43
+            ],
+            "snli/low/1": [
+              191,
+              131
+            ],
+            "snli/high/1": [
+              9,
+              5
+            ],
+            "snli/low/2": [
+              187,
+              76
+            ],
+            "snli/high/2": [
+              13,
+              8
+            ]
+          },
+          "original_max_delta": 7.152557373046875e-7
+        },
+        "snli/test": {
+          "count": 600,
+          "exact": 344,
+          "confusion": [
+            [
+              138,
+              43,
+              19
+            ],
+            [
+              43,
+              128,
+              29
+            ],
+            [
+              36,
+              86,
+              78
+            ]
+          ],
+          "nll": 0.9082234972978518,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              179,
+              124
+            ],
+            "high_overlap/0": [
+              44,
+              41
+            ],
+            "negation_asymmetry/0": [
+              4,
+              2
+            ],
+            "crossing/0": [
+              21,
+              14
+            ],
+            "no_crossing/1": [
+              187,
+              119
+            ],
+            "crossing/1": [
+              13,
+              9
+            ],
+            "negation_asymmetry/1": [
+              5,
+              2
+            ],
+            "high_overlap/1": [
+              4,
+              2
+            ],
+            "no_crossing/2": [
+              195,
+              78
+            ],
+            "high_overlap/2": [
+              6,
+              3
+            ],
+            "crossing/2": [
+              5,
+              0
+            ],
+            "negation_asymmetry/2": [
+              11,
+              10
+            ]
+          },
+          "prediction_sha256": "63c8375d16ce861ec4ee46e632a807de5edce0cf648df85d4c181ca81e41f7b7",
+          "groups": {
+            "snli/high/0": [
+              44,
+              41
+            ],
+            "snli/low/0": [
+              156,
+              97
+            ],
+            "snli/low/1": [
+              196,
+              126
+            ],
+            "snli/high/1": [
+              4,
+              2
+            ],
+            "snli/low/2": [
+              194,
+              75
+            ],
+            "snli/high/2": [
+              6,
+              3
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "paws/validation": {
+          "count": 400,
+          "exact": 207,
+          "confusion": [
+            [
+              65,
+              135
+            ],
+            [
+              58,
+              142
+            ]
+          ],
+          "nll": 0.6936128428648805,
+          "max_delta": 1.9371509552001953e-7,
+          "diagnostics": {
+            "crossing/0": [
+              198,
+              64
+            ],
+            "high_overlap/0": [
+              197,
+              65
+            ],
+            "no_crossing/0": [
+              2,
+              1
+            ],
+            "crossing/1": [
+              105,
+              80
+            ],
+            "high_overlap/1": [
+              200,
+              142
+            ],
+            "no_crossing/1": [
+              95,
+              62
+            ]
+          },
+          "prediction_sha256": "08b0cd9361bd034ea71c146785cd668d5fef27e41fd2351991b956b8d83cba9b",
+          "groups": {
+            "paws/high/0": [
+              197,
+              65
+            ],
+            "paws/low/0": [
+              3,
+              0
+            ],
+            "paws/high/1": [
+              200,
+              142
+            ]
+          },
+          "original_max_delta": 1.9371509552001953e-7
+        },
+        "paws/test": {
+          "count": 400,
+          "exact": 216,
+          "confusion": [
+            [
+              74,
+              126
+            ],
+            [
+              58,
+              142
+            ]
+          ],
+          "nll": 0.6895547014080247,
+          "max_delta": 1.341104507446289e-7,
+          "diagnostics": {
+            "crossing/0": [
+              184,
+              68
+            ],
+            "high_overlap/0": [
+              199,
+              74
+            ],
+            "no_crossing/0": [
+              16,
+              6
+            ],
+            "crossing/1": [
+              118,
+              92
+            ],
+            "high_overlap/1": [
+              200,
+              142
+            ],
+            "no_crossing/1": [
+              82,
+              50
+            ],
+            "negation_asymmetry/1": [
+              1,
+              0
+            ]
+          },
+          "prediction_sha256": "d55d53e342c6a712e3d4dd4fddbe3fb2f37364e918f1b98f575cfd2b7d250b69",
+          "groups": {
+            "paws/high/0": [
+              199,
+              74
+            ],
+            "paws/low/0": [
+              1,
+              0
+            ],
+            "paws/high/1": [
+              200,
+              142
+            ]
+          },
+          "original_max_delta": 1.341104507446289e-7
+        },
+        "mnli/validation_matched": {
+          "count": 450,
+          "exact": 232,
+          "confusion": [
+            [
+              66,
+              65,
+              19
+            ],
+            [
+              27,
+              102,
+              21
+            ],
+            [
+              23,
+              63,
+              64
+            ]
+          ],
+          "nll": 0.9658094870135119,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              104,
+              38
+            ],
+            "high_overlap/0": [
+              33,
+              26
+            ],
+            "crossing/0": [
+              46,
+              28
+            ],
+            "negation_asymmetry/0": [
+              13,
+              0
+            ],
+            "no_crossing/1": [
+              119,
+              85
+            ],
+            "negation_asymmetry/1": [
+              23,
+              8
+            ],
+            "crossing/1": [
+              31,
+              17
+            ],
+            "high_overlap/1": [
+              5,
+              0
+            ],
+            "no_crossing/2": [
+              122,
+              53
+            ],
+            "crossing/2": [
+              28,
+              11
+            ],
+            "negation_asymmetry/2": [
+              61,
+              52
+            ],
+            "high_overlap/2": [
+              19,
+              10
+            ]
+          },
+          "prediction_sha256": "94bdd4d34ad98bee1671382006cb0c5d039a3647f5d0e8114049a26c45796de7",
+          "groups": {
+            "government/low/0": [
+              37,
+              13
+            ],
+            "government/high/0": [
+              13,
+              11
+            ],
+            "government/low/1": [
+              49,
+              37
+            ],
+            "government/high/1": [
+              1,
+              0
+            ],
+            "government/low/2": [
+              41,
+              25
+            ],
+            "government/high/2": [
+              9,
+              5
+            ],
+            "travel/low/0": [
+              36,
+              12
+            ],
+            "travel/high/0": [
+              14,
+              9
+            ],
+            "travel/low/1": [
+              49,
+              33
+            ],
+            "travel/high/1": [
+              1,
+              0
+            ],
+            "travel/low/2": [
+              47,
+              15
+            ],
+            "travel/high/2": [
+              3,
+              0
+            ],
+            "slate/low/0": [
+              44,
+              15
+            ],
+            "slate/high/0": [
+              6,
+              6
+            ],
+            "slate/low/1": [
+              46,
+              32
+            ],
+            "slate/high/1": [
+              4,
+              0
+            ],
+            "slate/high/2": [
+              7,
+              4
+            ],
+            "slate/low/2": [
+              43,
+              15
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "mnli/validation_mismatched": {
+          "count": 450,
+          "exact": 234,
+          "confusion": [
+            [
+              61,
+              69,
+              20
+            ],
+            [
+              30,
+              100,
+              20
+            ],
+            [
+              21,
+              56,
+              73
+            ]
+          ],
+          "nll": 0.9841279964410273,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "crossing/0": [
+              48,
+              21
+            ],
+            "high_overlap/0": [
+              27,
+              19
+            ],
+            "no_crossing/0": [
+              102,
+              40
+            ],
+            "negation_asymmetry/0": [
+              9,
+              0
+            ],
+            "no_crossing/1": [
+              125,
+              84
+            ],
+            "crossing/1": [
+              25,
+              16
+            ],
+            "negation_asymmetry/1": [
+              28,
+              14
+            ],
+            "no_crossing/2": [
+              122,
+              63
+            ],
+            "high_overlap/2": [
+              12,
+              6
+            ],
+            "crossing/2": [
+              28,
+              10
+            ],
+            "negation_asymmetry/2": [
+              78,
+              69
+            ],
+            "high_overlap/1": [
+              1,
+              1
+            ]
+          },
+          "prediction_sha256": "c117e4e21fb27508ce950f956ccbe5994d0385558d485aec46e5a6f7a24dcb7f",
+          "groups": {
+            "verbatim/high/0": [
+              5,
+              3
+            ],
+            "verbatim/low/0": [
+              45,
+              15
+            ],
+            "verbatim/low/1": [
+              50,
+              33
+            ],
+            "verbatim/high/2": [
+              7,
+              4
+            ],
+            "verbatim/low/2": [
+              43,
+              18
+            ],
+            "oup/low/0": [
+              41,
+              13
+            ],
+            "oup/high/0": [
+              9,
+              6
+            ],
+            "oup/low/1": [
+              49,
+              34
+            ],
+            "oup/high/1": [
+              1,
+              1
+            ],
+            "oup/low/2": [
+              46,
+              22
+            ],
+            "oup/high/2": [
+              4,
+              2
+            ],
+            "nineeleven/low/0": [
+              36,
+              14
+            ],
+            "nineeleven/high/0": [
+              14,
+              10
+            ],
+            "nineeleven/low/1": [
+              50,
+              32
+            ],
+            "nineeleven/low/2": [
+              49,
+              27
+            ],
+            "nineeleven/high/2": [
+              1,
+              0
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "hans/test": {
+          "count": 600,
+          "exact": 307,
+          "confusion": [
+            [
+              294,
+              6
+            ],
+            [
+              287,
+              13
+            ]
+          ],
+          "nll": 0.6913752481922073,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              269,
+              264
+            ],
+            "high_overlap/0": [
+              300,
+              294
+            ],
+            "negation_asymmetry/0": [
+              2,
+              0
+            ],
+            "crossing/0": [
+              31,
+              30
+            ],
+            "crossing/1": [
+              72,
+              6
+            ],
+            "high_overlap/1": [
+              300,
+              13
+            ],
+            "no_crossing/1": [
+              228,
+              7
+            ],
+            "swapped_definite_arguments/1": [
+              14,
+              6
+            ],
+            "negation_asymmetry/1": [
+              3,
+              3
+            ]
+          },
+          "prediction_sha256": "7a8b8de694000d64defc3f990253be5153bb19955d6a4081776bd0c5921ae188",
+          "groups": {
+            "hans/high/0": [
+              300,
+              294
+            ],
+            "hans/high/1": [
+              300,
+              13
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "snli/hard_test": {
+          "count": 294,
+          "exact": 163,
+          "confusion": [
+            [
+              84,
+              9,
+              5
+            ],
+            [
+              40,
+              42,
+              16
+            ],
+            [
+              35,
+              26,
+              37
+            ]
+          ],
+          "nll": 0.9202645386594579,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              90,
+              78
+            ],
+            "high_overlap/0": [
+              98,
+              84
+            ],
+            "crossing/0": [
+              8,
+              6
+            ],
+            "negation_asymmetry/0": [
+              1,
+              0
+            ],
+            "no_crossing/1": [
+              92,
+              40
+            ],
+            "high_overlap/1": [
+              98,
+              42
+            ],
+            "crossing/1": [
+              6,
+              2
+            ],
+            "no_crossing/2": [
+              92,
+              36
+            ],
+            "high_overlap/2": [
+              98,
+              37
+            ],
+            "crossing/2": [
+              6,
+              1
+            ],
+            "negation_asymmetry/2": [
+              4,
+              4
+            ]
+          },
+          "prediction_sha256": "90f04904c6ac3b8a54b8930387d11ab56b706ee1b59232b5a6e9f3a328198a75",
+          "groups": {
+            "snli/high/0": [
+              98,
+              84
+            ],
+            "snli/high/1": [
+              98,
+              42
+            ],
+            "snli/high/2": [
+              98,
+              37
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "paws/crossing_test": {
+          "count": 240,
+          "exact": 132,
+          "confusion": [
+            [
+              43,
+              77
+            ],
+            [
+              31,
+              89
+            ]
+          ],
+          "nll": 0.6853642203790019,
+          "max_delta": 1.1920928955078125e-7,
+          "diagnostics": {
+            "crossing/0": [
+              120,
+              43
+            ],
+            "high_overlap/0": [
+              120,
+              43
+            ],
+            "crossing/1": [
+              120,
+              89
+            ],
+            "high_overlap/1": [
+              120,
+              89
+            ]
+          },
+          "prediction_sha256": "c4b34c7f7ecbbd1823ca3caa9d2c40d19daafe3ce893dbee24e55ede44c2ebf3",
+          "groups": {
+            "paws/high/0": [
+              120,
+              43
+            ],
+            "paws/high/1": [
+              120,
+              89
+            ]
+          },
+          "original_max_delta": 1.1920928955078125e-7
+        }
+      },
+      "parameters": 325177,
+      "tensors": 13,
+      "optimizer_states": 13,
+      "syntax": {
+        "labels": [
+          "other",
+          "clause_np_noun",
+          "vp_np_noun",
+          "verb"
+        ],
+        "tokens": 18430,
+        "exact": 12589,
+        "confusion": [
+          [
+            8082,
+            1553,
+            705,
+            1077
+          ],
+          [
+            207,
+            1591,
+            178,
+            213
+          ],
+          [
+            269,
+            521,
+            353,
+            427
+          ],
+          [
+            256,
+            276,
+            159,
+            2563
+          ]
+        ]
+      }
+    },
+    "lexical_split": {
+      "panels": {
+        "snli/validation": {
+          "count": 600,
+          "exact": 348,
+          "confusion": [
+            [
+              155,
+              22,
+              23
+            ],
+            [
+              52,
+              102,
+              46
+            ],
+            [
+              39,
+              70,
+              91
+            ]
+          ],
+          "nll": 0.8971437624652484,
+          "max_delta": 7.152557373046875e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              181,
+              140
+            ],
+            "crossing/0": [
+              19,
+              15
+            ],
+            "high_overlap/0": [
+              51,
+              46
+            ],
+            "negation_asymmetry/0": [
+              2,
+              0
+            ],
+            "no_crossing/1": [
+              195,
+              101
+            ],
+            "negation_asymmetry/1": [
+              4,
+              0
+            ],
+            "crossing/1": [
+              5,
+              1
+            ],
+            "high_overlap/1": [
+              9,
+              5
+            ],
+            "no_crossing/2": [
+              196,
+              91
+            ],
+            "high_overlap/2": [
+              13,
+              2
+            ],
+            "negation_asymmetry/2": [
+              8,
+              8
+            ],
+            "crossing/2": [
+              4,
+              0
+            ]
+          },
+          "prediction_sha256": "50cc5662bed8d60461ac6a150d3f6a4aae79f9cc654bbf63036795b132b18914",
+          "groups": {
+            "snli/low/0": [
+              149,
+              109
+            ],
+            "snli/high/0": [
+              51,
+              46
+            ],
+            "snli/low/1": [
+              191,
+              97
+            ],
+            "snli/high/1": [
+              9,
+              5
+            ],
+            "snli/low/2": [
+              187,
+              89
+            ],
+            "snli/high/2": [
+              13,
+              2
+            ]
+          },
+          "original_max_delta": 7.152557373046875e-7
+        },
+        "snli/test": {
+          "count": 600,
+          "exact": 356,
+          "confusion": [
+            [
+              143,
+              29,
+              28
+            ],
+            [
+              49,
+              114,
+              37
+            ],
+            [
+              46,
+              55,
+              99
+            ]
+          ],
+          "nll": 0.9046945571053606,
+          "max_delta": 9.5367431640625e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              179,
+              128
+            ],
+            "high_overlap/0": [
+              44,
+              39
+            ],
+            "negation_asymmetry/0": [
+              4,
+              1
+            ],
+            "crossing/0": [
+              21,
+              15
+            ],
+            "no_crossing/1": [
+              187,
+              109
+            ],
+            "crossing/1": [
+              13,
+              5
+            ],
+            "negation_asymmetry/1": [
+              5,
+              2
+            ],
+            "high_overlap/1": [
+              4,
+              2
+            ],
+            "no_crossing/2": [
+              195,
+              98
+            ],
+            "high_overlap/2": [
+              6,
+              3
+            ],
+            "crossing/2": [
+              5,
+              1
+            ],
+            "negation_asymmetry/2": [
+              11,
+              10
+            ]
+          },
+          "prediction_sha256": "69e0dd1d91796ee848da73698fdb8702a7dc3d6df353f97afd3f3101be99be3e",
+          "groups": {
+            "snli/high/0": [
+              44,
+              39
+            ],
+            "snli/low/0": [
+              156,
+              104
+            ],
+            "snli/low/1": [
+              196,
+              112
+            ],
+            "snli/high/1": [
+              4,
+              2
+            ],
+            "snli/low/2": [
+              194,
+              96
+            ],
+            "snli/high/2": [
+              6,
+              3
+            ]
+          },
+          "original_max_delta": 9.5367431640625e-7
+        },
+        "paws/validation": {
+          "count": 400,
+          "exact": 196,
+          "confusion": [
+            [
+              85,
+              115
+            ],
+            [
+              89,
+              111
+            ]
+          ],
+          "nll": 0.6963109427403915,
+          "max_delta": 1.1548399925231934e-7,
+          "diagnostics": {
+            "crossing/0": [
+              198,
+              84
+            ],
+            "high_overlap/0": [
+              197,
+              85
+            ],
+            "no_crossing/0": [
+              2,
+              1
+            ],
+            "crossing/1": [
+              105,
+              67
+            ],
+            "high_overlap/1": [
+              200,
+              111
+            ],
+            "no_crossing/1": [
+              95,
+              44
+            ]
+          },
+          "prediction_sha256": "e47a2a86963fa39c76a481fbd0af433d28f5f8a8c85fcce2af58425040cc913c",
+          "groups": {
+            "paws/high/0": [
+              197,
+              85
+            ],
+            "paws/low/0": [
+              3,
+              0
+            ],
+            "paws/high/1": [
+              200,
+              111
+            ]
+          },
+          "original_max_delta": 1.1548399925231934e-7
+        },
+        "paws/test": {
+          "count": 400,
+          "exact": 218,
+          "confusion": [
+            [
+              99,
+              101
+            ],
+            [
+              81,
+              119
+            ]
+          ],
+          "nll": 0.6885859256378619,
+          "max_delta": 1.1175870895385742e-7,
+          "diagnostics": {
+            "crossing/0": [
+              184,
+              94
+            ],
+            "high_overlap/0": [
+              199,
+              98
+            ],
+            "no_crossing/0": [
+              16,
+              5
+            ],
+            "crossing/1": [
+              118,
+              80
+            ],
+            "high_overlap/1": [
+              200,
+              119
+            ],
+            "no_crossing/1": [
+              82,
+              39
+            ],
+            "negation_asymmetry/1": [
+              1,
+              0
+            ]
+          },
+          "prediction_sha256": "9c25901d3296900cec0ebd8a63427a32563057a2feaac1ef64f6d6d7ae8561a5",
+          "groups": {
+            "paws/high/0": [
+              199,
+              98
+            ],
+            "paws/low/0": [
+              1,
+              1
+            ],
+            "paws/high/1": [
+              200,
+              119
+            ]
+          },
+          "original_max_delta": 1.1175870895385742e-7
+        },
+        "mnli/validation_matched": {
+          "count": 450,
+          "exact": 248,
+          "confusion": [
+            [
+              77,
+              48,
+              25
+            ],
+            [
+              25,
+              107,
+              18
+            ],
+            [
+              35,
+              51,
+              64
+            ]
+          ],
+          "nll": 0.9905647243731694,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              104,
+              49
+            ],
+            "high_overlap/0": [
+              33,
+              29
+            ],
+            "crossing/0": [
+              46,
+              28
+            ],
+            "negation_asymmetry/0": [
+              13,
+              1
+            ],
+            "no_crossing/1": [
+              119,
+              91
+            ],
+            "negation_asymmetry/1": [
+              23,
+              8
+            ],
+            "crossing/1": [
+              31,
+              16
+            ],
+            "high_overlap/1": [
+              5,
+              0
+            ],
+            "no_crossing/2": [
+              122,
+              54
+            ],
+            "crossing/2": [
+              28,
+              10
+            ],
+            "negation_asymmetry/2": [
+              61,
+              51
+            ],
+            "high_overlap/2": [
+              19,
+              11
+            ]
+          },
+          "prediction_sha256": "fc2fcf61a343d85afa971cce257f898168fff5e612cd42d42659f7089ad07cdb",
+          "groups": {
+            "government/low/0": [
+              37,
+              17
+            ],
+            "government/high/0": [
+              13,
+              13
+            ],
+            "government/low/1": [
+              49,
+              38
+            ],
+            "government/high/1": [
+              1,
+              0
+            ],
+            "government/low/2": [
+              41,
+              23
+            ],
+            "government/high/2": [
+              9,
+              6
+            ],
+            "travel/low/0": [
+              36,
+              14
+            ],
+            "travel/high/0": [
+              14,
+              12
+            ],
+            "travel/low/1": [
+              49,
+              36
+            ],
+            "travel/high/1": [
+              1,
+              0
+            ],
+            "travel/low/2": [
+              47,
+              16
+            ],
+            "travel/high/2": [
+              3,
+              0
+            ],
+            "slate/low/0": [
+              44,
+              17
+            ],
+            "slate/high/0": [
+              6,
+              4
+            ],
+            "slate/low/1": [
+              46,
+              32
+            ],
+            "slate/high/1": [
+              4,
+              1
+            ],
+            "slate/high/2": [
+              7,
+              4
+            ],
+            "slate/low/2": [
+              43,
+              15
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "mnli/validation_mismatched": {
+          "count": 450,
+          "exact": 243,
+          "confusion": [
+            [
+              68,
+              59,
+              23
+            ],
+            [
+              28,
+              94,
+              28
+            ],
+            [
+              25,
+              44,
+              81
+            ]
+          ],
+          "nll": 1.0015193739378643,
+          "max_delta": 7.152557373046875e-7,
+          "diagnostics": {
+            "crossing/0": [
+              48,
+              24
+            ],
+            "high_overlap/0": [
+              27,
+              22
+            ],
+            "no_crossing/0": [
+              102,
+              44
+            ],
+            "negation_asymmetry/0": [
+              9,
+              0
+            ],
+            "no_crossing/1": [
+              125,
+              81
+            ],
+            "crossing/1": [
+              25,
+              13
+            ],
+            "negation_asymmetry/1": [
+              28,
+              12
+            ],
+            "no_crossing/2": [
+              122,
+              68
+            ],
+            "high_overlap/2": [
+              12,
+              5
+            ],
+            "crossing/2": [
+              28,
+              13
+            ],
+            "negation_asymmetry/2": [
+              78,
+              71
+            ],
+            "high_overlap/1": [
+              1,
+              1
+            ]
+          },
+          "prediction_sha256": "18b64e8890c7fc60cad3d21c0873b5d705446477fb7fe5f33b5efc45e8798c26",
+          "groups": {
+            "verbatim/high/0": [
+              5,
+              4
+            ],
+            "verbatim/low/0": [
+              45,
+              16
+            ],
+            "verbatim/low/1": [
+              50,
+              31
+            ],
+            "verbatim/high/2": [
+              7,
+              3
+            ],
+            "verbatim/low/2": [
+              43,
+              23
+            ],
+            "oup/low/0": [
+              41,
+              16
+            ],
+            "oup/high/0": [
+              9,
+              8
+            ],
+            "oup/low/1": [
+              49,
+              35
+            ],
+            "oup/high/1": [
+              1,
+              1
+            ],
+            "oup/low/2": [
+              46,
+              25
+            ],
+            "oup/high/2": [
+              4,
+              2
+            ],
+            "nineeleven/low/0": [
+              36,
+              14
+            ],
+            "nineeleven/high/0": [
+              14,
+              10
+            ],
+            "nineeleven/low/1": [
+              50,
+              27
+            ],
+            "nineeleven/low/2": [
+              49,
+              28
+            ],
+            "nineeleven/high/2": [
+              1,
+              0
+            ]
+          },
+          "original_max_delta": 7.152557373046875e-7
+        },
+        "hans/test": {
+          "count": 600,
+          "exact": 301,
+          "confusion": [
+            [
+              298,
+              2
+            ],
+            [
+              297,
+              3
+            ]
+          ],
+          "nll": 0.7150018883489663,
+          "max_delta": 4.76837158203125e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              269,
+              267
+            ],
+            "high_overlap/0": [
+              300,
+              298
+            ],
+            "negation_asymmetry/0": [
+              2,
+              0
+            ],
+            "crossing/0": [
+              31,
+              31
+            ],
+            "crossing/1": [
+              72,
+              0
+            ],
+            "high_overlap/1": [
+              300,
+              3
+            ],
+            "no_crossing/1": [
+              228,
+              3
+            ],
+            "swapped_definite_arguments/1": [
+              14,
+              0
+            ],
+            "negation_asymmetry/1": [
+              3,
+              3
+            ]
+          },
+          "prediction_sha256": "f24053b34b85bf82c0c8aa70eba777dc841742ab6cc690156366464aa5ef5c16",
+          "groups": {
+            "hans/high/0": [
+              300,
+              298
+            ],
+            "hans/high/1": [
+              300,
+              3
+            ]
+          },
+          "original_max_delta": 4.76837158203125e-7
+        },
+        "snli/hard_test": {
+          "count": 294,
+          "exact": 162,
+          "confusion": [
+            [
+              90,
+              2,
+              6
+            ],
+            [
+              48,
+              33,
+              17
+            ],
+            [
+              41,
+              18,
+              39
+            ]
+          ],
+          "nll": 0.9213671266741552,
+          "max_delta": 9.5367431640625e-7,
+          "diagnostics": {
+            "no_crossing/0": [
+              90,
+              82
+            ],
+            "high_overlap/0": [
+              98,
+              90
+            ],
+            "crossing/0": [
+              8,
+              8
+            ],
+            "negation_asymmetry/0": [
+              1,
+              0
+            ],
+            "no_crossing/1": [
+              92,
+              32
+            ],
+            "high_overlap/1": [
+              98,
+              33
+            ],
+            "crossing/1": [
+              6,
+              1
+            ],
+            "no_crossing/2": [
+              92,
+              38
+            ],
+            "high_overlap/2": [
+              98,
+              39
+            ],
+            "crossing/2": [
+              6,
+              1
+            ],
+            "negation_asymmetry/2": [
+              4,
+              4
+            ]
+          },
+          "prediction_sha256": "a51a47d0173492cddbb414dd1c26341b875d125b181a932147c9b8ba6477ff69",
+          "groups": {
+            "snli/high/0": [
+              98,
+              90
+            ],
+            "snli/high/1": [
+              98,
+              33
+            ],
+            "snli/high/2": [
+              98,
+              39
+            ]
+          },
+          "original_max_delta": 9.5367431640625e-7
+        },
+        "paws/crossing_test": {
+          "count": 240,
+          "exact": 131,
+          "confusion": [
+            [
+              61,
+              59
+            ],
+            [
+              50,
+              70
+            ]
+          ],
+          "nll": 0.690881472821008,
+          "max_delta": 1.30385160446167e-7,
+          "diagnostics": {
+            "crossing/0": [
+              120,
+              61
+            ],
+            "high_overlap/0": [
+              120,
+              61
+            ],
+            "crossing/1": [
+              120,
+              70
+            ],
+            "high_overlap/1": [
+              120,
+              70
+            ]
+          },
+          "prediction_sha256": "b79da272ba877fb8bacf9dc21caa5294ef46f4ea0da90d626d851f270f77f1d6",
+          "groups": {
+            "paws/high/0": [
+              120,
+              61
+            ],
+            "paws/high/1": [
+              120,
+              70
+            ]
+          },
+          "original_max_delta": 1.30385160446167e-7
+        }
+      },
+      "parameters": 325177,
+      "tensors": 13,
+      "optimizer_states": 13,
+      "syntax": {
+        "labels": [
+          "other",
+          "clause_np_noun",
+          "vp_np_noun",
+          "verb"
+        ],
+        "tokens": 18430,
+        "exact": 12359,
+        "confusion": [
+          [
+            7953,
+            1521,
+            730,
+            1213
+          ],
+          [
+            225,
+            1549,
+            180,
+            235
+          ],
+          [
+            319,
+            482,
+            350,
+            419
+          ],
+          [
+            297,
+            272,
+            178,
+            2507
+          ]
+        ]
+      }
+    }
+  },
+  "frozen69": {
+    "lexical_ce": {
+      "snli/validation": {
+        "count": 600,
+        "exact": 335,
+        "confusion": [
+          [
+            132,
+            48,
+            20
+          ],
+          [
+            42,
+            123,
+            35
+          ],
+          [
+            30,
+            90,
+            80
+          ]
+        ],
+        "nll": 0.8969121185193385,
+        "max_delta": 2.384185791015625e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            181,
+            122
+          ],
+          "crossing/0": [
+            19,
+            10
+          ],
+          "high_overlap/0": [
+            51,
+            51
+          ],
+          "negation_asymmetry/0": [
+            2,
+            1
+          ],
+          "no_crossing/1": [
+            195,
+            118
+          ],
+          "negation_asymmetry/1": [
+            4,
+            0
+          ],
+          "crossing/1": [
+            5,
+            5
+          ],
+          "high_overlap/1": [
+            9,
+            1
+          ],
+          "no_crossing/2": [
+            196,
+            80
+          ],
+          "high_overlap/2": [
+            13,
+            0
+          ],
+          "negation_asymmetry/2": [
+            8,
+            8
+          ],
+          "crossing/2": [
+            4,
+            0
+          ]
+        },
+        "prediction_sha256": "dbcc1c7b7cf07ef78cf4cbd898cc0b967c0f538652028594685fcd236ff9416e",
+        "groups": {
+          "snli/low/0": [
+            149,
+            81
+          ],
+          "snli/high/0": [
+            51,
+            51
+          ],
+          "snli/low/1": [
+            191,
+            122
+          ],
+          "snli/high/1": [
+            9,
+            1
+          ],
+          "snli/low/2": [
+            187,
+            80
+          ],
+          "snli/high/2": [
+            13,
+            0
+          ]
+        },
+        "original_max_delta": 3.5762786865234375e-7
+      },
+      "snli/test": {
+        "count": 600,
+        "exact": 334,
+        "confusion": [
+          [
+            118,
+            39,
+            43
+          ],
+          [
+            37,
+            122,
+            41
+          ],
+          [
+            36,
+            70,
+            94
+          ]
+        ],
+        "nll": 0.941839688464608,
+        "max_delta": 7.152557373046875e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            179,
+            106
+          ],
+          "high_overlap/0": [
+            44,
+            44
+          ],
+          "negation_asymmetry/0": [
+            4,
+            2
+          ],
+          "crossing/0": [
+            21,
+            12
+          ],
+          "no_crossing/1": [
+            187,
+            112
+          ],
+          "crossing/1": [
+            13,
+            10
+          ],
+          "negation_asymmetry/1": [
+            5,
+            1
+          ],
+          "high_overlap/1": [
+            4,
+            0
+          ],
+          "no_crossing/2": [
+            195,
+            94
+          ],
+          "high_overlap/2": [
+            6,
+            1
+          ],
+          "crossing/2": [
+            5,
+            0
+          ],
+          "negation_asymmetry/2": [
+            11,
+            11
+          ]
+        },
+        "prediction_sha256": "353daad4e2cb09e64eb01cfa2fe6a9c45e733d492943a6e3fae09fb56712b552",
+        "groups": {
+          "snli/high/0": [
+            44,
+            44
+          ],
+          "snli/low/0": [
+            156,
+            74
+          ],
+          "snli/low/1": [
+            196,
+            122
+          ],
+          "snli/high/1": [
+            4,
+            0
+          ],
+          "snli/low/2": [
+            194,
+            93
+          ],
+          "snli/high/2": [
+            6,
+            1
+          ]
+        },
+        "original_max_delta": 3.5762786865234375e-7
+      },
+      "paws/validation": {
+        "count": 400,
+        "exact": 210,
+        "confusion": [
+          [
+            70,
+            130
+          ],
+          [
+            60,
+            140
+          ]
+        ],
+        "nll": 0.6938967547777821,
+        "max_delta": 1.7881393432617188e-7,
+        "diagnostics": {
+          "crossing/0": [
+            198,
+            70
+          ],
+          "high_overlap/0": [
+            197,
+            70
+          ],
+          "no_crossing/0": [
+            2,
+            0
+          ],
+          "crossing/1": [
+            105,
+            75
+          ],
+          "high_overlap/1": [
+            200,
+            140
+          ],
+          "no_crossing/1": [
+            95,
+            65
+          ]
+        },
+        "prediction_sha256": "ff73f14f802e0982b7c326bb502794fd32c9ef42f422ce5b36369d2f41defb67",
+        "groups": {
+          "paws/high/0": [
+            197,
+            70
+          ],
+          "paws/low/0": [
+            3,
+            0
+          ],
+          "paws/high/1": [
+            200,
+            140
+          ]
+        },
+        "original_max_delta": 1.1920928955078125e-7
+      },
+      "paws/test": {
+        "count": 400,
+        "exact": 196,
+        "confusion": [
+          [
+            73,
+            127
+          ],
+          [
+            77,
+            123
+          ]
+        ],
+        "nll": 0.6951193692811514,
+        "max_delta": 1.4901161193847656e-7,
+        "diagnostics": {
+          "crossing/0": [
+            184,
+            71
+          ],
+          "high_overlap/0": [
+            199,
+            73
+          ],
+          "no_crossing/0": [
+            16,
+            2
+          ],
+          "crossing/1": [
+            118,
+            72
+          ],
+          "high_overlap/1": [
+            200,
+            123
+          ],
+          "no_crossing/1": [
+            82,
+            51
+          ],
+          "negation_asymmetry/1": [
+            1,
+            1
+          ]
+        },
+        "prediction_sha256": "cf8c7e405128e40c0ebfe4e239588e96f756780dacbc9d5d5bb24e940c2010d1",
+        "groups": {
+          "paws/high/0": [
+            199,
+            73
+          ],
+          "paws/low/0": [
+            1,
+            0
+          ],
+          "paws/high/1": [
+            200,
+            123
+          ]
+        },
+        "original_max_delta": 1.4901161193847656e-7
+      },
+      "mnli/validation_matched": {
+        "count": 450,
+        "exact": 230,
+        "confusion": [
+          [
+            57,
+            61,
+            32
+          ],
+          [
+            14,
+            105,
+            31
+          ],
+          [
+            24,
+            58,
+            68
+          ]
+        ],
+        "nll": 1.1023190714796467,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            104,
+            33
+          ],
+          "high_overlap/0": [
+            33,
+            30
+          ],
+          "crossing/0": [
+            46,
+            24
+          ],
+          "negation_asymmetry/0": [
+            13,
+            1
+          ],
+          "no_crossing/1": [
+            119,
+            87
+          ],
+          "negation_asymmetry/1": [
+            23,
+            8
+          ],
+          "crossing/1": [
+            31,
+            18
+          ],
+          "high_overlap/1": [
+            5,
+            1
+          ],
+          "no_crossing/2": [
+            122,
+            57
+          ],
+          "crossing/2": [
+            28,
+            11
+          ],
+          "negation_asymmetry/2": [
+            61,
+            52
+          ],
+          "high_overlap/2": [
+            19,
+            6
+          ]
+        },
+        "prediction_sha256": "0e2e60ea7a0a5492c11841775d17ce9a555b168044017791194645f2dfc4c6ab",
+        "groups": {
+          "government/low/0": [
+            37,
+            13
+          ],
+          "government/high/0": [
+            13,
+            13
+          ],
+          "government/low/1": [
+            49,
+            39
+          ],
+          "government/high/1": [
+            1,
+            1
+          ],
+          "government/low/2": [
+            41,
+            28
+          ],
+          "government/high/2": [
+            9,
+            4
+          ],
+          "travel/low/0": [
+            36,
+            9
+          ],
+          "travel/high/0": [
+            14,
+            12
+          ],
+          "travel/low/1": [
+            49,
+            38
+          ],
+          "travel/high/1": [
+            1,
+            0
+          ],
+          "travel/low/2": [
+            47,
+            14
+          ],
+          "travel/high/2": [
+            3,
+            0
+          ],
+          "slate/low/0": [
+            44,
+            5
+          ],
+          "slate/high/0": [
+            6,
+            5
+          ],
+          "slate/low/1": [
+            46,
+            27
+          ],
+          "slate/high/1": [
+            4,
+            0
+          ],
+          "slate/high/2": [
+            7,
+            1
+          ],
+          "slate/low/2": [
+            43,
+            21
+          ]
+        },
+        "original_max_delta": 3.5762786865234375e-7
+      },
+      "mnli/validation_mismatched": {
+        "count": 450,
+        "exact": 242,
+        "confusion": [
+          [
+            59,
+            69,
+            22
+          ],
+          [
+            17,
+            103,
+            30
+          ],
+          [
+            17,
+            53,
+            80
+          ]
+        ],
+        "nll": 1.0874288871714617,
+        "max_delta": 3.5762786865234375e-7,
+        "diagnostics": {
+          "crossing/0": [
+            48,
+            22
+          ],
+          "high_overlap/0": [
+            27,
+            26
+          ],
+          "no_crossing/0": [
+            102,
+            37
+          ],
+          "negation_asymmetry/0": [
+            9,
+            2
+          ],
+          "no_crossing/1": [
+            125,
+            84
+          ],
+          "crossing/1": [
+            25,
+            19
+          ],
+          "negation_asymmetry/1": [
+            28,
+            10
+          ],
+          "no_crossing/2": [
+            122,
+            69
+          ],
+          "high_overlap/2": [
+            12,
+            4
+          ],
+          "crossing/2": [
+            28,
+            11
+          ],
+          "negation_asymmetry/2": [
+            78,
+            67
+          ],
+          "high_overlap/1": [
+            1,
+            0
+          ]
+        },
+        "prediction_sha256": "68314908e1a92106c8367898738e228e66d5ee905926007cf8317601b4a8eab7",
+        "groups": {
+          "verbatim/high/0": [
+            5,
+            5
+          ],
+          "verbatim/low/0": [
+            45,
+            13
+          ],
+          "verbatim/low/1": [
+            50,
+            32
+          ],
+          "verbatim/high/2": [
+            7,
+            2
+          ],
+          "verbatim/low/2": [
+            43,
+            22
+          ],
+          "oup/low/0": [
+            41,
+            8
+          ],
+          "oup/high/0": [
+            9,
+            9
+          ],
+          "oup/low/1": [
+            49,
+            36
+          ],
+          "oup/high/1": [
+            1,
+            0
+          ],
+          "oup/low/2": [
+            46,
+            24
+          ],
+          "oup/high/2": [
+            4,
+            2
+          ],
+          "nineeleven/low/0": [
+            36,
+            11
+          ],
+          "nineeleven/high/0": [
+            14,
+            13
+          ],
+          "nineeleven/low/1": [
+            50,
+            35
+          ],
+          "nineeleven/low/2": [
+            49,
+            30
+          ],
+          "nineeleven/high/2": [
+            1,
+            0
+          ]
+        },
+        "original_max_delta": 2.980232238769531e-7
+      },
+      "hans/test": {
+        "count": 600,
+        "exact": 299,
+        "confusion": [
+          [
+            299,
+            1
+          ],
+          [
+            300,
+            0
+          ]
+        ],
+        "nll": 1.4382536149707335,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            269,
+            268
+          ],
+          "high_overlap/0": [
+            300,
+            299
+          ],
+          "negation_asymmetry/0": [
+            2,
+            1
+          ],
+          "crossing/0": [
+            31,
+            31
+          ],
+          "crossing/1": [
+            72,
+            0
+          ],
+          "high_overlap/1": [
+            300,
+            0
+          ],
+          "no_crossing/1": [
+            228,
+            0
+          ],
+          "swapped_definite_arguments/1": [
+            14,
+            0
+          ],
+          "negation_asymmetry/1": [
+            3,
+            0
+          ]
+        },
+        "prediction_sha256": "22002cb6fd3cd8e71276b7cf7ddfdad7f7f0b1c79cbe493b4559b4a88519dc3f",
+        "groups": {
+          "hans/high/0": [
+            300,
+            299
+          ],
+          "hans/high/1": [
+            300,
+            0
+          ]
+        },
+        "original_max_delta": 4.76837158203125e-7
+      },
+      "snli/hard_test": {
+        "count": 294,
+        "exact": 114,
+        "confusion": [
+          [
+            98,
+            0,
+            0
+          ],
+          [
+            92,
+            4,
+            2
+          ],
+          [
+            83,
+            3,
+            12
+          ]
+        ],
+        "nll": 1.411452170962859,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            90,
+            90
+          ],
+          "high_overlap/0": [
+            98,
+            98
+          ],
+          "crossing/0": [
+            8,
+            8
+          ],
+          "negation_asymmetry/0": [
+            1,
+            1
+          ],
+          "no_crossing/1": [
+            92,
+            4
+          ],
+          "high_overlap/1": [
+            98,
+            4
+          ],
+          "crossing/1": [
+            6,
+            0
+          ],
+          "no_crossing/2": [
+            92,
+            11
+          ],
+          "high_overlap/2": [
+            98,
+            12
+          ],
+          "crossing/2": [
+            6,
+            1
+          ],
+          "negation_asymmetry/2": [
+            4,
+            4
+          ]
+        },
+        "prediction_sha256": "4add62877ab19eecda546c5abd64453758d420fd3a47722ab1fb8471bf993d2c"
+      },
+      "paws/crossing_test": {
+        "count": 240,
+        "exact": 130,
+        "confusion": [
+          [
+            52,
+            68
+          ],
+          [
+            42,
+            78
+          ]
+        ],
+        "nll": 0.6921447301849791,
+        "max_delta": 1.7881393432617188e-7,
+        "diagnostics": {
+          "crossing/0": [
+            120,
+            52
+          ],
+          "high_overlap/0": [
+            120,
+            52
+          ],
+          "crossing/1": [
+            120,
+            78
+          ],
+          "high_overlap/1": [
+            120,
+            78
+          ]
+        },
+        "prediction_sha256": "77b599d28f32ea2ca4b155c5296310aa3bdd61b096eda9b811782af0949ff33d"
+      }
+    },
+    "context_ce": {
+      "snli/validation": {
+        "count": 600,
+        "exact": 341,
+        "confusion": [
+          [
+            134,
+            36,
+            30
+          ],
+          [
+            25,
+            117,
+            58
+          ],
+          [
+            31,
+            79,
+            90
+          ]
+        ],
+        "nll": 0.8766250441076797,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            181,
+            119
+          ],
+          "crossing/0": [
+            19,
+            15
+          ],
+          "high_overlap/0": [
+            51,
+            50
+          ],
+          "negation_asymmetry/0": [
+            2,
+            1
+          ],
+          "no_crossing/1": [
+            195,
+            114
+          ],
+          "negation_asymmetry/1": [
+            4,
+            1
+          ],
+          "crossing/1": [
+            5,
+            3
+          ],
+          "high_overlap/1": [
+            9,
+            0
+          ],
+          "no_crossing/2": [
+            196,
+            90
+          ],
+          "high_overlap/2": [
+            13,
+            2
+          ],
+          "negation_asymmetry/2": [
+            8,
+            8
+          ],
+          "crossing/2": [
+            4,
+            0
+          ]
+        },
+        "prediction_sha256": "8b3ec74bd8c46cb8d1d5df1090cde3a3f54d2809ecfb2842b18f3157f980be1d",
+        "groups": {
+          "snli/low/0": [
+            149,
+            84
+          ],
+          "snli/high/0": [
+            51,
+            50
+          ],
+          "snli/low/1": [
+            191,
+            117
+          ],
+          "snli/high/1": [
+            9,
+            0
+          ],
+          "snli/low/2": [
+            187,
+            88
+          ],
+          "snli/high/2": [
+            13,
+            2
+          ]
+        },
+        "original_max_delta": 3.5762786865234375e-7
+      },
+      "snli/test": {
+        "count": 600,
+        "exact": 348,
+        "confusion": [
+          [
+            134,
+            32,
+            34
+          ],
+          [
+            33,
+            118,
+            49
+          ],
+          [
+            37,
+            67,
+            96
+          ]
+        ],
+        "nll": 0.906800802505035,
+        "max_delta": 2.384185791015625e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            179,
+            117
+          ],
+          "high_overlap/0": [
+            44,
+            44
+          ],
+          "negation_asymmetry/0": [
+            4,
+            2
+          ],
+          "crossing/0": [
+            21,
+            17
+          ],
+          "no_crossing/1": [
+            187,
+            109
+          ],
+          "crossing/1": [
+            13,
+            9
+          ],
+          "negation_asymmetry/1": [
+            5,
+            2
+          ],
+          "high_overlap/1": [
+            4,
+            0
+          ],
+          "no_crossing/2": [
+            195,
+            96
+          ],
+          "high_overlap/2": [
+            6,
+            1
+          ],
+          "crossing/2": [
+            5,
+            0
+          ],
+          "negation_asymmetry/2": [
+            11,
+            11
+          ]
+        },
+        "prediction_sha256": "5679e2cfc83f24ebdf37a7012530ac0b58f364aeccd7d0249c14b92dba769d46",
+        "groups": {
+          "snli/high/0": [
+            44,
+            44
+          ],
+          "snli/low/0": [
+            156,
+            90
+          ],
+          "snli/low/1": [
+            196,
+            118
+          ],
+          "snli/high/1": [
+            4,
+            0
+          ],
+          "snli/low/2": [
+            194,
+            95
+          ],
+          "snli/high/2": [
+            6,
+            1
+          ]
+        },
+        "original_max_delta": 4.76837158203125e-7
+      },
+      "paws/validation": {
+        "count": 400,
+        "exact": 336,
+        "confusion": [
+          [
+            159,
+            41
+          ],
+          [
+            23,
+            177
+          ]
+        ],
+        "nll": 0.4155431512903069,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "crossing/0": [
+            198,
+            159
+          ],
+          "high_overlap/0": [
+            197,
+            158
+          ],
+          "no_crossing/0": [
+            2,
+            0
+          ],
+          "crossing/1": [
+            105,
+            82
+          ],
+          "high_overlap/1": [
+            200,
+            177
+          ],
+          "no_crossing/1": [
+            95,
+            95
+          ]
+        },
+        "prediction_sha256": "2bffdfbb765736a7d42bb7fd07f1a0816fc82392a981a23919f09ccbf1172e13",
+        "groups": {
+          "paws/high/0": [
+            197,
+            158
+          ],
+          "paws/low/0": [
+            3,
+            1
+          ],
+          "paws/high/1": [
+            200,
+            177
+          ]
+        },
+        "original_max_delta": 9.5367431640625e-7
+      },
+      "paws/test": {
+        "count": 400,
+        "exact": 299,
+        "confusion": [
+          [
+            130,
+            70
+          ],
+          [
+            31,
+            169
+          ]
+        ],
+        "nll": 0.777236823100957,
+        "max_delta": 9.5367431640625e-7,
+        "diagnostics": {
+          "crossing/0": [
+            184,
+            130
+          ],
+          "high_overlap/0": [
+            199,
+            130
+          ],
+          "no_crossing/0": [
+            16,
+            0
+          ],
+          "crossing/1": [
+            118,
+            87
+          ],
+          "high_overlap/1": [
+            200,
+            169
+          ],
+          "no_crossing/1": [
+            82,
+            82
+          ],
+          "negation_asymmetry/1": [
+            1,
+            1
+          ]
+        },
+        "prediction_sha256": "5faabc8aa1e0bfa216b506d72c6d535014109e502f0b00e2e4a7bd2b721ec392",
+        "groups": {
+          "paws/high/0": [
+            199,
+            130
+          ],
+          "paws/low/0": [
+            1,
+            0
+          ],
+          "paws/high/1": [
+            200,
+            169
+          ]
+        },
+        "original_max_delta": 7.152557373046875e-7
+      },
+      "mnli/validation_matched": {
+        "count": 450,
+        "exact": 251,
+        "confusion": [
+          [
+            71,
+            55,
+            24
+          ],
+          [
+            16,
+            104,
+            30
+          ],
+          [
+            21,
+            53,
+            76
+          ]
+        ],
+        "nll": 1.042004746824421,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            104,
+            35
+          ],
+          "high_overlap/0": [
+            33,
+            32
+          ],
+          "crossing/0": [
+            46,
+            36
+          ],
+          "negation_asymmetry/0": [
+            13,
+            1
+          ],
+          "no_crossing/1": [
+            119,
+            89
+          ],
+          "negation_asymmetry/1": [
+            23,
+            6
+          ],
+          "crossing/1": [
+            31,
+            15
+          ],
+          "high_overlap/1": [
+            5,
+            2
+          ],
+          "no_crossing/2": [
+            122,
+            62
+          ],
+          "crossing/2": [
+            28,
+            14
+          ],
+          "negation_asymmetry/2": [
+            61,
+            54
+          ],
+          "high_overlap/2": [
+            19,
+            10
+          ]
+        },
+        "prediction_sha256": "6de46ea2be57ede73b5ad379ba09aff7055ce2eba8ef2b4a692c3ec19ce09cee",
+        "groups": {
+          "government/low/0": [
+            37,
+            15
+          ],
+          "government/high/0": [
+            13,
+            12
+          ],
+          "government/low/1": [
+            49,
+            42
+          ],
+          "government/high/1": [
+            1,
+            1
+          ],
+          "government/low/2": [
+            41,
+            28
+          ],
+          "government/high/2": [
+            9,
+            5
+          ],
+          "travel/low/0": [
+            36,
+            12
+          ],
+          "travel/high/0": [
+            14,
+            14
+          ],
+          "travel/low/1": [
+            49,
+            37
+          ],
+          "travel/high/1": [
+            1,
+            1
+          ],
+          "travel/low/2": [
+            47,
+            20
+          ],
+          "travel/high/2": [
+            3,
+            0
+          ],
+          "slate/low/0": [
+            44,
+            12
+          ],
+          "slate/high/0": [
+            6,
+            6
+          ],
+          "slate/low/1": [
+            46,
+            23
+          ],
+          "slate/high/1": [
+            4,
+            0
+          ],
+          "slate/high/2": [
+            7,
+            4
+          ],
+          "slate/low/2": [
+            43,
+            19
+          ]
+        },
+        "original_max_delta": 3.5762786865234375e-7
+      },
+      "mnli/validation_mismatched": {
+        "count": 450,
+        "exact": 247,
+        "confusion": [
+          [
+            55,
+            66,
+            29
+          ],
+          [
+            15,
+            112,
+            23
+          ],
+          [
+            16,
+            54,
+            80
+          ]
+        ],
+        "nll": 1.028954551482601,
+        "max_delta": 2.384185791015625e-7,
+        "diagnostics": {
+          "crossing/0": [
+            48,
+            29
+          ],
+          "high_overlap/0": [
+            27,
+            25
+          ],
+          "no_crossing/0": [
+            102,
+            26
+          ],
+          "negation_asymmetry/0": [
+            9,
+            1
+          ],
+          "no_crossing/1": [
+            125,
+            95
+          ],
+          "crossing/1": [
+            25,
+            17
+          ],
+          "negation_asymmetry/1": [
+            28,
+            12
+          ],
+          "no_crossing/2": [
+            122,
+            67
+          ],
+          "high_overlap/2": [
+            12,
+            4
+          ],
+          "crossing/2": [
+            28,
+            13
+          ],
+          "negation_asymmetry/2": [
+            78,
+            70
+          ],
+          "high_overlap/1": [
+            1,
+            0
+          ]
+        },
+        "prediction_sha256": "44fafbd3a0aa23099ed2ab25b3c3dcd13fec5ae2cc361fe01a8b39e6b3dd5e54",
+        "groups": {
+          "verbatim/high/0": [
+            5,
+            4
+          ],
+          "verbatim/low/0": [
+            45,
+            9
+          ],
+          "verbatim/low/1": [
+            50,
+            32
+          ],
+          "verbatim/high/2": [
+            7,
+            2
+          ],
+          "verbatim/low/2": [
+            43,
+            25
+          ],
+          "oup/low/0": [
+            41,
+            11
+          ],
+          "oup/high/0": [
+            9,
+            8
+          ],
+          "oup/low/1": [
+            49,
+            42
+          ],
+          "oup/high/1": [
+            1,
+            0
+          ],
+          "oup/low/2": [
+            46,
+            22
+          ],
+          "oup/high/2": [
+            4,
+            2
+          ],
+          "nineeleven/low/0": [
+            36,
+            10
+          ],
+          "nineeleven/high/0": [
+            14,
+            13
+          ],
+          "nineeleven/low/1": [
+            50,
+            38
+          ],
+          "nineeleven/low/2": [
+            49,
+            29
+          ],
+          "nineeleven/high/2": [
+            1,
+            0
+          ]
+        },
+        "original_max_delta": 3.8743019104003906e-7
+      },
+      "hans/test": {
+        "count": 600,
+        "exact": 300,
+        "confusion": [
+          [
+            300,
+            0
+          ],
+          [
+            300,
+            0
+          ]
+        ],
+        "nll": 1.3582422081564667,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            269,
+            269
+          ],
+          "high_overlap/0": [
+            300,
+            300
+          ],
+          "negation_asymmetry/0": [
+            2,
+            2
+          ],
+          "crossing/0": [
+            31,
+            31
+          ],
+          "crossing/1": [
+            72,
+            0
+          ],
+          "high_overlap/1": [
+            300,
+            0
+          ],
+          "no_crossing/1": [
+            228,
+            0
+          ],
+          "swapped_definite_arguments/1": [
+            14,
+            0
+          ],
+          "negation_asymmetry/1": [
+            3,
+            0
+          ]
+        },
+        "prediction_sha256": "93726937e03db8dc1f94709261249db6b37e08f41847a33b5865daed84a571e9",
+        "groups": {
+          "hans/high/0": [
+            300,
+            300
+          ],
+          "hans/high/1": [
+            300,
+            0
+          ]
+        },
+        "original_max_delta": 4.76837158203125e-7
+      },
+      "snli/hard_test": {
+        "count": 294,
+        "exact": 127,
+        "confusion": [
+          [
+            98,
+            0,
+            0
+          ],
+          [
+            78,
+            10,
+            10
+          ],
+          [
+            76,
+            3,
+            19
+          ]
+        ],
+        "nll": 1.3398300104605894,
+        "max_delta": 7.152557373046875e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            90,
+            90
+          ],
+          "high_overlap/0": [
+            98,
+            98
+          ],
+          "crossing/0": [
+            8,
+            8
+          ],
+          "negation_asymmetry/0": [
+            1,
+            1
+          ],
+          "no_crossing/1": [
+            92,
+            10
+          ],
+          "high_overlap/1": [
+            98,
+            10
+          ],
+          "crossing/1": [
+            6,
+            0
+          ],
+          "no_crossing/2": [
+            92,
+            18
+          ],
+          "high_overlap/2": [
+            98,
+            19
+          ],
+          "crossing/2": [
+            6,
+            1
+          ],
+          "negation_asymmetry/2": [
+            4,
+            4
+          ]
+        },
+        "prediction_sha256": "6a169055519d9166cbeeec85f343a2a6ccc6ed4a404f97652397fb767f14067e"
+      },
+      "paws/crossing_test": {
+        "count": 240,
+        "exact": 177,
+        "confusion": [
+          [
+            93,
+            27
+          ],
+          [
+            36,
+            84
+          ]
+        ],
+        "nll": 0.7648279405225095,
+        "max_delta": 7.152557373046875e-7,
+        "diagnostics": {
+          "crossing/0": [
+            120,
+            93
+          ],
+          "high_overlap/0": [
+            120,
+            93
+          ],
+          "crossing/1": [
+            120,
+            84
+          ],
+          "high_overlap/1": [
+            120,
+            84
+          ]
+        },
+        "prediction_sha256": "f536fbc64de8fc097a9cac1c896bc77074dbd0b7b85da216c31f9897993683b9"
+      }
+    },
+    "lexical_margin": {
+      "snli/validation": {
+        "count": 600,
+        "exact": 333,
+        "confusion": [
+          [
+            120,
+            34,
+            46
+          ],
+          [
+            30,
+            86,
+            84
+          ],
+          [
+            26,
+            47,
+            127
+          ]
+        ],
+        "nll": 0.8943800404763461,
+        "max_delta": 2.384185791015625e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            181,
+            109
+          ],
+          "crossing/0": [
+            19,
+            11
+          ],
+          "high_overlap/0": [
+            51,
+            50
+          ],
+          "negation_asymmetry/0": [
+            2,
+            0
+          ],
+          "no_crossing/1": [
+            195,
+            81
+          ],
+          "negation_asymmetry/1": [
+            4,
+            1
+          ],
+          "crossing/1": [
+            5,
+            5
+          ],
+          "high_overlap/1": [
+            9,
+            1
+          ],
+          "no_crossing/2": [
+            196,
+            126
+          ],
+          "high_overlap/2": [
+            13,
+            1
+          ],
+          "negation_asymmetry/2": [
+            8,
+            8
+          ],
+          "crossing/2": [
+            4,
+            1
+          ]
+        },
+        "prediction_sha256": "6998fed1f9005b1382aeb55145aca9aa8a494eeb7e9a5d72bd1420b4ea751c97",
+        "groups": {
+          "snli/low/0": [
+            149,
+            70
+          ],
+          "snli/high/0": [
+            51,
+            50
+          ],
+          "snli/low/1": [
+            191,
+            85
+          ],
+          "snli/high/1": [
+            9,
+            1
+          ],
+          "snli/low/2": [
+            187,
+            126
+          ],
+          "snli/high/2": [
+            13,
+            1
+          ]
+        },
+        "original_max_delta": 2.384185791015625e-7
+      },
+      "snli/test": {
+        "count": 600,
+        "exact": 346,
+        "confusion": [
+          [
+            115,
+            26,
+            59
+          ],
+          [
+            27,
+            98,
+            75
+          ],
+          [
+            27,
+            40,
+            133
+          ]
+        ],
+        "nll": 0.9199607443899632,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            179,
+            103
+          ],
+          "high_overlap/0": [
+            44,
+            44
+          ],
+          "negation_asymmetry/0": [
+            4,
+            2
+          ],
+          "crossing/0": [
+            21,
+            12
+          ],
+          "no_crossing/1": [
+            187,
+            91
+          ],
+          "crossing/1": [
+            13,
+            7
+          ],
+          "negation_asymmetry/1": [
+            5,
+            1
+          ],
+          "high_overlap/1": [
+            4,
+            0
+          ],
+          "no_crossing/2": [
+            195,
+            132
+          ],
+          "high_overlap/2": [
+            6,
+            1
+          ],
+          "crossing/2": [
+            5,
+            1
+          ],
+          "negation_asymmetry/2": [
+            11,
+            11
+          ]
+        },
+        "prediction_sha256": "22e4c47e74b9bd8d37d331c97dea861d95e2949e278cdfa6b7766b31b0233d8b",
+        "groups": {
+          "snli/high/0": [
+            44,
+            44
+          ],
+          "snli/low/0": [
+            156,
+            71
+          ],
+          "snli/low/1": [
+            196,
+            98
+          ],
+          "snli/high/1": [
+            4,
+            0
+          ],
+          "snli/low/2": [
+            194,
+            132
+          ],
+          "snli/high/2": [
+            6,
+            1
+          ]
+        },
+        "original_max_delta": 4.76837158203125e-7
+      },
+      "paws/validation": {
+        "count": 400,
+        "exact": 205,
+        "confusion": [
+          [
+            106,
+            94
+          ],
+          [
+            101,
+            99
+          ]
+        ],
+        "nll": 0.6961404044602786,
+        "max_delta": 8.940696716308594e-8,
+        "diagnostics": {
+          "crossing/0": [
+            198,
+            106
+          ],
+          "high_overlap/0": [
+            197,
+            106
+          ],
+          "no_crossing/0": [
+            2,
+            0
+          ],
+          "crossing/1": [
+            105,
+            52
+          ],
+          "high_overlap/1": [
+            200,
+            99
+          ],
+          "no_crossing/1": [
+            95,
+            47
+          ]
+        },
+        "prediction_sha256": "bb1acd1615d384cea6a975d5e9a67d0d0972f7f621864a40fe59f351335d38c0",
+        "groups": {
+          "paws/high/0": [
+            197,
+            106
+          ],
+          "paws/low/0": [
+            3,
+            0
+          ],
+          "paws/high/1": [
+            200,
+            99
+          ]
+        },
+        "original_max_delta": 1.341104507446289e-7
+      },
+      "paws/test": {
+        "count": 400,
+        "exact": 211,
+        "confusion": [
+          [
+            121,
+            79
+          ],
+          [
+            110,
+            90
+          ]
+        ],
+        "nll": 0.6910332879282669,
+        "max_delta": 1.4901161193847656e-7,
+        "diagnostics": {
+          "crossing/0": [
+            184,
+            114
+          ],
+          "high_overlap/0": [
+            199,
+            121
+          ],
+          "no_crossing/0": [
+            16,
+            7
+          ],
+          "crossing/1": [
+            118,
+            54
+          ],
+          "high_overlap/1": [
+            200,
+            90
+          ],
+          "no_crossing/1": [
+            82,
+            36
+          ],
+          "negation_asymmetry/1": [
+            1,
+            1
+          ]
+        },
+        "prediction_sha256": "0cc96afb5237af648fa5c367443aa9fe5bcdc75a12f5242f45f7390b83cb84a7",
+        "groups": {
+          "paws/high/0": [
+            199,
+            121
+          ],
+          "paws/low/0": [
+            1,
+            0
+          ],
+          "paws/high/1": [
+            200,
+            90
+          ]
+        },
+        "original_max_delta": 1.341104507446289e-7
+      },
+      "mnli/validation_matched": {
+        "count": 450,
+        "exact": 219,
+        "confusion": [
+          [
+            50,
+            55,
+            45
+          ],
+          [
+            6,
+            89,
+            55
+          ],
+          [
+            24,
+            46,
+            80
+          ]
+        ],
+        "nll": 1.052475641504928,
+        "max_delta": 2.384185791015625e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            104,
+            28
+          ],
+          "high_overlap/0": [
+            33,
+            29
+          ],
+          "crossing/0": [
+            46,
+            22
+          ],
+          "negation_asymmetry/0": [
+            13,
+            1
+          ],
+          "no_crossing/1": [
+            119,
+            71
+          ],
+          "negation_asymmetry/1": [
+            23,
+            3
+          ],
+          "crossing/1": [
+            31,
+            18
+          ],
+          "high_overlap/1": [
+            5,
+            1
+          ],
+          "no_crossing/2": [
+            122,
+            69
+          ],
+          "crossing/2": [
+            28,
+            11
+          ],
+          "negation_asymmetry/2": [
+            61,
+            54
+          ],
+          "high_overlap/2": [
+            19,
+            7
+          ]
+        },
+        "prediction_sha256": "b1bdfe9c830533856b00fad3022f82a38518de3982cc1467b7bf1190d5f27b6d",
+        "groups": {
+          "government/low/0": [
+            37,
+            10
+          ],
+          "government/high/0": [
+            13,
+            12
+          ],
+          "government/low/1": [
+            49,
+            32
+          ],
+          "government/high/1": [
+            1,
+            1
+          ],
+          "government/low/2": [
+            41,
+            30
+          ],
+          "government/high/2": [
+            9,
+            4
+          ],
+          "travel/low/0": [
+            36,
+            8
+          ],
+          "travel/high/0": [
+            14,
+            12
+          ],
+          "travel/low/1": [
+            49,
+            29
+          ],
+          "travel/high/1": [
+            1,
+            0
+          ],
+          "travel/low/2": [
+            47,
+            18
+          ],
+          "travel/high/2": [
+            3,
+            1
+          ],
+          "slate/low/0": [
+            44,
+            3
+          ],
+          "slate/high/0": [
+            6,
+            5
+          ],
+          "slate/low/1": [
+            46,
+            27
+          ],
+          "slate/high/1": [
+            4,
+            0
+          ],
+          "slate/high/2": [
+            7,
+            1
+          ],
+          "slate/low/2": [
+            43,
+            26
+          ]
+        },
+        "original_max_delta": 2.384185791015625e-7
+      },
+      "mnli/validation_mismatched": {
+        "count": 450,
+        "exact": 237,
+        "confusion": [
+          [
+            53,
+            62,
+            35
+          ],
+          [
+            12,
+            89,
+            49
+          ],
+          [
+            14,
+            41,
+            95
+          ]
+        ],
+        "nll": 1.0309199913196827,
+        "max_delta": 3.5762786865234375e-7,
+        "diagnostics": {
+          "crossing/0": [
+            48,
+            21
+          ],
+          "high_overlap/0": [
+            27,
+            25
+          ],
+          "no_crossing/0": [
+            102,
+            32
+          ],
+          "negation_asymmetry/0": [
+            9,
+            2
+          ],
+          "no_crossing/1": [
+            125,
+            74
+          ],
+          "crossing/1": [
+            25,
+            15
+          ],
+          "negation_asymmetry/1": [
+            28,
+            9
+          ],
+          "no_crossing/2": [
+            122,
+            80
+          ],
+          "high_overlap/2": [
+            12,
+            6
+          ],
+          "crossing/2": [
+            28,
+            15
+          ],
+          "negation_asymmetry/2": [
+            78,
+            69
+          ],
+          "high_overlap/1": [
+            1,
+            0
+          ]
+        },
+        "prediction_sha256": "e38d2b3840f42660f76145e3706c6c0c6adf12dce9438c1a5034bad9bc72e332",
+        "groups": {
+          "verbatim/high/0": [
+            5,
+            5
+          ],
+          "verbatim/low/0": [
+            45,
+            10
+          ],
+          "verbatim/low/1": [
+            50,
+            26
+          ],
+          "verbatim/high/2": [
+            7,
+            4
+          ],
+          "verbatim/low/2": [
+            43,
+            29
+          ],
+          "oup/low/0": [
+            41,
+            7
+          ],
+          "oup/high/0": [
+            9,
+            8
+          ],
+          "oup/low/1": [
+            49,
+            31
+          ],
+          "oup/high/1": [
+            1,
+            0
+          ],
+          "oup/low/2": [
+            46,
+            25
+          ],
+          "oup/high/2": [
+            4,
+            2
+          ],
+          "nineeleven/low/0": [
+            36,
+            11
+          ],
+          "nineeleven/high/0": [
+            14,
+            12
+          ],
+          "nineeleven/low/1": [
+            50,
+            32
+          ],
+          "nineeleven/low/2": [
+            49,
+            35
+          ],
+          "nineeleven/high/2": [
+            1,
+            0
+          ]
+        },
+        "original_max_delta": 2.384185791015625e-7
+      },
+      "hans/test": {
+        "count": 600,
+        "exact": 300,
+        "confusion": [
+          [
+            300,
+            0
+          ],
+          [
+            300,
+            0
+          ]
+        ],
+        "nll": 1.1200664836803835,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            269,
+            269
+          ],
+          "high_overlap/0": [
+            300,
+            300
+          ],
+          "negation_asymmetry/0": [
+            2,
+            2
+          ],
+          "crossing/0": [
+            31,
+            31
+          ],
+          "crossing/1": [
+            72,
+            0
+          ],
+          "high_overlap/1": [
+            300,
+            0
+          ],
+          "no_crossing/1": [
+            228,
+            0
+          ],
+          "swapped_definite_arguments/1": [
+            14,
+            0
+          ],
+          "negation_asymmetry/1": [
+            3,
+            0
+          ]
+        },
+        "prediction_sha256": "93726937e03db8dc1f94709261249db6b37e08f41847a33b5865daed84a571e9",
+        "groups": {
+          "hans/high/0": [
+            300,
+            300
+          ],
+          "hans/high/1": [
+            300,
+            0
+          ]
+        },
+        "original_max_delta": 3.5762786865234375e-7
+      },
+      "snli/hard_test": {
+        "count": 294,
+        "exact": 124,
+        "confusion": [
+          [
+            98,
+            0,
+            0
+          ],
+          [
+            82,
+            3,
+            13
+          ],
+          [
+            73,
+            2,
+            23
+          ]
+        ],
+        "nll": 1.093624560899612,
+        "max_delta": 3.5762786865234375e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            90,
+            90
+          ],
+          "high_overlap/0": [
+            98,
+            98
+          ],
+          "crossing/0": [
+            8,
+            8
+          ],
+          "negation_asymmetry/0": [
+            1,
+            1
+          ],
+          "no_crossing/1": [
+            92,
+            3
+          ],
+          "high_overlap/1": [
+            98,
+            3
+          ],
+          "crossing/1": [
+            6,
+            0
+          ],
+          "no_crossing/2": [
+            92,
+            22
+          ],
+          "high_overlap/2": [
+            98,
+            23
+          ],
+          "crossing/2": [
+            6,
+            1
+          ],
+          "negation_asymmetry/2": [
+            4,
+            4
+          ]
+        },
+        "prediction_sha256": "1167c581341195f801ae82d7855e17433e779565dcfc6b9a85cd6e48e59d52ea"
+      },
+      "paws/crossing_test": {
+        "count": 240,
+        "exact": 129,
+        "confusion": [
+          [
+            70,
+            50
+          ],
+          [
+            61,
+            59
+          ]
+        ],
+        "nll": 0.6925007562259382,
+        "max_delta": 1.043081283569336e-7,
+        "diagnostics": {
+          "crossing/0": [
+            120,
+            70
+          ],
+          "high_overlap/0": [
+            120,
+            70
+          ],
+          "crossing/1": [
+            120,
+            59
+          ],
+          "high_overlap/1": [
+            120,
+            59
+          ]
+        },
+        "prediction_sha256": "701b9b3f7409b19b2bd1fbd4e68b58a65c6ca1dd654d32df20c0b64795c21707"
+      }
+    },
+    "context_margin": {
+      "snli/validation": {
+        "count": 600,
+        "exact": 358,
+        "confusion": [
+          [
+            134,
+            23,
+            43
+          ],
+          [
+            22,
+            85,
+            93
+          ],
+          [
+            22,
+            39,
+            139
+          ]
+        ],
+        "nll": 0.86427045808639,
+        "max_delta": 2.384185791015625e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            181,
+            120
+          ],
+          "crossing/0": [
+            19,
+            14
+          ],
+          "high_overlap/0": [
+            51,
+            51
+          ],
+          "negation_asymmetry/0": [
+            2,
+            1
+          ],
+          "no_crossing/1": [
+            195,
+            82
+          ],
+          "negation_asymmetry/1": [
+            4,
+            0
+          ],
+          "crossing/1": [
+            5,
+            3
+          ],
+          "high_overlap/1": [
+            9,
+            0
+          ],
+          "no_crossing/2": [
+            196,
+            139
+          ],
+          "high_overlap/2": [
+            13,
+            6
+          ],
+          "negation_asymmetry/2": [
+            8,
+            8
+          ],
+          "crossing/2": [
+            4,
+            0
+          ]
+        },
+        "prediction_sha256": "8127cd978103ddebc2227e0960a993c571a92042678a6634ff1ebe2ee2771c38",
+        "groups": {
+          "snli/low/0": [
+            149,
+            83
+          ],
+          "snli/high/0": [
+            51,
+            51
+          ],
+          "snli/low/1": [
+            191,
+            85
+          ],
+          "snli/high/1": [
+            9,
+            0
+          ],
+          "snli/low/2": [
+            187,
+            133
+          ],
+          "snli/high/2": [
+            13,
+            6
+          ]
+        },
+        "original_max_delta": 4.76837158203125e-7
+      },
+      "snli/test": {
+        "count": 600,
+        "exact": 359,
+        "confusion": [
+          [
+            129,
+            17,
+            54
+          ],
+          [
+            25,
+            88,
+            87
+          ],
+          [
+            30,
+            28,
+            142
+          ]
+        ],
+        "nll": 0.892319286631071,
+        "max_delta": 3.5762786865234375e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            179,
+            110
+          ],
+          "high_overlap/0": [
+            44,
+            42
+          ],
+          "negation_asymmetry/0": [
+            4,
+            1
+          ],
+          "crossing/0": [
+            21,
+            19
+          ],
+          "no_crossing/1": [
+            187,
+            81
+          ],
+          "crossing/1": [
+            13,
+            7
+          ],
+          "negation_asymmetry/1": [
+            5,
+            1
+          ],
+          "high_overlap/1": [
+            4,
+            1
+          ],
+          "no_crossing/2": [
+            195,
+            142
+          ],
+          "high_overlap/2": [
+            6,
+            1
+          ],
+          "crossing/2": [
+            5,
+            0
+          ],
+          "negation_asymmetry/2": [
+            11,
+            11
+          ]
+        },
+        "prediction_sha256": "ea9ca862ab5fcfe631bbe267005131709c239d560a843c8e830a61bdc0b53e2b",
+        "groups": {
+          "snli/high/0": [
+            44,
+            42
+          ],
+          "snli/low/0": [
+            156,
+            87
+          ],
+          "snli/low/1": [
+            196,
+            87
+          ],
+          "snli/high/1": [
+            4,
+            1
+          ],
+          "snli/low/2": [
+            194,
+            141
+          ],
+          "snli/high/2": [
+            6,
+            1
+          ]
+        },
+        "original_max_delta": 3.5762786865234375e-7
+      },
+      "paws/validation": {
+        "count": 400,
+        "exact": 342,
+        "confusion": [
+          [
+            169,
+            31
+          ],
+          [
+            27,
+            173
+          ]
+        ],
+        "nll": 0.42976779917112135,
+        "max_delta": 9.5367431640625e-7,
+        "diagnostics": {
+          "crossing/0": [
+            198,
+            169
+          ],
+          "high_overlap/0": [
+            197,
+            166
+          ],
+          "no_crossing/0": [
+            2,
+            0
+          ],
+          "crossing/1": [
+            105,
+            78
+          ],
+          "high_overlap/1": [
+            200,
+            173
+          ],
+          "no_crossing/1": [
+            95,
+            95
+          ]
+        },
+        "prediction_sha256": "0695b7b3f61538e453833f1447007e17c93d127cd48ed14b41c30dccd7f24c6d",
+        "groups": {
+          "paws/high/0": [
+            197,
+            166
+          ],
+          "paws/low/0": [
+            3,
+            3
+          ],
+          "paws/high/1": [
+            200,
+            173
+          ]
+        },
+        "original_max_delta": 4.76837158203125e-7
+      },
+      "paws/test": {
+        "count": 400,
+        "exact": 308,
+        "confusion": [
+          [
+            141,
+            59
+          ],
+          [
+            33,
+            167
+          ]
+        ],
+        "nll": 0.6910299775758957,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "crossing/0": [
+            184,
+            141
+          ],
+          "high_overlap/0": [
+            199,
+            141
+          ],
+          "no_crossing/0": [
+            16,
+            0
+          ],
+          "crossing/1": [
+            118,
+            85
+          ],
+          "high_overlap/1": [
+            200,
+            167
+          ],
+          "no_crossing/1": [
+            82,
+            82
+          ],
+          "negation_asymmetry/1": [
+            1,
+            1
+          ]
+        },
+        "prediction_sha256": "2cefed67cd38dd6e3fe0c1671bd09a6db968cd88c1dff37edf4af0b9a09bc169",
+        "groups": {
+          "paws/high/0": [
+            199,
+            141
+          ],
+          "paws/low/0": [
+            1,
+            0
+          ],
+          "paws/high/1": [
+            200,
+            167
+          ]
+        },
+        "original_max_delta": 7.152557373046875e-7
+      },
+      "mnli/validation_matched": {
+        "count": 450,
+        "exact": 241,
+        "confusion": [
+          [
+            66,
+            48,
+            36
+          ],
+          [
+            15,
+            86,
+            49
+          ],
+          [
+            22,
+            39,
+            89
+          ]
+        ],
+        "nll": 0.9986006275440357,
+        "max_delta": 3.5762786865234375e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            104,
+            31
+          ],
+          "high_overlap/0": [
+            33,
+            32
+          ],
+          "crossing/0": [
+            46,
+            35
+          ],
+          "negation_asymmetry/0": [
+            13,
+            1
+          ],
+          "no_crossing/1": [
+            119,
+            74
+          ],
+          "negation_asymmetry/1": [
+            23,
+            4
+          ],
+          "crossing/1": [
+            31,
+            12
+          ],
+          "high_overlap/1": [
+            5,
+            2
+          ],
+          "no_crossing/2": [
+            122,
+            73
+          ],
+          "crossing/2": [
+            28,
+            16
+          ],
+          "negation_asymmetry/2": [
+            61,
+            58
+          ],
+          "high_overlap/2": [
+            19,
+            10
+          ]
+        },
+        "prediction_sha256": "7076e2bd42ec4ba1db8054527de3f48ccccac1d1536f0d45954ec11df57ea550",
+        "groups": {
+          "government/low/0": [
+            37,
+            13
+          ],
+          "government/high/0": [
+            13,
+            12
+          ],
+          "government/low/1": [
+            49,
+            36
+          ],
+          "government/high/1": [
+            1,
+            1
+          ],
+          "government/low/2": [
+            41,
+            29
+          ],
+          "government/high/2": [
+            9,
+            4
+          ],
+          "travel/low/0": [
+            36,
+            11
+          ],
+          "travel/high/0": [
+            14,
+            14
+          ],
+          "travel/low/1": [
+            49,
+            28
+          ],
+          "travel/high/1": [
+            1,
+            1
+          ],
+          "travel/low/2": [
+            47,
+            23
+          ],
+          "travel/high/2": [
+            3,
+            2
+          ],
+          "slate/low/0": [
+            44,
+            10
+          ],
+          "slate/high/0": [
+            6,
+            6
+          ],
+          "slate/low/1": [
+            46,
+            20
+          ],
+          "slate/high/1": [
+            4,
+            0
+          ],
+          "slate/high/2": [
+            7,
+            4
+          ],
+          "slate/low/2": [
+            43,
+            27
+          ]
+        },
+        "original_max_delta": 4.76837158203125e-7
+      },
+      "mnli/validation_mismatched": {
+        "count": 450,
+        "exact": 239,
+        "confusion": [
+          [
+            55,
+            53,
+            42
+          ],
+          [
+            15,
+            88,
+            47
+          ],
+          [
+            14,
+            40,
+            96
+          ]
+        ],
+        "nll": 0.9869657128748703,
+        "max_delta": 3.5762786865234375e-7,
+        "diagnostics": {
+          "crossing/0": [
+            48,
+            28
+          ],
+          "high_overlap/0": [
+            27,
+            22
+          ],
+          "no_crossing/0": [
+            102,
+            27
+          ],
+          "negation_asymmetry/0": [
+            9,
+            0
+          ],
+          "no_crossing/1": [
+            125,
+            76
+          ],
+          "crossing/1": [
+            25,
+            12
+          ],
+          "negation_asymmetry/1": [
+            28,
+            6
+          ],
+          "no_crossing/2": [
+            122,
+            80
+          ],
+          "high_overlap/2": [
+            12,
+            7
+          ],
+          "crossing/2": [
+            28,
+            16
+          ],
+          "negation_asymmetry/2": [
+            78,
+            76
+          ],
+          "high_overlap/1": [
+            1,
+            0
+          ]
+        },
+        "prediction_sha256": "6e59734f06bb2d6db75b913e6efabe2546db698c7750efcece9701d6563842c2",
+        "groups": {
+          "verbatim/high/0": [
+            5,
+            4
+          ],
+          "verbatim/low/0": [
+            45,
+            12
+          ],
+          "verbatim/low/1": [
+            50,
+            24
+          ],
+          "verbatim/high/2": [
+            7,
+            4
+          ],
+          "verbatim/low/2": [
+            43,
+            29
+          ],
+          "oup/low/0": [
+            41,
+            11
+          ],
+          "oup/high/0": [
+            9,
+            6
+          ],
+          "oup/low/1": [
+            49,
+            32
+          ],
+          "oup/high/1": [
+            1,
+            0
+          ],
+          "oup/low/2": [
+            46,
+            27
+          ],
+          "oup/high/2": [
+            4,
+            3
+          ],
+          "nineeleven/low/0": [
+            36,
+            10
+          ],
+          "nineeleven/high/0": [
+            14,
+            12
+          ],
+          "nineeleven/low/1": [
+            50,
+            32
+          ],
+          "nineeleven/low/2": [
+            49,
+            33
+          ],
+          "nineeleven/high/2": [
+            1,
+            0
+          ]
+        },
+        "original_max_delta": 3.5762786865234375e-7
+      },
+      "hans/test": {
+        "count": 600,
+        "exact": 300,
+        "confusion": [
+          [
+            300,
+            0
+          ],
+          [
+            300,
+            0
+          ]
+        ],
+        "nll": 1.005077236864111,
+        "max_delta": 4.172325134277344e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            269,
+            269
+          ],
+          "high_overlap/0": [
+            300,
+            300
+          ],
+          "negation_asymmetry/0": [
+            2,
+            2
+          ],
+          "crossing/0": [
+            31,
+            31
+          ],
+          "crossing/1": [
+            72,
+            0
+          ],
+          "high_overlap/1": [
+            300,
+            0
+          ],
+          "no_crossing/1": [
+            228,
+            0
+          ],
+          "swapped_definite_arguments/1": [
+            14,
+            0
+          ],
+          "negation_asymmetry/1": [
+            3,
+            0
+          ]
+        },
+        "prediction_sha256": "93726937e03db8dc1f94709261249db6b37e08f41847a33b5865daed84a571e9",
+        "groups": {
+          "hans/high/0": [
+            300,
+            300
+          ],
+          "hans/high/1": [
+            300,
+            0
+          ]
+        },
+        "original_max_delta": 2.980232238769531e-7
+      },
+      "snli/hard_test": {
+        "count": 294,
+        "exact": 136,
+        "confusion": [
+          [
+            94,
+            1,
+            3
+          ],
+          [
+            73,
+            9,
+            16
+          ],
+          [
+            64,
+            1,
+            33
+          ]
+        ],
+        "nll": 1.0945470379642013,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "no_crossing/0": [
+            90,
+            86
+          ],
+          "high_overlap/0": [
+            98,
+            94
+          ],
+          "crossing/0": [
+            8,
+            8
+          ],
+          "negation_asymmetry/0": [
+            1,
+            1
+          ],
+          "no_crossing/1": [
+            92,
+            9
+          ],
+          "high_overlap/1": [
+            98,
+            9
+          ],
+          "crossing/1": [
+            6,
+            0
+          ],
+          "no_crossing/2": [
+            92,
+            31
+          ],
+          "high_overlap/2": [
+            98,
+            33
+          ],
+          "crossing/2": [
+            6,
+            2
+          ],
+          "negation_asymmetry/2": [
+            4,
+            4
+          ]
+        },
+        "prediction_sha256": "2381cf0e6f360c246088f92cf7a396444478784d86b4737367ddaef90100131c"
+      },
+      "paws/crossing_test": {
+        "count": 240,
+        "exact": 173,
+        "confusion": [
+          [
+            99,
+            21
+          ],
+          [
+            46,
+            74
+          ]
+        ],
+        "nll": 0.7329862081268835,
+        "max_delta": 4.76837158203125e-7,
+        "diagnostics": {
+          "crossing/0": [
+            120,
+            99
+          ],
+          "high_overlap/0": [
+            120,
+            99
+          ],
+          "crossing/1": [
+            120,
+            74
+          ],
+          "high_overlap/1": [
+            120,
+            74
+          ]
+        },
+        "prediction_sha256": "d62b2230e327393129b1645f8e519551d30bbfe5c1bf301a95c485eb0734ce88"
+      }
+    }
+  },
+  "paired": {
+    "lexical_ce to context_ce": {
+      "snli/validation": {
+        "gains": 87,
+        "losses": 79,
+        "net": 8,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 24,
+            "lost": 27,
+            "retained_correct": 108,
+            "both_wrong": 41
+          },
+          "1": {
+            "count": 200,
+            "gained": 17,
+            "lost": 46,
+            "retained_correct": 90,
+            "both_wrong": 47
+          },
+          "2": {
+            "count": 200,
+            "gained": 46,
+            "lost": 6,
+            "retained_correct": 78,
+            "both_wrong": 70
+          }
+        }
+      },
+      "snli/test": {
+        "gains": 95,
+        "losses": 80,
+        "net": 15,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 17,
+            "lost": 29,
+            "retained_correct": 109,
+            "both_wrong": 45
+          },
+          "1": {
+            "count": 200,
+            "gained": 18,
+            "lost": 44,
+            "retained_correct": 84,
+            "both_wrong": 54
+          },
+          "2": {
+            "count": 200,
+            "gained": 60,
+            "lost": 7,
+            "retained_correct": 71,
+            "both_wrong": 62
+          }
+        }
+      },
+      "paws/validation": {
+        "gains": 173,
+        "losses": 42,
+        "net": 131,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 123,
+            "lost": 6,
+            "retained_correct": 59,
+            "both_wrong": 12
+          },
+          "1": {
+            "count": 200,
+            "gained": 50,
+            "lost": 36,
+            "retained_correct": 106,
+            "both_wrong": 8
+          }
+        }
+      },
+      "paws/test": {
+        "gains": 145,
+        "losses": 57,
+        "net": 88,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 101,
+            "lost": 16,
+            "retained_correct": 58,
+            "both_wrong": 25
+          },
+          "1": {
+            "count": 200,
+            "gained": 44,
+            "lost": 41,
+            "retained_correct": 101,
+            "both_wrong": 14
+          }
+        }
+      },
+      "mnli/validation_matched": {
+        "gains": 56,
+        "losses": 44,
+        "net": 12,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 20,
+            "lost": 20,
+            "retained_correct": 46,
+            "both_wrong": 64
+          },
+          "1": {
+            "count": 150,
+            "gained": 9,
+            "lost": 22,
+            "retained_correct": 80,
+            "both_wrong": 39
+          },
+          "2": {
+            "count": 150,
+            "gained": 27,
+            "lost": 2,
+            "retained_correct": 62,
+            "both_wrong": 59
+          }
+        }
+      },
+      "mnli/validation_mismatched": {
+        "gains": 69,
+        "losses": 44,
+        "net": 25,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 26,
+            "lost": 11,
+            "retained_correct": 50,
+            "both_wrong": 63
+          },
+          "1": {
+            "count": 150,
+            "gained": 19,
+            "lost": 32,
+            "retained_correct": 68,
+            "both_wrong": 31
+          },
+          "2": {
+            "count": 150,
+            "gained": 24,
+            "lost": 1,
+            "retained_correct": 72,
+            "both_wrong": 53
+          }
+        }
+      },
+      "hans/test": {
+        "gains": 56,
+        "losses": 93,
+        "net": -37,
+        "labels": {
+          "0": {
+            "count": 300,
+            "gained": 3,
+            "lost": 85,
+            "retained_correct": 209,
+            "both_wrong": 3
+          },
+          "1": {
+            "count": 300,
+            "gained": 53,
+            "lost": 8,
+            "retained_correct": 5,
+            "both_wrong": 234
+          }
+        }
+      },
+      "snli/hard_test": {
+        "gains": 50,
+        "losses": 31,
+        "net": 19,
+        "labels": {
+          "0": {
+            "count": 98,
+            "gained": 6,
+            "lost": 16,
+            "retained_correct": 68,
+            "both_wrong": 8
+          },
+          "1": {
+            "count": 98,
+            "gained": 11,
+            "lost": 11,
+            "retained_correct": 31,
+            "both_wrong": 45
+          },
+          "2": {
+            "count": 98,
+            "gained": 33,
+            "lost": 4,
+            "retained_correct": 33,
+            "both_wrong": 28
+          }
+        }
+      },
+      "paws/crossing_test": {
+        "gains": 92,
+        "losses": 51,
+        "net": 41,
+        "labels": {
+          "0": {
+            "count": 120,
+            "gained": 73,
+            "lost": 4,
+            "retained_correct": 39,
+            "both_wrong": 4
+          },
+          "1": {
+            "count": 120,
+            "gained": 19,
+            "lost": 47,
+            "retained_correct": 42,
+            "both_wrong": 12
+          }
+        }
+      }
+    },
+    "lexical_split to context_split": {
+      "snli/validation": {
+        "gains": 80,
+        "losses": 84,
+        "net": -4,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 14,
+            "lost": 50,
+            "retained_correct": 105,
+            "both_wrong": 31
+          },
+          "1": {
+            "count": 200,
+            "gained": 24,
+            "lost": 17,
+            "retained_correct": 85,
+            "both_wrong": 74
+          },
+          "2": {
+            "count": 200,
+            "gained": 42,
+            "lost": 17,
+            "retained_correct": 74,
+            "both_wrong": 67
+          }
+        }
+      },
+      "snli/test": {
+        "gains": 82,
+        "losses": 79,
+        "net": 3,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 16,
+            "lost": 27,
+            "retained_correct": 116,
+            "both_wrong": 41
+          },
+          "1": {
+            "count": 200,
+            "gained": 21,
+            "lost": 33,
+            "retained_correct": 81,
+            "both_wrong": 65
+          },
+          "2": {
+            "count": 200,
+            "gained": 45,
+            "lost": 19,
+            "retained_correct": 80,
+            "both_wrong": 56
+          }
+        }
+      },
+      "paws/validation": {
+        "gains": 170,
+        "losses": 32,
+        "net": 138,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 103,
+            "lost": 4,
+            "retained_correct": 81,
+            "both_wrong": 12
+          },
+          "1": {
+            "count": 200,
+            "gained": 67,
+            "lost": 28,
+            "retained_correct": 83,
+            "both_wrong": 22
+          }
+        }
+      },
+      "paws/test": {
+        "gains": 143,
+        "losses": 44,
+        "net": 99,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 84,
+            "lost": 11,
+            "retained_correct": 88,
+            "both_wrong": 17
+          },
+          "1": {
+            "count": 200,
+            "gained": 59,
+            "lost": 33,
+            "retained_correct": 86,
+            "both_wrong": 22
+          }
+        }
+      },
+      "mnli/validation_matched": {
+        "gains": 52,
+        "losses": 48,
+        "net": 4,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 22,
+            "lost": 25,
+            "retained_correct": 52,
+            "both_wrong": 51
+          },
+          "1": {
+            "count": 150,
+            "gained": 13,
+            "lost": 16,
+            "retained_correct": 91,
+            "both_wrong": 30
+          },
+          "2": {
+            "count": 150,
+            "gained": 17,
+            "lost": 7,
+            "retained_correct": 57,
+            "both_wrong": 69
+          }
+        }
+      },
+      "mnli/validation_mismatched": {
+        "gains": 61,
+        "losses": 45,
+        "net": 16,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 27,
+            "lost": 19,
+            "retained_correct": 49,
+            "both_wrong": 55
+          },
+          "1": {
+            "count": 150,
+            "gained": 23,
+            "lost": 14,
+            "retained_correct": 80,
+            "both_wrong": 33
+          },
+          "2": {
+            "count": 150,
+            "gained": 11,
+            "lost": 12,
+            "retained_correct": 69,
+            "both_wrong": 58
+          }
+        }
+      },
+      "hans/test": {
+        "gains": 101,
+        "losses": 113,
+        "net": -12,
+        "labels": {
+          "0": {
+            "count": 300,
+            "gained": 0,
+            "lost": 113,
+            "retained_correct": 185,
+            "both_wrong": 2
+          },
+          "1": {
+            "count": 300,
+            "gained": 101,
+            "lost": 0,
+            "retained_correct": 3,
+            "both_wrong": 196
+          }
+        }
+      },
+      "snli/hard_test": {
+        "gains": 46,
+        "losses": 30,
+        "net": 16,
+        "labels": {
+          "0": {
+            "count": 98,
+            "gained": 2,
+            "lost": 18,
+            "retained_correct": 72,
+            "both_wrong": 6
+          },
+          "1": {
+            "count": 98,
+            "gained": 13,
+            "lost": 7,
+            "retained_correct": 26,
+            "both_wrong": 52
+          },
+          "2": {
+            "count": 98,
+            "gained": 31,
+            "lost": 5,
+            "retained_correct": 34,
+            "both_wrong": 28
+          }
+        }
+      },
+      "paws/crossing_test": {
+        "gains": 80,
+        "losses": 33,
+        "net": 47,
+        "labels": {
+          "0": {
+            "count": 120,
+            "gained": 57,
+            "lost": 4,
+            "retained_correct": 57,
+            "both_wrong": 2
+          },
+          "1": {
+            "count": 120,
+            "gained": 23,
+            "lost": 29,
+            "retained_correct": 41,
+            "both_wrong": 27
+          }
+        }
+      }
+    },
+    "lexical_ce to lexical_split": {
+      "snli/validation": {
+        "gains": 58,
+        "losses": 65,
+        "net": -7,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 27,
+            "lost": 7,
+            "retained_correct": 128,
+            "both_wrong": 38
+          },
+          "1": {
+            "count": 200,
+            "gained": 6,
+            "lost": 40,
+            "retained_correct": 96,
+            "both_wrong": 58
+          },
+          "2": {
+            "count": 200,
+            "gained": 25,
+            "lost": 18,
+            "retained_correct": 66,
+            "both_wrong": 91
+          }
+        }
+      },
+      "snli/test": {
+        "gains": 69,
+        "losses": 57,
+        "net": 12,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 21,
+            "lost": 16,
+            "retained_correct": 122,
+            "both_wrong": 41
+          },
+          "1": {
+            "count": 200,
+            "gained": 17,
+            "lost": 31,
+            "retained_correct": 97,
+            "both_wrong": 55
+          },
+          "2": {
+            "count": 200,
+            "gained": 31,
+            "lost": 10,
+            "retained_correct": 68,
+            "both_wrong": 91
+          }
+        }
+      },
+      "paws/validation": {
+        "gains": 61,
+        "losses": 72,
+        "net": -11,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 43,
+            "lost": 23,
+            "retained_correct": 42,
+            "both_wrong": 92
+          },
+          "1": {
+            "count": 200,
+            "gained": 18,
+            "lost": 49,
+            "retained_correct": 93,
+            "both_wrong": 40
+          }
+        }
+      },
+      "paws/test": {
+        "gains": 73,
+        "losses": 71,
+        "net": 2,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 54,
+            "lost": 29,
+            "retained_correct": 45,
+            "both_wrong": 72
+          },
+          "1": {
+            "count": 200,
+            "gained": 19,
+            "lost": 42,
+            "retained_correct": 100,
+            "both_wrong": 39
+          }
+        }
+      },
+      "mnli/validation_matched": {
+        "gains": 39,
+        "losses": 23,
+        "net": 16,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 20,
+            "lost": 9,
+            "retained_correct": 57,
+            "both_wrong": 64
+          },
+          "1": {
+            "count": 150,
+            "gained": 10,
+            "lost": 5,
+            "retained_correct": 97,
+            "both_wrong": 38
+          },
+          "2": {
+            "count": 150,
+            "gained": 9,
+            "lost": 9,
+            "retained_correct": 55,
+            "both_wrong": 77
+          }
+        }
+      },
+      "mnli/validation_mismatched": {
+        "gains": 39,
+        "losses": 30,
+        "net": 9,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 17,
+            "lost": 10,
+            "retained_correct": 51,
+            "both_wrong": 72
+          },
+          "1": {
+            "count": 150,
+            "gained": 12,
+            "lost": 18,
+            "retained_correct": 82,
+            "both_wrong": 38
+          },
+          "2": {
+            "count": 150,
+            "gained": 10,
+            "lost": 2,
+            "retained_correct": 71,
+            "both_wrong": 67
+          }
+        }
+      },
+      "hans/test": {
+        "gains": 4,
+        "losses": 10,
+        "net": -6,
+        "labels": {
+          "0": {
+            "count": 300,
+            "gained": 4,
+            "lost": 0,
+            "retained_correct": 294,
+            "both_wrong": 2
+          },
+          "1": {
+            "count": 300,
+            "gained": 0,
+            "lost": 10,
+            "retained_correct": 3,
+            "both_wrong": 287
+          }
+        }
+      },
+      "snli/hard_test": {
+        "gains": 23,
+        "losses": 24,
+        "net": -1,
+        "labels": {
+          "0": {
+            "count": 98,
+            "gained": 8,
+            "lost": 2,
+            "retained_correct": 82,
+            "both_wrong": 6
+          },
+          "1": {
+            "count": 98,
+            "gained": 2,
+            "lost": 11,
+            "retained_correct": 31,
+            "both_wrong": 54
+          },
+          "2": {
+            "count": 98,
+            "gained": 13,
+            "lost": 11,
+            "retained_correct": 26,
+            "both_wrong": 48
+          }
+        }
+      },
+      "paws/crossing_test": {
+        "gains": 44,
+        "losses": 45,
+        "net": -1,
+        "labels": {
+          "0": {
+            "count": 120,
+            "gained": 31,
+            "lost": 13,
+            "retained_correct": 30,
+            "both_wrong": 46
+          },
+          "1": {
+            "count": 120,
+            "gained": 13,
+            "lost": 32,
+            "retained_correct": 57,
+            "both_wrong": 18
+          }
+        }
+      }
+    },
+    "context_ce to context_split": {
+      "snli/validation": {
+        "gains": 45,
+        "losses": 64,
+        "net": -19,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 7,
+            "lost": 20,
+            "retained_correct": 112,
+            "both_wrong": 61
+          },
+          "1": {
+            "count": 200,
+            "gained": 23,
+            "lost": 21,
+            "retained_correct": 86,
+            "both_wrong": 70
+          },
+          "2": {
+            "count": 200,
+            "gained": 15,
+            "lost": 23,
+            "retained_correct": 101,
+            "both_wrong": 61
+          }
+        }
+      },
+      "snli/test": {
+        "gains": 51,
+        "losses": 51,
+        "net": 0,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 19,
+            "lost": 13,
+            "retained_correct": 113,
+            "both_wrong": 55
+          },
+          "1": {
+            "count": 200,
+            "gained": 15,
+            "lost": 15,
+            "retained_correct": 87,
+            "both_wrong": 83
+          },
+          "2": {
+            "count": 200,
+            "gained": 17,
+            "lost": 23,
+            "retained_correct": 108,
+            "both_wrong": 52
+          }
+        }
+      },
+      "paws/validation": {
+        "gains": 12,
+        "losses": 16,
+        "net": -4,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 7,
+            "lost": 5,
+            "retained_correct": 177,
+            "both_wrong": 11
+          },
+          "1": {
+            "count": 200,
+            "gained": 5,
+            "lost": 11,
+            "retained_correct": 145,
+            "both_wrong": 39
+          }
+        }
+      },
+      "paws/test": {
+        "gains": 31,
+        "losses": 18,
+        "net": 13,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 16,
+            "lost": 3,
+            "retained_correct": 156,
+            "both_wrong": 25
+          },
+          "1": {
+            "count": 200,
+            "gained": 15,
+            "lost": 15,
+            "retained_correct": 130,
+            "both_wrong": 40
+          }
+        }
+      },
+      "mnli/validation_matched": {
+        "gains": 44,
+        "losses": 36,
+        "net": 8,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 18,
+            "lost": 10,
+            "retained_correct": 56,
+            "both_wrong": 66
+          },
+          "1": {
+            "count": 150,
+            "gained": 23,
+            "lost": 8,
+            "retained_correct": 81,
+            "both_wrong": 38
+          },
+          "2": {
+            "count": 150,
+            "gained": 3,
+            "lost": 18,
+            "retained_correct": 71,
+            "both_wrong": 58
+          }
+        }
+      },
+      "mnli/validation_mismatched": {
+        "gains": 41,
+        "losses": 41,
+        "net": 0,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 12,
+            "lost": 12,
+            "retained_correct": 64,
+            "both_wrong": 62
+          },
+          "1": {
+            "count": 150,
+            "gained": 25,
+            "lost": 9,
+            "retained_correct": 78,
+            "both_wrong": 38
+          },
+          "2": {
+            "count": 150,
+            "gained": 4,
+            "lost": 20,
+            "retained_correct": 76,
+            "both_wrong": 50
+          }
+        }
+      },
+      "hans/test": {
+        "gains": 77,
+        "losses": 58,
+        "net": 19,
+        "labels": {
+          "0": {
+            "count": 300,
+            "gained": 25,
+            "lost": 52,
+            "retained_correct": 160,
+            "both_wrong": 63
+          },
+          "1": {
+            "count": 300,
+            "gained": 52,
+            "lost": 6,
+            "retained_correct": 52,
+            "both_wrong": 190
+          }
+        }
+      },
+      "snli/hard_test": {
+        "gains": 14,
+        "losses": 18,
+        "net": -4,
+        "labels": {
+          "0": {
+            "count": 98,
+            "gained": 4,
+            "lost": 4,
+            "retained_correct": 70,
+            "both_wrong": 20
+          },
+          "1": {
+            "count": 98,
+            "gained": 3,
+            "lost": 6,
+            "retained_correct": 36,
+            "both_wrong": 53
+          },
+          "2": {
+            "count": 98,
+            "gained": 7,
+            "lost": 8,
+            "retained_correct": 58,
+            "both_wrong": 25
+          }
+        }
+      },
+      "paws/crossing_test": {
+        "gains": 20,
+        "losses": 15,
+        "net": 5,
+        "labels": {
+          "0": {
+            "count": 120,
+            "gained": 5,
+            "lost": 3,
+            "retained_correct": 109,
+            "both_wrong": 3
+          },
+          "1": {
+            "count": 120,
+            "gained": 15,
+            "lost": 12,
+            "retained_correct": 49,
+            "both_wrong": 44
+          }
+        }
+      }
+    },
+    "f69_context_ce to context_ce": {
+      "snli/validation": {
+        "gains": 111,
+        "losses": 89,
+        "net": 22,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 25,
+            "lost": 27,
+            "retained_correct": 107,
+            "both_wrong": 41
+          },
+          "1": {
+            "count": 200,
+            "gained": 28,
+            "lost": 38,
+            "retained_correct": 79,
+            "both_wrong": 55
+          },
+          "2": {
+            "count": 200,
+            "gained": 58,
+            "lost": 24,
+            "retained_correct": 66,
+            "both_wrong": 52
+          }
+        }
+      },
+      "snli/test": {
+        "gains": 91,
+        "losses": 80,
+        "net": 11,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 17,
+            "lost": 25,
+            "retained_correct": 109,
+            "both_wrong": 49
+          },
+          "1": {
+            "count": 200,
+            "gained": 20,
+            "lost": 36,
+            "retained_correct": 82,
+            "both_wrong": 62
+          },
+          "2": {
+            "count": 200,
+            "gained": 54,
+            "lost": 19,
+            "retained_correct": 77,
+            "both_wrong": 50
+          }
+        }
+      },
+      "paws/validation": {
+        "gains": 29,
+        "losses": 27,
+        "net": 2,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 26,
+            "lost": 3,
+            "retained_correct": 156,
+            "both_wrong": 15
+          },
+          "1": {
+            "count": 200,
+            "gained": 3,
+            "lost": 24,
+            "retained_correct": 153,
+            "both_wrong": 20
+          }
+        }
+      },
+      "paws/test": {
+        "gains": 41,
+        "losses": 36,
+        "net": 5,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 35,
+            "lost": 6,
+            "retained_correct": 124,
+            "both_wrong": 35
+          },
+          "1": {
+            "count": 200,
+            "gained": 6,
+            "lost": 30,
+            "retained_correct": 139,
+            "both_wrong": 25
+          }
+        }
+      },
+      "mnli/validation_matched": {
+        "gains": 51,
+        "losses": 58,
+        "net": -7,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 14,
+            "lost": 19,
+            "retained_correct": 52,
+            "both_wrong": 65
+          },
+          "1": {
+            "count": 150,
+            "gained": 10,
+            "lost": 25,
+            "retained_correct": 79,
+            "both_wrong": 36
+          },
+          "2": {
+            "count": 150,
+            "gained": 27,
+            "lost": 14,
+            "retained_correct": 62,
+            "both_wrong": 47
+          }
+        }
+      },
+      "mnli/validation_mismatched": {
+        "gains": 59,
+        "losses": 47,
+        "net": 12,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 30,
+            "lost": 9,
+            "retained_correct": 46,
+            "both_wrong": 65
+          },
+          "1": {
+            "count": 150,
+            "gained": 6,
+            "lost": 31,
+            "retained_correct": 81,
+            "both_wrong": 32
+          },
+          "2": {
+            "count": 150,
+            "gained": 23,
+            "lost": 7,
+            "retained_correct": 73,
+            "both_wrong": 47
+          }
+        }
+      },
+      "hans/test": {
+        "gains": 58,
+        "losses": 88,
+        "net": -30,
+        "labels": {
+          "0": {
+            "count": 300,
+            "gained": 0,
+            "lost": 88,
+            "retained_correct": 212,
+            "both_wrong": 0
+          },
+          "1": {
+            "count": 300,
+            "gained": 58,
+            "lost": 0,
+            "retained_correct": 0,
+            "both_wrong": 242
+          }
+        }
+      },
+      "snli/hard_test": {
+        "gains": 84,
+        "losses": 29,
+        "net": 55,
+        "labels": {
+          "0": {
+            "count": 98,
+            "gained": 0,
+            "lost": 24,
+            "retained_correct": 74,
+            "both_wrong": 0
+          },
+          "1": {
+            "count": 98,
+            "gained": 34,
+            "lost": 2,
+            "retained_correct": 8,
+            "both_wrong": 54
+          },
+          "2": {
+            "count": 98,
+            "gained": 50,
+            "lost": 3,
+            "retained_correct": 16,
+            "both_wrong": 29
+          }
+        }
+      },
+      "paws/crossing_test": {
+        "gains": 25,
+        "losses": 29,
+        "net": -4,
+        "labels": {
+          "0": {
+            "count": 120,
+            "gained": 19,
+            "lost": 0,
+            "retained_correct": 93,
+            "both_wrong": 8
+          },
+          "1": {
+            "count": 120,
+            "gained": 6,
+            "lost": 29,
+            "retained_correct": 55,
+            "both_wrong": 30
+          }
+        }
+      }
+    },
+    "f69_context_margin to context_split": {
+      "snli/validation": {
+        "gains": 96,
+        "losses": 110,
+        "net": -14,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 22,
+            "lost": 37,
+            "retained_correct": 97,
+            "both_wrong": 44
+          },
+          "1": {
+            "count": 200,
+            "gained": 44,
+            "lost": 20,
+            "retained_correct": 65,
+            "both_wrong": 71
+          },
+          "2": {
+            "count": 200,
+            "gained": 30,
+            "lost": 53,
+            "retained_correct": 86,
+            "both_wrong": 31
+          }
+        }
+      },
+      "snli/test": {
+        "gains": 80,
+        "losses": 80,
+        "net": 0,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 27,
+            "lost": 24,
+            "retained_correct": 105,
+            "both_wrong": 44
+          },
+          "1": {
+            "count": 200,
+            "gained": 36,
+            "lost": 22,
+            "retained_correct": 66,
+            "both_wrong": 76
+          },
+          "2": {
+            "count": 200,
+            "gained": 17,
+            "lost": 34,
+            "retained_correct": 108,
+            "both_wrong": 41
+          }
+        }
+      },
+      "paws/validation": {
+        "gains": 23,
+        "losses": 31,
+        "net": -8,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 18,
+            "lost": 3,
+            "retained_correct": 166,
+            "both_wrong": 13
+          },
+          "1": {
+            "count": 200,
+            "gained": 5,
+            "lost": 28,
+            "retained_correct": 145,
+            "both_wrong": 22
+          }
+        }
+      },
+      "paws/test": {
+        "gains": 41,
+        "losses": 32,
+        "net": 9,
+        "labels": {
+          "0": {
+            "count": 200,
+            "gained": 34,
+            "lost": 3,
+            "retained_correct": 138,
+            "both_wrong": 25
+          },
+          "1": {
+            "count": 200,
+            "gained": 7,
+            "lost": 29,
+            "retained_correct": 138,
+            "both_wrong": 26
+          }
+        }
+      },
+      "mnli/validation_matched": {
+        "gains": 59,
+        "losses": 48,
+        "net": 11,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 21,
+            "lost": 13,
+            "retained_correct": 53,
+            "both_wrong": 63
+          },
+          "1": {
+            "count": 150,
+            "gained": 27,
+            "lost": 9,
+            "retained_correct": 77,
+            "both_wrong": 37
+          },
+          "2": {
+            "count": 150,
+            "gained": 11,
+            "lost": 26,
+            "retained_correct": 63,
+            "both_wrong": 50
+          }
+        }
+      },
+      "mnli/validation_mismatched": {
+        "gains": 66,
+        "losses": 46,
+        "net": 20,
+        "labels": {
+          "0": {
+            "count": 150,
+            "gained": 35,
+            "lost": 14,
+            "retained_correct": 41,
+            "both_wrong": 60
+          },
+          "1": {
+            "count": 150,
+            "gained": 27,
+            "lost": 12,
+            "retained_correct": 76,
+            "both_wrong": 35
+          },
+          "2": {
+            "count": 150,
+            "gained": 4,
+            "lost": 20,
+            "retained_correct": 76,
+            "both_wrong": 50
+          }
+        }
+      },
+      "hans/test": {
+        "gains": 104,
+        "losses": 115,
+        "net": -11,
+        "labels": {
+          "0": {
+            "count": 300,
+            "gained": 0,
+            "lost": 115,
+            "retained_correct": 185,
+            "both_wrong": 0
+          },
+          "1": {
+            "count": 300,
+            "gained": 104,
+            "lost": 0,
+            "retained_correct": 0,
+            "both_wrong": 196
+          }
+        }
+      },
+      "snli/hard_test": {
+        "gains": 68,
+        "losses": 26,
+        "net": 42,
+        "labels": {
+          "0": {
+            "count": 98,
+            "gained": 2,
+            "lost": 22,
+            "retained_correct": 72,
+            "both_wrong": 2
+          },
+          "1": {
+            "count": 98,
+            "gained": 31,
+            "lost": 1,
+            "retained_correct": 8,
+            "both_wrong": 58
+          },
+          "2": {
+            "count": 98,
+            "gained": 35,
+            "lost": 3,
+            "retained_correct": 30,
+            "both_wrong": 30
+          }
+        }
+      },
+      "paws/crossing_test": {
+        "gains": 28,
+        "losses": 23,
+        "net": 5,
+        "labels": {
+          "0": {
+            "count": 120,
+            "gained": 16,
+            "lost": 1,
+            "retained_correct": 98,
+            "both_wrong": 5
+          },
+          "1": {
+            "count": 120,
+            "gained": 12,
+            "lost": 22,
+            "retained_correct": 52,
+            "both_wrong": 34
+          }
+        }
+      }
+    }
+  },
+  "training_admission": 0,
+  "final_evaluation_admission": 0,
+  "promotion": false
+}
