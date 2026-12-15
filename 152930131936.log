@@ -1,0 +1,896 @@
+﻿2026-12-15T21:33:49.2854987Z Current runner version: '2.338.2'
+2026-12-15T21:33:49.2878523Z ##[group]Runner Image Provisioner
+2026-12-15T21:33:49.2879329Z Hosted Compute Agent
+2026-12-15T21:33:49.2879866Z Version: 20261111.635
+2026-12-15T21:33:49.2880851Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-15T21:33:49.2881528Z Build Date: 2026-11-11T01:49:01Z
+2026-12-15T21:33:49.2882138Z Worker ID: {9d1f6262-1998-493f-9637-2edec81b0582}
+2026-12-15T21:33:49.2882825Z Region: centralus
+2026-12-15T21:33:49.2883325Z Cloud: Azure
+2026-12-15T21:33:49.2883915Z ##[endgroup]
+2026-12-15T21:33:49.2885126Z ##[group]Operating System
+2026-12-15T21:33:49.2885682Z Ubuntu
+2026-12-15T21:33:49.2886196Z 26.04.1
+2026-12-15T21:33:49.2887046Z LTS
+2026-12-15T21:33:49.2887568Z ##[endgroup]
+2026-12-15T21:33:49.2888080Z ##[group]Runner Image
+2026-12-15T21:33:49.2888642Z Image: ubuntu-26.04
+2026-12-15T21:33:49.2889181Z Version: 20261129.15.1
+2026-12-15T21:33:49.2890359Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-15T21:33:49.2891805Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-15T21:33:49.2892714Z ##[endgroup]
+2026-12-15T21:33:49.2893837Z ##[group]GITHUB_TOKEN Permissions
+2026-12-15T21:33:49.2896690Z Actions: read
+2026-12-15T21:33:49.2897457Z Contents: write
+2026-12-15T21:33:49.2897982Z Metadata: read
+2026-12-15T21:33:49.2898492Z ##[endgroup]
+2026-12-15T21:33:49.2900499Z Secret source: Actions
+2026-12-15T21:33:49.2901295Z Cache mode: write
+2026-12-15T21:33:49.2902298Z Prepare workflow directory
+2026-12-15T21:33:49.3366162Z Prepare all required actions
+2026-12-15T21:33:49.3430446Z Getting action download info
+2026-12-15T21:33:49.6632399Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-15T21:33:49.8374810Z Complete job name: learn (a)
+2026-12-15T21:33:49.9057208Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-15T21:33:49.9058383Z with:
+2026-12-15T21:33:49.9058883Z   repository: jonnyt123/ChatOTL
+2026-12-15T21:33:49.9062489Z   token: ***
+2026-12-15T21:33:49.9062993Z   ssh-strict: true
+2026-12-15T21:33:49.9063488Z   ssh-user: git
+2026-12-15T21:33:49.9064036Z   persist-credentials: true
+2026-12-15T21:33:49.9064575Z   clean: true
+2026-12-15T21:33:49.9065058Z   sparse-checkout-cone-mode: true
+2026-12-15T21:33:49.9065677Z   fetch-depth: 1
+2026-12-15T21:33:49.9066169Z   fetch-tags: false
+2026-12-15T21:33:49.9066955Z   show-progress: true
+2026-12-15T21:33:49.9067501Z   lfs: false
+2026-12-15T21:33:49.9067952Z   submodules: false
+2026-12-15T21:33:49.9068480Z   set-safe-directory: true
+2026-12-15T21:33:49.9069172Z env:
+2026-12-15T21:33:49.9069649Z   REPLICA: a
+2026-12-15T21:33:49.9070162Z   LOCK: 6c03e37a3485bea6230771308046038806d10b23
+2026-12-15T21:33:49.9070816Z   PANEL: 3693c8c056e23f3355b25a2577c5dc00a2b14630
+2026-12-15T21:33:49.9071563Z   ATEN_CPU_CAPABILITY: default
+2026-12-15T21:33:49.9072125Z   MKL_CBWR: COMPATIBLE
+2026-12-15T21:33:49.9072643Z   OMP_NUM_THREADS: 1
+2026-12-15T21:33:49.9073123Z   MKL_NUM_THREADS: 1
+2026-12-15T21:33:49.9073603Z   OPENBLAS_NUM_THREADS: 1
+2026-12-15T21:33:49.9074174Z   PYTHONHASHSEED: 0
+2026-12-15T21:33:49.9074669Z ##[endgroup]
+2026-12-15T21:33:50.1485869Z Syncing repository: jonnyt123/ChatOTL
+2026-12-15T21:33:50.1489373Z ##[group]Getting Git version info
+2026-12-15T21:33:50.1490688Z Working directory is '/home/runner/work/ChatOTL/ChatOTL'
+2026-12-15T21:33:50.1492707Z [command]/usr/bin/git version
+2026-12-15T21:33:50.1493863Z git version 2.56.1
+2026-12-15T21:33:50.1497343Z ##[endgroup]
+2026-12-15T21:33:50.1504821Z Temporarily overriding HOME='/home/runner/work/_temp/2afe394c-1b55-433e-9b1c-9cefe49051f7' before making global git config changes
+2026-12-15T21:33:50.1507708Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-15T21:33:50.1509740Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ChatOTL/ChatOTL
+2026-12-15T21:33:50.1534018Z Deleting the contents of '/home/runner/work/ChatOTL/ChatOTL'
+2026-12-15T21:33:50.1539759Z ##[group]Initializing the repository
+2026-12-15T21:33:50.1543470Z [command]/usr/bin/git init /home/runner/work/ChatOTL/ChatOTL
+2026-12-15T21:33:50.1628279Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-15T21:33:50.1630000Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-15T21:33:50.1631287Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-15T21:33:50.1632338Z hint: call:
+2026-12-15T21:33:50.1633000Z hint:
+2026-12-15T21:33:50.1633801Z hint: 	git config --global init.defaultBranch <name>
+2026-12-15T21:33:50.1634628Z hint:
+2026-12-15T21:33:50.1635521Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-15T21:33:50.1637260Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-15T21:33:50.1638858Z hint:
+2026-12-15T21:33:50.1639952Z hint: 	git branch -m <name>
+2026-12-15T21:33:50.1641256Z hint:
+2026-12-15T21:33:50.1642720Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-15T21:33:50.1644798Z Initialized empty Git repository in /home/runner/work/ChatOTL/ChatOTL/.git/
+2026-12-15T21:33:50.1650854Z [command]/usr/bin/git remote add origin https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:33:50.1697109Z ##[endgroup]
+2026-12-15T21:33:50.1698759Z ##[group]Disabling automatic garbage collection
+2026-12-15T21:33:50.1700331Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-15T21:33:50.1732021Z ##[endgroup]
+2026-12-15T21:33:50.1733420Z ##[group]Setting up auth
+2026-12-15T21:33:50.1737985Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-15T21:33:50.1784916Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-15T21:33:50.2179426Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-15T21:33:50.2212467Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-15T21:33:50.2452921Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-15T21:33:50.2494811Z ##[endgroup]
+2026-12-15T21:33:50.2495976Z ##[group]Fetching the repository
+2026-12-15T21:33:50.2503907Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +cd79c4db83e7a7e6387b66d19485a95f4a386dcf:refs/remotes/origin/research/otl-models
+2026-12-15T21:33:51.4900633Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:33:51.4903696Z  * [new ref]         cd79c4db83e7a7e6387b66d19485a95f4a386dcf -> origin/research/otl-models
+2026-12-15T21:33:51.4909316Z ##[endgroup]
+2026-12-15T21:33:51.4911247Z ##[group]Determining the checkout info
+2026-12-15T21:33:51.4913498Z ##[endgroup]
+2026-12-15T21:33:51.4914514Z [command]/usr/bin/git sparse-checkout disable
+2026-12-15T21:33:51.4965272Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-15T21:33:51.4993287Z ##[group]Checking out the ref
+2026-12-15T21:33:51.4997675Z [command]/usr/bin/git checkout --progress --force -B research/otl-models refs/remotes/origin/research/otl-models
+2026-12-15T21:33:51.7382654Z Switched to a new branch 'research/otl-models'
+2026-12-15T21:33:51.7384851Z branch 'research/otl-models' set up to track 'origin/research/otl-models'.
+2026-12-15T21:33:51.7399869Z ##[endgroup]
+2026-12-15T21:33:51.7448578Z [command]/usr/bin/git log -1 --format=%H
+2026-12-15T21:33:51.7472205Z cd79c4db83e7a7e6387b66d19485a95f4a386dcf
+2026-12-15T21:33:51.7673337Z ##[group]Run set -euo pipefail
+2026-12-15T21:33:51.7674650Z [36;1mset -euo pipefail[0m
+2026-12-15T21:33:51.7675017Z [36;1mpython -m venv "$RUNNER_TEMP/otl-venv"[0m
+2026-12-15T21:33:51.7675659Z [36;1msource "$RUNNER_TEMP/otl-venv/bin/activate"[0m
+2026-12-15T21:33:51.7676673Z [36;1mpython -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0[0m
+2026-12-15T21:33:51.7677579Z [36;1mpython -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5[0m
+2026-12-15T21:33:51.7678165Z [36;1mpython -m pip check[0m
+2026-12-15T21:33:51.7678523Z [36;1mcd research/otl-ai/flash_m0[0m
+2026-12-15T21:33:51.7678904Z [36;1mmkdir "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7680360Z [36;1mfor pin in 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 8b0a6d281d2b2d08248edf16aa0a72087f15ff74 19080af928a7619c4a8b0e4429871ddb3adf9d35 06ea04507211ba9c856c5b537fdda9c37005acff d027cc572a4df605cbdff8bdd57e5cf0199964d4 c70f58642f97e5443c0672435f4cc18874a40c22 dc99793d36c58dbba87ea04c4aabd8d9481c4d16 cffcabdff59c55cd444437b27c65befcceba48ba f4c5979b564251d9f8735c64b7b25af558f48cf9; do[0m
+2026-12-15T21:33:51.7681737Z [36;1m  git fetch --depth=1 origin "$pin"[0m
+2026-12-15T21:33:51.7682082Z [36;1mdone[0m
+2026-12-15T21:33:51.7682748Z [36;1mgit -C "$GITHUB_WORKSPACE" archive 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 research/otl-ai/foundation61/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7683843Z [36;1mgit -C "$GITHUB_WORKSPACE" archive 8b0a6d281d2b2d08248edf16aa0a72087f15ff74 research/otl-ai/foundation65/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7684825Z [36;1mgit -C "$GITHUB_WORKSPACE" archive 19080af928a7619c4a8b0e4429871ddb3adf9d35 research/otl-ai/foundation64/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7685870Z [36;1mgit -C "$GITHUB_WORKSPACE" archive 06ea04507211ba9c856c5b537fdda9c37005acff research/otl-ai/foundation66/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7687164Z [36;1mgit -C "$GITHUB_WORKSPACE" archive d027cc572a4df605cbdff8bdd57e5cf0199964d4 research/otl-ai/foundation66/learning-output/fixtures.json | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7688278Z [36;1mgit -C "$GITHUB_WORKSPACE" archive c70f58642f97e5443c0672435f4cc18874a40c22 research/otl-ai/foundation67/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7689291Z [36;1mgit -C "$GITHUB_WORKSPACE" archive dc99793d36c58dbba87ea04c4aabd8d9481c4d16 research/otl-ai/foundation67/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7690301Z [36;1mgit -C "$GITHUB_WORKSPACE" archive cffcabdff59c55cd444437b27c65befcceba48ba research/otl-ai/foundation67/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7691371Z [36;1mgit -C "$GITHUB_WORKSPACE" archive f4c5979b564251d9f8735c64b7b25af558f48cf9 research/otl-ai/foundation68/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7692108Z [36;1mroot="$RUNNER_TEMP/otl-inputs/research/otl-ai"[0m
+2026-12-15T21:33:51.7692595Z [36;1mparent="$root/foundation61/learning-output"[0m
+2026-12-15T21:33:51.7693033Z [36;1mf65="$root/foundation65/learning-output"[0m
+2026-12-15T21:33:51.7693418Z [36;1mf64="$root/foundation64/learning-output"[0m
+2026-12-15T21:33:51.7693877Z [36;1maudit="$root/foundation66/audit-output/audit.json"[0m
+2026-12-15T21:33:51.7694413Z [36;1maudit_sha=7ccb0ecaa8d44d4a2eaf83b6ea8f697302b8c42381dcfcb2435eeb1454dc34d7[0m
+2026-12-15T21:33:51.7694984Z [36;1mmanifest="$root/foundation67/corpus-output/manifest.json"[0m
+2026-12-15T21:33:51.7695459Z [36;1mlocal="$RUNNER_TEMP/local-corpus"[0m
+2026-12-15T21:33:51.7695884Z [36;1ma67="$root/foundation67/audit-output/audit.json"[0m
+2026-12-15T21:33:51.7696342Z [36;1mlearn67="$root/foundation67/learning-output"[0m
+2026-12-15T21:33:51.7697252Z [36;1mnewpin="$root/foundation68/corpus-output/manifest.json"[0m
+2026-12-15T21:33:51.7697741Z [36;1mnewlocal="$RUNNER_TEMP/local-corpus68"[0m
+2026-12-15T21:33:51.7698236Z [36;1m(cd "$parent"; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7698680Z [36;1mprintf '%s  %s\n' "$audit_sha" "$audit" | sha256sum -c -[0m
+2026-12-15T21:33:51.7699341Z [36;1mprintf '%s  %s\n' 75c1aba51db009da6c1fe1c7313468a9a64c5c57047b7345698ed7dfa8017cc8 "$manifest" | sha256sum -c -[0m
+2026-12-15T21:33:51.7700090Z [36;1mpython -m pip install --disable-pip-version-check --no-cache-dir pyarrow==22.0.0[0m
+2026-12-15T21:33:51.7700612Z [36;1mpython -m pip check[0m
+2026-12-15T21:33:51.7702714Z [36;1mpython -m unittest -v test75_language.py test74_analysis.py test74_integration.py test74_audit.py test74_language.py test73_analysis.py test73_audit.py test73_language.py test72_analysis.py test72_audit.py test72_language.py test71_analysis.py test71_audit.py test71_language.py test71_corpus.py test70_analysis.py test70_audit.py test70_language.py test70_corpus.py test69_audit.py test69_compare.py test69_pairs.py test69_language.py test68_audit.py test68_corpus.py test68_language.py test67_audit.py test67_corpus.py test67_language.py test66.py test65.py test64_continuation.py test64.py test63_continuation.py test63.py test62.py test61.py test60.py test59.py test58.py test57.py test56.py test55.py test54.py test_model.py[0m
+2026-12-15T21:33:51.7705121Z [36;1mpython -c 'import json,challenge66; print(json.dumps(challenge66.fixtures(),ensure_ascii=False))' > "$RUNNER_TEMP/otl-inputs/challenge.json"[0m
+2026-12-15T21:33:51.7706105Z [36;1mpython corpus67.py "$RUNNER_TEMP/otl-cache" "$local" "$root/foundation66/learning-output/fixtures.json" "$RUNNER_TEMP/otl-inputs/challenge.json"[0m
+2026-12-15T21:33:51.7707077Z [36;1mcmp "$local/manifest.json" "$manifest"[0m
+2026-12-15T21:33:51.7707628Z [36;1mpython corpus68.py "$RUNNER_TEMP/otl-cache" "$local" "$manifest" "$newlocal"[0m
+2026-12-15T21:33:51.7708125Z [36;1mcmp "$newlocal/manifest.json" "$newpin"[0m
+2026-12-15T21:33:51.7708465Z [36;1m[0m
+2026-12-15T21:33:51.7709033Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash68-reserved | cut -f1)" = 30f98ded8a58db34f392d3b3c73a3367ade72d2c[0m
+2026-12-15T21:33:51.7709686Z [36;1ma68=f39b0ea55c5a686a74d903d0ed676366836641cb[0m
+2026-12-15T21:33:51.7710431Z [36;1mgit fetch --depth=1 origin "$a68"[0m
+2026-12-15T21:33:51.7711054Z [36;1mgit -C "$GITHUB_WORKSPACE" archive "$a68" research/otl-ai/foundation68/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7711728Z [36;1m(cd "$root/foundation68/audit-output"; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7712479Z [36;1minputs=("$f65" "$f64" "$a67" "$learn67" "$local" "$manifest" "$newlocal" "$newpin" "$audit" "$root/foundation68/audit-output/audit.json" ../foundation68/result.json)[0m
+2026-12-15T21:33:51.7713118Z [36;1m[0m
+2026-12-15T21:33:51.7713660Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash69-reserved | cut -f1)" = 23152b613a1cbd0f7f3a3e944bebfc364ba1de5e[0m
+2026-12-15T21:33:51.7714513Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash69-learn-49608790882 | cut -f1)" = b267ed07ca99f76bb9ff476eb80cdeee2922ca5c[0m
+2026-12-15T21:33:51.7715186Z [36;1ma69=86c79f3a0e90d8cd31ffab8058bb7d43cf3e351d[0m
+2026-12-15T21:33:51.7715765Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash69-audit-49609539673 | cut -f1)" = "$a69"[0m
+2026-12-15T21:33:51.7716310Z [36;1mgit fetch --depth=1 origin "$a69"[0m
+2026-12-15T21:33:51.7717065Z [36;1mgit -C "$GITHUB_WORKSPACE" archive "$a69" research/otl-ai/foundation69/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7717733Z [36;1m(cd "$root/foundation69/audit-output"; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7718179Z [36;1mcorpus="$RUNNER_TEMP/local-corpus70"[0m
+2026-12-15T21:33:51.7718990Z [36;1mpython corpus70.py "$RUNNER_TEMP/otl-cache" "$local" "$newlocal" "$root/foundation69/audit-output/audit.json" ../foundation69/result.json "$corpus"[0m
+2026-12-15T21:33:51.7719910Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash70-corpus-49611492517 | cut -f1)" = 5a51c07433826494f7ffe30fe531bfffec0be424[0m
+2026-12-15T21:33:51.7720673Z [36;1mgit fetch --depth=1 origin 5a51c07433826494f7ffe30fe531bfffec0be424[0m
+2026-12-15T21:33:51.7721486Z [36;1mgit -C "$GITHUB_WORKSPACE" archive 5a51c07433826494f7ffe30fe531bfffec0be424 research/otl-ai/foundation70/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7722223Z [36;1mpin70="$root/foundation70/corpus-output/manifest.json"[0m
+2026-12-15T21:33:51.7722790Z [36;1m(cd "$root/foundation70/corpus-output"; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7723273Z [36;1mcmp "$corpus/manifest.json" "$pin70"[0m
+2026-12-15T21:33:51.7723639Z [36;1minputs+=("$corpus" "$pin70")[0m
+2026-12-15T21:33:51.7723975Z [36;1m[0m
+2026-12-15T21:33:51.7724830Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash70-reserved | cut -f1)" = dfc6c623fb2559d94aa90eddd7f5aacd8ba2b4a3[0m
+2026-12-15T21:33:51.7725556Z [36;1ma70=06060fb8ebb6f02bbe81c7ab8268d5a3800936aa[0m
+2026-12-15T21:33:51.7726112Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash70-audit-49612748834 | cut -f1)" = "$a70"[0m
+2026-12-15T21:33:51.7726898Z [36;1mgit fetch --depth=1 origin "$a70"[0m
+2026-12-15T21:33:51.7727498Z [36;1mgit -C "$GITHUB_WORKSPACE" archive "$a70" research/otl-ai/foundation70/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7728148Z [36;1m(cd "$root/foundation70/audit-output"; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7728629Z [36;1mlocal71="$RUNNER_TEMP/local-corpus71"[0m
+2026-12-15T21:33:51.7729340Z [36;1mpython corpus71.py "$RUNNER_TEMP/otl-cache" "$local" "$newlocal" "$corpus" "$root/foundation70/audit-output/audit.json" ../foundation70/result.json "$local71"[0m
+2026-12-15T21:33:51.7730272Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash71-corpus-49629620324 | cut -f1)" = 66f9c9a68e09df5864b61e1e55d9d2efe1a6605d[0m
+2026-12-15T21:33:51.7730981Z [36;1mgit fetch --depth=1 origin 66f9c9a68e09df5864b61e1e55d9d2efe1a6605d[0m
+2026-12-15T21:33:51.7731748Z [36;1mgit -C "$GITHUB_WORKSPACE" archive 66f9c9a68e09df5864b61e1e55d9d2efe1a6605d research/otl-ai/foundation71/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7732524Z [36;1mpin71="$root/foundation71/corpus-output/manifest.json"[0m
+2026-12-15T21:33:51.7733031Z [36;1m(cd "$root/foundation71/corpus-output"; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7733470Z [36;1mcmp "$local71/manifest.json" "$pin71"[0m
+2026-12-15T21:33:51.7733847Z [36;1minputs+=("$local71" "$pin71")[0m
+2026-12-15T21:33:51.7734287Z [36;1m# Require every F71 retained identity and closed budget before F72.[0m
+2026-12-15T21:33:51.7734994Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash71-reserved | cut -f1)" = af90d187c87caa160eab3135de6ef83ec5eb4f08[0m
+2026-12-15T21:33:51.7735837Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash71-learn-49630621781 | cut -f1)" = 402022296a4dba8f42982db81f4f5219fd8ed7ca[0m
+2026-12-15T21:33:51.7736910Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash71-audit-49631263702 | cut -f1)" = a23efade6dd35488351a814a92678269b8004344[0m
+2026-12-15T21:33:51.7737611Z [36;1mgit fetch --depth=1 origin a23efade6dd35488351a814a92678269b8004344[0m
+2026-12-15T21:33:51.7738359Z [36;1mgit -C "$GITHUB_WORKSPACE" archive a23efade6dd35488351a814a92678269b8004344 research/otl-ai/foundation71/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7739135Z [36;1m(cd "$root/foundation71/audit-output"; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7739857Z [36;1mprintf '%s  %s\n' e075ffa6c32f187faeaba3f126ca296f2405c49f09a2a07ffb14601b3da1dc1c "$root/foundation71/audit-output/audit.json" | sha256sum -c -[0m
+2026-12-15T21:33:51.7741094Z [36;1mpython -c 'import json; b=json.load(open("../foundation71/result.json")); assert b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False and b["operational"]["promotion"] is False'[0m
+2026-12-15T21:33:51.7742102Z [36;1m# Independently closed F72: verify reservation, results and reconciliation.[0m
+2026-12-15T21:33:51.7742838Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash72-reserved | cut -f1)" = 6faaa49a5c669758b5e5a836112a2cea3d9dc71d[0m
+2026-12-15T21:33:51.7743692Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash72-learn-49633030332 | cut -f1)" = 96d05a0b3fcca6bb5ef21e314d0ecd5a84d2da8e[0m
+2026-12-15T21:33:51.7744546Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash72-audit-49633369165 | cut -f1)" = 7ccc13f735a9e7b332c931e33f2fabbffb81507a[0m
+2026-12-15T21:33:51.7745429Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash72-close-49646769736 | cut -f1)" = e61db350504054660c684b89a492128eb4e2eb76[0m
+2026-12-15T21:33:51.7746120Z [36;1mgit fetch --depth=1 origin e61db350504054660c684b89a492128eb4e2eb76[0m
+2026-12-15T21:33:51.7747199Z [36;1mgit -C "$GITHUB_WORKSPACE" archive e61db350504054660c684b89a492128eb4e2eb76 research/otl-ai/foundation72/closure-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7747990Z [36;1m(cd "$root/foundation72/closure-output"; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7748785Z [36;1mprintf '%s  %s\n' 1c819068e27d4005529299a69aea866d337be6989ffdf51ca2685c9fb9ea0479 "$root/foundation72/closure-output/reconciliation.json" | sha256sum -c -[0m
+2026-12-15T21:33:51.7750439Z [36;1mpython -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open("../foundation72/result.json")); assert a["models"]==b["comparison"]["models"] and a["qualification"]==b["qualification"] and a["budget_available_positions"]==b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False and a["promotion"] is b["promotion"] is False' "$root/foundation72/closure-output/reconciliation.json"[0m
+2026-12-15T21:33:51.7751804Z [36;1minputs+=("$RUNNER_TEMP/otl-cache")[0m
+2026-12-15T21:33:51.7752260Z [36;1m# F73 independently closed; never consume its reserved budget again.[0m
+2026-12-15T21:33:51.7752993Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash73-reserved | cut -f1)" = 3cec618f6ecc5b069ffac16edbd345066faf2266[0m
+2026-12-15T21:33:51.7753827Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash73-learn-49647089730 | cut -f1)" = 25ddbceaac58b89f1c38c488a34893add7c710e6[0m
+2026-12-15T21:33:51.7754683Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash73-audit-49647201519 | cut -f1)" = c2c994226adca05d8484b075a7d868c080215d5a[0m
+2026-12-15T21:33:51.7755551Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash73-close-49647842297 | cut -f1)" = b5d182058497c58c00820485b7d51e36debb168f[0m
+2026-12-15T21:33:51.7756219Z [36;1mgit fetch --depth=1 origin b5d182058497c58c00820485b7d51e36debb168f[0m
+2026-12-15T21:33:51.7757124Z [36;1mgit -C "$GITHUB_WORKSPACE" archive b5d182058497c58c00820485b7d51e36debb168f research/otl-ai/foundation73/closure-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7757886Z [36;1m(cd "$root/foundation73/closure-output"; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7758649Z [36;1mprintf '%s  %s\n' 432560c56ba01bdd414c7d11f8f5aef75686f327eafa44fccedb0ae88bc862c5 "$root/foundation73/closure-output/reconciliation.json" | sha256sum -c -[0m
+2026-12-15T21:33:51.7760108Z [36;1mpython -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open("../foundation73/result.json")); assert a==b["comparison"] and a["budget_available_positions"]==b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False and not a["promotion"]' "$root/foundation73/closure-output/reconciliation.json"[0m
+2026-12-15T21:33:51.7761291Z [36;1m# F74 independently closed; immutable predecessor evidence.[0m
+2026-12-15T21:33:51.7762043Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash74-reserved | cut -f1)" = 402d843954ce5727440be62c46eadaf788b76054[0m
+2026-12-15T21:33:51.7762877Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash74-learn-49648692062 | cut -f1)" = 6bf82e1cc31c4fd18981b1debf36d936f175bca0[0m
+2026-12-15T21:33:51.7763816Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash74-audit-49648786200 | cut -f1)" = 8a90ba46b9a336f76ff687797b209c676df461dd[0m
+2026-12-15T21:33:51.7764709Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash74-close-49649069255 | cut -f1)" = e139848d9cb60c9a43b48eba5196233e7c12f6c7[0m
+2026-12-15T21:33:51.7765369Z [36;1mgit fetch --depth=1 origin e139848d9cb60c9a43b48eba5196233e7c12f6c7[0m
+2026-12-15T21:33:51.7766149Z [36;1mgit -C "$GITHUB_WORKSPACE" archive e139848d9cb60c9a43b48eba5196233e7c12f6c7 research/otl-ai/foundation74/closure-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7767483Z [36;1m(cd "$root/foundation74/closure-output"; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7768286Z [36;1mprintf '%s  %s\n' b2bea8544aa0dff753af369b10cde3c5841696b81997bd6d18f02dd4bbeb446e "$root/foundation74/closure-output/reconciliation.json" | sha256sum -c -[0m
+2026-12-15T21:33:51.7769776Z [36;1mpython -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open("../foundation74/result.json")); assert a==b["comparison"] and a["budget_available_positions"]==b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False and not a["promotion"]' "$root/foundation74/closure-output/reconciliation.json"[0m
+2026-12-15T21:33:51.7771016Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash76-reserved | cut -f1)" = "$LOCK"[0m
+2026-12-15T21:33:51.7771720Z [36;1mtest "$(git ls-remote --heads origin refs/heads/research/flash76-panel-49652291226 | cut -f1)" = "$PANEL"[0m
+2026-12-15T21:33:51.7772257Z [36;1mgit fetch --depth=1 origin "$LOCK"[0m
+2026-12-15T21:33:51.7772668Z [36;1mgit fetch --depth=1 origin "$PANEL"[0m
+2026-12-15T21:33:51.7773430Z [36;1mprintf 'source=%s\nrun=%s\npanel=%s\nreplicas=a,b\nprimary=23920\nreplay=80\npositions=49152000\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$PANEL" | cmp - <(git show "$LOCK:reservation.txt")[0m
+2026-12-15T21:33:51.7774373Z [36;1mgit -C "$GITHUB_WORKSPACE" archive "$PANEL" research/otl-ai/foundation76/panel-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"[0m
+2026-12-15T21:33:51.7775077Z [36;1m(cd "$root/foundation76/panel-output"; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7775559Z [36;1mpin="$root/foundation76/panel-output/manifest.json"[0m
+2026-12-15T21:33:51.7776028Z [36;1mpython -m unittest -v test76_preflight.py[0m
+2026-12-15T21:33:51.7776689Z [36;1m# One atomic claim per replica. Retries cannot train a claimed replica.[0m
+2026-12-15T21:33:51.7777230Z [36;1mclaim=refs/heads/research/flash76-reserved-$REPLICA[0m
+2026-12-15T21:33:51.7777716Z [36;1mtest -z "$(git ls-remote --heads origin "$claim")"[0m
+2026-12-15T21:33:51.7778157Z [36;1mgit config user.name "ChatOTL research CI"[0m
+2026-12-15T21:33:51.7778690Z [36;1mgit config user.email "41898282+github-actions[bot]@users.noreply.github.com"[0m
+2026-12-15T21:33:51.7779238Z [36;1mexport GIT_INDEX_FILE="$RUNNER_TEMP/replica-index"[0m
+2026-12-15T21:33:51.7779640Z [36;1mgit read-tree --empty[0m
+2026-12-15T21:33:51.7780284Z [36;1mblob=$(printf 'lock=%s\nreplica=%s\nprimary=11960\nreplay=40\npositions=24576000\n' "$LOCK" "$REPLICA" | git hash-object -w --stdin)[0m
+2026-12-15T21:33:51.7780982Z [36;1mgit update-index --add --cacheinfo "100644,$blob,claim.txt"[0m
+2026-12-15T21:33:51.7781620Z [36;1mclaimed=$(printf 'research(flash76): one-time replica claim [skip ci]\n' | git commit-tree "$(git write-tree)")[0m
+2026-12-15T21:33:51.7782192Z [36;1munset GIT_INDEX_FILE[0m
+2026-12-15T21:33:51.7782610Z [36;1mgit push --force-with-lease="$claim:" origin "$claimed:$claim"[0m
+2026-12-15T21:33:51.7783234Z [36;1mtest "$(git ls-remote --heads origin "$claim" | cut -f1)" = "$claimed"[0m
+2026-12-15T21:33:51.7783815Z [36;1mpython language76.py "${inputs[@]}" "$pin" "$REPLICA" "$RUNNER_TEMP/otl-result"[0m
+2026-12-15T21:33:51.7784429Z [36;1mlscpu > "$RUNNER_TEMP/otl-result/cpu.txt"[0m
+2026-12-15T21:33:51.7784926Z [36;1mprintf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/otl-result/execution-source.txt"[0m
+2026-12-15T21:33:51.7785444Z [36;1mprintf '%s\n' "$claimed" > "$RUNNER_TEMP/otl-result/claim.txt"[0m
+2026-12-15T21:33:51.7786251Z [36;1m(cd "$RUNNER_TEMP/otl-result"; find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/checksums"; mv "$RUNNER_TEMP/checksums" SHA256SUMS; sha256sum -c SHA256SUMS)[0m
+2026-12-15T21:33:51.7813467Z shell: /usr/bin/bash -e {0}
+2026-12-15T21:33:51.7813868Z env:
+2026-12-15T21:33:51.7814170Z   REPLICA: a
+2026-12-15T21:33:51.7814596Z   LOCK: 6c03e37a3485bea6230771308046038806d10b23
+2026-12-15T21:33:51.7815013Z   PANEL: 3693c8c056e23f3355b25a2577c5dc00a2b14630
+2026-12-15T21:33:51.7815407Z   ATEN_CPU_CAPABILITY: default
+2026-12-15T21:33:51.7815779Z   MKL_CBWR: COMPATIBLE
+2026-12-15T21:33:51.7816093Z   OMP_NUM_THREADS: 1
+2026-12-15T21:33:51.7816657Z   MKL_NUM_THREADS: 1
+2026-12-15T21:33:51.7817020Z   OPENBLAS_NUM_THREADS: 1
+2026-12-15T21:33:51.7817337Z   PYTHONHASHSEED: 0
+2026-12-15T21:33:51.7817676Z ##[endgroup]
+2026-12-15T21:33:54.9960621Z Looking in indexes: https://download.pytorch.org/whl/cpu
+2026-12-15T21:33:55.1317580Z Collecting torch==2.10.0
+2026-12-15T21:33:55.2000101Z   Downloading https://download-r2.pytorch.org/whl/cpu/torch-2.10.0%2Bcpu-cp314-cp314-manylinux_2_28_x86_64.whl.metadata (29 kB)
+2026-12-15T21:33:55.2357663Z Collecting filelock (from torch==2.10.0)
+2026-12-15T21:33:55.3036371Z   Downloading filelock-4.2.4-py3-none-any.whl.metadata (2.0 kB)
+2026-12-15T21:33:55.3237207Z Collecting typing-extensions>=4.10.0 (from torch==2.10.0)
+2026-12-15T21:33:55.3391194Z   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+2026-12-15T21:33:55.3528265Z Collecting setuptools (from torch==2.10.0)
+2026-12-15T21:33:55.3645213Z   Downloading https://download.pytorch.org/whl/setuptools-78.1.0-py3-none-any.whl.metadata (6.6 kB)
+2026-12-15T21:33:55.3901114Z Collecting sympy>=1.13.3 (from torch==2.10.0)
+2026-12-15T21:33:55.4054380Z   Downloading sympy-1.14.0-py3-none-any.whl.metadata (12 kB)
+2026-12-15T21:33:55.4397612Z Collecting networkx>=2.5.1 (from torch==2.10.0)
+2026-12-15T21:33:55.4549811Z   Downloading networkx-3.7-py3-none-any.whl.metadata (6.7 kB)
+2026-12-15T21:33:55.4730659Z Collecting jinja2 (from torch==2.10.0)
+2026-12-15T21:33:55.4845640Z   Downloading https://download.pytorch.org/whl/jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+2026-12-15T21:33:55.5094981Z Collecting fsspec>=0.8.5 (from torch==2.10.0)
+2026-12-15T21:33:55.5259534Z   Downloading fsspec-2026.9.0-py3-none-any.whl.metadata (10 kB)
+2026-12-15T21:33:55.5625411Z Collecting mpmath<1.4,>=1.1.0 (from sympy>=1.13.3->torch==2.10.0)
+2026-12-15T21:33:55.5776564Z   Downloading mpmath-1.3.0-py3-none-any.whl.metadata (8.6 kB)
+2026-12-15T21:33:55.6020235Z Collecting MarkupSafe>=2.0 (from jinja2->torch==2.10.0)
+2026-12-15T21:33:55.6137422Z   Downloading https://download.pytorch.org/whl/markupsafe-3.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+2026-12-15T21:33:55.6347889Z Downloading https://download-r2.pytorch.org/whl/cpu/torch-2.10.0%2Bcpu-cp314-cp314-manylinux_2_28_x86_64.whl (188.9 MB)
+2026-12-15T21:33:56.3312407Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 188.9/188.9 MB 277.2 MB/s eta 0:00:00
+2026-12-15T21:33:56.3466372Z Downloading fsspec-2026.9.0-py3-none-any.whl (221 kB)
+2026-12-15T21:33:56.3940070Z Downloading networkx-3.7-py3-none-any.whl (2.1 MB)
+2026-12-15T21:33:56.4386318Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.1/2.1 MB 64.0 MB/s eta 0:00:00
+2026-12-15T21:33:56.4572598Z Downloading sympy-1.14.0-py3-none-any.whl (6.3 MB)
+2026-12-15T21:33:56.4860160Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.3/6.3 MB 228.3 MB/s eta 0:00:00
+2026-12-15T21:33:56.5021178Z Downloading mpmath-1.3.0-py3-none-any.whl (536 kB)
+2026-12-15T21:33:56.5041199Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 536.2/536.2 kB 1.3 GB/s eta 0:00:00
+2026-12-15T21:33:56.5196218Z Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-12-15T21:33:56.5357481Z Downloading filelock-4.2.4-py3-none-any.whl (162 kB)
+2026-12-15T21:33:56.5476854Z Downloading https://download.pytorch.org/whl/jinja2-3.1.6-py3-none-any.whl (134 kB)
+2026-12-15T21:33:56.5607096Z Downloading https://download.pytorch.org/whl/markupsafe-3.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (23 kB)
+2026-12-15T21:33:56.5720428Z Downloading https://download.pytorch.org/whl/setuptools-78.1.0-py3-none-any.whl (1.3 MB)
+2026-12-15T21:33:56.5901158Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 72.4 MB/s eta 0:00:00
+2026-12-15T21:33:56.8896734Z Installing collected packages: mpmath, typing-extensions, sympy, setuptools, networkx, MarkupSafe, fsspec, filelock, jinja2, torch
+2026-12-15T21:34:12.4521074Z 
+2026-12-15T21:34:12.4537383Z Successfully installed MarkupSafe-3.0.3 filelock-4.2.4 fsspec-2026.9.0 jinja2-3.1.6 mpmath-1.3.0 networkx-3.7 setuptools-78.1.0 sympy-1.14.0 torch-2.10.0+cpu typing-extensions-4.16.0
+2026-12-15T21:34:12.9592634Z Collecting safetensors==0.7.0
+2026-12-15T21:34:13.0157708Z   Downloading safetensors-0.7.0-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.1 kB)
+2026-12-15T21:34:13.0432736Z Collecting packaging==25.0
+2026-12-15T21:34:13.0587187Z   Downloading packaging-25.0-py3-none-any.whl.metadata (3.3 kB)
+2026-12-15T21:34:13.2348350Z Collecting numpy==2.3.5
+2026-12-15T21:34:13.2582649Z   Downloading numpy-2.3.5-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (62 kB)
+2026-12-15T21:34:13.2968112Z Downloading safetensors-0.7.0-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (507 kB)
+2026-12-15T21:34:13.3425703Z Downloading packaging-25.0-py3-none-any.whl (66 kB)
+2026-12-15T21:34:13.3615259Z Downloading numpy-2.3.5-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.6 MB)
+2026-12-15T21:34:13.4522255Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.6/16.6 MB 188.6 MB/s eta 0:00:00
+2026-12-15T21:34:13.5112042Z Installing collected packages: safetensors, packaging, numpy
+2026-12-15T21:34:15.0971233Z 
+2026-12-15T21:34:15.0988161Z Successfully installed numpy-2.3.5 packaging-25.0 safetensors-0.7.0
+2026-12-15T21:34:15.3979062Z No broken requirements found.
+2026-12-15T21:34:16.1878711Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:34:16.1879276Z  * branch            65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 -> FETCH_HEAD
+2026-12-15T21:34:17.2057006Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:34:17.2057731Z  * branch            8b0a6d281d2b2d08248edf16aa0a72087f15ff74 -> FETCH_HEAD
+2026-12-15T21:34:17.9699717Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:34:17.9700523Z  * branch            19080af928a7619c4a8b0e4429871ddb3adf9d35 -> FETCH_HEAD
+2026-12-15T21:34:18.4176185Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:34:18.4177046Z  * branch            06ea04507211ba9c856c5b537fdda9c37005acff -> FETCH_HEAD
+2026-12-15T21:34:19.2872084Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:34:19.2873291Z  * branch            d027cc572a4df605cbdff8bdd57e5cf0199964d4 -> FETCH_HEAD
+2026-12-15T21:34:20.0048524Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:34:20.0050131Z  * branch            c70f58642f97e5443c0672435f4cc18874a40c22 -> FETCH_HEAD
+2026-12-15T21:34:20.4103793Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:34:20.4104434Z  * branch            dc99793d36c58dbba87ea04c4aabd8d9481c4d16 -> FETCH_HEAD
+2026-12-15T21:34:21.4677676Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:34:21.4678452Z  * branch            cffcabdff59c55cd444437b27c65befcceba48ba -> FETCH_HEAD
+2026-12-15T21:34:22.1305542Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:34:22.1306668Z  * branch            f4c5979b564251d9f8735c64b7b25af558f48cf9 -> FETCH_HEAD
+2026-12-15T21:34:22.4295714Z ./baseline/benchmark.json: OK
+2026-12-15T21:34:22.4296798Z ./inference/benchmark.json: OK
+2026-12-15T21:34:22.4297136Z ./ledger.json: OK
+2026-12-15T21:34:22.4315942Z ./pointer/benchmark.json: OK
+2026-12-15T21:34:22.4322216Z ./pointer/checkpoint.pt: OK
+2026-12-15T21:34:22.4324864Z ./pointer/fixtures.json: OK
+2026-12-15T21:34:22.4327561Z ./pointer/weights.safetensors: OK
+2026-12-15T21:34:22.4347033Z ./relative/benchmark.json: OK
+2026-12-15T21:34:22.4353225Z ./relative/checkpoint.pt: OK
+2026-12-15T21:34:22.4356156Z ./relative/fixtures.json: OK
+2026-12-15T21:34:22.4358337Z ./relative/weights.safetensors: OK
+2026-12-15T21:34:22.4358879Z ./router/benchmark.json: OK
+2026-12-15T21:34:22.4360811Z ./router/checkpoint.pt: OK
+2026-12-15T21:34:22.4361115Z ./router/fixtures.json: OK
+2026-12-15T21:34:22.4361590Z ./router/weights.safetensors: OK
+2026-12-15T21:34:22.4381299Z ./slot/benchmark.json: OK
+2026-12-15T21:34:22.4386807Z ./slot/checkpoint.pt: OK
+2026-12-15T21:34:22.4389539Z ./slot/fixtures.json: OK
+2026-12-15T21:34:22.4391521Z ./slot/weights.safetensors: OK
+2026-12-15T21:34:22.4391992Z execution-source.txt: OK
+2026-12-15T21:34:22.4425379Z /home/runner/work/_temp/otl-inputs/research/otl-ai/foundation66/audit-output/audit.json: OK
+2026-12-15T21:34:22.4510447Z /home/runner/work/_temp/otl-inputs/research/otl-ai/foundation67/corpus-output/manifest.json: OK
+2026-12-15T21:34:22.8360387Z Collecting pyarrow==22.0.0
+2026-12-15T21:34:22.8870764Z   Downloading pyarrow-22.0.0-cp314-cp314-manylinux_2_28_x86_64.whl.metadata (3.2 kB)
+2026-12-15T21:34:22.9055987Z Downloading pyarrow-22.0.0-cp314-cp314-manylinux_2_28_x86_64.whl (47.7 MB)
+2026-12-15T21:34:23.1203181Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 47.7/47.7 MB 258.4 MB/s eta 0:00:00
+2026-12-15T21:34:23.1920908Z Installing collected packages: pyarrow
+2026-12-15T21:34:24.3459011Z Successfully installed pyarrow-22.0.0
+2026-12-15T21:34:24.5931868Z No broken requirements found.
+2026-12-15T21:34:26.3072306Z test_batch_parity_and_all_parameter_gradients (test75_language.ContextualAlignment.test_batch_parity_and_all_parameter_gradients) ... ok
+2026-12-15T21:34:26.3073661Z test_budget (test75_language.ContextualAlignment.test_budget) ... ok
+2026-12-15T21:34:26.3222018Z test_equal_parameters_and_rng (test75_language.ContextualAlignment.test_equal_parameters_and_rng) ... ok
+2026-12-15T21:34:26.3230002Z test_exact_anchor_padding_and_null (test75_language.ContextualAlignment.test_exact_anchor_padding_and_null) ... ok
+2026-12-15T21:34:26.3237903Z test_soft_gradients (test75_language.ContextualAlignment.test_soft_gradients) ... ok
+2026-12-15T21:34:26.3239505Z test_control_exact (test74_analysis.ArchitectureClosure.test_control_exact) ... ok
+2026-12-15T21:34:26.3240529Z test_hash_drift (test74_analysis.ArchitectureClosure.test_hash_drift) ... ok
+2026-12-15T21:34:26.3241250Z test_replication_is_seed_specific (test74_analysis.ArchitectureClosure.test_replication_is_seed_specific) ... ok
+2026-12-15T21:34:26.3242062Z test_structural_drift (test74_analysis.ArchitectureClosure.test_structural_drift) ... ok
+2026-12-15T21:34:26.3354486Z test_entire_schema (test74_integration.HistoricalFixture.test_entire_schema) ... ok
+2026-12-15T21:34:26.3392016Z test_reject_budget_overrun (test74_integration.HistoricalFixture.test_reject_budget_overrun) ... ok
+2026-12-15T21:34:26.3469357Z test_reject_changed_fresh_identity (test74_integration.HistoricalFixture.test_reject_changed_fresh_identity) ... ok
+2026-12-15T21:34:26.3533327Z test_reject_changed_supervision (test74_integration.HistoricalFixture.test_reject_changed_supervision) ... ok
+2026-12-15T21:34:26.3610603Z test_reject_mismatched_control (test74_integration.HistoricalFixture.test_reject_mismatched_control) ... ok
+2026-12-15T21:34:26.3615336Z test_binary_historical (test74_audit.IndependentAudit.test_binary_historical) ... ok
+2026-12-15T21:34:26.3616278Z test_fresh_triplet_accounting (test74_audit.IndependentAudit.test_fresh_triplet_accounting) ... ok
+2026-12-15T21:34:26.3754394Z test_frozen_model_types (test74_audit.IndependentAudit.test_frozen_model_types) ... ok
+2026-12-15T21:34:26.3800998Z test_actual_receptive_field (test74_language.ReceptiveField.test_actual_receptive_field) ... ok
+2026-12-15T21:34:26.3801949Z test_budget (test74_language.ReceptiveField.test_budget) ... ok
+2026-12-15T21:34:26.3883938Z test_contiguous_channels_exact (test74_language.ReceptiveField.test_contiguous_channels_exact) ... ok
+2026-12-15T21:34:26.4030782Z test_equal_parameters_and_rng (test74_language.ReceptiveField.test_equal_parameters_and_rng) ... ok
+2026-12-15T21:34:26.4814949Z test_gradients_and_batch_parity (test74_language.ReceptiveField.test_gradients_and_batch_parity) ... ok
+2026-12-15T21:34:26.4828478Z test_fresh_count (test73_analysis.Foundation73Closure.test_fresh_count) ... ok
+2026-12-15T21:34:26.4842292Z test_fresh_digest_and_labels (test73_analysis.Foundation73Closure.test_fresh_digest_and_labels) ... ok
+2026-12-15T21:34:26.4853223Z test_fresh_duplicate_group (test73_analysis.Foundation73Closure.test_fresh_duplicate_group) ... ok
+2026-12-15T21:34:26.4854508Z test_replication_not_average (test73_analysis.Foundation73Closure.test_replication_not_average) ... ok
+2026-12-15T21:34:26.4855330Z test_triplet_impossible (test73_analysis.Foundation73Closure.test_triplet_impossible) ... ok
+2026-12-15T21:34:26.4858477Z test_binary_historical (test73_audit.IndependentAudit.test_binary_historical) ... ok
+2026-12-15T21:34:26.4859366Z test_fresh_triplets (test73_audit.IndependentAudit.test_fresh_triplets) ... ok
+2026-12-15T21:34:26.4860072Z test_frozen_arms_differ_from_new_arms (test73_audit.IndependentAudit.test_frozen_arms_differ_from_new_arms) ... ok
+2026-12-15T21:34:26.4864426Z test_diagonal_ranking (test73_language.MatchedContrast.test_diagonal_ranking) ... ok
+2026-12-15T21:34:26.4867272Z test_fresh_quarantine (test73_language.MatchedContrast.test_fresh_quarantine) ... ok
+2026-12-15T21:34:26.4868110Z test_fresh_train_rejected (test73_language.MatchedContrast.test_fresh_train_rejected) ... ok
+2026-12-15T21:34:26.4868943Z test_gold_train_only (test73_language.MatchedContrast.test_gold_train_only) ... ok
+2026-12-15T21:34:26.5240872Z test_gradient_and_control (test73_language.MatchedContrast.test_gradient_and_control) ... ok
+2026-12-15T21:34:26.5242067Z test_no_cross_premise_ranking (test73_language.MatchedContrast.test_no_cross_premise_ranking) ... ok
+2026-12-15T21:34:26.5380639Z test_seed_pairs (test73_language.MatchedContrast.test_seed_pairs) ... ok
+2026-12-15T21:34:26.5381789Z test_binary_direction (test72_analysis.Reconciliation.test_binary_direction) ... ok
+2026-12-15T21:34:26.5382656Z test_collapse (test72_analysis.Reconciliation.test_collapse) ... ok
+2026-12-15T21:34:26.5383309Z test_counts (test72_analysis.Reconciliation.test_counts) ... ok
+2026-12-15T21:34:26.5384029Z test_pair_accounting (test72_analysis.Reconciliation.test_pair_accounting) ... ok
+2026-12-15T21:34:26.5387825Z test_binary_metric_remains_historical (test72_audit.IndependentEvidenceAudit.test_binary_metric_remains_historical) ... ok
+2026-12-15T21:34:26.5388682Z test_reject_invalid (test72_audit.IndependentEvidenceAudit.test_reject_invalid) ... ok
+2026-12-15T21:34:26.5424236Z test_budget_and_ledger (test72_language.EvidenceMargin.test_budget_and_ledger) ... ok
+2026-12-15T21:34:26.5493493Z test_controls_match_prior_objective (test72_language.EvidenceMargin.test_controls_match_prior_objective) ... ok
+2026-12-15T21:34:26.5498887Z test_margin_prefers_correct_gold (test72_language.EvidenceMargin.test_margin_prefers_correct_gold) ... ok
+2026-12-15T21:34:26.5888775Z test_matched_initialization_and_gradients (test72_language.EvidenceMargin.test_matched_initialization_and_gradients) ... ok
+2026-12-15T21:34:26.5893650Z test_negative_mass_is_not_gold (test72_language.EvidenceMargin.test_negative_mass_is_not_gold) ... ok
+2026-12-15T21:34:26.5894821Z test_no_heldout_or_foil_labels (test72_language.EvidenceMargin.test_no_heldout_or_foil_labels) ... ok
+2026-12-15T21:34:26.5895773Z test_missing_panel (test71_analysis.Comparisons.test_missing_panel) ... ok
+2026-12-15T21:34:26.5896935Z test_offsetting_errors (test71_analysis.Comparisons.test_offsetting_errors) ... ok
+2026-12-15T21:34:26.5898520Z test_bad_binding (test71_audit.Audit.test_bad_binding) ... ok
+2026-12-15T21:34:26.5899639Z test_ignores_small_differences (test71_audit.Audit.test_ignores_small_differences) ... ok
+2026-12-15T21:34:26.5900610Z test_missing_scores (test71_audit.Audit.test_missing_scores) ... ok
+2026-12-15T21:34:26.5901239Z test_parity (test71_audit.Audit.test_parity) ... ok
+2026-12-15T21:34:26.5901893Z test_replay (test71_audit.Audit.test_replay) ... ok
+2026-12-15T21:34:26.5907437Z test_triplets (test71_audit.Audit.test_triplets) ... ok
+2026-12-15T21:34:26.5927318Z test_wrong_order (test71_audit.Audit.test_wrong_order) ... ok
+2026-12-15T21:34:26.5937292Z test_binding_identity (test71_language.Binding.test_binding_identity) ... ok
+2026-12-15T21:34:26.5938011Z test_cap (test71_language.Binding.test_cap) ... ok
+2026-12-15T21:34:26.5980391Z test_gradient (test71_language.Binding.test_gradient) ... ok
+2026-12-15T21:34:26.5981075Z test_isolation (test71_language.Binding.test_isolation) ... ok
+2026-12-15T21:34:26.5984872Z test_ledger (test71_language.Binding.test_ledger) ... ok
+2026-12-15T21:34:26.6157071Z test_lexical_invariant (test71_language.Binding.test_lexical_invariant) ... ok
+2026-12-15T21:34:26.6336147Z test_matched (test71_language.Binding.test_matched) ... ok
+2026-12-15T21:34:26.6337056Z test_no_clipping (test71_language.Binding.test_no_clipping) ... ok
+2026-12-15T21:34:26.6340298Z test_role_exchange (test71_language.Binding.test_role_exchange) ... ok
+2026-12-15T21:34:26.6341207Z test_accounting (test71_corpus.BindingCorpus.test_accounting) ... ok
+2026-12-15T21:34:26.6343427Z test_derived_quarantine (test71_corpus.BindingCorpus.test_derived_quarantine) ... ok
+2026-12-15T21:34:26.6344299Z test_forbidden (test71_corpus.BindingCorpus.test_forbidden) ... ok
+2026-12-15T21:34:26.6345064Z test_ignore_ambiguous (test71_corpus.BindingCorpus.test_ignore_ambiguous) ... ok
+2026-12-15T21:34:26.6345835Z test_spans (test71_corpus.BindingCorpus.test_spans) ... ok
+2026-12-15T21:34:26.6346559Z test_confusions (test70_analysis.Summary.test_confusions) ... ok
+2026-12-15T21:34:26.6348552Z test_hans_trace (test70_audit.AuditTests.test_hans_trace) ... ok
+2026-12-15T21:34:26.6349304Z test_identity (test70_audit.AuditTests.test_identity) ... ok
+2026-12-15T21:34:26.6460752Z test_ledger_mutation (test70_audit.AuditTests.test_ledger_mutation) ... ok
+2026-12-15T21:34:26.6463181Z test_paired (test70_audit.AuditTests.test_paired) ... ok
+2026-12-15T21:34:26.6463946Z test_replay_boundary (test70_audit.AuditTests.test_replay_boundary) ... ok
+2026-12-15T21:34:26.6464790Z test_tolerance (test70_audit.AuditTests.test_tolerance) ... ok
+2026-12-15T21:34:26.6528019Z test_batch_padding (test70_language.RoleTests.test_batch_padding) ... ok
+2026-12-15T21:34:26.6529395Z test_caps (test70_language.RoleTests.test_caps) ... ok
+2026-12-15T21:34:26.6672422Z test_checkpoint_smoke (test70_language.RoleTests.test_checkpoint_smoke) ... ok
+2026-12-15T21:34:26.6752673Z test_gradients (test70_language.RoleTests.test_gradients) ... ok
+2026-12-15T21:34:26.6758651Z test_inputs_no_tag_leakage (test70_language.RoleTests.test_inputs_no_tag_leakage) ... ok
+2026-12-15T21:34:26.6762057Z test_locked (test70_language.RoleTests.test_locked) ... ok
+2026-12-15T21:34:26.6947091Z test_matched_initialization (test70_language.RoleTests.test_matched_initialization) ... ok
+2026-12-15T21:34:26.6984676Z test_max_width (test70_language.RoleTests.test_max_width) ... ok
+2026-12-15T21:34:26.7163836Z test_order_sensitivity (test70_language.RoleTests.test_order_sensitivity) ... ok
+2026-12-15T21:34:26.7164564Z test_budget (test70_corpus.Corpus.test_budget) ... ok
+2026-12-15T21:34:26.7165592Z test_excluded_genres_and_heldouts (test70_corpus.Corpus.test_excluded_genres_and_heldouts) ... ok
+2026-12-15T21:34:26.7166159Z test_quarantine (test70_corpus.Corpus.test_quarantine) ... ok
+2026-12-15T21:34:26.7166960Z test_repetition_cap (test70_corpus.Corpus.test_repetition_cap) ... ok
+2026-12-15T21:34:26.7167475Z test_source_order (test70_corpus.Corpus.test_source_order) ... ok
+2026-12-15T21:34:26.7169241Z test_syntax (test70_corpus.Corpus.test_syntax) ... ok
+2026-12-15T21:34:26.7170415Z test_diagnostics (test69_audit.AuditTests.test_diagnostics) ... ok
+2026-12-15T21:34:26.7171626Z test_matrix (test69_audit.AuditTests.test_matrix) ... ok
+2026-12-15T21:34:26.7172321Z test_paired (test69_audit.AuditTests.test_paired) ... ok
+2026-12-15T21:34:26.7172914Z test_replay (test69_audit.AuditTests.test_replay) ... ok
+2026-12-15T21:34:26.7173522Z test_wrong_genre (test69_audit.AuditTests.test_wrong_genre) ... ok
+2026-12-15T21:34:26.7174419Z test_wrong_row (test69_audit.AuditTests.test_wrong_row) ... ok
+2026-12-15T21:34:26.7175100Z test_duplicate (test69_compare.PairedComparison.test_duplicate) ... ok
+2026-12-15T21:34:26.7176010Z test_mismatched_source (test69_compare.PairedComparison.test_mismatched_source) ... ok
+2026-12-15T21:34:26.7176927Z test_transition_counts (test69_compare.PairedComparison.test_transition_counts) ... ok
+2026-12-15T21:34:26.7177622Z test_argument_crossing (test69_pairs.Pairs.test_argument_crossing) ... ok
+2026-12-15T21:34:26.7178260Z test_bounds (test69_pairs.Pairs.test_bounds) ... ok
+2026-12-15T21:34:26.7178851Z test_negation (test69_pairs.Pairs.test_negation) ... ok
+2026-12-15T21:34:26.7179551Z test_no_truncation (test69_pairs.Pairs.test_no_truncation) ... ok
+2026-12-15T21:34:26.7180316Z test_order_invariance (test69_pairs.Pairs.test_order_invariance) ... ok
+2026-12-15T21:34:26.7181006Z test_quarantine (test69_pairs.Pairs.test_quarantine) ... ok
+2026-12-15T21:34:26.7201140Z test_schedule (test69_pairs.Pairs.test_schedule) ... /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/test69_pairs.py:35: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3c16363e0>
+2026-12-15T21:34:26.7202364Z   rows = {s+'/train':[dict(self.row,source=s,genre='travel',split='train',index=i,label=i%n)
+2026-12-15T21:34:26.7203346Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:26.7204543Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/test69_pairs.py:35: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3c11d2020>
+2026-12-15T21:34:26.7205630Z   rows = {s+'/train':[dict(self.row,source=s,genre='travel',split='train',index=i,label=i%n)
+2026-12-15T21:34:26.7206575Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:26.8164578Z ok
+2026-12-15T21:34:26.8169479Z test_locked (test69_language.ModelTests.test_locked) ... ok
+2026-12-15T21:34:26.8288592Z test_matched (test69_language.ModelTests.test_matched) ... ok
+2026-12-15T21:34:26.8299247Z test_negative_margin (test69_language.ModelTests.test_negative_margin) ... ok
+2026-12-15T21:34:26.8300968Z test_over_budget (test69_language.ModelTests.test_over_budget) ... ok
+2026-12-15T21:34:26.8350076Z test_permutations (test69_language.ModelTests.test_permutations) ... ok
+2026-12-15T21:34:26.8351138Z test_duplicate_source_index (test68_audit.Audit68.test_duplicate_source_index) ... ok
+2026-12-15T21:34:26.8352137Z test_exact_reconciliation (test68_audit.Audit68.test_exact_reconciliation) ... ok
+2026-12-15T21:34:26.8354092Z test_identity_and_bounds (test68_audit.Audit68.test_identity_and_bounds) ... ok
+2026-12-15T21:34:26.8355001Z test_missing_panel (test68_audit.Audit68.test_missing_panel) ... ok
+2026-12-15T21:34:26.8355782Z test_wrong_confusion (test68_audit.Audit68.test_wrong_confusion) ... ok
+2026-12-15T21:34:26.8356719Z test_wrong_group (test68_audit.Audit68.test_wrong_group) ... ok
+2026-12-15T21:34:26.8366374Z test_determinism (test68_corpus.Corpus68.test_determinism) ... ok
+2026-12-15T21:34:26.8367270Z test_fail_closed (test68_corpus.Corpus68.test_fail_closed) ... ok
+2026-12-15T21:34:26.8372777Z test_genres (test68_corpus.Corpus68.test_genres) ... ok
+2026-12-15T21:34:26.8373588Z test_no_dialogue_genres (test68_corpus.Corpus68.test_no_dialogue_genres) ... ok
+2026-12-15T21:34:26.8379308Z test_quarantine (test68_corpus.Corpus68.test_quarantine) ... ok
+2026-12-15T21:34:30.1748109Z test_attention (test68_language.Language68.test_attention) ... ok
+2026-12-15T21:34:30.1749589Z test_budget (test68_language.Language68.test_budget) ... ok
+2026-12-15T21:34:30.7968106Z test_gradients (test68_language.Language68.test_gradients) ... ok
+2026-12-15T21:34:30.8266977Z test_matched (test68_language.Language68.test_matched) ... ok
+2026-12-15T21:34:30.8268022Z test_overlap (test68_language.Language68.test_overlap) ... ok
+2026-12-15T21:34:31.4664685Z test_recovery (test68_language.Language68.test_recovery) ... ok
+2026-12-15T21:34:31.4673696Z test_schedule (test68_language.Language68.test_schedule) ... ok
+2026-12-15T21:34:31.4679369Z test_exposure_identity (test67_audit.Audit67.test_exposure_identity) ... ok
+2026-12-15T21:34:31.4680620Z test_natural_reproduction (test67_audit.Audit67.test_natural_reproduction) ... ok
+2026-12-15T21:34:31.4681657Z test_parity_boundary (test67_audit.Audit67.test_parity_boundary) ... ok
+2026-12-15T21:34:31.4682569Z test_parity_failure_not_promoted (test67_audit.Audit67.test_parity_failure_not_promoted) ... ok
+2026-12-15T21:34:31.4692450Z test_deterministic (test67_corpus.Corpus67.test_deterministic) ... ok
+2026-12-15T21:34:31.4697093Z test_fail_closed (test67_corpus.Corpus67.test_fail_closed) ... ok
+2026-12-15T21:34:31.4730065Z test_full_quarantine (test67_corpus.Corpus67.test_full_quarantine) ... ok
+2026-12-15T21:34:31.4735225Z test_historical (test67_corpus.Corpus67.test_historical) ... ok
+2026-12-15T21:34:31.4736144Z test_no_text_in_manifest (test67_corpus.Corpus67.test_no_text_in_manifest) ... ok
+2026-12-15T21:34:31.4737160Z test_normalization (test67_corpus.Corpus67.test_normalization) ... ok
+2026-12-15T21:34:34.9144246Z test_balanced (test67_language.Language67.test_balanced) ... ok
+2026-12-15T21:34:34.9145100Z test_budget (test67_language.Language67.test_budget) ... ok
+2026-12-15T21:34:34.9229333Z test_determinism (test67_language.Language67.test_determinism) ... ok
+2026-12-15T21:34:35.3082253Z test_gradients (test67_language.Language67.test_gradients) ... ok
+2026-12-15T21:34:35.3235137Z test_internal_copy (test67_language.Language67.test_internal_copy) ... ok
+2026-12-15T21:34:35.3236362Z test_mask (test67_language.Language67.test_mask) ... ok
+2026-12-15T21:34:35.3334791Z test_symmetric_paraphrase (test67_language.Language67.test_symmetric_paraphrase) ... ok
+2026-12-15T21:34:37.5823309Z test_balanced (test66.Foundation66.test_balanced) ... ok
+2026-12-15T21:34:37.5824051Z test_budget (test66.Foundation66.test_budget) ... ok
+2026-12-15T21:34:39.4068691Z test_concepts (test66.Foundation66.test_concepts) ... ok
+2026-12-15T21:34:39.5518344Z test_gradients (test66.Foundation66.test_gradients) ... ok
+2026-12-15T21:34:40.3834636Z test_history (test66.Foundation66.test_history) ... ok
+2026-12-15T21:34:40.3835432Z test_independent_families (test66.Foundation66.test_independent_families) ... ok
+2026-12-15T21:34:40.3901341Z test_ledger (test66.Foundation66.test_ledger) ... ok
+2026-12-15T21:34:40.3987097Z test_matched_initialization (test66.Foundation66.test_matched_initialization) ... ok
+2026-12-15T21:34:40.3988069Z test_retention_weight (test66.Foundation66.test_retention_weight) ... ok
+2026-12-15T21:34:40.3995973Z test_sampling (test66.Foundation66.test_sampling) ... ok
+2026-12-15T21:34:41.0552350Z test_archives (test65.Foundation65.test_archives) ... ok
+2026-12-15T21:34:41.0591344Z test_balanced_panels (test65.Foundation65.test_balanced_panels) ... ok
+2026-12-15T21:34:41.0592114Z test_budget (test65.Foundation65.test_budget) ... ok
+2026-12-15T21:34:41.0883677Z test_composition (test65.Foundation65.test_composition) ... ok
+2026-12-15T21:34:41.0884390Z test_families (test65.Foundation65.test_families) ... ok
+2026-12-15T21:34:41.1959154Z test_gradient (test65.Foundation65.test_gradient) ... ok
+2026-12-15T21:34:41.2028154Z test_ledger (test65.Foundation65.test_ledger) ... ok
+2026-12-15T21:34:41.2032731Z test_sampling (test65.Foundation65.test_sampling) ... ok
+2026-12-15T21:34:41.2168966Z test_shared_init (test65.Foundation65.test_shared_init) ... ok
+2026-12-15T21:34:41.2208596Z test_subword_padding (test65.Foundation65.test_subword_padding) ... ok
+2026-12-15T21:34:41.2209947Z test_budget (test64_continuation.Continuation64.test_budget) ... ok
+2026-12-15T21:34:41.2210763Z test_families (test64_continuation.Continuation64.test_families) ... ok
+2026-12-15T21:34:41.3294670Z test_groups (test64_continuation.Continuation64.test_groups) ... ok
+2026-12-15T21:34:41.4785051Z test_history (test64_continuation.Continuation64.test_history) ... ok
+2026-12-15T21:34:41.4791842Z test_margin (test64_continuation.Continuation64.test_margin) ... ok
+2026-12-15T21:34:41.5931473Z test_panels (test64_continuation.Continuation64.test_panels) ... ok
+2026-12-15T21:34:41.5935788Z test_pin (test64_continuation.Continuation64.test_pin) ... ok
+2026-12-15T21:34:41.7115815Z test_sampling (test64_continuation.Continuation64.test_sampling) ... ok
+2026-12-15T21:34:41.7903001Z test_archive (test64.Foundation64.test_archive) ... ok
+2026-12-15T21:34:41.7903688Z test_budget (test64.Foundation64.test_budget) ... ok
+2026-12-15T21:34:41.7919780Z test_contrastive_gradient (test64.Foundation64.test_contrastive_gradient) ... ok
+2026-12-15T21:34:41.7920681Z test_families (test64.Foundation64.test_families) ... ok
+2026-12-15T21:34:41.8857011Z test_matched_sampling (test64.Foundation64.test_matched_sampling) ... ok
+2026-12-15T21:34:41.9327805Z test_pairs (test64.Foundation64.test_pairs) ... ok
+2026-12-15T21:34:41.9861978Z test_panels (test64.Foundation64.test_panels) ... ok
+2026-12-15T21:34:42.0667546Z test_shapes (test64.Foundation64.test_shapes) ... ok
+2026-12-15T21:34:42.0945230Z test_archive (test63_continuation.ContinuationTests.test_archive) ... ok
+2026-12-15T21:34:42.0949372Z test_audit_pin (test63_continuation.ContinuationTests.test_audit_pin) ... ok
+2026-12-15T21:34:42.1117574Z test_contrasts (test63_continuation.ContinuationTests.test_contrasts) ... ok
+2026-12-15T21:34:42.1118517Z test_families (test63_continuation.ContinuationTests.test_families) ... ok
+2026-12-15T21:34:42.1189824Z test_ledger (test63_continuation.ContinuationTests.test_ledger) ... ok
+2026-12-15T21:34:42.1522129Z test_sampler (test63_continuation.ContinuationTests.test_sampler) ... ok
+2026-12-15T21:34:42.1865382Z test_pending_queue (test63_continuation.ReviewTests.test_pending_queue) ... ok
+2026-12-15T21:34:42.1951699Z test_archive (test63.Foundation63.test_archive) ... ok
+2026-12-15T21:34:42.2044737Z test_balance (test63.Foundation63.test_balance) ... ok
+2026-12-15T21:34:42.2045318Z test_bounds (test63.Foundation63.test_bounds) ... ok
+2026-12-15T21:34:42.2045873Z test_gate (test63.Foundation63.test_gate) ... ok
+2026-12-15T21:34:42.2065204Z test_inheritance (test63.Foundation63.test_inheritance) ... ok
+2026-12-15T21:34:42.2065918Z test_lexical_families (test63.Foundation63.test_lexical_families) ... ok
+2026-12-15T21:34:42.2100453Z test_pairs (test63.Foundation63.test_pairs) ... ok
+2026-12-15T21:34:42.2243646Z test_shapes (test63.Foundation63.test_shapes) ... ok
+2026-12-15T21:34:42.2244641Z test_template_families (test63.Foundation63.test_template_families) ... ok
+2026-12-15T21:34:42.2274554Z test_unique (test63.Foundation63.test_unique) ... ok
+2026-12-15T21:34:42.3071340Z test_progress (test62.ReviewTests.test_progress) ... ok
+2026-12-15T21:34:42.3103676Z test_archive_guard (test62.RouterTests.test_archive_guard) ... ok
+2026-12-15T21:34:42.3104446Z test_calibration_only (test62.RouterTests.test_calibration_only) ... ok
+2026-12-15T21:34:42.3114936Z test_disjoint_exact (test62.RouterTests.test_disjoint_exact) ... ok
+2026-12-15T21:34:42.3328608Z test_ledger (test62.RouterTests.test_ledger) ... ok
+2026-12-15T21:34:42.3329456Z test_lexical_families (test62.RouterTests.test_lexical_families) ... ok
+2026-12-15T21:34:42.3329935Z test_metrics (test62.RouterTests.test_metrics) ... ok
+2026-12-15T21:34:42.3341629Z test_rehearsal (test62.RouterTests.test_rehearsal) ... ok
+2026-12-15T21:34:42.3342150Z test_rejection (test62.RouterTests.test_rejection) ... ok
+2026-12-15T21:34:42.3500643Z test_shapes (test62.RouterTests.test_shapes) ... ok
+2026-12-15T21:34:42.3511964Z test_template_families (test62.RouterTests.test_template_families) ... ok
+2026-12-15T21:34:42.3540751Z test_training_guard (test62.RouterTests.test_training_guard) ... ok
+2026-12-15T21:34:42.7558677Z test_pending (test61.LedgerTests.test_pending) ... ok
+2026-12-15T21:34:42.8101445Z test_archive_exclusion (test61.PrimitiveTests.test_archive_exclusion) ... ok
+2026-12-15T21:34:42.8859018Z test_compositions_disjoint (test61.PrimitiveTests.test_compositions_disjoint) ... ok
+2026-12-15T21:34:42.8976841Z test_full_length_domain (test61.PrimitiveTests.test_full_length_domain) ... /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3be57af20>
+2026-12-15T21:34:42.8978732Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.8979692Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.8980851Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3be57ae30>
+2026-12-15T21:34:42.8982010Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.8982651Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.8983514Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3be57b100>
+2026-12-15T21:34:42.8984808Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.8985575Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.8986373Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3be7a76a0>
+2026-12-15T21:34:42.8987501Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.8988120Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.8989538Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3c1171120>
+2026-12-15T21:34:42.8990707Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.8991492Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.8992247Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3c1172a70>
+2026-12-15T21:34:42.8993148Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.8993746Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.8994816Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3c1173a60>
+2026-12-15T21:34:42.8995997Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.8996713Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.8997605Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3c11714e0>
+2026-12-15T21:34:42.8998409Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.8999122Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9000274Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3c1172e30>
+2026-12-15T21:34:42.9001656Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9002251Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9003188Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3c1173790>
+2026-12-15T21:34:42.9003942Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9004861Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9006139Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3c1171990>
+2026-12-15T21:34:42.9007698Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9008640Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9009839Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b84dac50>
+2026-12-15T21:34:42.9011223Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9012168Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9013528Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b85294e0>
+2026-12-15T21:34:42.9014900Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9015848Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9017262Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3be57b6a0>
+2026-12-15T21:34:42.9018736Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9019705Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9020960Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8529a80>
+2026-12-15T21:34:42.9022338Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9023280Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9024520Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8529990>
+2026-12-15T21:34:42.9025856Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9026917Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9028102Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8a348b0>
+2026-12-15T21:34:42.9029501Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9030453Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9031667Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8a349a0>
+2026-12-15T21:34:42.9033002Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9033869Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9035282Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3c16364d0>
+2026-12-15T21:34:42.9036839Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9037882Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9039169Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8a34b80>
+2026-12-15T21:34:42.9040424Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9041343Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9042630Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8a34a90>
+2026-12-15T21:34:42.9043996Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9044968Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9046149Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8a34c70>
+2026-12-15T21:34:42.9047558Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9048486Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9049663Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8a34d60>
+2026-12-15T21:34:42.9050972Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9051843Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9053029Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3c11d0130>
+2026-12-15T21:34:42.9054330Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9055202Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9056493Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8529c60>
+2026-12-15T21:34:42.9057806Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9058765Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9060027Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8a353f0>
+2026-12-15T21:34:42.9061329Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9062262Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9063453Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8a35300>
+2026-12-15T21:34:42.9065016Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9065929Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9067219Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8a35120>
+2026-12-15T21:34:42.9068495Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9069547Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9070741Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8a35030>
+2026-12-15T21:34:42.9072204Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9073158Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:42.9074432Z /home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/learn58.py:20: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x77a3b8a34e50>
+2026-12-15T21:34:42.9075801Z   rows.append(dict(id=f'{a}-{b}-{op}',split=split,pair=[a,b],prompt=f'{op}:{x},{y}',answer=answer,op=op))
+2026-12-15T21:34:42.9076947Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-15T21:34:43.2894517Z ok
+2026-12-15T21:34:43.2896856Z test_parser_bounds (test61.PrimitiveTests.test_parser_bounds) ... ok
+2026-12-15T21:34:43.2959248Z test_relative_cache (test61.PrimitiveTests.test_relative_cache) ... ok
+2026-12-15T21:34:43.2962030Z test_router_splits (test61.PrimitiveTests.test_router_splits) ... ok
+2026-12-15T21:34:43.3346292Z test_split_groups (test61.PrimitiveTests.test_split_groups) ... ok
+2026-12-15T21:34:43.4118927Z test_training_guard (test61.PrimitiveTests.test_training_guard) ... ok
+2026-12-15T21:34:43.4497780Z test_unknown_supervised (test61.PrimitiveTests.test_unknown_supervised) ... ok
+2026-12-15T21:34:43.5009408Z test_receipt (test61.ReviewTests.test_receipt) ... ok
+2026-12-15T21:34:43.5070683Z test_tree_queue (test61.ReviewTests.test_tree_queue) ... ok
+2026-12-15T21:34:43.5238748Z test_archive_rehearsal (test60.CopyTests.test_archive_rehearsal) ... ok
+2026-12-15T21:34:43.5380055Z test_cache (test60.CopyTests.test_cache) ... ok
+2026-12-15T21:34:43.5471963Z test_disjoint_groups (test60.CopyTests.test_disjoint_groups) ... ok
+2026-12-15T21:34:43.5580400Z test_rehearsal_exposure (test60.CopyTests.test_rehearsal_exposure) ... ok
+2026-12-15T21:34:43.5763289Z test_scope (test60.CopyTests.test_scope) ... ok
+2026-12-15T21:34:43.5812229Z test_symbol_neutral (test60.CopyTests.test_symbol_neutral) ... ok
+2026-12-15T21:34:43.5901393Z test_targets (test60.CopyTests.test_targets) ... ok
+2026-12-15T21:34:43.5989738Z test_unseen_compositions (test60.CopyTests.test_unseen_compositions) ... ok
+2026-12-15T21:34:43.6074085Z test_unseen_symbols (test60.CopyTests.test_unseen_symbols) ... ok
+2026-12-15T21:34:43.8094880Z test_reservation (test60.LedgerTests.test_reservation) ... ok
+2026-12-15T21:34:43.8187640Z test_queue (test60.ReviewTests.test_queue) ... ok
+2026-12-15T21:34:43.8491490Z test_reconcile (test60.ReviewTests.test_reconcile) ... ok
+2026-12-15T21:34:43.8533949Z test_archive_disjoint (test59.LearningTests.test_archive_disjoint) ... ok
+2026-12-15T21:34:43.8579751Z test_groups (test59.LearningTests.test_groups) ... ok
+2026-12-15T21:34:43.8620894Z test_length_and_style (test59.LearningTests.test_length_and_style) ... ok
+2026-12-15T21:34:43.8661270Z test_novel_symbols (test59.LearningTests.test_novel_symbols) ... ok
+2026-12-15T21:34:43.8661907Z test_operations (test59.LearningTests.test_operations) ... ok
+2026-12-15T21:34:43.8975107Z test_failure (test59.LedgerTests.test_failure) ... ok
+2026-12-15T21:34:43.9559699Z test_persistence (test59.LedgerTests.test_persistence) ... ok
+2026-12-15T21:34:43.9582444Z test_real_gate (test59.ReviewTests.test_real_gate) ... ok
+2026-12-15T21:34:43.9851269Z test_revoked (test59.ReviewTests.test_revoked) ... ok
+2026-12-15T21:34:44.0144904Z test_signed_packet (test59.ReviewTests.test_signed_packet) ... ok
+2026-12-15T21:34:44.0442937Z test_tamper (test59.ReviewTests.test_tamper) ... ok
+2026-12-15T21:34:44.0445261Z test_bad_scale (test58.Integer.test_bad_scale) ... ok
+2026-12-15T21:34:44.0574703Z test_shape_invariance (test58.Integer.test_shape_invariance) ... ok
+2026-12-15T21:34:44.0578750Z test_disjoint_pairs (test58.Learning.test_disjoint_pairs) ... ok
+2026-12-15T21:34:44.0626521Z test_eos (test58.Learning.test_eos) ... ok
+2026-12-15T21:34:44.0750146Z test_guard (test58.Learning.test_guard) ... ok
+2026-12-15T21:34:44.0773554Z test_pin (test58.ReviewTest.test_pin) ... ok
+2026-12-15T21:34:44.1051033Z test_review (test58.ReviewTest.test_review) ... ok
+2026-12-15T21:34:44.1075326Z test_source_tamper (test58.ReviewTest.test_source_tamper) ... ok
+2026-12-15T21:34:44.1329778Z test_cache_size (test57.CacheTests.test_cache_size) ... ok
+2026-12-15T21:34:44.1662822Z test_chunked_prefix (test57.CacheTests.test_chunked_prefix) ... ok
+2026-12-15T21:34:44.2189123Z test_decode (test57.CacheTests.test_decode) ... ok
+2026-12-15T21:34:44.2455401Z test_independent_sessions (test57.CacheTests.test_independent_sessions) ... ok
+2026-12-15T21:34:44.2692856Z test_invalid (test57.CacheTests.test_invalid) ... ok
+2026-12-15T21:34:44.3064835Z test_overflow_atomic (test57.CacheTests.test_overflow_atomic) ... ok
+2026-12-15T21:34:44.3448441Z test_single_token (test57.CacheTests.test_single_token) ... ok
+2026-12-15T21:34:44.3477203Z test_blocked (test57.LedgerTests.test_blocked) ... ok
+2026-12-15T21:34:44.3531164Z test_cap (test57.LedgerTests.test_cap) ... ok
+2026-12-15T21:34:44.3610861Z test_existing_totals (test57.LedgerTests.test_existing_totals) ... ok
+2026-12-15T21:34:44.3658122Z test_pending (test57.LedgerTests.test_pending) ... ok
+2026-12-15T21:34:44.4801072Z test_all_items (test56.ItemsTests.test_all_items) ... ok
+2026-12-15T21:34:44.5396323Z test_blocked (test56.ItemsTests.test_blocked) ... ok
+2026-12-15T21:34:44.6460906Z test_missing_item (test56.ItemsTests.test_missing_item) ... ok
+2026-12-15T21:34:44.7552447Z test_missing_reviewer (test56.ItemsTests.test_missing_reviewer) ... ok
+2026-12-15T21:34:44.8580292Z test_pin (test56.ItemsTests.test_pin) ... ok
+2026-12-15T21:34:44.9647461Z test_revoked (test56.ItemsTests.test_revoked) ... ok
+2026-12-15T21:34:45.0725116Z test_tamper (test56.ItemsTests.test_tamper) ... ok
+2026-12-15T21:34:45.1035563Z test_eos_reject (test56.MemoryTests.test_eos_reject) ... ok
+2026-12-15T21:34:45.1177845Z test_schedule (test56.MemoryTests.test_schedule) ... ok
+2026-12-15T21:34:45.1198590Z test_scope (test56.MemoryTests.test_scope) ... ok
+2026-12-15T21:34:46.5965232Z test_weighted_gradient (test56.MemoryTests.test_weighted_gradient) ... ok
+2026-12-15T21:34:46.6394635Z test_bucket_conservation (test55.BatchTests.test_bucket_conservation) ... ok
+2026-12-15T21:34:46.6401172Z test_fixture_guard (test55.BatchTests.test_fixture_guard) ... ok
+2026-12-15T21:34:46.6669298Z test_sdpa_reference (test55.BatchTests.test_sdpa_reference) ... ok
+2026-12-15T21:34:46.7462865Z test_expiry (test55.ReviewTests.test_expiry) ... ok
+2026-12-15T21:34:46.8315172Z test_missing_role (test55.ReviewTests.test_missing_role) ... ok
+2026-12-15T21:34:46.8902849Z test_permissions (test55.ReviewTests.test_permissions) ... ok
+2026-12-15T21:34:46.9492714Z test_real_gate (test55.ReviewTests.test_real_gate) ... ok
+2026-12-15T21:34:47.0073026Z test_registry_pin (test55.ReviewTests.test_registry_pin) ... ok
+2026-12-15T21:34:47.0820785Z test_scope_tamper (test55.ReviewTests.test_scope_tamper) ... ok
+2026-12-15T21:34:47.1655594Z test_signature_tamper (test55.ReviewTests.test_signature_tamper) ... ok
+2026-12-15T21:34:47.2537218Z test_signatures_only (test55.ReviewTests.test_signatures_only) ... ok
+2026-12-15T21:34:49.4887536Z test_tree (test55.TreeTests.test_tree) ... ok
+2026-12-15T21:34:50.9145864Z test_checkpoint_binding (test54.LedgerTests.test_checkpoint_binding) ... ok
+2026-12-15T21:34:51.1954016Z test_cpu_and_caps (test54.LedgerTests.test_cpu_and_caps) ... ok
+2026-12-15T21:34:52.2496715Z test_cpu_probe (test54.LedgerTests.test_cpu_probe) ... ok
+2026-12-15T21:34:52.2556765Z test_crash (test54.LedgerTests.test_crash) ... ok
+2026-12-15T21:34:52.2608874Z test_overrun (test54.LedgerTests.test_overrun) ... ok
+2026-12-15T21:34:52.2760640Z test_plateau (test54.LedgerTests.test_plateau) ... ok
+2026-12-15T21:34:52.2784524Z test_real_gate (test54.LedgerTests.test_real_gate) ... ok
+2026-12-15T21:34:52.2877239Z test_repeated_checkpoint (test54.LedgerTests.test_repeated_checkpoint) ... ok
+2026-12-15T21:34:52.2933682Z test_validation_binding (test54.LedgerTests.test_validation_binding) ... ok
+2026-12-15T21:34:52.3568709Z test_extra_group (test54.TokenTests.test_extra_group) ... ok
+2026-12-15T21:34:52.3576297Z test_fit_gate (test54.TokenTests.test_fit_gate) ... ok
+2026-12-15T21:34:52.3577664Z test_histogram (test54.TokenTests.test_histogram) ... ok
+2026-12-15T21:34:52.3581239Z test_manifest (test54.TokenTests.test_manifest) ... ok
+2026-12-15T21:34:52.7282350Z test_rank_oracle (test54.TokenTests.test_rank_oracle) ... ok
+2026-12-15T21:34:52.7303292Z test_roundtrip (test54.TokenTests.test_roundtrip) ... ok
+2026-12-15T21:34:52.7316723Z test_budget (test_model.Tests.test_budget) ... ok
+2026-12-15T21:34:52.7358490Z test_causal_future_invariance (test_model.Tests.test_causal_future_invariance) ... ok
+2026-12-15T21:34:52.7640761Z test_checkpoint_roundtrip (test_model.Tests.test_checkpoint_roundtrip) ... ok
+2026-12-15T21:34:52.7649420Z test_context_no_truncation (test_model.Tests.test_context_no_truncation) ... ok
+2026-12-15T21:34:52.7657711Z test_empty_loss_rejected (test_model.Tests.test_empty_loss_rejected) ... ok
+2026-12-15T21:34:52.7670298Z test_eos_stopping (test_model.Tests.test_eos_stopping) ... ok
+2026-12-15T21:34:52.7682520Z test_eos_weight_and_gradient (test_model.Tests.test_eos_weight_and_gradient) ... ok
+2026-12-15T21:34:52.7692987Z test_fit_rejects_validation (test_model.Tests.test_fit_rejects_validation) ... ok
+2026-12-15T21:34:52.7700829Z test_invalid_tokenizer (test_model.Tests.test_invalid_tokenizer) ... ok
+2026-12-15T21:34:52.7709837Z test_padding_mask (test_model.Tests.test_padding_mask) ... ok
+2026-12-15T21:34:52.7718228Z test_response_mask_alignment (test_model.Tests.test_response_mask_alignment) ... ok
+2026-12-15T21:34:52.7725769Z test_roles_not_text (test_model.Tests.test_roles_not_text) ... ok
+2026-12-15T21:34:52.7734919Z test_split_guard (test_model.Tests.test_split_guard) ... ok
+2026-12-15T21:34:52.7745333Z test_tokenizer_deterministic (test_model.Tests.test_tokenizer_deterministic) ... ok
+2026-12-15T21:34:52.7769131Z test_train_guard (test_model.Tests.test_train_guard) ... ok
+2026-12-15T21:34:52.7778261Z test_unicode_roundtrip (test_model.Tests.test_unicode_roundtrip) ... ok
+2026-12-15T21:34:52.7778702Z 
+2026-12-15T21:34:52.7779111Z ----------------------------------------------------------------------
+2026-12-15T21:34:52.7779648Z Ran 323 tests in 27.000s
+2026-12-15T21:34:52.7779862Z 
+2026-12-15T21:34:52.7779989Z OK
+2026-12-15T21:35:16.2918809Z {"panels": {"snli/test": 600, "paws/test": 400, "snli/validation": 600, "paws/validation": 400, "snli/train": 9000, "paws/train": 6000}, "sources": {"snli": {"url": "https://archive.nyu.edu/bitstream/2451/41728/2/snli_1.0.zip", "sha256": "afb3d70a5af5d8de0d9d81e2637e0fb8c22d1235c2749d83125ca43dab0dbd3e", "bytes": 94550081}, "paws/train": {"url": "https://huggingface.co/datasets/google-research-datasets/paws/resolve/161ece9501cf0a11f3e48bd356eaa82de46d6a09/labeled_final/train-00000-of-00001.parquet", "sha256": "8dc9ad3e5f30ad9a86b290fe236d528ef23a5751fec9a35d99cbacf68ba277cf", "bytes": 8433884}, "paws/validation": {"url": "https://huggingface.co/datasets/google-research-datasets/paws/resolve/161ece9501cf0a11f3e48bd356eaa82de46d6a09/labeled_final/validation-00000-of-00001.parquet", "sha256": "7760d829453764ba342a6f562809a8ed21c2c3eec3fd9ffa544089f145d42f6d", "bytes": 1230379}, "paws/test": {"url": "https://huggingface.co/datasets/google-research-datasets/paws/resolve/161ece9501cf0a11f3e48bd356eaa82de46d6a09/labeled_final/test-00000-of-00001.parquet", "sha256": "ae342ff12bb84b84b95f468abf5db6cb7c7bd578271299fe9c99be75b8132f4d", "bytes": 1235128}}, "manifest_sha256": "75c1aba51db009da6c1fe1c7313468a9a64c5c57047b7345698ed7dfa8017cc8"}
+2026-12-15T21:35:31.4499732Z F68_CORPUS {"counts": {"hans/test": 600, "mnli/validation_mismatched": 450, "mnli/validation_matched": 450, "mnli/train": 5400}, "sha256": "079dc4aeeba2bb99f54b52a7644da19abe843cc853460af07158d0259e124809", "source_files": {"mnli/train": {"url": "https://huggingface.co/datasets/nyu-mll/multi_nli/resolve/da70db2af9d09693783c3320c4249840212ee221/data/train-00000-of-00001.parquet", "sha256": "1c1de03640b168e410aabfca19e7cc2f3dfcd7f0e126e935674e56fb102c4529", "bytes": 213961663}, "mnli/validation_matched": {"url": "https://huggingface.co/datasets/nyu-mll/multi_nli/resolve/da70db2af9d09693783c3320c4249840212ee221/data/validation_matched-00000-of-00001.parquet", "sha256": "350c26950b55f460b50d36c76aef87d64b49c78812d7abf7bf97e5fede10f186", "bytes": 4938568}, "mnli/validation_mismatched": {"url": "https://huggingface.co/datasets/nyu-mll/multi_nli/resolve/da70db2af9d09693783c3320c4249840212ee221/data/validation_mismatched-00000-of-00001.parquet", "sha256": "6b0e1231cebedd255000a7d1732af37ad0500902239db625e231ed77c0c8f2f8", "bytes": 5104992}, "hans/test": {"url": "https://huggingface.co/datasets/tasksource/hans/resolve/8f107047d34fdfb57abfde38ec5196d63f7dee33/data/test-00000-of-00001.parquet", "sha256": "c23fa1a4c1268eb6caf91c96551fb16910a668c604aca717fa9012816ccbf93d", "bytes": 403627}}}
+2026-12-15T21:35:32.3680454Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:35:32.3681742Z  * branch            f39b0ea55c5a686a74d903d0ed676366836641cb -> FETCH_HEAD
+2026-12-15T21:35:32.3738583Z audit.json: OK
+2026-12-15T21:35:32.3739148Z execution-source.txt: OK
+2026-12-15T21:35:33.6834087Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:35:33.6834702Z  * branch            86c79f3a0e90d8cd31ffab8058bb7d43cf3e351d -> FETCH_HEAD
+2026-12-15T21:35:33.6883608Z ./audit.json: OK
+2026-12-15T21:35:33.6884188Z execution-source.txt: OK
+2026-12-15T21:36:18.4381206Z F70_CORPUS {"stats": {"snli": {"available": {"full": [8039, 335, 113], "high": [12312, 5146, 4490], "ordinary": [67267, 90441, 86632]}, "complete_premises": 48799, "strata": {"matched": 3000, "full": 452, "high": 1500, "ordinary": 1028}, "scan": {"scanned": 550152, "eligible": 274775, "blocked": 253981, "ineligible": 21152, "duplicate": 244}, "unique": 17484, "unique_syntax_tags": [211425, 41798, 29588, 59651]}, "mnli": {"available": {"full": [2515, 90, 190], "high": [5518, 704, 2426], "ordinary": [29885, 36818, 35344]}, "complete_premises": 27309, "strata": {"matched": 3000, "full": 360, "high": 1500, "ordinary": 1120}, "scan": {"scanned": 392702, "eligible": 113490, "ineligible": 262293, "blocked": 16882, "duplicate": 37}, "unique": 16704, "unique_syntax_tags": [175367, 44456, 35141, 52682]}, "paws": {"available": [9692, 8574], "crossings": [5706, 2983], "scan": {"scanned": 49401, "ineligible": 17936, "blocked": 19152, "eligible": 12290, "duplicate": 23}, "unique": 11960, "previously_selected": 3979}}, "fresh": {"snli": 294, "paws": 240}, "digest": "74b88b72ca5dddfee2ec0c9844df27f08b79f8412d5772f4d659e0c6dc2ec2c3"}
+2026-12-15T21:36:19.8432585Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:36:19.8433421Z  * branch            5a51c07433826494f7ffe30fe531bfffec0be424 -> FETCH_HEAD
+2026-12-15T21:36:19.8494323Z ./manifest.json: OK
+2026-12-15T21:36:20.7470578Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:36:20.7471204Z execution-source.txt: OK
+2026-12-15T21:36:20.7472019Z  * branch            06060fb8ebb6f02bbe81c7ab8268d5a3800936aa -> FETCH_HEAD
+2026-12-15T21:36:20.7524689Z ./audit.json: OK
+2026-12-15T21:36:20.7525197Z execution-source.txt: OK
+2026-12-15T21:36:29.7269167Z F71_CORPUS 530e618006e7a8acafcda8115013eed695d1f2d47d2b8ee41345a2dd1429ecfa 997 160 540 400
+2026-12-15T21:36:31.0101668Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:36:31.0102421Z  * branch            66f9c9a68e09df5864b61e1e55d9d2efe1a6605d -> FETCH_HEAD
+2026-12-15T21:36:31.0166310Z ./manifest.json: OK
+2026-12-15T21:36:31.0166874Z execution-source.txt: OK
+2026-12-15T21:36:32.1542629Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:36:32.1543179Z  * branch            a23efade6dd35488351a814a92678269b8004344 -> FETCH_HEAD
+2026-12-15T21:36:32.1597253Z ./audit.json: OK
+2026-12-15T21:36:32.1597683Z execution-source.txt: OK
+2026-12-15T21:36:32.1623956Z /home/runner/work/_temp/otl-inputs/research/otl-ai/foundation71/audit-output/audit.json: OK
+2026-12-15T21:36:33.6275648Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:36:33.6276628Z  * branch            e61db350504054660c684b89a492128eb4e2eb76 -> FETCH_HEAD
+2026-12-15T21:36:33.6325686Z reconciliation.json: OK
+2026-12-15T21:36:33.6326273Z execution-source.txt: OK
+2026-12-15T21:36:33.6351844Z /home/runner/work/_temp/otl-inputs/research/otl-ai/foundation72/closure-output/reconciliation.json: OK
+2026-12-15T21:36:34.9691106Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:36:34.9691735Z  * branch            b5d182058497c58c00820485b7d51e36debb168f -> FETCH_HEAD
+2026-12-15T21:36:34.9741878Z reconciliation.json: OK
+2026-12-15T21:36:34.9742491Z verified-pins.txt: OK
+2026-12-15T21:36:34.9743000Z execution-source.txt: OK
+2026-12-15T21:36:34.9768964Z /home/runner/work/_temp/otl-inputs/research/otl-ai/foundation73/closure-output/reconciliation.json: OK
+2026-12-15T21:36:36.3536786Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:36:36.3537564Z  * branch            e139848d9cb60c9a43b48eba5196233e7c12f6c7 -> FETCH_HEAD
+2026-12-15T21:36:36.3586767Z reconciliation.json: OK
+2026-12-15T21:36:36.3587325Z verified-pins.txt: OK
+2026-12-15T21:36:36.3587808Z execution-source.txt: OK
+2026-12-15T21:36:36.3612674Z /home/runner/work/_temp/otl-inputs/research/otl-ai/foundation74/closure-output/reconciliation.json: OK
+2026-12-15T21:36:37.4324339Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:36:37.4325366Z  * branch            6c03e37a3485bea6230771308046038806d10b23 -> FETCH_HEAD
+2026-12-15T21:36:37.8214415Z From https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:36:37.8215182Z  * branch            3693c8c056e23f3355b25a2577c5dc00a2b14630 -> FETCH_HEAD
+2026-12-15T21:36:37.8295374Z manifest.json: OK
+2026-12-15T21:36:37.8296565Z execution-source.txt: OK
+2026-12-15T21:36:37.8731794Z test_equal (test76_preflight.NumericalGate.test_equal) ... ok
+2026-12-15T21:36:37.8733379Z test_gradient_drift (test76_preflight.NumericalGate.test_gradient_drift) ... ok
+2026-12-15T21:36:37.8734544Z test_no_optimizer_updates (test76_preflight.NumericalGate.test_no_optimizer_updates) ... ok
+2026-12-15T21:36:37.8735755Z test_runtime_rejection (test76_preflight.NumericalGate.test_runtime_rejection) ... ok
+2026-12-15T21:36:37.8736283Z 
+2026-12-15T21:36:37.8736669Z ----------------------------------------------------------------------
+2026-12-15T21:36:37.8737080Z Ran 4 tests in 0.001s
+2026-12-15T21:36:37.8737296Z 
+2026-12-15T21:36:37.8737454Z OK
+2026-12-15T21:36:39.4707920Z remote: 
+2026-12-15T21:36:39.4708709Z remote: Create a pull request for 'research/flash76-reserved-a' on GitHub by visiting:        
+2026-12-15T21:36:39.4709639Z remote:      https://github.com/jonnyt123/ChatOTL/pull/new/research/flash76-reserved-a        
+2026-12-15T21:36:39.4710364Z remote: 
+2026-12-15T21:36:39.4722825Z To https://github.com/jonnyt123/ChatOTL
+2026-12-15T21:36:39.4723658Z  * [new branch]      e3384fd10525d8f3adb4a174e861e5c2ce839271 -> research/flash76-reserved-a
+2026-12-15T21:37:01.0974082Z Traceback (most recent call last):
+2026-12-15T21:37:01.0979378Z   File "/home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/language76.py", line 85, in <module>
+2026-12-15T21:37:01.0980152Z     main(*sys.argv[1:])
+2026-12-15T21:37:01.0980472Z     ~~~~^^^^^^^^^^^^^^^
+2026-12-15T21:37:01.0981021Z   File "/home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/language76.py", line 43, in main
+2026-12-15T21:37:01.0981586Z     held,probe,schedules,scope=inputs(source,pin)
+2026-12-15T21:37:01.0982004Z                                ~~~~~~^^^^^^^^^^^^
+2026-12-15T21:37:01.0982556Z   File "/home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/language76.py", line 30, in inputs
+2026-12-15T21:37:01.0983229Z     require(manifest==json.loads(pathlib.Path(pin).read_bytes()),'immutable evaluation panel')
+2026-12-15T21:37:01.0983786Z     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-15T21:37:01.0984685Z   File "/home/runner/work/ChatOTL/ChatOTL/research/otl-ai/flash_m0/model.py", line 13, in require
+2026-12-15T21:37:01.0985270Z     if not condition:raise ValueError(message)
+2026-12-15T21:37:01.0985681Z                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-15T21:37:01.0986142Z ValueError: immutable evaluation panel
+2026-12-15T21:37:01.5631749Z ##[error]Process completed with exit code 1.
+2026-12-15T21:37:01.5774195Z Post job cleanup.
+2026-12-15T21:37:01.6634395Z [command]/usr/bin/git version
+2026-12-15T21:37:01.6681282Z git version 2.56.1
+2026-12-15T21:37:01.6723631Z Temporarily overriding HOME='/home/runner/work/_temp/5ff4580e-14bb-4023-8f82-0dcdf7117947' before making global git config changes
+2026-12-15T21:37:01.6725119Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-15T21:37:01.6729429Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ChatOTL/ChatOTL
+2026-12-15T21:37:01.6768791Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-15T21:37:01.6804011Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-15T21:37:01.7060904Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-15T21:37:01.7102278Z http.https://github.com/.extraheader
+2026-12-15T21:37:01.7143857Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-15T21:37:01.7178514Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-15T21:37:01.7617437Z Cleaning up orphan processes
+2026-12-15T21:37:01.7938304Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
