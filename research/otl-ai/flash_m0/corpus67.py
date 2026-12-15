@@ -48,9 +48,8 @@ def snli_rows(path,split):
         with z.open(member) as f:
             for i,line in enumerate(f):
                 x=json.loads(line);label=x['gold_label']
-                if label not in LABELS['snli']:continue
                 group=x['captionID'].split('#',1)[0];require(bool(group),'source image ID')
-                yield dict(source='snli',split=split,index=i,id=x['pairID'],group=group,a=x['sentence1'],b=x['sentence2'],label=LABELS['snli'].index(label))
+                yield dict(source='snli',split=split,index=i,id=x['pairID'],group=group,a=x['sentence1'],b=x['sentence2'],label=LABELS['snli'].index(label) if label in LABELS['snli'] else -1)
 def paws_rows(path,split):
     import pyarrow.parquet as pq
     with pq.ParquetFile(path) as f:
@@ -75,6 +74,7 @@ def select(rows,source,split,blocked,groups,cap):
     heaps=[[] for _ in LABELS[source]];seen=set();counts=collections.Counter()
     for row in rows:
         counts['scanned']+=1
+        if not 0<=row['label']<len(heaps):counts['unresolved_label']+=1;continue
         if not eligible(row):counts['length_or_text']+=1;continue
         if keys(row)&blocked or (groupkey(row) and groupkey(row) in groups):counts['quarantined']+=1;continue
         k=pairkey(row)
@@ -120,18 +120,19 @@ def build(read,history,cap=CAP):
             require(not (s&ps or g&pg or pairs&pp),f'cross-panel overlap {name}/{n}')
         allsets.append((name,s,g,pairs))
     return selected,counts
-def main(cache,out,history_path):
+def main(cache,out,history_path,challenge_path):
     cache=pathlib.Path(cache);cache.mkdir(parents=True,exist_ok=True);out=pathlib.Path(out);out.mkdir(parents=True,exist_ok=False)
     sources={'snli':fetch(SNLI_URL,SNLI_SHA,cache/'snli.zip',100_000_000,SNLI_SIZE)}
     for split,sha in PAWS_SHA.items():
         url=f'https://huggingface.co/datasets/google-research-datasets/paws/resolve/{PAWS_REV}/labeled_final/{split}-00000-of-00001.parquet'
         sources['paws/'+split]=fetch(url,sha,cache/('paws-'+split+'.parquet'),20_000_000)
     history_bytes=pathlib.Path(history_path).read_bytes();history_rows=json.loads(history_bytes)
-    history={sentkey(z['text']) for z in history_rows if z['split']!='train'}
+    challenge_bytes=pathlib.Path(challenge_path).read_bytes()
+    history={sentkey(z['text']) for z in history_rows if z['split']!='train'}|{sentkey(z['text']) for z in json.loads(challenge_bytes)}
     def read(source,split):
         return snli_rows(cache/'snli.zip',split) if source=='snli' else paws_rows(cache/('paws-'+split+'.parquet'),split)
     selected,counts=build(read,history)
-    manifest=dict(schema='F67-corpus-v1',provenance=PROVENANCE,source_files=sources,historical_fixture_sha256=digest(history_bytes),historical_holdout_hashes=len(history),max_utf8_bytes=WIDTH,selection='deterministic per-class hash; official splits; full official heldout sentence/image quarantine; no raw text retained remotely',counts=counts,panels={k:[row_manifest(z) for z in a] for k,a in selected.items()},training_admission=0,optimizer_updates=0)
+    manifest=dict(schema='F67-corpus-v1',provenance=PROVENANCE,source_files=sources,historical_fixture_sha256=digest(history_bytes),historical_challenge_sha256=digest(challenge_bytes),historical_holdout_hashes=len(history),max_utf8_bytes=WIDTH,selection='deterministic per-class hash; official splits; full official heldout sentence/image quarantine; no raw text retained remotely',counts=counts,panels={k:[row_manifest(z) for z in a] for k,a in selected.items()},training_admission=0,optimizer_updates=0)
     (out/'manifest.json').write_bytes(canonical(manifest))
     # Local-only bytes: future learning independently reconstructs and compares
     # this manifest against the immutable retained acquisition commit.
