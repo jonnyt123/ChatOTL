@@ -1,6 +1,6 @@
 {
   "milestone": "Foundation68 contextual language interaction",
-  "status": "licensed corpus acquired and retained; learning workflow active; training completion unverified; promotion blocked",
+  "status": "licensed corpus verified; remote learning reservation verified; learning in progress; promotion blocked",
   "parent": {
     "foundation67_closed": "bd49f7d21f774fb287e4534f850c2acc1f43c512",
     "foundation67_audit": "dc99793d36c58dbba87ea04c4aabd8d9481c4d16",
@@ -52,12 +52,19 @@
     "configured_positions": 46540800,
     "positions_per_update": 7680,
     "reservation_ref": "research/flash68-reserved",
-    "reservation_verified": false,
-    "completed_primary_updates_verified": 0
+    "reservation_verified": true,
+    "completed_primary_updates_verified": 0,
+    "reservation": "30f98ded8a58db34f392d3b3c73a3367ade72d2c",
+    "reserved_primary_updates": 6000,
+    "reserved_replay_updates": 60,
+    "reserved_positions": 46540800,
+    "pre_reservation_checks": "workflow reached reservation after mandatory regression, exact corpus reconstruction and parent restoration; exact test log pending"
   },
   "audit": {
     "source": "2743c286bfec5cda2ac996af7c50f3f37a404c63",
-    "status": "auditor implemented; pending retained checkpoints"
+    "status": "pin-gated workflow prepared; awaiting immutable retained output; not executed",
+    "workflow_commit": "addffe44644ef972ae1e9b7be9a4428ee08bde46",
+    "trigger_pin": "research/otl-ai/foundation68/audit-input.txt"
   },
   "budget": {
     "max_arms": 4,
@@ -67,7 +74,8 @@
     "cpu_cap_seconds": 43200,
     "process_cpu_cap_seconds": 3600,
     "additional_training_authorized": false,
-    "reason": "single bounded experiment; no duplicate reserved workload"
+    "reason": "one-time remote reservation established; no duplicate training authorized",
+    "unallocated_positions": 2611200
   },
   "qualification": {
     "valid_acceptance_min": 0.7,
