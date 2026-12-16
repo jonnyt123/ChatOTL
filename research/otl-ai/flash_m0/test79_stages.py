@@ -38,3 +38,14 @@ class RootParity(unittest.TestCase):
         second = v.double() * .999 + x.double().square() * (1 - .999)
         scalar = torch.tensor([math.sqrt(z) for z in second.tolist()], dtype=torch.float64)
         self.assertEqual(trace['sqrt'], fp(scalar))
+
+    def test_untraced_path(self):
+        from language79 import WORK
+        self.assertEqual(WORK['primary'] + WORK['replay'], 24000)
+        self.assertEqual(WORK['positions'], 24000 * 2048)
+        w = torch.linspace(-1, 1, 513)
+        for step in (1, 5960, 5980):
+            args = (w, w.square(), w, w.abs(), step, 'expression_fp64')
+            stored, trace = transition(*args, fingerprints=False)
+            self.assertIsNone(trace)
+            self.assertTrue(equal(stored, transition(*args)[0]))

@@ -17,7 +17,7 @@ MODES=('expression_fp32','expression_fp64','native_primitives')
 STAGES=('first_moment','second_moment','sqrt','denominator','decayed_weight','quotient','scaled_delta','candidate','stored_first','stored_second','stored_weight')
 
 @torch.no_grad()
-def transition(w,g,m,v,step,mode):
+def transition(w,g,m,v,step,mode,*,fingerprints=True):
     require(mode in MODES and type(step) is int and step>0,'transition mode or step')
     require(all(t.dtype==torch.float32 and t.shape==w.shape and torch.isfinite(t).all() for t in (w,g,m,v)),'transition inputs')
     require(bool((v>=0).all()),'negative second moment')
@@ -46,6 +46,8 @@ def transition(w,g,m,v,step,mode):
     delta=(lr/bc1)*quotient
     candidate=dw.addcdiv(mm,denom,value=-lr/bc1) if mode=='native_primitives' else dw-delta
     stored=tuple(t.float() for t in (mm,vv,candidate))
+    if not fingerprints:
+        return stored,None
     values=(mm,vv,root,denom,dw,quotient,delta,candidate,*stored)
     return stored,{k:n.fp(t) for k,t in zip(STAGES,values,strict=True)}
 
