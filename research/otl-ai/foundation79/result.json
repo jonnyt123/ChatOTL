@@ -276,5 +276,109 @@
     "Hypothetical arithmetic, not actual PyTorch AdamW step; historical cause not proven.",
     "Profile changes are bundled; isolate individual arithmetic and runtime settings before a sustained experiment.",
     "No additional training reservation."
-  ]
+  ],
+  "extended_stage_diagnostics": {
+    "source": "f428d42c0cb566dd3d5f05e69d17302b0c80c247",
+    "run": 49729802208,
+    "replicas": {
+      "a": {
+        "job": 153192953312,
+        "retained": "82d1cffb2d93d5a3cdac5fe9f0f06f6b924e2978",
+        "tests_passed": 331
+      },
+      "b": {
+        "job": 153192953548,
+        "retained": "38cd54bb429df3f39a5f08c6b19723f2e86f2a89",
+        "tests_passed": 331
+      }
+    },
+    "comparison": {
+      "job": 153194849839,
+      "retained": "a9b2df8d04472d40ed8c9dbbe2b2ac3b6ec32481",
+      "sha256": "0c0b940dbd47ccd626a9c267e6b3dca0b154cd71df3adc177cd1b439d94c7c4d",
+      "result": {
+        "vendors": [
+          "GenuineIntel",
+          "GenuineIntel"
+        ],
+        "models": [
+          "Intel(R) Xeon(R) 6975P-C",
+          "INTEL(R) XEON(R) PLATINUM 8573C"
+        ],
+        "cross_vendor": false,
+        "profiles": {
+          "controlled": {
+            "modes": {
+              "expression_fp32": {
+                "first_divergence": {},
+                "stage_mismatches": {},
+                "case_mismatches": 0,
+                "stored_parameter_mismatches": 0
+              },
+              "expression_fp64": {
+                "first_divergence": {},
+                "stage_mismatches": {},
+                "case_mismatches": 0,
+                "stored_parameter_mismatches": 0
+              },
+              "native_primitives": {
+                "first_divergence": {},
+                "stage_mismatches": {},
+                "case_mismatches": 0,
+                "stored_parameter_mismatches": 0
+              }
+            },
+            "gradient_mismatches": 0,
+            "reference_matches": [
+              16,
+              16
+            ]
+          },
+          "portable": {
+            "modes": {
+              "expression_fp32": {
+                "first_divergence": {},
+                "stage_mismatches": {},
+                "case_mismatches": 0,
+                "stored_parameter_mismatches": 0
+              },
+              "expression_fp64": {
+                "first_divergence": {},
+                "stage_mismatches": {},
+                "case_mismatches": 0,
+                "stored_parameter_mismatches": 0
+              },
+              "native_primitives": {
+                "first_divergence": {},
+                "stage_mismatches": {},
+                "case_mismatches": 0,
+                "stored_parameter_mismatches": 0
+              }
+            },
+            "gradient_mismatches": 0,
+            "reference_matches": [
+              16,
+              16
+            ]
+          }
+        },
+        "portable_extended_preflight_qualified": false,
+        "sustained_reproduction_qualified": false,
+        "optimizer_updates": 0,
+        "training_admission": 0,
+        "promotion": false
+      }
+    },
+    "shared_hashes": {
+      "controlled": "bc2153889670fb3318546636b1da035c7a842ba63d3f1ee1647bd71108f4bde9",
+      "portable": "c9f7f8c9815ebbd63fdc56e823ccc4eeb5db8117e0fd931ff6d67ffe81f4a230"
+    },
+    "case_executions": 144,
+    "reference_matches": 64,
+    "optimizer_updates": 0,
+    "training_admission": 0,
+    "promotion": false,
+    "extended_cross_vendor_qualified": false,
+    "sustained_reproduction_qualified": false
+  }
 }
