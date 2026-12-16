@@ -1,0 +1,182 @@
+{
+  "source": "aeaccf14ca76434db7e4fd677c706506df47a6c4",
+  "probes": {
+    "anchor-a": {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Xeon(R) 6975P-C",
+      "sha256": {
+        "controlled.json": "bc2153889670fb3318546636b1da035c7a842ba63d3f1ee1647bd71108f4bde9",
+        "portable.json": "c9f7f8c9815ebbd63fdc56e823ccc4eeb5db8117e0fd931ff6d67ffe81f4a230",
+        "cpu.txt": "3d9601a374bc3faf0c92865c7dfdd07f45e654ae6742304cea818ce3e5a7bdb4",
+        "execution-source.txt": "90e8751bd653a848b6495fd49051890e01178d3664920c5df49ca624c3c941c6"
+      },
+      "references": {
+        "controlled": 16,
+        "portable": 16
+      },
+      "equivalent_to": "anchor-a"
+    },
+    "anchor-b": {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 7763 64-Core Processor",
+      "sha256": {
+        "controlled.json": "02ce83dfcaf98f9918e527c862e30683dbff7f65f6bf2d8c8308311fc739d208",
+        "portable.json": "7e8c149a7d480e3cbe37860114c8326bc60f98d989538a7f959c35812bef9970",
+        "cpu.txt": "4476e601951bb5e5dc85ca4b9d2e3bc795bb83c0d4e62b8d9f2bdec6659b0e7a",
+        "execution-source.txt": "90e8751bd653a848b6495fd49051890e01178d3664920c5df49ca624c3c941c6"
+      },
+      "references": {
+        "controlled": 0,
+        "portable": 16
+      },
+      "equivalent_to": "anchor-b"
+    }
+  },
+  "distinct_profile_pairs": [
+    {
+      "intel": "anchor-a",
+      "amd": "anchor-b",
+      "profiles": {
+        "controlled": {
+          "modes": {
+            "expression_fp32": {
+              "first_divergence": {
+                "sqrt": 383
+              },
+              "stage_mismatches": {
+                "sqrt": 383,
+                "denominator": 383,
+                "quotient": 380,
+                "scaled_delta": 376,
+                "candidate": 187,
+                "stored_weight": 187
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 187
+            },
+            "expression_fp64": {
+              "first_divergence": {
+                "sqrt": 320
+              },
+              "stage_mismatches": {
+                "sqrt": 320,
+                "denominator": 320,
+                "quotient": 314,
+                "scaled_delta": 311,
+                "candidate": 126
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 0
+            },
+            "native_primitives": {
+              "first_divergence": {
+                "sqrt": 381
+              },
+              "stage_mismatches": {
+                "sqrt": 381,
+                "denominator": 381,
+                "quotient": 380,
+                "scaled_delta": 376,
+                "candidate": 189,
+                "stored_weight": 189
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 189
+            }
+          },
+          "gradient_mismatches": 0,
+          "reference_matches": [
+            16,
+            0
+          ],
+          "loss_exact": 36,
+          "gradients_exact": 36,
+          "clip_norm_exact": 36,
+          "reference_norm_exact": 36,
+          "fp64_candidates_exact": 36
+        },
+        "portable": {
+          "modes": {
+            "expression_fp32": {
+              "first_divergence": {
+                "sqrt": 385
+              },
+              "stage_mismatches": {
+                "sqrt": 385,
+                "denominator": 385,
+                "quotient": 383,
+                "scaled_delta": 381,
+                "candidate": 185,
+                "stored_weight": 185
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 185
+            },
+            "expression_fp64": {
+              "first_divergence": {
+                "sqrt": 322
+              },
+              "stage_mismatches": {
+                "sqrt": 322,
+                "denominator": 322,
+                "quotient": 320,
+                "scaled_delta": 316,
+                "candidate": 125
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 0
+            },
+            "native_primitives": {
+              "first_divergence": {
+                "sqrt": 383
+              },
+              "stage_mismatches": {
+                "sqrt": 383,
+                "denominator": 383,
+                "quotient": 380,
+                "scaled_delta": 377,
+                "candidate": 188,
+                "stored_weight": 188
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 188
+            }
+          },
+          "gradient_mismatches": 0,
+          "reference_matches": [
+            16,
+            16
+          ],
+          "loss_exact": 36,
+          "gradients_exact": 36,
+          "clip_norm_exact": 36,
+          "reference_norm_exact": 36,
+          "fp64_candidates_exact": 36
+        }
+      },
+      "qualified": false
+    }
+  ],
+  "portable_extended_preflight_qualified": false,
+  "optimizer_updates": 0,
+  "sustained_reproduction_qualified": false,
+  "promotion": false,
+  "run": 49761588552,
+  "ci": {
+    "anchor-b": {
+      "job": 153297574681,
+      "retained": "e0f212ece2c9eff301207632933e480ea4b5049f",
+      "tests_passed": 337
+    },
+    "anchor-a": {
+      "job": 153297575449,
+      "retained": "dcf70b4d81b52ec0796a5736dbc144aba4b42992",
+      "tests_passed": 337
+    }
+  },
+  "comparison": {
+    "job": 153300463368,
+    "retained": "04d6f32896c922fdd0144880a2c450d1dedfd6ed",
+    "sha256": "72762dea562832bc34cb8b72d45a49f40708eec969da854e1c3d166ba5067685"
+  }
+}

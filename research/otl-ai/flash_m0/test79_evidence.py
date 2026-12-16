@@ -36,3 +36,33 @@ class HistoricalEvidence(unittest.TestCase):
         self.old['trace'] = 'other'
         with self.assertRaisesRegex(ValueError, 'scope'):
             reconcile(self.data, self.old)
+
+
+class RepairInvariants(unittest.TestCase):
+    def setUp(self):
+        from copy import deepcopy
+        mode = 'expression_fp64'
+        stage = dict(first_moment='m', second_moment='v', decayed_weight='d', sqrt='s')
+        entry = dict(initial='w', inputs='x', rng_before='a', rng_after='b', gradients='g',
+                     loss='l', candidates={mode: ['m','v','w']}, stages={mode: {'t': stage}})
+        self.old = dict(trace='trace', cases={'k': entry})
+        self.new = deepcopy(self.old)
+        self.entry = self.new['cases']['k']
+        self.stage = self.entry['stages'][mode]['t']
+
+    def test_root_can_change(self):
+        from verify79_repair import unchanged
+        self.stage['sqrt'] = 'new'
+        unchanged(self.old, self.new)
+
+    def test_moment_drift(self):
+        from verify79_repair import unchanged
+        self.stage['second_moment'] = 'new'
+        with self.assertRaisesRegex(ValueError, 'second_moment'):
+            unchanged(self.old, self.new)
+
+    def test_candidate_drift(self):
+        from verify79_repair import unchanged
+        self.entry['candidates']['expression_fp64'][2] = 'new'
+        with self.assertRaisesRegex(ValueError, 'stored candidate'):
+            unchanged(self.old, self.new)
