@@ -1,0 +1,63 @@
+name: OTL Flash Foundation81 frozen feature ridge comparison
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash81.yml]
+permissions:
+  contents: write
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ATEN_CPU_CAPABILITY: default
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Run frozen models and retain predictions
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install numpy==2.3.5 safetensors==0.7.0 packaging==25.0 pyarrow==22.0.0
+          python -m pip check
+          root=research/otl-ai/foundation79
+          pin=5a32cea24f7074e73f4dd7ac8693dfab23387b5e
+          test "$(git ls-remote origin refs/heads/research/flash79-learn-49763837394-a | cut -f1)" = "$pin"
+          test "$(git ls-remote origin refs/heads/research/flash79-reserved | cut -f1)" = 52dd2fcaadc62647e1ffbb28c1dde3f335bc8bd2
+          git fetch --depth=1 origin "$pin"
+          git archive "$pin" "$root/replica-a" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$root/replica-a"; sha256sum -c SHA256SUMS)
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          git config user.name 'ChatOTL research CI'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          (export GIT_INDEX_FILE="$RUNNER_TEMP/lock"
+           git read-tree --empty
+           blob=$(printf 'source=%s\nrun=%s\nfits=5\noptimizer_updates=0\nfit_examples=4096\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" | git hash-object -w --stdin)
+           git update-index --add --cacheinfo "100644,$blob,scope.txt"
+           lock=$(echo 'F81 single fit allocation [skip ci]' | git commit-tree "$(git write-tree)")
+           ref=refs/heads/research/flash81-fit-reserved
+           git push --force-with-lease="$ref:" origin "$lock:$ref"
+           test "$(git ls-remote origin "$ref" | cut -f1)" = "$lock")
+          dest=research/otl-ai/foundation81/fit-output
+          mkdir -p "$dest"
+          (cd research/otl-ai/flash_m0
+           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81
+           python learn81.py "$RUNNER_TEMP/$root/replica-a" "$GITHUB_WORKSPACE/$dest")
+          echo "$GITHUB_SHA" > "$dest/source.txt"
+          lscpu > "$dest/cpu.txt"
+          (cd "$dest"; sha256sum *.safetensors results.json source.txt cpu.txt > SHA256SUMS)
+          git config user.name 'ChatOTL research CI'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git read-tree --empty
+          git add -f "$dest"
+          pin=$(echo 'F81 closed-form readouts [skip ci]' | git commit-tree "$(git write-tree)")
+          ref=refs/heads/research/flash81-fit-$GITHUB_RUN_ID
+          git push --force-with-lease="$ref:" origin "$pin:$ref"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$pin"
