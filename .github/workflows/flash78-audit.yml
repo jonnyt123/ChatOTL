@@ -1,0 +1,217 @@
+name: OTL Flash Foundation78 independent integrity and mandatory reproduction gate
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash78-audit.yml]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: flash78-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ATEN_CPU_CAPABILITY: default
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Authenticate and independently evaluate all models
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/otl-venv"
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install --disable-pip-version-check --no-cache-dir safetensors==0.7.0 packaging==25.0 numpy==2.3.5
+          python -m pip check
+          cd research/otl-ai/flash_m0
+          mkdir "$RUNNER_TEMP/otl-inputs"
+          for pin in 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 8b0a6d281d2b2d08248edf16aa0a72087f15ff74 19080af928a7619c4a8b0e4429871ddb3adf9d35 06ea04507211ba9c856c5b537fdda9c37005acff d027cc572a4df605cbdff8bdd57e5cf0199964d4 c70f58642f97e5443c0672435f4cc18874a40c22 dc99793d36c58dbba87ea04c4aabd8d9481c4d16 cffcabdff59c55cd444437b27c65befcceba48ba f4c5979b564251d9f8735c64b7b25af558f48cf9; do
+            git fetch --depth=1 origin "$pin"
+          done
+          git -C "$GITHUB_WORKSPACE" archive 65c9cce7c5ccb36f90d346bdcfa3657a2ba125c5 research/otl-ai/foundation61/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 8b0a6d281d2b2d08248edf16aa0a72087f15ff74 research/otl-ai/foundation65/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 19080af928a7619c4a8b0e4429871ddb3adf9d35 research/otl-ai/foundation64/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive 06ea04507211ba9c856c5b537fdda9c37005acff research/otl-ai/foundation66/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive d027cc572a4df605cbdff8bdd57e5cf0199964d4 research/otl-ai/foundation66/learning-output/fixtures.json | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive c70f58642f97e5443c0672435f4cc18874a40c22 research/otl-ai/foundation67/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive dc99793d36c58dbba87ea04c4aabd8d9481c4d16 research/otl-ai/foundation67/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive cffcabdff59c55cd444437b27c65befcceba48ba research/otl-ai/foundation67/learning-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          git -C "$GITHUB_WORKSPACE" archive f4c5979b564251d9f8735c64b7b25af558f48cf9 research/otl-ai/foundation68/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          root="$RUNNER_TEMP/otl-inputs/research/otl-ai"
+          parent="$root/foundation61/learning-output"
+          f65="$root/foundation65/learning-output"
+          f64="$root/foundation64/learning-output"
+          audit="$root/foundation66/audit-output/audit.json"
+          audit_sha=7ccb0ecaa8d44d4a2eaf83b6ea8f697302b8c42381dcfcb2435eeb1454dc34d7
+          manifest="$root/foundation67/corpus-output/manifest.json"
+          local="$RUNNER_TEMP/local-corpus"
+          a67="$root/foundation67/audit-output/audit.json"
+          learn67="$root/foundation67/learning-output"
+          newpin="$root/foundation68/corpus-output/manifest.json"
+          newlocal="$RUNNER_TEMP/local-corpus68"
+          (cd "$parent"; sha256sum -c SHA256SUMS)
+          printf '%s  %s\n' "$audit_sha" "$audit" | sha256sum -c -
+          printf '%s  %s\n' 75c1aba51db009da6c1fe1c7313468a9a64c5c57047b7345698ed7dfa8017cc8 "$manifest" | sha256sum -c -
+          python -m pip install --disable-pip-version-check --no-cache-dir pyarrow==22.0.0
+          python -m pip check
+          python -m unittest -v test75_language.py test74_analysis.py test74_integration.py test74_audit.py test74_language.py test73_analysis.py test73_audit.py test73_language.py test72_analysis.py test72_audit.py test72_language.py test71_analysis.py test71_audit.py test71_language.py test71_corpus.py test70_analysis.py test70_audit.py test70_language.py test70_corpus.py test69_audit.py test69_compare.py test69_pairs.py test69_language.py test68_audit.py test68_corpus.py test68_language.py test67_audit.py test67_corpus.py test67_language.py test66.py test65.py test64_continuation.py test64.py test63_continuation.py test63.py test62.py test61.py test60.py test59.py test58.py test57.py test56.py test55.py test54.py test_model.py
+          python -c 'import json,challenge66; print(json.dumps(challenge66.fixtures(),ensure_ascii=False))' > "$RUNNER_TEMP/otl-inputs/challenge.json"
+          python corpus67.py "$RUNNER_TEMP/otl-cache" "$local" "$root/foundation66/learning-output/fixtures.json" "$RUNNER_TEMP/otl-inputs/challenge.json"
+          cmp "$local/manifest.json" "$manifest"
+          python corpus68.py "$RUNNER_TEMP/otl-cache" "$local" "$manifest" "$newlocal"
+          cmp "$newlocal/manifest.json" "$newpin"
+
+          test "$(git ls-remote --heads origin refs/heads/research/flash68-reserved | cut -f1)" = 30f98ded8a58db34f392d3b3c73a3367ade72d2c
+          a68=f39b0ea55c5a686a74d903d0ed676366836641cb
+          git fetch --depth=1 origin "$a68"
+          git -C "$GITHUB_WORKSPACE" archive "$a68" research/otl-ai/foundation68/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          (cd "$root/foundation68/audit-output"; sha256sum -c SHA256SUMS)
+          inputs=("$f65" "$f64" "$a67" "$learn67" "$local" "$manifest" "$newlocal" "$newpin" "$audit" "$root/foundation68/audit-output/audit.json" ../foundation68/result.json)
+
+          test "$(git ls-remote --heads origin refs/heads/research/flash69-reserved | cut -f1)" = 23152b613a1cbd0f7f3a3e944bebfc364ba1de5e
+          test "$(git ls-remote --heads origin refs/heads/research/flash69-learn-49608790882 | cut -f1)" = b267ed07ca99f76bb9ff476eb80cdeee2922ca5c
+          a69=86c79f3a0e90d8cd31ffab8058bb7d43cf3e351d
+          test "$(git ls-remote --heads origin refs/heads/research/flash69-audit-49609539673 | cut -f1)" = "$a69"
+          git fetch --depth=1 origin "$a69"
+          git -C "$GITHUB_WORKSPACE" archive "$a69" research/otl-ai/foundation69/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          (cd "$root/foundation69/audit-output"; sha256sum -c SHA256SUMS)
+          corpus="$RUNNER_TEMP/local-corpus70"
+          python corpus70.py "$RUNNER_TEMP/otl-cache" "$local" "$newlocal" "$root/foundation69/audit-output/audit.json" ../foundation69/result.json "$corpus"
+          test "$(git ls-remote --heads origin refs/heads/research/flash70-corpus-49611492517 | cut -f1)" = 5a51c07433826494f7ffe30fe531bfffec0be424
+          git fetch --depth=1 origin 5a51c07433826494f7ffe30fe531bfffec0be424
+          git -C "$GITHUB_WORKSPACE" archive 5a51c07433826494f7ffe30fe531bfffec0be424 research/otl-ai/foundation70/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          pin70="$root/foundation70/corpus-output/manifest.json"
+          (cd "$root/foundation70/corpus-output"; sha256sum -c SHA256SUMS)
+          cmp "$corpus/manifest.json" "$pin70"
+          inputs+=("$corpus" "$pin70")
+
+          test "$(git ls-remote --heads origin refs/heads/research/flash70-reserved | cut -f1)" = dfc6c623fb2559d94aa90eddd7f5aacd8ba2b4a3
+          a70=06060fb8ebb6f02bbe81c7ab8268d5a3800936aa
+          test "$(git ls-remote --heads origin refs/heads/research/flash70-audit-49612748834 | cut -f1)" = "$a70"
+          git fetch --depth=1 origin "$a70"
+          git -C "$GITHUB_WORKSPACE" archive "$a70" research/otl-ai/foundation70/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          (cd "$root/foundation70/audit-output"; sha256sum -c SHA256SUMS)
+          local71="$RUNNER_TEMP/local-corpus71"
+          python corpus71.py "$RUNNER_TEMP/otl-cache" "$local" "$newlocal" "$corpus" "$root/foundation70/audit-output/audit.json" ../foundation70/result.json "$local71"
+          test "$(git ls-remote --heads origin refs/heads/research/flash71-corpus-49629620324 | cut -f1)" = 66f9c9a68e09df5864b61e1e55d9d2efe1a6605d
+          git fetch --depth=1 origin 66f9c9a68e09df5864b61e1e55d9d2efe1a6605d
+          git -C "$GITHUB_WORKSPACE" archive 66f9c9a68e09df5864b61e1e55d9d2efe1a6605d research/otl-ai/foundation71/corpus-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          pin71="$root/foundation71/corpus-output/manifest.json"
+          (cd "$root/foundation71/corpus-output"; sha256sum -c SHA256SUMS)
+          cmp "$local71/manifest.json" "$pin71"
+          inputs+=("$local71" "$pin71")
+          # Require every F71 retained identity and closed budget before F72.
+          test "$(git ls-remote --heads origin refs/heads/research/flash71-reserved | cut -f1)" = af90d187c87caa160eab3135de6ef83ec5eb4f08
+          test "$(git ls-remote --heads origin refs/heads/research/flash71-learn-49630621781 | cut -f1)" = 402022296a4dba8f42982db81f4f5219fd8ed7ca
+          test "$(git ls-remote --heads origin refs/heads/research/flash71-audit-49631263702 | cut -f1)" = a23efade6dd35488351a814a92678269b8004344
+          git fetch --depth=1 origin a23efade6dd35488351a814a92678269b8004344
+          git -C "$GITHUB_WORKSPACE" archive a23efade6dd35488351a814a92678269b8004344 research/otl-ai/foundation71/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          (cd "$root/foundation71/audit-output"; sha256sum -c SHA256SUMS)
+          printf '%s  %s\n' e075ffa6c32f187faeaba3f126ca296f2405c49f09a2a07ffb14601b3da1dc1c "$root/foundation71/audit-output/audit.json" | sha256sum -c -
+          python -c 'import json; b=json.load(open("../foundation71/result.json")); assert b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False and b["operational"]["promotion"] is False'
+          # Independently closed F72: verify reservation, results and reconciliation.
+          test "$(git ls-remote --heads origin refs/heads/research/flash72-reserved | cut -f1)" = 6faaa49a5c669758b5e5a836112a2cea3d9dc71d
+          test "$(git ls-remote --heads origin refs/heads/research/flash72-learn-49633030332 | cut -f1)" = 96d05a0b3fcca6bb5ef21e314d0ecd5a84d2da8e
+          test "$(git ls-remote --heads origin refs/heads/research/flash72-audit-49633369165 | cut -f1)" = 7ccc13f735a9e7b332c931e33f2fabbffb81507a
+          test "$(git ls-remote --heads origin refs/heads/research/flash72-close-49646769736 | cut -f1)" = e61db350504054660c684b89a492128eb4e2eb76
+          git fetch --depth=1 origin e61db350504054660c684b89a492128eb4e2eb76
+          git -C "$GITHUB_WORKSPACE" archive e61db350504054660c684b89a492128eb4e2eb76 research/otl-ai/foundation72/closure-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          (cd "$root/foundation72/closure-output"; sha256sum -c SHA256SUMS)
+          printf '%s  %s\n' 1c819068e27d4005529299a69aea866d337be6989ffdf51ca2685c9fb9ea0479 "$root/foundation72/closure-output/reconciliation.json" | sha256sum -c -
+          python -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open("../foundation72/result.json")); assert a["models"]==b["comparison"]["models"] and a["qualification"]==b["qualification"] and a["budget_available_positions"]==b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False and a["promotion"] is b["promotion"] is False' "$root/foundation72/closure-output/reconciliation.json"
+          inputs+=("$RUNNER_TEMP/otl-cache")
+          # F73 independently closed; never consume its reserved budget again.
+          test "$(git ls-remote --heads origin refs/heads/research/flash73-reserved | cut -f1)" = 3cec618f6ecc5b069ffac16edbd345066faf2266
+          test "$(git ls-remote --heads origin refs/heads/research/flash73-learn-49647089730 | cut -f1)" = 25ddbceaac58b89f1c38c488a34893add7c710e6
+          test "$(git ls-remote --heads origin refs/heads/research/flash73-audit-49647201519 | cut -f1)" = c2c994226adca05d8484b075a7d868c080215d5a
+          test "$(git ls-remote --heads origin refs/heads/research/flash73-close-49647842297 | cut -f1)" = b5d182058497c58c00820485b7d51e36debb168f
+          git fetch --depth=1 origin b5d182058497c58c00820485b7d51e36debb168f
+          git -C "$GITHUB_WORKSPACE" archive b5d182058497c58c00820485b7d51e36debb168f research/otl-ai/foundation73/closure-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          (cd "$root/foundation73/closure-output"; sha256sum -c SHA256SUMS)
+          printf '%s  %s\n' 432560c56ba01bdd414c7d11f8f5aef75686f327eafa44fccedb0ae88bc862c5 "$root/foundation73/closure-output/reconciliation.json" | sha256sum -c -
+          python -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open("../foundation73/result.json")); assert a==b["comparison"] and a["budget_available_positions"]==b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False and not a["promotion"]' "$root/foundation73/closure-output/reconciliation.json"
+          # F74 independently closed; immutable predecessor evidence.
+          test "$(git ls-remote --heads origin refs/heads/research/flash74-reserved | cut -f1)" = 402d843954ce5727440be62c46eadaf788b76054
+          test "$(git ls-remote --heads origin refs/heads/research/flash74-learn-49648692062 | cut -f1)" = 6bf82e1cc31c4fd18981b1debf36d936f175bca0
+          test "$(git ls-remote --heads origin refs/heads/research/flash74-audit-49648786200 | cut -f1)" = 8a90ba46b9a336f76ff687797b209c676df461dd
+          test "$(git ls-remote --heads origin refs/heads/research/flash74-close-49649069255 | cut -f1)" = e139848d9cb60c9a43b48eba5196233e7c12f6c7
+          git fetch --depth=1 origin e139848d9cb60c9a43b48eba5196233e7c12f6c7
+          git -C "$GITHUB_WORKSPACE" archive e139848d9cb60c9a43b48eba5196233e7c12f6c7 research/otl-ai/foundation74/closure-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          (cd "$root/foundation74/closure-output"; sha256sum -c SHA256SUMS)
+          printf '%s  %s\n' b2bea8544aa0dff753af369b10cde3c5841696b81997bd6d18f02dd4bbeb446e "$root/foundation74/closure-output/reconciliation.json" | sha256sum -c -
+          python -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open("../foundation74/result.json")); assert a==b["comparison"] and a["budget_available_positions"]==b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False and not a["promotion"]' "$root/foundation74/closure-output/reconciliation.json"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49654875440 --jq .conclusion)" = success
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49654945452 --jq .conclusion)" = success
+          for pair in 'flash76-recovery-reserved 0e244587de129189ca843de4630fa4e85b832d99' 'flash76-reserved 6c03e37a3485bea6230771308046038806d10b23' 'flash76-recovery-claimed-a 6eed18ebf4e551c8ebd2b6b972c429ac2e727824' 'flash76-recovery-claimed-b 2804809b3367e605cb198f6ffadc298d2d74189c' 'flash76-learn-49654875440-a a4511cd1d0cde63b522ca2180b1c5c7258d53c19' 'flash76-learn-49654875440-b 2cf0f5ce24f065bd50eb54839808475c504d3294' 'flash76-replication-49654875440 e808a85b619b934509185d0a057a2b108114483e' 'flash76-audit-49654945452 6d0538677ef564acaee28403c3d5f11262d9d4c0' 'flash76-panel-49652291226 3693c8c056e23f3355b25a2577c5dc00a2b14630'; do
+            read -r branch pin <<< "$pair"
+            test "$(git ls-remote --heads origin "refs/heads/research/$branch" | cut -f1)" = "$pin"
+          done
+          for pair in '3693c8c056e23f3355b25a2577c5dc00a2b14630 foundation76/panel-output' '6d0538677ef564acaee28403c3d5f11262d9d4c0 foundation76/audit-output'; do
+            read -r pin path <<< "$pair"
+            git fetch --depth=1 origin "$pin"
+            git -C "$GITHUB_WORKSPACE" archive "$pin" "research/otl-ai/$path" | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+            (cd "$root/$path"; sha256sum -c SHA256SUMS)
+          done
+          printf '%s  %s\n' d8abc2b41a728dcf5c00d8ade59af53e8dfe1e582b080989945545e8fa3f9da7 "$root/foundation76/audit-output/audit.json" | sha256sum -c -
+          python -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open("../foundation76/result.json")); assert a==b["comparison"] and a["replication_passed"] and not a["promotion"] and b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False' "$root/foundation76/audit-output/audit.json"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49656639135 --jq .conclusion)" = success
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49657460381 --jq .conclusion)" = success
+          for pair in 'flash77-reserved fb11a6e974155ead4836ccaafd3451471ab7aa5e' 'flash77-learn-49656639135 c7f19065946681994b3a5b3155af75e761165975' 'flash77-audit-49657460381 5659bedcc133a58b8007b88f5114ce779c59b266'; do
+            read -r branch pin <<< "$pair"
+            test "$(git ls-remote --heads origin "refs/heads/research/$branch" | cut -f1)" = "$pin"
+          done
+          git fetch --depth=1 origin 5659bedcc133a58b8007b88f5114ce779c59b266
+          git -C "$GITHUB_WORKSPACE" archive 5659bedcc133a58b8007b88f5114ce779c59b266 research/otl-ai/foundation77/audit-output | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+          (cd "$root/foundation77/audit-output"; sha256sum -c SHA256SUMS)
+          printf '%s  %s\n' be8e5d490eae98033673d46ae9ef61c812f7b4b68f3dbfc800a3cd0cd7329b2c "$root/foundation77/audit-output/audit.json" | sha256sum -c -
+          python -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open("../foundation77/result.json")); assert a==b["comparison"] and b["control_reproduction"] is True and b["qualification_passed"] is False and not a["promotion"] and b["budget"]["available_positions"]==0 and b["budget"]["additional_training_authorized"] is False' "$root/foundation77/audit-output/audit.json"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49678414597 --jq .conclusion)" = success
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/49678414597 --jq .head_sha)" = 43ebb92c2fe1a6b220fe3895faffe280c1fa81ac
+          test "$(git ls-remote --heads origin refs/heads/research/flash78-reserved | cut -f1)" = a810f40199df4fdc0e723425bf7aa2fb154a53f3
+          test "$(git ls-remote --heads origin refs/heads/research/flash78-learn-49678414597 | cut -f1)" = dc86356e04e71cad2b867270c0fdb305a09f09a6
+          git fetch --depth=1 origin a810f40199df4fdc0e723425bf7aa2fb154a53f3
+          printf 'source=43ebb92c2fe1a6b220fe3895faffe280c1fa81ac\nrun=49678414597\nprimary=23920\nreplay=80\npositions=49152000\nparent=620152178de52387395e5750513fab2644fe4174\n' | cmp - <(git show a810f40199df4fdc0e723425bf7aa2fb154a53f3:reservation.txt)
+          for pair in 'dc86356e04e71cad2b867270c0fdb305a09f09a6 foundation78/learning-output' 'a4511cd1d0cde63b522ca2180b1c5c7258d53c19 foundation76/replica-a' 'c7f19065946681994b3a5b3155af75e761165975 foundation77/learning-output'; do
+            read -r pin path <<< "$pair"
+            git fetch --depth=1 origin "$pin"
+            git -C "$GITHUB_WORKSPACE" archive "$pin" "research/otl-ai/$path" | tar -xf - -C "$RUNNER_TEMP/otl-inputs"
+            (cd "$root/$path"; sha256sum -c SHA256SUMS)
+          done
+          test "$(cat "$root/foundation78/learning-output/execution-source.txt")" = 43ebb92c2fe1a6b220fe3895faffe280c1fa81ac
+          test "$(cat "$root/foundation78/learning-output/reservation.txt")" = a810f40199df4fdc0e723425bf7aa2fb154a53f3
+          python -m unittest -v test78_audit.py test78_language.py test77_audit.py test77_language.py test76_compare.py test76_preflight.py test76_panel_json.py test76_recovery.py
+          mkdir "$RUNNER_TEMP/result"
+          python verify78.py "${inputs[@]}" "$root/foundation76/panel-output/manifest.json" "$root/foundation78/learning-output" "$root/foundation76/replica-a" "$root/foundation76/audit-output/audit.json" "$root/foundation77/learning-output" "$root/foundation77/audit-output/audit.json" "$RUNNER_TEMP/result/audit.json"
+          lscpu > "$RUNNER_TEMP/result/audit-cpu.txt"
+          python -c 'import torch,sys; print(sys.version); print(torch.__version__); print(torch.__config__.show())' > "$RUNNER_TEMP/result/audit-runtime.txt"
+      - name: Retain diagnostic integrity evidence
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation78/audit-output
+          mkdir -p "$dest"
+          cp "$RUNNER_TEMP/result/"* "$dest/"
+          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
+          (cd "$dest"; sha256sum audit.json audit-cpu.txt audit-runtime.txt execution-source.txt > SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name "ChatOTL research CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/f78-audit-index"
+          git read-tree --empty
+          git add -f "$dest"
+          result=$(printf 'research(flash78): immutable diagnostic integrity evidence [skip ci]\n' | git commit-tree "$(git write-tree)")
+          unset GIT_INDEX_FILE
+          git push origin "$result:refs/heads/research/flash78-audit-$GITHUB_RUN_ID"
+          test "$(git ls-remote --heads origin "refs/heads/research/flash78-audit-$GITHUB_RUN_ID" | cut -f1)" = "$result"
+      - name: Mandatory exact F76 control qualification (never relaxed)
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/otl-venv/bin/activate"
+          cd research/otl-ai/flash_m0
+          python verify78.py gate "$RUNNER_TEMP/result/audit.json"
