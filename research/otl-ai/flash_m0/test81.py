@@ -46,3 +46,21 @@ class Solver(unittest.TestCase):
         x = l.align([('a b','b a'),('c d','d c'),('c d','c d')],[])
         self.assertTrue(l.torch.equal(x[0],x[1]))
         self.assertFalse(l.torch.equal(x[1],x[2]))
+
+
+class Stress(unittest.TestCase):
+    def test_semantics(self):
+        import stress81
+        import audit81
+        rows = stress81.build()
+        audit81.validate(rows)
+        self.assertEqual(len(rows),3072)
+        self.assertEqual(len({(r['a'],r['b']) for r in rows}),3072)
+        self.assertFalse({r['a'] for r in rows} & {r['a'] for r in p.fresh()+p.fit()})
+
+    def test_false_neutral(self):
+        import stress81
+        import audit81
+        row = stress81.build()[0]
+        with self.assertRaises(ValueError):
+            audit81.validate([dict(row,label=1)])

@@ -16,7 +16,7 @@ def require(ok,msg):
 
 
 def fact(text):
-    words = text.lower().strip('.').split()
+    words = text.lower().replace('the young ','the ').strip('.').split()
     a,b = words[1],words[-1]
     verb, = [VERBS[t] for t in words if t in VERBS]
     if 'by' in words:
