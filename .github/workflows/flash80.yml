@@ -1,4 +1,4 @@
-name: OTL Flash Foundation80 frozen role and negation evaluation
+name: OTL Flash Foundation80 selective role routing evaluation
 on:
   push:
     branches: [research/otl-models]
@@ -36,8 +36,8 @@ jobs:
           dest=research/otl-ai/foundation80/evaluation-output
           mkdir -p "$dest"
           (cd research/otl-ai/flash_m0
-           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80
-           python evaluate80.py "$RUNNER_TEMP/$root/replica-a" "$GITHUB_WORKSPACE/$dest/results.json")
+           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route
+           python selective80.py "$RUNNER_TEMP/$root/replica-a" "$GITHUB_WORKSPACE/$dest/results.json")
           echo "$GITHUB_SHA" > "$dest/source.txt"
           lscpu > "$dest/cpu.txt"
           (cd "$dest"; sha256sum results.json source.txt cpu.txt > SHA256SUMS)
@@ -47,6 +47,6 @@ jobs:
           git read-tree --empty
           git add -f "$dest"
           pin=$(echo 'F80 frozen evaluation [skip ci]' | git commit-tree "$(git write-tree)")
-          ref=refs/heads/research/flash80-eval-$GITHUB_RUN_ID
+          ref=refs/heads/research/flash80-selective-$GITHUB_RUN_ID
           git push --force-with-lease="$ref:" origin "$pin:$ref"
           test "$(git ls-remote origin "$ref" | cut -f1)" = "$pin"
