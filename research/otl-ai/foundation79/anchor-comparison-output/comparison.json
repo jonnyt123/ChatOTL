@@ -1,0 +1,190 @@
+{
+  "anchor": {
+    "vendor": "GenuineIntel",
+    "model": "Intel(R) Xeon(R) 6975P-C"
+  },
+  "probes": [
+    {
+      "vendor": "GenuineIntel",
+      "model": "Intel(R) Xeon(R) 6975P-C",
+      "profiles": {
+        "controlled": {
+          "modes": {
+            "expression_fp32": {
+              "first_divergence": {},
+              "stage_mismatches": {},
+              "case_mismatches": 0,
+              "stored_parameter_mismatches": 0
+            },
+            "expression_fp64": {
+              "first_divergence": {},
+              "stage_mismatches": {},
+              "case_mismatches": 0,
+              "stored_parameter_mismatches": 0
+            },
+            "native_primitives": {
+              "first_divergence": {},
+              "stage_mismatches": {},
+              "case_mismatches": 0,
+              "stored_parameter_mismatches": 0
+            }
+          },
+          "gradient_mismatches": 0,
+          "reference_matches": [
+            16,
+            16
+          ]
+        },
+        "portable": {
+          "modes": {
+            "expression_fp32": {
+              "first_divergence": {},
+              "stage_mismatches": {},
+              "case_mismatches": 0,
+              "stored_parameter_mismatches": 0
+            },
+            "expression_fp64": {
+              "first_divergence": {},
+              "stage_mismatches": {},
+              "case_mismatches": 0,
+              "stored_parameter_mismatches": 0
+            },
+            "native_primitives": {
+              "first_divergence": {},
+              "stage_mismatches": {},
+              "case_mismatches": 0,
+              "stored_parameter_mismatches": 0
+            }
+          },
+          "gradient_mismatches": 0,
+          "reference_matches": [
+            16,
+            16
+          ]
+        }
+      },
+      "cross_vendor": false,
+      "qualified": false
+    },
+    {
+      "vendor": "AuthenticAMD",
+      "model": "AMD EPYC 7763 64-Core Processor",
+      "profiles": {
+        "controlled": {
+          "modes": {
+            "expression_fp32": {
+              "first_divergence": {
+                "sqrt": 383
+              },
+              "stage_mismatches": {
+                "sqrt": 383,
+                "denominator": 383,
+                "quotient": 380,
+                "scaled_delta": 376,
+                "candidate": 187,
+                "stored_weight": 187
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 187
+            },
+            "expression_fp64": {
+              "first_divergence": {
+                "sqrt": 320
+              },
+              "stage_mismatches": {
+                "sqrt": 320,
+                "denominator": 320,
+                "quotient": 314,
+                "scaled_delta": 311,
+                "candidate": 126
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 0
+            },
+            "native_primitives": {
+              "first_divergence": {
+                "sqrt": 381
+              },
+              "stage_mismatches": {
+                "sqrt": 381,
+                "denominator": 381,
+                "quotient": 380,
+                "scaled_delta": 376,
+                "candidate": 189,
+                "stored_weight": 189
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 189
+            }
+          },
+          "gradient_mismatches": 0,
+          "reference_matches": [
+            16,
+            0
+          ]
+        },
+        "portable": {
+          "modes": {
+            "expression_fp32": {
+              "first_divergence": {
+                "sqrt": 385
+              },
+              "stage_mismatches": {
+                "sqrt": 385,
+                "denominator": 385,
+                "quotient": 383,
+                "scaled_delta": 381,
+                "candidate": 185,
+                "stored_weight": 185
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 185
+            },
+            "expression_fp64": {
+              "first_divergence": {
+                "sqrt": 322
+              },
+              "stage_mismatches": {
+                "sqrt": 322,
+                "denominator": 322,
+                "quotient": 320,
+                "scaled_delta": 316,
+                "candidate": 125
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 0
+            },
+            "native_primitives": {
+              "first_divergence": {
+                "sqrt": 383
+              },
+              "stage_mismatches": {
+                "sqrt": 383,
+                "denominator": 383,
+                "quotient": 380,
+                "scaled_delta": 377,
+                "candidate": 188,
+                "stored_weight": 188
+              },
+              "case_mismatches": 36,
+              "stored_parameter_mismatches": 188
+            }
+          },
+          "gradient_mismatches": 0,
+          "reference_matches": [
+            16,
+            16
+          ]
+        }
+      },
+      "cross_vendor": true,
+      "qualified": false
+    }
+  ],
+  "cross_vendor_count": 1,
+  "portable_extended_preflight_qualified": false,
+  "sustained_reproduction_qualified": false,
+  "optimizer_updates": 0,
+  "training_admission": 0,
+  "promotion": false
+}
