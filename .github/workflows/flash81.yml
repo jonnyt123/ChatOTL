@@ -36,12 +36,13 @@ jobs:
           test "$GITHUB_RUN_ATTEMPT" = 1
           git config user.name 'ChatOTL research CI'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          test "$(git ls-remote origin refs/heads/research/flash81-fit-reserved | cut -f1)" = 0fb11e4a871d90ba85ddd2554322abfd3dc411ba
           (export GIT_INDEX_FILE="$RUNNER_TEMP/lock"
            git read-tree --empty
-           blob=$(printf 'source=%s\nrun=%s\nfits=5\noptimizer_updates=0\nfit_examples=4096\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" | git hash-object -w --stdin)
+           blob=$(printf 'source=%s\nrun=%s\nparent=0fb11e4a871d90ba85ddd2554322abfd3dc411ba\nfailed=1\nremaining_fits=4\noptimizer_updates=0\nfit_examples=4096\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" | git hash-object -w --stdin)
            git update-index --add --cacheinfo "100644,$blob,scope.txt"
            lock=$(echo 'F81 single fit allocation [skip ci]' | git commit-tree "$(git write-tree)")
-           ref=refs/heads/research/flash81-fit-reserved
+           ref=refs/heads/research/flash81-recovery-reserved
            git push --force-with-lease="$ref:" origin "$lock:$ref"
            test "$(git ls-remote origin "$ref" | cut -f1)" = "$lock")
           dest=research/otl-ai/foundation81/fit-output

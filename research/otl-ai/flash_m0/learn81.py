@@ -70,7 +70,7 @@ def classify(train,queries,labels):
     if (gram@alpha-target).abs().max()>1e-8:
         raise ValueError('solver residual')
     scores = torch.cat([kernel(x,train,scale)@alpha for x in queries.split(512)])
-    return scores,dict(alpha=alpha,scale=torch.tensor(scale,dtype=torch.double),train=train.contiguous())
+    return scores,dict(alpha=alpha.contiguous(),scale=torch.tensor(scale,dtype=torch.double),train=train.contiguous())
 
 
 def aggregate(scores):
@@ -109,9 +109,20 @@ def run(root,out):
     def solve(name,x):
         scores,state = classify(x[:count],x[count:],labels)
         save_file(state,str(out/(name+'.safetensors')))
+        restored = load_file(str(out/(name+'.safetensors')))
+        if any(not torch.equal(restored[k],v) for k,v in state.items()):
+            raise ValueError('coefficient round trip')
         record(name,aggregate(scores[take]))
         report['closed_form_fits']+=1
-    solve('alignment',alignment)
+    # Failed alignment solve consumed one allocation. Use a nonparametric
+    # control with equal votes for all tied nearest examples, no refit.
+    target = torch.nn.functional.one_hot(labels,3).double()
+    votes = []
+    for x in alignment[count:].split(512):
+        d = torch.cdist(x,alignment[:count]).square().round()
+        mask = (d==d.amin(1,keepdim=True)).double()
+        votes.append(mask@target/mask.sum(1,keepdim=True))
+    record('alignment_knn',aggregate(torch.cat(votes)[take]))
     for seed,h in WEIGHTS.items():
         f = root/('context_control_'+seed)/'weights.safetensors'
         if hashlib.sha256(f.read_bytes()).hexdigest()!=h:
@@ -126,6 +137,7 @@ def run(root,out):
         ratio = (alignment[:count].var(0).sum()/features[:count].var(0).sum()).sqrt()
         report['ratio_'+seed]=float(ratio)
         solve('combined_'+seed,torch.cat((alignment,features*ratio),1))
+    report['failed_prior_fits']=1
     (out/'results.json').write_text(json.dumps(report,allow_nan=False)+'\n')
 
 

@@ -34,6 +34,9 @@ class Solver(unittest.TestCase):
         x = l.torch.eye(3,dtype=l.torch.double)
         y = l.torch.arange(3)
         scores,state = l.classify(x,x,y)
+        from safetensors.torch import save,load
+        restored = load(save(state))
+        self.assertTrue(l.torch.equal(restored['alpha'],state['alpha']))
         self.assertEqual(scores.argmax(1).tolist(),y.tolist())
         with self.assertRaises(ValueError):
             l.classify(x*0,x,y)
