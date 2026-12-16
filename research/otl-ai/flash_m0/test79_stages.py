@@ -26,3 +26,15 @@ class StageTests(unittest.TestCase):
         w=torch.ones(1)
         with self.assertRaises(ValueError):transition(w,w,w,-w,1,'expression_fp64')
         with self.assertRaises(ValueError):transition(w,w,w,w,0,'expression_fp64')
+
+class RootParity(unittest.TestCase):
+    def test_binary64_root(self):
+        import math
+        from numerical79 import fp
+        x = torch.linspace(0, 1, 8193)
+        v = x.square()
+        v[1] = torch.finfo(torch.float32).tiny
+        _, trace = transition(x, x, x, v, 4097, 'expression_fp64')
+        second = v.double() * .999 + x.double().square() * (1 - .999)
+        scalar = torch.tensor([math.sqrt(z) for z in second.tolist()], dtype=torch.float64)
+        self.assertEqual(trace['sqrt'], fp(scalar))

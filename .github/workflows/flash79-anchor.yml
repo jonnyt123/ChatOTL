@@ -1,4 +1,4 @@
-name: OTL Flash Foundation79 fixed Intel anchor cross-vendor diagnostics
+name: OTL Flash Foundation79 binary64 sqrt cross-vendor diagnostics
 on:
   push:
     branches: [research/otl-models]
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        replica: [a,b]
+        replica: [a,b,c,d,e,f]
     env:
       REPLICA: ${{ matrix.replica }}
       GH_TOKEN: ${{ github.token }}
@@ -31,6 +31,7 @@ jobs:
       - name: Verify frozen sources and fingerprint scheduled operators
         run: |
           set -euo pipefail
+          lscpu | grep -E '^(Vendor ID|Model name):'
           python -m venv "$RUNNER_TEMP/otl-venv"
           source "$RUNNER_TEMP/otl-venv/bin/activate"
           python -m pip install --disable-pip-version-check --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
@@ -213,7 +214,7 @@ jobs:
           done
           python compare79.py "$root/foundation79/diagnostic-a" "$root/foundation79/diagnostic-b" "$RUNNER_TEMP/original-comparison.json"
           python -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); c=json.load(open("../foundation79/result.json")); assert a==b==c["comparison"]["result"] and a["portable_preflight_qualified"] is True and a["sustained_reproduction_qualified"] is False' "$RUNNER_TEMP/original-comparison.json" "$root/foundation79/comparison-output/comparison.json"
-          python -m unittest -v test79_numerical.py test79_stages.py test79_anchor.py
+          python -m unittest -v test79_numerical.py test79_stages.py test79_anchor.py test79_evidence.py
           mkdir "$RUNNER_TEMP/result"
           for profile in controlled portable; do
             python numerical79_stages.py "${inputs[@]}" "$root/foundation76/panel-output/manifest.json" "$root/foundation76/replica-a" "$profile" "$root/foundation79/diagnostic-a/$profile.json" "$RUNNER_TEMP/result/$profile.json"
@@ -236,44 +237,3 @@ jobs:
           unset GIT_INDEX_FILE
           git push origin "$result:refs/heads/research/flash79-anchor-$GITHUB_RUN_ID-$REPLICA"
           test "$(git ls-remote --heads origin "refs/heads/research/flash79-anchor-$GITHUB_RUN_ID-$REPLICA" | cut -f1)" = "$result"
-  compare:
-    needs: diagnose
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Compare exact fingerprints
-        run: |
-          set -euo pipefail
-          mkdir "$RUNNER_TEMP/diagnostics"
-          for replica in a b; do
-            pin=$(git ls-remote --heads origin "refs/heads/research/flash79-anchor-$GITHUB_RUN_ID-$replica" | cut -f1)
-            [[ "$pin" =~ ^[0-9a-f]{40}$ ]]
-            git fetch --depth=1 origin "$pin"
-            git archive "$pin" "research/otl-ai/foundation79/anchor-$replica" | tar -xf - -C "$RUNNER_TEMP/diagnostics"
-            root="$RUNNER_TEMP/diagnostics/research/otl-ai/foundation79/anchor-$replica"
-            (cd "$root"; sha256sum -c SHA256SUMS)
-            test "$(cat "$root/execution-source.txt")" = "$GITHUB_SHA"
-          done
-          test "$(git ls-remote --heads origin refs/heads/research/flash79-stages-49729802208-a | cut -f1)" = 82d1cffb2d93d5a3cdac5fe9f0f06f6b924e2978
-          test "$(git ls-remote --heads origin refs/heads/research/flash79-stage-comparison-49729802208 | cut -f1)" = a9b2df8d04472d40ed8c9dbbe2b2ac3b6ec32481
-          git fetch --depth=1 origin 82d1cffb2d93d5a3cdac5fe9f0f06f6b924e2978
-          git archive 82d1cffb2d93d5a3cdac5fe9f0f06f6b924e2978 research/otl-ai/foundation79/stages-a | tar -xf - -C "$RUNNER_TEMP/diagnostics"
-          anchor="$RUNNER_TEMP/diagnostics/research/otl-ai/foundation79/stages-a"
-          (cd "$anchor"; sha256sum -c SHA256SUMS)
-          printf '%s  %s\n' bc2153889670fb3318546636b1da035c7a842ba63d3f1ee1647bd71108f4bde9 "$anchor/controlled.json" c9f7f8c9815ebbd63fdc56e823ccc4eeb5db8117e0fd931ff6d67ffe81f4a230 "$anchor/portable.json" | sha256sum -c -
-          test "$(cat "$anchor/execution-source.txt")" = f428d42c0cb566dd3d5f05e69d17302b0c80c247
-          dest=research/otl-ai/foundation79/anchor-comparison-output
-          mkdir -p "$dest"
-          python research/otl-ai/flash_m0/compare79_anchor.py "$anchor" "$RUNNER_TEMP/diagnostics/research/otl-ai/foundation79/anchor-a" "$RUNNER_TEMP/diagnostics/research/otl-ai/foundation79/anchor-b" "$dest/comparison.json"
-          printf '%s\n' "$GITHUB_SHA" > "$dest/execution-source.txt"
-          (cd "$dest"; sha256sum comparison.json execution-source.txt > SHA256SUMS)
-          git config user.name "ChatOTL research CI"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          export GIT_INDEX_FILE="$RUNNER_TEMP/f79-compare-index"
-          git read-tree --empty
-          git add -f "$dest"
-          result=$(printf 'research(flash79): immutable stage comparison [skip ci]\n' | git commit-tree "$(git write-tree)")
-          unset GIT_INDEX_FILE
-          git push origin "$result:refs/heads/research/flash79-anchor-comparison-$GITHUB_RUN_ID"
-          test "$(git ls-remote --heads origin "refs/heads/research/flash79-anchor-comparison-$GITHUB_RUN_ID" | cut -f1)" = "$result"

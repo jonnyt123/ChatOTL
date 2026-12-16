@@ -7,6 +7,7 @@ import math
 import pathlib
 import resource
 import sys
+import numpy as np
 import torch
 from model import require,equal
 from numerical76 import digest
@@ -34,7 +35,11 @@ def transition(w,g,m,v,step,mode):
             w,g,m,v=(t.double() for t in (w,g,m,v))
         mm=m*beta1+g*(1-beta1)
         vv=v*beta2+g.square()*(1-beta2)
-    root=vv.sqrt()
+    # F79 49761588552: torch CPU sqrt differed before rounding to storage.
+    # Use the NumPy binary64 ufunc on contiguous CPU memory. Keep both
+    # FP32 controls and the original candidate parity oracle unchanged.
+    root=(torch.from_numpy(np.sqrt(vv.contiguous().numpy()))
+          if mode=='expression_fp64' else vv.sqrt())
     denom=root/bc2+eps
     dw=w*(1-lr*decay)
     quotient=mm/denom
