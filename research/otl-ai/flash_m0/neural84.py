@@ -73,7 +73,7 @@ class Adapter(nn.Module):
         self.norm = nn.LayerNorm(160)
         self.mix = nn.Linear(160,64)
         self.output = nn.Linear(64,3)
-        self.gain = nn.Parameter(torch.tensor(.5))
+        self.gain = nn.Parameter(torch.tensor([.5]))
         nn.init.zeros_(self.output.weight)
         nn.init.zeros_(self.output.bias)
 
