@@ -1,0 +1,72 @@
+name: OTL Flash Foundation86 independent evaluation
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash86-audit.yml]
+permissions:
+  contents: write
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      ATEN_CPU_CAPABILITY: default
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify saved adapters and score all registered panels
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install numpy==2.3.5 safetensors==0.7.0 packaging==25.0 pyarrow==22.0.0
+          python -m pip check
+          root=research/otl-ai/foundation79
+          pin=5a32cea24f7074e73f4dd7ac8693dfab23387b5e
+          test "$(git ls-remote origin refs/heads/research/flash79-learn-49763837394-a | cut -f1)" = "$pin"
+          test "$(git ls-remote origin refs/heads/research/flash79-reserved | cut -f1)" = 52dd2fcaadc62647e1ffbb28c1dde3f335bc8bd2
+          git fetch --depth=1 origin "$pin"
+          git archive "$pin" "$root/replica-a" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$root/replica-a"; sha256sum -c SHA256SUMS)
+          (cd research/otl-ai/flash_m0
+           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage)
+          test "$(git ls-remote origin refs/heads/research/flash85-reserved | cut -f1)" = 839d9a60e53f1af3361c4abbe4b137ab981f57ac
+          prior_pin=3a40dd11d5a14411dda44b3f4bad1c0f81157b08
+          git fetch --depth=1 origin "$prior_pin"
+          git archive "$prior_pin" research/otl-ai/foundation85/training-output | tar -xf - -C "$RUNNER_TEMP"
+          prior="$RUNNER_TEMP/research/otl-ai/foundation85/training-output"
+          (cd "$prior"; sha256sum -c SHA256SUMS)
+          lock=74ca7b3bc8d4925fd50c8ad0618e78bd7a236ff0
+          test "$(git ls-remote origin refs/heads/research/flash86-reserved | cut -f1)" = "$lock"
+          git fetch --depth=1 origin "$lock"
+          printf 'source=70c17a30b2a0978f0f9dacc81b71a4d560a0f340\nrun=50330263912\narms=4\nprimary=4800\nreplay=32\npositions=19791872\ncpu_cap_s=3600\nmanifest=d8a827933da8aef17aa1c2b43302dd8871614830731f57d76fecbb3f45a0c2c4\n' | cmp - <(git show "$lock:reservation.txt")
+          trained=f419dc24e7bf9909d78ae71b376ae46d61964bb2
+          test "$(git ls-remote origin refs/heads/research/flash86-train-50330263912 | cut -f1)" = "$trained"
+          git fetch --depth=1 origin "$trained"
+          folder=research/otl-ai/foundation86/training-output
+          git archive "$trained" "$folder" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$folder"; sha256sum -c SHA256SUMS)
+          test "$(cat "$RUNNER_TEMP/$folder/reservation.txt")" = "$lock"
+          test "$(cat "$RUNNER_TEMP/$folder/source.txt")" = 70c17a30b2a0978f0f9dacc81b71a4d560a0f340
+          dest=research/otl-ai/foundation86/audit-output
+          mkdir -p "$dest"
+          (cd research/otl-ai/flash_m0
+           python score86.py "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$RUNNER_TEMP/$folder" "$GITHUB_WORKSPACE/$dest/results.json" "$prior"
+           python compare86.py "$GITHUB_WORKSPACE/$dest/results.json" > "$GITHUB_WORKSPACE/$dest/paired.json")
+          echo "$GITHUB_SHA" > "$dest/source.txt"
+          lscpu > "$dest/cpu.txt"
+          (cd "$dest"; sha256sum *.json *.txt > SHA256SUMS)
+          git config user.name 'ChatOTL research CI'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git read-tree --empty
+          git add -f "$dest"
+          pin=$(echo 'F86 independent evaluation [skip ci]' | git commit-tree "$(git write-tree)")
+          ref=refs/heads/research/flash86-audit-$GITHUB_RUN_ID
+          git push --force-with-lease="$ref:" origin "$pin:$ref"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$pin"
