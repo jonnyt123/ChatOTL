@@ -1,0 +1,46 @@
+name: OTL Flash Foundation86 corpus verification
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash86-preflight.yml]
+permissions:
+  contents: write
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ATEN_CPU_CAPABILITY: default
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify SNLI identities and check matched premises
+        run: |
+          set -euo pipefail
+          root=research/otl-ai/foundation79
+          pin=5a32cea24f7074e73f4dd7ac8693dfab23387b5e
+          test "$(git ls-remote origin refs/heads/research/flash79-learn-49763837394-a | cut -f1)" = "$pin"
+          test "$(git ls-remote origin refs/heads/research/flash79-reserved | cut -f1)" = 52dd2fcaadc62647e1ffbb28c1dde3f335bc8bd2
+          git fetch --depth=1 origin "$pin"
+          git archive "$pin" "$root/replica-a" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$root/replica-a"; sha256sum -c SHA256SUMS)
+          dest=research/otl-ai/foundation86/preflight-output
+          mkdir -p "$dest"
+          (cd research/otl-ai/flash_m0
+           python3 -m unittest -v test84_corpus test85_corpus test86_corpus
+           python3 corpus86.py "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$GITHUB_WORKSPACE/$dest")
+          echo "$GITHUB_SHA" > "$dest/source.txt"
+          (cd "$dest"; sha256sum manifest.json source.txt > SHA256SUMS)
+          git config user.name 'ChatOTL research CI'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git read-tree --empty
+          git add -f "$dest"
+          pin=$(echo 'F86 corpus manifest [skip ci]' | git commit-tree "$(git write-tree)")
+          ref=refs/heads/research/flash86-preflight-$GITHUB_RUN_ID
+          git push --force-with-lease="$ref:" origin "$pin:$ref"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$pin"
