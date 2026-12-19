@@ -40,7 +40,7 @@ jobs:
           prior="$RUNNER_TEMP/research/otl-ai/foundation86/training-output"
           (cd "$prior"; sha256sum -c SHA256SUMS)
           (cd research/otl-ai/flash_m0
-           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87)
+           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87 test87_fetch)
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$(git ls-remote origin refs/heads/research/flash86-preflight-50330021665 | cut -f1)" = 7c906cac9d8294304c41e594291486feea74a157
           test "$(git ls-remote origin refs/heads/research/flash82-reserved | cut -f1)" = c5a45206d288193689a7cc41661367e9f2ebca43
