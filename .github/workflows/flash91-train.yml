@@ -1,0 +1,101 @@
+name: OTL Flash Foundation91 matched role training
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash91-train.yml]
+permissions:
+  contents: write
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      ATEN_CPU_CAPABILITY: default
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify archives and claim the bounded F91 training reservation
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install numpy==2.3.5 safetensors==0.7.0 packaging==25.0 pyarrow==22.0.0
+          python -m pip check
+          root=research/otl-ai/foundation79
+          pin=5a32cea24f7074e73f4dd7ac8693dfab23387b5e
+          test "$(git ls-remote origin refs/heads/research/flash79-learn-49763837394-a | cut -f1)" = "$pin"
+          test "$(git ls-remote origin refs/heads/research/flash79-reserved | cut -f1)" = 52dd2fcaadc62647e1ffbb28c1dde3f335bc8bd2
+          git fetch --depth=1 origin "$pin"
+          git archive "$pin" "$root/replica-a" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$root/replica-a"; sha256sum -c SHA256SUMS)
+          (cd research/otl-ai/flash_m0
+           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87 test87_compare test87_retention test87_fetch test90 test91)
+          test "$(git ls-remote origin refs/heads/research/flash86-reserved | cut -f1)" = 74ca7b3bc8d4925fd50c8ad0618e78bd7a236ff0
+          prior_pin=f419dc24e7bf9909d78ae71b376ae46d61964bb2
+          git fetch --depth=1 origin "$prior_pin"
+          git archive "$prior_pin" research/otl-ai/foundation86/training-output | tar -xf - -C "$RUNNER_TEMP"
+          prior="$RUNNER_TEMP/research/otl-ai/foundation86/training-output"
+          (cd "$prior"; sha256sum -c SHA256SUMS)
+          lock=b91e3e946a09ff1f6caa4c9a8cee1b54eec79aef
+          test "$(git ls-remote origin refs/heads/research/flash87-reserved | cut -f1)" = "$lock"
+          git fetch --depth=1 origin "$lock"
+          printf 'source=7e72f3d4a040ea4c3b70d126f7caa518b23c79c8\nrun=50445333669\narms=4\nprimary=4800\nreplay=32\npositions=19791872\ncpu_cap_s=3600\nmanifest=d8a827933da8aef17aa1c2b43302dd8871614830731f57d76fecbb3f45a0c2c4\n' | cmp - <(git show "$lock:reservation.txt")
+          trained=38c855fcdb9367b314768b0b1c507788e9953eb3
+          test "$(git ls-remote origin refs/heads/research/flash87-train-50445333669 | cut -f1)" = "$trained"
+          git fetch --depth=1 origin "$trained"
+          folder=research/otl-ai/foundation87/training-output
+          git archive "$trained" "$folder" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$folder"; sha256sum -c SHA256SUMS)
+          test "$(cat "$RUNNER_TEMP/$folder/reservation.txt")" = "$lock"
+          test "$(cat "$RUNNER_TEMP/$folder/source.txt")" = 7e72f3d4a040ea4c3b70d126f7caa518b23c79c8
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          (cd research/otl-ai/flash_m0
+           python fetch87.py "$RUNNER_TEMP"
+           python -c 'import plan91 as d,sys; print(d.hash_rows(d.preflight(*sys.argv[1:])[2]))' "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" > "$RUNNER_TEMP/f91-manifest")
+          export F91_MANIFEST=$(tail -1 "$RUNNER_TEMP/f91-manifest")
+          test "${#F91_MANIFEST}" = 64
+          git config user.name 'ChatOTL research CI'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/claim"
+          git read-tree --empty
+          blob=$(printf 'source=%s\nrun=%s\narms=4\nprimary=2400\nreplay=32\npositions=9961472\ncpu_cap_s=3600\nmanifest=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$F91_MANIFEST" | git hash-object -w --stdin)
+          git update-index --add --cacheinfo "100644,$blob,reservation.txt"
+          export F91_RESERVATION=$(echo 'F91 single-use training reservation [skip ci]' | git commit-tree "$(git write-tree)")
+          unset GIT_INDEX_FILE
+          ref=refs/heads/research/flash91-reserved
+          git push --force-with-lease="$ref:" origin "$F91_RESERVATION:$ref"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$F91_RESERVATION"
+          dest=research/otl-ai/foundation91/training-output
+          mkdir -p "$dest"
+          echo "$GITHUB_SHA" > "$dest/source.txt"
+          echo "$F91_RESERVATION" > "$dest/reservation.txt"
+          lscpu > "$dest/cpu.txt"
+          (cd research/otl-ai/flash_m0; python train91.py "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$GITHUB_WORKSPACE/$dest" "$prior")
+          (cd "$dest"; sha256sum */* *.json *.txt > SHA256SUMS; sha256sum -c SHA256SUMS)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git read-tree --empty
+          git add -f "$dest"
+          pin=$(echo 'F91 neural weights [skip ci]' | git commit-tree "$(git write-tree)")
+          ref=refs/heads/research/flash91-train-$GITHUB_RUN_ID
+          git push --force-with-lease="$ref:" origin "$pin:$ref"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$pin"
+      - name: Preserve interrupted training output without permitting retries
+        if: failure()
+        run: |
+          set -euo pipefail
+          dest=research/otl-ai/foundation91/training-output
+          if test -f "$dest/reservation.txt"; then
+            git config user.name 'ChatOTL research CI'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            export GIT_INDEX_FILE="$RUNNER_TEMP/partial-index"
+            git read-tree --empty
+            git add -f "$dest"
+            pin=$(echo 'F91 incomplete training output [skip ci]' | git commit-tree "$(git write-tree)")
+            ref=refs/heads/research/flash91-partial-$GITHUB_RUN_ID
+            git push --force-with-lease="$ref:" origin "$pin:$ref"
+          fi
