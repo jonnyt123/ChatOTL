@@ -59,7 +59,7 @@ def counts(y,h,p,matched):
 
 
 def run(root,cache,trained,out,parent,earlier,history_path,fresh_meta):
-    setup('portable')
+    # mine() initializes the portable runtime exactly once.
     hashes=verify_manifest(trained)
     mining=json.loads((trained/'mining.json').read_bytes())
     require(mine(root,cache,parent,earlier)==mining,'training-pool prediction replay')
