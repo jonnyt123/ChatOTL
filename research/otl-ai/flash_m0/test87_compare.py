@@ -16,3 +16,10 @@ class Flips(TestCase):
     def test_short_predictions(self):
         with self.assertRaises(ValueError):
             flips('01','11','01','1')
+
+
+class Scoring(TestCase):
+    def test_overlap(self):
+        from score87 import overlap
+        self.assertTrue(overlap(dict(a='The bird sings',b='The bird sings')))
+        self.assertFalse(overlap(dict(a='The bird sings',b='Children dance')))
