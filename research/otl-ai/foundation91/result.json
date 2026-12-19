@@ -1,0 +1,4024 @@
+{
+  "foundation": 91,
+  "decision": "Reject all four arms for operational promotion; close the F91 training budget. Preserve all weights and optimizer states.",
+  "training": {
+    "run": 50530647301,
+    "job": 155916145882,
+    "source": "ad8d7ba6b8b04e4ab844f81defcabb4a6660a362",
+    "reservation": "6d95361a6003b1b4918e25e37ab27090392bbeed",
+    "retained": "92592f513ceb6523b6662cbb7018ce432777c6c7",
+    "tests": 138,
+    "primary": 2400,
+    "replay": 32,
+    "positions": 9961472,
+    "aggregate_cpu_seconds": 35.887594699000005,
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "hashes": {
+      "a_ce/final.pt": "42f6f11edcd9849bceeb2ef43ea926a747c3ad4f338601d817dabaa44d23e7be",
+      "a_ce/ledger.json": "eeab9ae1868881df9495a30aa4d1691226b37b9783efc1615b23816549c73ab5",
+      "a_ce/resume.pt": "98ced2a438b2aeee202120a0b5602e028aff3cece0297bd2cf62715510e32dc8",
+      "a_ce/weights.safetensors": "14fde7d541577540183d65c52d8645819e7ec64d5fedd84e509e9fc70b36aa2b",
+      "a_contrast/final.pt": "293656793db222ab7fdb716d9a05f7997d8d73d561eccf88e106fbacc1d79193",
+      "a_contrast/ledger.json": "a633627269d385185284e40608e732759d320835e03fa29b21f6b524e0cb7509",
+      "a_contrast/resume.pt": "55f3f73eeaeb6744545e6421501c25c13f55dc9ff2d15ae773303f6f009f3744",
+      "a_contrast/weights.safetensors": "0b69bdcca8f923617783e07ff86c5882c220edc7c432f0b067d7cdba58aee7cd",
+      "b_ce/final.pt": "4a726414a2a7253af807469afec693df10b81d408cf67c394bd5c796c9ddf2ab",
+      "b_ce/ledger.json": "bc5d033503002b4e8c9ad974deae6374dc0eab5d73cae1d870ab80906973dcda",
+      "b_ce/resume.pt": "6380136cb48d54f3213abc38df9b0312bc4d1b60f2445485bc66661f61be0d2a",
+      "b_ce/weights.safetensors": "488e34efe5a208f5a086df5332824df7b9f71598421bb07015c82029cae93717",
+      "b_contrast/final.pt": "0c5d02c1c1a6dac30e11d24e15c47c4822329049e096548c610ba3d56eb00128",
+      "b_contrast/ledger.json": "2dc17cf215d7bf9fc2391706d44f45607680691f39c5ce6ad23cb9c66f5e7361",
+      "b_contrast/resume.pt": "5d709e79d5319b4b78f53906f85eb42ee044825fe013c1906199ed2bdf53b40b",
+      "b_contrast/weights.safetensors": "0c1755af0395c85f05ac31fbb22218c72234f591ae8b080a44bb51d6755486c3",
+      "cpu.txt": "054ac26e3c43c7cb95d2ed81dc61e0458712a29867a92dde06103a60338e2352",
+      "manifest.json": "41c0bc7319a01ccc58c9c916015d7b2d863dc83d602794946ed42b61fbd10f2d",
+      "reservation.txt": "66ffffa0a8089d14763f0d56471d31be9b94f932486a7f88b9cb2280ad12a346",
+      "source.txt": "c0a31a77387b074e7a9515ea96f205153b54bb72503f34e8eccfd92d0b534954"
+    },
+    "locally_retrieved_hashes": 20,
+    "finite_weight_tensors": 52,
+    "recovery": "4/4 bit-exact"
+  },
+  "audit": {
+    "run": 50530900192,
+    "job": 155916948390,
+    "source": "4b2502405678a57cc09665fc267637ba7bb24cba",
+    "retained": "9dc07ea37ad759ecba80d8959bd6620c9abfe2af",
+    "tests": 138,
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "locally_verified_hashes": 26,
+    "predictions": 440912,
+    "local_recount": "byte-identical",
+    "optimizer_updates": 0
+  },
+  "comparison": {
+    "a": {
+      "ce": {
+        "failed_checks": [
+          "validation_false",
+          "validation_hard",
+          "test_false",
+          "test_hard",
+          "action_clauses",
+          "challenge_clauses",
+          "fresh_validation",
+          "fresh_test",
+          "fresh_validation_hard",
+          "fresh_validation_complete",
+          "fresh_validation_false",
+          "fresh_test_hard",
+          "fresh_test_complete",
+          "fresh_test_false",
+          "f90_complete"
+        ],
+        "panels": {
+          "action": {
+            "calibrated": {
+              "confusion": [
+                [
+                  1776,
+                  201,
+                  1095
+                ],
+                [
+                  1209,
+                  734,
+                  1129
+                ],
+                [
+                  781,
+                  877,
+                  1414
+                ]
+              ],
+              "correct": 3924,
+              "false": 1990,
+              "hard": 2148,
+              "high_confusion": [
+                [
+                  1776,
+                  201,
+                  1095
+                ],
+                [
+                  1209,
+                  734,
+                  1129
+                ],
+                [
+                  781,
+                  877,
+                  1414
+                ]
+              ],
+              "missed": 1296
+            },
+            "change": {
+              "delta": 648,
+              "fixed": 2007,
+              "lost": 1359
+            },
+            "parent": {
+              "confusion": [
+                [
+                  1257,
+                  1489,
+                  326
+                ],
+                [
+                  1025,
+                  1745,
+                  302
+                ],
+                [
+                  471,
+                  2327,
+                  274
+                ]
+              ],
+              "correct": 3276,
+              "false": 1496,
+              "hard": 2019,
+              "high_confusion": [
+                [
+                  1257,
+                  1489,
+                  326
+                ],
+                [
+                  1025,
+                  1745,
+                  302
+                ],
+                [
+                  471,
+                  2327,
+                  274
+                ]
+              ],
+              "missed": 1815
+            }
+          },
+          "action_clauses": {
+            "calibrated": {
+              "confusion": [
+                [
+                  1898,
+                  0,
+                  1174
+                ],
+                [
+                  510,
+                  0,
+                  2562
+                ],
+                [
+                  296,
+                  0,
+                  2776
+                ]
+              ],
+              "correct": 4674,
+              "false": 806,
+              "hard": 2776,
+              "high_confusion": [
+                [
+                  1898,
+                  0,
+                  1174
+                ],
+                [
+                  510,
+                  0,
+                  2562
+                ],
+                [
+                  296,
+                  0,
+                  2776
+                ]
+              ],
+              "missed": 1174
+            },
+            "change": {
+              "delta": -2200,
+              "fixed": 882,
+              "lost": 3082
+            },
+            "parent": {
+              "confusion": [
+                [
+                  2692,
+                  192,
+                  188
+                ],
+                [
+                  498,
+                  2206,
+                  368
+                ],
+                [
+                  514,
+                  582,
+                  1976
+                ]
+              ],
+              "correct": 6874,
+              "false": 1012,
+              "hard": 4182,
+              "high_confusion": [
+                [
+                  2692,
+                  192,
+                  188
+                ],
+                [
+                  498,
+                  2206,
+                  368
+                ],
+                [
+                  514,
+                  582,
+                  1976
+                ]
+              ],
+              "missed": 380
+            }
+          },
+          "challenge": {
+            "calibrated": {
+              "confusion": [
+                [
+                  529,
+                  0,
+                  239
+                ],
+                [
+                  336,
+                  145,
+                  287
+                ],
+                [
+                  318,
+                  110,
+                  340
+                ]
+              ],
+              "correct": 1014,
+              "false": 654,
+              "hard": 485,
+              "high_confusion": [
+                [
+                  529,
+                  0,
+                  239
+                ],
+                [
+                  336,
+                  145,
+                  287
+                ],
+                [
+                  318,
+                  110,
+                  340
+                ]
+              ],
+              "missed": 239
+            },
+            "change": {
+              "delta": 147,
+              "fixed": 230,
+              "lost": 83
+            },
+            "parent": {
+              "confusion": [
+                [
+                  540,
+                  128,
+                  100
+                ],
+                [
+                  506,
+                  67,
+                  195
+                ],
+                [
+                  424,
+                  84,
+                  260
+                ]
+              ],
+              "correct": 867,
+              "false": 930,
+              "hard": 327,
+              "high_confusion": [
+                [
+                  540,
+                  128,
+                  100
+                ],
+                [
+                  506,
+                  67,
+                  195
+                ],
+                [
+                  424,
+                  84,
+                  260
+                ]
+              ],
+              "missed": 228
+            }
+          },
+          "challenge_clauses": {
+            "calibrated": {
+              "confusion": [
+                [
+                  412,
+                  0,
+                  356
+                ],
+                [
+                  2,
+                  0,
+                  766
+                ],
+                [
+                  58,
+                  0,
+                  710
+                ]
+              ],
+              "correct": 1122,
+              "false": 60,
+              "hard": 710,
+              "high_confusion": [
+                [
+                  412,
+                  0,
+                  356
+                ],
+                [
+                  2,
+                  0,
+                  766
+                ],
+                [
+                  58,
+                  0,
+                  710
+                ]
+              ],
+              "missed": 356
+            },
+            "change": {
+              "delta": -524,
+              "fixed": 160,
+              "lost": 684
+            },
+            "parent": {
+              "confusion": [
+                [
+                  726,
+                  34,
+                  8
+                ],
+                [
+                  300,
+                  314,
+                  154
+                ],
+                [
+                  30,
+                  132,
+                  606
+                ]
+              ],
+              "correct": 1646,
+              "false": 330,
+              "hard": 920,
+              "high_confusion": [
+                [
+                  726,
+                  34,
+                  8
+                ],
+                [
+                  300,
+                  314,
+                  154
+                ],
+                [
+                  30,
+                  132,
+                  606
+                ]
+              ],
+              "missed": 42
+            }
+          },
+          "f90": {
+            "calibrated": {
+              "complete": 1,
+              "confusion": [
+                [
+                  589,
+                  0,
+                  435
+                ],
+                [
+                  93,
+                  455,
+                  476
+                ],
+                [
+                  198,
+                  314,
+                  512
+                ]
+              ],
+              "correct": 1556,
+              "false": 218,
+              "hard": 717,
+              "high_confusion": [
+                [
+                  461,
+                  0,
+                  307
+                ],
+                [
+                  84,
+                  333,
+                  351
+                ],
+                [
+                  134,
+                  250,
+                  384
+                ]
+              ],
+              "missed": 307
+            },
+            "change": {
+              "delta": 446,
+              "fixed": 851,
+              "lost": 405
+            },
+            "parent": {
+              "complete": 2,
+              "confusion": [
+                [
+                  262,
+                  541,
+                  221
+                ],
+                [
+                  204,
+                  711,
+                  109
+                ],
+                [
+                  180,
+                  707,
+                  137
+                ]
+              ],
+              "correct": 1110,
+              "false": 381,
+              "hard": 594,
+              "high_confusion": [
+                [
+                  194,
+                  353,
+                  221
+                ],
+                [
+                  204,
+                  457,
+                  107
+                ],
+                [
+                  177,
+                  454,
+                  137
+                ]
+              ],
+              "missed": 574
+            }
+          },
+          "f91": {
+            "calibrated": {
+              "complete": 376,
+              "confusion": [
+                [
+                  377,
+                  7,
+                  0
+                ],
+                [
+                  0,
+                  384,
+                  0
+                ],
+                [
+                  1,
+                  0,
+                  383
+                ]
+              ],
+              "correct": 1144,
+              "false": 1,
+              "hard": 527,
+              "high_confusion": [
+                [
+                  287,
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  288,
+                  0
+                ],
+                [
+                  1,
+                  0,
+                  239
+                ]
+              ],
+              "missed": 1
+            },
+            "change": {
+              "delta": 663,
+              "fixed": 664,
+              "lost": 1
+            },
+            "parent": {
+              "complete": 4,
+              "confusion": [
+                [
+                  244,
+                  129,
+                  11
+                ],
+                [
+                  170,
+                  193,
+                  21
+                ],
+                [
+                  7,
+                  333,
+                  44
+                ]
+              ],
+              "correct": 481,
+              "false": 140,
+              "hard": 161,
+              "high_confusion": [
+                [
+                  174,
+                  103,
+                  11
+                ],
+                [
+                  133,
+                  134,
+                  21
+                ],
+                [
+                  7,
+                  206,
+                  27
+                ]
+              ],
+              "missed": 114
+            }
+          },
+          "fresh_test": {
+            "calibrated": {
+              "complete": 384,
+              "confusion": [
+                [
+                  1340,
+                  40,
+                  120
+                ],
+                [
+                  475,
+                  703,
+                  322
+                ],
+                [
+                  367,
+                  213,
+                  920
+                ]
+              ],
+              "correct": 2963,
+              "false": 436,
+              "hard": 584,
+              "high_confusion": [
+                [
+                  1257,
+                  16,
+                  94
+                ],
+                [
+                  267,
+                  266,
+                  87
+                ],
+                [
+                  169,
+                  36,
+                  318
+                ]
+              ],
+              "missed": 110
+            },
+            "change": {
+              "delta": -54,
+              "fixed": 103,
+              "lost": 157
+            },
+            "parent": {
+              "complete": 405,
+              "confusion": [
+                [
+                  1290,
+                  60,
+                  150
+                ],
+                [
+                  383,
+                  764,
+                  353
+                ],
+                [
+                  296,
+                  241,
+                  963
+                ]
+              ],
+              "correct": 3017,
+              "false": 331,
+              "hard": 640,
+              "high_confusion": [
+                [
+                  1214,
+                  31,
+                  122
+                ],
+                [
+                  204,
+                  299,
+                  117
+                ],
+                [
+                  127,
+                  55,
+                  341
+                ]
+              ],
+              "missed": 153
+            }
+          },
+          "fresh_validation": {
+            "calibrated": {
+              "complete": 397,
+              "confusion": [
+                [
+                  1351,
+                  53,
+                  96
+                ],
+                [
+                  496,
+                  692,
+                  312
+                ],
+                [
+                  362,
+                  217,
+                  921
+                ]
+              ],
+              "correct": 2964,
+              "false": 428,
+              "hard": 611,
+              "high_confusion": [
+                [
+                  1261,
+                  28,
+                  75
+                ],
+                [
+                  255,
+                  287,
+                  99
+                ],
+                [
+                  173,
+                  28,
+                  324
+                ]
+              ],
+              "missed": 103
+            },
+            "change": {
+              "delta": -51,
+              "fixed": 95,
+              "lost": 146
+            },
+            "parent": {
+              "complete": 412,
+              "confusion": [
+                [
+                  1306,
+                  67,
+                  127
+                ],
+                [
+                  412,
+                  762,
+                  326
+                ],
+                [
+                  316,
+                  237,
+                  947
+                ]
+              ],
+              "correct": 3015,
+              "false": 337,
+              "hard": 665,
+              "high_confusion": [
+                [
+                  1223,
+                  38,
+                  103
+                ],
+                [
+                  204,
+                  322,
+                  115
+                ],
+                [
+                  133,
+                  49,
+                  343
+                ]
+              ],
+              "missed": 141
+            }
+          },
+          "matched": {
+            "calibrated": {
+              "complete": 61,
+              "confusion": [
+                [
+                  217,
+                  25,
+                  58
+                ],
+                [
+                  68,
+                  142,
+                  90
+                ],
+                [
+                  51,
+                  51,
+                  198
+                ]
+              ],
+              "correct": 557,
+              "false": 6,
+              "hard": 14,
+              "high_confusion": [
+                [
+                  63,
+                  0,
+                  3
+                ],
+                [
+                  5,
+                  6,
+                  2
+                ],
+                [
+                  1,
+                  0,
+                  8
+                ]
+              ],
+              "missed": 3
+            },
+            "change": {
+              "delta": 4,
+              "fixed": 24,
+              "lost": 20
+            },
+            "parent": {
+              "complete": 61,
+              "confusion": [
+                [
+                  214,
+                  28,
+                  58
+                ],
+                [
+                  64,
+                  145,
+                  91
+                ],
+                [
+                  48,
+                  58,
+                  194
+                ]
+              ],
+              "correct": 553,
+              "false": 5,
+              "hard": 15,
+              "high_confusion": [
+                [
+                  60,
+                  0,
+                  6
+                ],
+                [
+                  4,
+                  7,
+                  2
+                ],
+                [
+                  1,
+                  0,
+                  8
+                ]
+              ],
+              "missed": 6
+            }
+          },
+          "test": {
+            "calibrated": {
+              "confusion": [
+                [
+                  2092,
+                  352,
+                  463
+                ],
+                [
+                  600,
+                  1363,
+                  920
+                ],
+                [
+                  515,
+                  568,
+                  1768
+                ]
+              ],
+              "correct": 5223,
+              "false": 112,
+              "hard": 94,
+              "high_confusion": [
+                [
+                  697,
+                  12,
+                  36
+                ],
+                [
+                  54,
+                  39,
+                  20
+                ],
+                [
+                  58,
+                  9,
+                  55
+                ]
+              ],
+              "missed": 48
+            },
+            "change": {
+              "delta": 24,
+              "fixed": 265,
+              "lost": 241
+            },
+            "parent": {
+              "confusion": [
+                [
+                  2022,
+                  399,
+                  486
+                ],
+                [
+                  555,
+                  1396,
+                  932
+                ],
+                [
+                  498,
+                  572,
+                  1781
+                ]
+              ],
+              "correct": 5199,
+              "false": 88,
+              "hard": 109,
+              "high_confusion": [
+                [
+                  673,
+                  26,
+                  46
+                ],
+                [
+                  44,
+                  45,
+                  24
+                ],
+                [
+                  44,
+                  14,
+                  64
+                ]
+              ],
+              "missed": 72
+            }
+          },
+          "validation": {
+            "calibrated": {
+              "confusion": [
+                [
+                  2298,
+                  326,
+                  524
+                ],
+                [
+                  688,
+                  1438,
+                  939
+                ],
+                [
+                  531,
+                  633,
+                  1932
+                ]
+              ],
+              "correct": 5668,
+              "false": 101,
+              "hard": 128,
+              "high_confusion": [
+                [
+                  710,
+                  14,
+                  39
+                ],
+                [
+                  51,
+                  47,
+                  21
+                ],
+                [
+                  50,
+                  5,
+                  81
+                ]
+              ],
+              "missed": 53
+            },
+            "change": {
+              "delta": 12,
+              "fixed": 295,
+              "lost": 283
+            },
+            "parent": {
+              "confusion": [
+                [
+                  2241,
+                  374,
+                  533
+                ],
+                [
+                  641,
+                  1474,
+                  950
+                ],
+                [
+                  501,
+                  654,
+                  1941
+                ]
+              ],
+              "correct": 5656,
+              "false": 85,
+              "hard": 137,
+              "high_confusion": [
+                [
+                  693,
+                  25,
+                  45
+                ],
+                [
+                  45,
+                  51,
+                  23
+                ],
+                [
+                  40,
+                  10,
+                  86
+                ]
+              ],
+              "missed": 70
+            }
+          }
+        }
+      },
+      "contrast": {
+        "failed_checks": [
+          "validation_false",
+          "validation_hard",
+          "test",
+          "test_false",
+          "test_hard",
+          "action_clauses",
+          "challenge_clauses",
+          "fresh_validation",
+          "fresh_test",
+          "fresh_validation_hard",
+          "fresh_validation_complete",
+          "fresh_validation_false",
+          "fresh_test_hard",
+          "fresh_test_complete",
+          "fresh_test_false"
+        ],
+        "panels": {
+          "action": {
+            "calibrated": {
+              "confusion": [
+                [
+                  1715,
+                  193,
+                  1164
+                ],
+                [
+                  1037,
+                  894,
+                  1141
+                ],
+                [
+                  700,
+                  944,
+                  1428
+                ]
+              ],
+              "correct": 4037,
+              "false": 1737,
+              "hard": 2322,
+              "high_confusion": [
+                [
+                  1715,
+                  193,
+                  1164
+                ],
+                [
+                  1037,
+                  894,
+                  1141
+                ],
+                [
+                  700,
+                  944,
+                  1428
+                ]
+              ],
+              "missed": 1357
+            },
+            "change": {
+              "delta": 761,
+              "fixed": 2027,
+              "lost": 1266
+            },
+            "parent": {
+              "confusion": [
+                [
+                  1257,
+                  1489,
+                  326
+                ],
+                [
+                  1025,
+                  1745,
+                  302
+                ],
+                [
+                  471,
+                  2327,
+                  274
+                ]
+              ],
+              "correct": 3276,
+              "false": 1496,
+              "hard": 2019,
+              "high_confusion": [
+                [
+                  1257,
+                  1489,
+                  326
+                ],
+                [
+                  1025,
+                  1745,
+                  302
+                ],
+                [
+                  471,
+                  2327,
+                  274
+                ]
+              ],
+              "missed": 1815
+            }
+          },
+          "action_clauses": {
+            "calibrated": {
+              "confusion": [
+                [
+                  1806,
+                  0,
+                  1266
+                ],
+                [
+                  426,
+                  0,
+                  2646
+                ],
+                [
+                  274,
+                  0,
+                  2798
+                ]
+              ],
+              "correct": 4604,
+              "false": 700,
+              "hard": 2798,
+              "high_confusion": [
+                [
+                  1806,
+                  0,
+                  1266
+                ],
+                [
+                  426,
+                  0,
+                  2646
+                ],
+                [
+                  274,
+                  0,
+                  2798
+                ]
+              ],
+              "missed": 1266
+            },
+            "change": {
+              "delta": -2270,
+              "fixed": 886,
+              "lost": 3156
+            },
+            "parent": {
+              "confusion": [
+                [
+                  2692,
+                  192,
+                  188
+                ],
+                [
+                  498,
+                  2206,
+                  368
+                ],
+                [
+                  514,
+                  582,
+                  1976
+                ]
+              ],
+              "correct": 6874,
+              "false": 1012,
+              "hard": 4182,
+              "high_confusion": [
+                [
+                  2692,
+                  192,
+                  188
+                ],
+                [
+                  498,
+                  2206,
+                  368
+                ],
+                [
+                  514,
+                  582,
+                  1976
+                ]
+              ],
+              "missed": 380
+            }
+          },
+          "challenge": {
+            "calibrated": {
+              "confusion": [
+                [
+                  513,
+                  0,
+                  255
+                ],
+                [
+                  331,
+                  149,
+                  288
+                ],
+                [
+                  261,
+                  157,
+                  350
+                ]
+              ],
+              "correct": 1012,
+              "false": 592,
+              "hard": 499,
+              "high_confusion": [
+                [
+                  513,
+                  0,
+                  255
+                ],
+                [
+                  331,
+                  149,
+                  288
+                ],
+                [
+                  261,
+                  157,
+                  350
+                ]
+              ],
+              "missed": 255
+            },
+            "change": {
+              "delta": 145,
+              "fixed": 241,
+              "lost": 96
+            },
+            "parent": {
+              "confusion": [
+                [
+                  540,
+                  128,
+                  100
+                ],
+                [
+                  506,
+                  67,
+                  195
+                ],
+                [
+                  424,
+                  84,
+                  260
+                ]
+              ],
+              "correct": 867,
+              "false": 930,
+              "hard": 327,
+              "high_confusion": [
+                [
+                  540,
+                  128,
+                  100
+                ],
+                [
+                  506,
+                  67,
+                  195
+                ],
+                [
+                  424,
+                  84,
+                  260
+                ]
+              ],
+              "missed": 228
+            }
+          },
+          "challenge_clauses": {
+            "calibrated": {
+              "confusion": [
+                [
+                  398,
+                  0,
+                  370
+                ],
+                [
+                  0,
+                  0,
+                  768
+                ],
+                [
+                  40,
+                  0,
+                  728
+                ]
+              ],
+              "correct": 1126,
+              "false": 40,
+              "hard": 728,
+              "high_confusion": [
+                [
+                  398,
+                  0,
+                  370
+                ],
+                [
+                  0,
+                  0,
+                  768
+                ],
+                [
+                  40,
+                  0,
+                  728
+                ]
+              ],
+              "missed": 370
+            },
+            "change": {
+              "delta": -520,
+              "fixed": 164,
+              "lost": 684
+            },
+            "parent": {
+              "confusion": [
+                [
+                  726,
+                  34,
+                  8
+                ],
+                [
+                  300,
+                  314,
+                  154
+                ],
+                [
+                  30,
+                  132,
+                  606
+                ]
+              ],
+              "correct": 1646,
+              "false": 330,
+              "hard": 920,
+              "high_confusion": [
+                [
+                  726,
+                  34,
+                  8
+                ],
+                [
+                  300,
+                  314,
+                  154
+                ],
+                [
+                  30,
+                  132,
+                  606
+                ]
+              ],
+              "missed": 42
+            }
+          },
+          "f90": {
+            "calibrated": {
+              "complete": 4,
+              "confusion": [
+                [
+                  579,
+                  0,
+                  445
+                ],
+                [
+                  52,
+                  500,
+                  472
+                ],
+                [
+                  193,
+                  319,
+                  512
+                ]
+              ],
+              "correct": 1591,
+              "false": 181,
+              "hard": 756,
+              "high_confusion": [
+                [
+                  451,
+                  0,
+                  317
+                ],
+                [
+                  52,
+                  372,
+                  344
+                ],
+                [
+                  129,
+                  255,
+                  384
+                ]
+              ],
+              "missed": 317
+            },
+            "change": {
+              "delta": 481,
+              "fixed": 845,
+              "lost": 364
+            },
+            "parent": {
+              "complete": 2,
+              "confusion": [
+                [
+                  262,
+                  541,
+                  221
+                ],
+                [
+                  204,
+                  711,
+                  109
+                ],
+                [
+                  180,
+                  707,
+                  137
+                ]
+              ],
+              "correct": 1110,
+              "false": 381,
+              "hard": 594,
+              "high_confusion": [
+                [
+                  194,
+                  353,
+                  221
+                ],
+                [
+                  204,
+                  457,
+                  107
+                ],
+                [
+                  177,
+                  454,
+                  137
+                ]
+              ],
+              "missed": 574
+            }
+          },
+          "f91": {
+            "calibrated": {
+              "complete": 378,
+              "confusion": [
+                [
+                  381,
+                  3,
+                  0
+                ],
+                [
+                  3,
+                  381,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  384
+                ]
+              ],
+              "correct": 1146,
+              "false": 0,
+              "hard": 528,
+              "high_confusion": [
+                [
+                  288,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  288,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  240
+                ]
+              ],
+              "missed": 0
+            },
+            "change": {
+              "delta": 665,
+              "fixed": 666,
+              "lost": 1
+            },
+            "parent": {
+              "complete": 4,
+              "confusion": [
+                [
+                  244,
+                  129,
+                  11
+                ],
+                [
+                  170,
+                  193,
+                  21
+                ],
+                [
+                  7,
+                  333,
+                  44
+                ]
+              ],
+              "correct": 481,
+              "false": 140,
+              "hard": 161,
+              "high_confusion": [
+                [
+                  174,
+                  103,
+                  11
+                ],
+                [
+                  133,
+                  134,
+                  21
+                ],
+                [
+                  7,
+                  206,
+                  27
+                ]
+              ],
+              "missed": 114
+            }
+          },
+          "fresh_test": {
+            "calibrated": {
+              "complete": 388,
+              "confusion": [
+                [
+                  1337,
+                  43,
+                  120
+                ],
+                [
+                  468,
+                  706,
+                  326
+                ],
+                [
+                  359,
+                  210,
+                  931
+                ]
+              ],
+              "correct": 2974,
+              "false": 429,
+              "hard": 587,
+              "high_confusion": [
+                [
+                  1254,
+                  19,
+                  94
+                ],
+                [
+                  264,
+                  264,
+                  92
+                ],
+                [
+                  165,
+                  35,
+                  323
+                ]
+              ],
+              "missed": 113
+            },
+            "change": {
+              "delta": -43,
+              "fixed": 112,
+              "lost": 155
+            },
+            "parent": {
+              "complete": 405,
+              "confusion": [
+                [
+                  1290,
+                  60,
+                  150
+                ],
+                [
+                  383,
+                  764,
+                  353
+                ],
+                [
+                  296,
+                  241,
+                  963
+                ]
+              ],
+              "correct": 3017,
+              "false": 331,
+              "hard": 640,
+              "high_confusion": [
+                [
+                  1214,
+                  31,
+                  122
+                ],
+                [
+                  204,
+                  299,
+                  117
+                ],
+                [
+                  127,
+                  55,
+                  341
+                ]
+              ],
+              "missed": 153
+            }
+          },
+          "fresh_validation": {
+            "calibrated": {
+              "complete": 404,
+              "confusion": [
+                [
+                  1349,
+                  55,
+                  96
+                ],
+                [
+                  480,
+                  709,
+                  311
+                ],
+                [
+                  345,
+                  226,
+                  929
+                ]
+              ],
+              "correct": 2987,
+              "false": 415,
+              "hard": 618,
+              "high_confusion": [
+                [
+                  1258,
+                  31,
+                  75
+                ],
+                [
+                  246,
+                  293,
+                  102
+                ],
+                [
+                  169,
+                  31,
+                  325
+                ]
+              ],
+              "missed": 106
+            },
+            "change": {
+              "delta": -28,
+              "fixed": 102,
+              "lost": 130
+            },
+            "parent": {
+              "complete": 412,
+              "confusion": [
+                [
+                  1306,
+                  67,
+                  127
+                ],
+                [
+                  412,
+                  762,
+                  326
+                ],
+                [
+                  316,
+                  237,
+                  947
+                ]
+              ],
+              "correct": 3015,
+              "false": 337,
+              "hard": 665,
+              "high_confusion": [
+                [
+                  1223,
+                  38,
+                  103
+                ],
+                [
+                  204,
+                  322,
+                  115
+                ],
+                [
+                  133,
+                  49,
+                  343
+                ]
+              ],
+              "missed": 141
+            }
+          },
+          "matched": {
+            "calibrated": {
+              "complete": 62,
+              "confusion": [
+                [
+                  214,
+                  26,
+                  60
+                ],
+                [
+                  67,
+                  144,
+                  89
+                ],
+                [
+                  51,
+                  54,
+                  195
+                ]
+              ],
+              "correct": 553,
+              "false": 6,
+              "hard": 14,
+              "high_confusion": [
+                [
+                  62,
+                  0,
+                  4
+                ],
+                [
+                  5,
+                  6,
+                  2
+                ],
+                [
+                  1,
+                  0,
+                  8
+                ]
+              ],
+              "missed": 4
+            },
+            "change": {
+              "delta": 0,
+              "fixed": 21,
+              "lost": 21
+            },
+            "parent": {
+              "complete": 61,
+              "confusion": [
+                [
+                  214,
+                  28,
+                  58
+                ],
+                [
+                  64,
+                  145,
+                  91
+                ],
+                [
+                  48,
+                  58,
+                  194
+                ]
+              ],
+              "correct": 553,
+              "false": 5,
+              "hard": 15,
+              "high_confusion": [
+                [
+                  60,
+                  0,
+                  6
+                ],
+                [
+                  4,
+                  7,
+                  2
+                ],
+                [
+                  1,
+                  0,
+                  8
+                ]
+              ],
+              "missed": 6
+            }
+          },
+          "test": {
+            "calibrated": {
+              "confusion": [
+                [
+                  2068,
+                  367,
+                  472
+                ],
+                [
+                  595,
+                  1359,
+                  929
+                ],
+                [
+                  509,
+                  572,
+                  1770
+                ]
+              ],
+              "correct": 5197,
+              "false": 109,
+              "hard": 98,
+              "high_confusion": [
+                [
+                  692,
+                  14,
+                  39
+                ],
+                [
+                  53,
+                  40,
+                  20
+                ],
+                [
+                  56,
+                  8,
+                  58
+                ]
+              ],
+              "missed": 53
+            },
+            "change": {
+              "delta": -2,
+              "fixed": 242,
+              "lost": 244
+            },
+            "parent": {
+              "confusion": [
+                [
+                  2022,
+                  399,
+                  486
+                ],
+                [
+                  555,
+                  1396,
+                  932
+                ],
+                [
+                  498,
+                  572,
+                  1781
+                ]
+              ],
+              "correct": 5199,
+              "false": 88,
+              "hard": 109,
+              "high_confusion": [
+                [
+                  673,
+                  26,
+                  46
+                ],
+                [
+                  44,
+                  45,
+                  24
+                ],
+                [
+                  44,
+                  14,
+                  64
+                ]
+              ],
+              "missed": 72
+            }
+          },
+          "validation": {
+            "calibrated": {
+              "confusion": [
+                [
+                  2271,
+                  341,
+                  536
+                ],
+                [
+                  677,
+                  1450,
+                  938
+                ],
+                [
+                  506,
+                  649,
+                  1941
+                ]
+              ],
+              "correct": 5662,
+              "false": 102,
+              "hard": 127,
+              "high_confusion": [
+                [
+                  704,
+                  16,
+                  43
+                ],
+                [
+                  52,
+                  46,
+                  21
+                ],
+                [
+                  50,
+                  5,
+                  81
+                ]
+              ],
+              "missed": 59
+            },
+            "change": {
+              "delta": 6,
+              "fixed": 293,
+              "lost": 287
+            },
+            "parent": {
+              "confusion": [
+                [
+                  2241,
+                  374,
+                  533
+                ],
+                [
+                  641,
+                  1474,
+                  950
+                ],
+                [
+                  501,
+                  654,
+                  1941
+                ]
+              ],
+              "correct": 5656,
+              "false": 85,
+              "hard": 137,
+              "high_confusion": [
+                [
+                  693,
+                  25,
+                  45
+                ],
+                [
+                  45,
+                  51,
+                  23
+                ],
+                [
+                  40,
+                  10,
+                  86
+                ]
+              ],
+              "missed": 70
+            }
+          }
+        }
+      }
+    },
+    "b": {
+      "ce": {
+        "failed_checks": [
+          "validation_false",
+          "validation_hard",
+          "test_false",
+          "test_hard",
+          "action_clauses",
+          "challenge",
+          "challenge_clauses",
+          "complete",
+          "fresh_validation",
+          "fresh_test",
+          "fresh_validation_hard",
+          "fresh_validation_complete",
+          "fresh_validation_false",
+          "fresh_test_hard",
+          "fresh_test_complete",
+          "fresh_test_false",
+          "f90_false"
+        ],
+        "panels": {
+          "action": {
+            "calibrated": {
+              "confusion": [
+                [
+                  1592,
+                  46,
+                  1434
+                ],
+                [
+                  1034,
+                  790,
+                  1248
+                ],
+                [
+                  1020,
+                  525,
+                  1527
+                ]
+              ],
+              "correct": 3909,
+              "false": 2054,
+              "hard": 2317,
+              "high_confusion": [
+                [
+                  1592,
+                  46,
+                  1434
+                ],
+                [
+                  1034,
+                  790,
+                  1248
+                ],
+                [
+                  1020,
+                  525,
+                  1527
+                ]
+              ],
+              "missed": 1480
+            },
+            "change": {
+              "delta": 605,
+              "fixed": 2633,
+              "lost": 2028
+            },
+            "parent": {
+              "confusion": [
+                [
+                  489,
+                  2559,
+                  24
+                ],
+                [
+                  273,
+                  2751,
+                  48
+                ],
+                [
+                  124,
+                  2884,
+                  64
+                ]
+              ],
+              "correct": 3304,
+              "false": 397,
+              "hard": 2815,
+              "high_confusion": [
+                [
+                  489,
+                  2559,
+                  24
+                ],
+                [
+                  273,
+                  2751,
+                  48
+                ],
+                [
+                  124,
+                  2884,
+                  64
+                ]
+              ],
+              "missed": 2583
+            }
+          },
+          "action_clauses": {
+            "calibrated": {
+              "confusion": [
+                [
+                  2852,
+                  10,
+                  210
+                ],
+                [
+                  700,
+                  502,
+                  1870
+                ],
+                [
+                  248,
+                  4,
+                  2820
+                ]
+              ],
+              "correct": 6174,
+              "false": 948,
+              "hard": 3322,
+              "high_confusion": [
+                [
+                  2852,
+                  10,
+                  210
+                ],
+                [
+                  700,
+                  502,
+                  1870
+                ],
+                [
+                  248,
+                  4,
+                  2820
+                ]
+              ],
+              "missed": 220
+            },
+            "change": {
+              "delta": -1072,
+              "fixed": 1168,
+              "lost": 2240
+            },
+            "parent": {
+              "confusion": [
+                [
+                  2552,
+                  444,
+                  76
+                ],
+                [
+                  382,
+                  2472,
+                  218
+                ],
+                [
+                  196,
+                  654,
+                  2222
+                ]
+              ],
+              "correct": 7246,
+              "false": 578,
+              "hard": 4694,
+              "high_confusion": [
+                [
+                  2552,
+                  444,
+                  76
+                ],
+                [
+                  382,
+                  2472,
+                  218
+                ],
+                [
+                  196,
+                  654,
+                  2222
+                ]
+              ],
+              "missed": 520
+            }
+          },
+          "challenge": {
+            "calibrated": {
+              "confusion": [
+                [
+                  473,
+                  5,
+                  290
+                ],
+                [
+                  445,
+                  31,
+                  292
+                ],
+                [
+                  363,
+                  38,
+                  367
+                ]
+              ],
+              "correct": 871,
+              "false": 808,
+              "hard": 398,
+              "high_confusion": [
+                [
+                  473,
+                  5,
+                  290
+                ],
+                [
+                  445,
+                  31,
+                  292
+                ],
+                [
+                  363,
+                  38,
+                  367
+                ]
+              ],
+              "missed": 295
+            },
+            "change": {
+              "delta": -261,
+              "fixed": 355,
+              "lost": 616
+            },
+            "parent": {
+              "confusion": [
+                [
+                  494,
+                  231,
+                  43
+                ],
+                [
+                  201,
+                  513,
+                  54
+                ],
+                [
+                  305,
+                  338,
+                  125
+                ]
+              ],
+              "correct": 1132,
+              "false": 506,
+              "hard": 638,
+              "high_confusion": [
+                [
+                  494,
+                  231,
+                  43
+                ],
+                [
+                  201,
+                  513,
+                  54
+                ],
+                [
+                  305,
+                  338,
+                  125
+                ]
+              ],
+              "missed": 274
+            }
+          },
+          "challenge_clauses": {
+            "calibrated": {
+              "confusion": [
+                [
+                  726,
+                  0,
+                  42
+                ],
+                [
+                  130,
+                  4,
+                  634
+                ],
+                [
+                  0,
+                  0,
+                  768
+                ]
+              ],
+              "correct": 1498,
+              "false": 130,
+              "hard": 772,
+              "high_confusion": [
+                [
+                  726,
+                  0,
+                  42
+                ],
+                [
+                  130,
+                  4,
+                  634
+                ],
+                [
+                  0,
+                  0,
+                  768
+                ]
+              ],
+              "missed": 42
+            },
+            "change": {
+              "delta": -374,
+              "fixed": 282,
+              "lost": 656
+            },
+            "parent": {
+              "confusion": [
+                [
+                  602,
+                  166,
+                  0
+                ],
+                [
+                  106,
+                  646,
+                  16
+                ],
+                [
+                  4,
+                  140,
+                  624
+                ]
+              ],
+              "correct": 1872,
+              "false": 110,
+              "hard": 1270,
+              "high_confusion": [
+                [
+                  602,
+                  166,
+                  0
+                ],
+                [
+                  106,
+                  646,
+                  16
+                ],
+                [
+                  4,
+                  140,
+                  624
+                ]
+              ],
+              "missed": 166
+            }
+          },
+          "f90": {
+            "calibrated": {
+              "complete": 29,
+              "confusion": [
+                [
+                  580,
+                  0,
+                  444
+                ],
+                [
+                  143,
+                  533,
+                  348
+                ],
+                [
+                  270,
+                  244,
+                  510
+                ]
+              ],
+              "correct": 1623,
+              "false": 320,
+              "hard": 777,
+              "high_confusion": [
+                [
+                  452,
+                  0,
+                  316
+                ],
+                [
+                  118,
+                  395,
+                  255
+                ],
+                [
+                  202,
+                  184,
+                  382
+                ]
+              ],
+              "missed": 316
+            },
+            "change": {
+              "delta": 636,
+              "fixed": 1090,
+              "lost": 454
+            },
+            "parent": {
+              "complete": 0,
+              "confusion": [
+                [
+                  0,
+                  1024,
+                  0
+                ],
+                [
+                  36,
+                  987,
+                  1
+                ],
+                [
+                  0,
+                  1024,
+                  0
+                ]
+              ],
+              "correct": 987,
+              "false": 36,
+              "hard": 731,
+              "high_confusion": [
+                [
+                  0,
+                  768,
+                  0
+                ],
+                [
+                  36,
+                  731,
+                  1
+                ],
+                [
+                  0,
+                  768,
+                  0
+                ]
+              ],
+              "missed": 768
+            }
+          },
+          "f91": {
+            "calibrated": {
+              "complete": 381,
+              "confusion": [
+                [
+                  384,
+                  0,
+                  0
+                ],
+                [
+                  3,
+                  381,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  384
+                ]
+              ],
+              "correct": 1149,
+              "false": 3,
+              "hard": 525,
+              "high_confusion": [
+                [
+                  288,
+                  0,
+                  0
+                ],
+                [
+                  3,
+                  285,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  240
+                ]
+              ],
+              "missed": 0
+            },
+            "change": {
+              "delta": 775,
+              "fixed": 776,
+              "lost": 1
+            },
+            "parent": {
+              "complete": 0,
+              "confusion": [
+                [
+                  0,
+                  383,
+                  1
+                ],
+                [
+                  8,
+                  374,
+                  2
+                ],
+                [
+                  0,
+                  384,
+                  0
+                ]
+              ],
+              "correct": 374,
+              "false": 8,
+              "hard": 278,
+              "high_confusion": [
+                [
+                  0,
+                  287,
+                  1
+                ],
+                [
+                  8,
+                  278,
+                  2
+                ],
+                [
+                  0,
+                  240,
+                  0
+                ]
+              ],
+              "missed": 288
+            }
+          },
+          "fresh_test": {
+            "calibrated": {
+              "complete": 423,
+              "confusion": [
+                [
+                  1341,
+                  59,
+                  100
+                ],
+                [
+                  432,
+                  765,
+                  303
+                ],
+                [
+                  321,
+                  239,
+                  940
+                ]
+              ],
+              "correct": 3046,
+              "false": 429,
+              "hard": 574,
+              "high_confusion": [
+                [
+                  1262,
+                  32,
+                  73
+                ],
+                [
+                  256,
+                  276,
+                  88
+                ],
+                [
+                  173,
+                  52,
+                  298
+                ]
+              ],
+              "missed": 105
+            },
+            "change": {
+              "delta": -66,
+              "fixed": 192,
+              "lost": 258
+            },
+            "parent": {
+              "complete": 472,
+              "confusion": [
+                [
+                  1230,
+                  125,
+                  145
+                ],
+                [
+                  294,
+                  930,
+                  276
+                ],
+                [
+                  192,
+                  356,
+                  952
+                ]
+              ],
+              "correct": 3112,
+              "false": 245,
+              "hard": 694,
+              "high_confusion": [
+                [
+                  1159,
+                  87,
+                  121
+                ],
+                [
+                  165,
+                  353,
+                  102
+                ],
+                [
+                  80,
+                  102,
+                  341
+                ]
+              ],
+              "missed": 208
+            }
+          },
+          "fresh_validation": {
+            "calibrated": {
+              "complete": 432,
+              "confusion": [
+                [
+                  1360,
+                  52,
+                  88
+                ],
+                [
+                  457,
+                  785,
+                  258
+                ],
+                [
+                  333,
+                  246,
+                  921
+                ]
+              ],
+              "correct": 3066,
+              "false": 433,
+              "hard": 614,
+              "high_confusion": [
+                [
+                  1275,
+                  24,
+                  65
+                ],
+                [
+                  247,
+                  317,
+                  77
+                ],
+                [
+                  186,
+                  42,
+                  297
+                ]
+              ],
+              "missed": 89
+            },
+            "change": {
+              "delta": -61,
+              "fixed": 193,
+              "lost": 254
+            },
+            "parent": {
+              "complete": 473,
+              "confusion": [
+                [
+                  1248,
+                  113,
+                  139
+                ],
+                [
+                  302,
+                  948,
+                  250
+                ],
+                [
+                  191,
+                  378,
+                  931
+                ]
+              ],
+              "correct": 3127,
+              "false": 235,
+              "hard": 743,
+              "high_confusion": [
+                [
+                  1176,
+                  75,
+                  113
+                ],
+                [
+                  144,
+                  407,
+                  90
+                ],
+                [
+                  91,
+                  98,
+                  336
+                ]
+              ],
+              "missed": 188
+            }
+          },
+          "matched": {
+            "calibrated": {
+              "complete": 66,
+              "confusion": [
+                [
+                  210,
+                  39,
+                  51
+                ],
+                [
+                  68,
+                  135,
+                  97
+                ],
+                [
+                  33,
+                  57,
+                  210
+                ]
+              ],
+              "correct": 555,
+              "false": 7,
+              "hard": 9,
+              "high_confusion": [
+                [
+                  62,
+                  0,
+                  4
+                ],
+                [
+                  5,
+                  4,
+                  4
+                ],
+                [
+                  2,
+                  2,
+                  5
+                ]
+              ],
+              "missed": 4
+            },
+            "change": {
+              "delta": 15,
+              "fixed": 46,
+              "lost": 31
+            },
+            "parent": {
+              "complete": 68,
+              "confusion": [
+                [
+                  188,
+                  63,
+                  49
+                ],
+                [
+                  55,
+                  157,
+                  88
+                ],
+                [
+                  26,
+                  79,
+                  195
+                ]
+              ],
+              "correct": 540,
+              "false": 5,
+              "hard": 10,
+              "high_confusion": [
+                [
+                  58,
+                  3,
+                  5
+                ],
+                [
+                  4,
+                  5,
+                  4
+                ],
+                [
+                  1,
+                  3,
+                  5
+                ]
+              ],
+              "missed": 8
+            }
+          },
+          "test": {
+            "calibrated": {
+              "confusion": [
+                [
+                  2003,
+                  434,
+                  470
+                ],
+                [
+                  480,
+                  1394,
+                  1009
+                ],
+                [
+                  363,
+                  529,
+                  1959
+                ]
+              ],
+              "correct": 5356,
+              "false": 102,
+              "hard": 110,
+              "high_confusion": [
+                [
+                  702,
+                  15,
+                  28
+                ],
+                [
+                  53,
+                  49,
+                  11
+                ],
+                [
+                  49,
+                  12,
+                  61
+                ]
+              ],
+              "missed": 43
+            },
+            "change": {
+              "delta": 29,
+              "fixed": 409,
+              "lost": 380
+            },
+            "parent": {
+              "confusion": [
+                [
+                  1797,
+                  649,
+                  461
+                ],
+                [
+                  361,
+                  1685,
+                  837
+                ],
+                [
+                  260,
+                  746,
+                  1845
+                ]
+              ],
+              "correct": 5327,
+              "false": 54,
+              "hard": 142,
+              "high_confusion": [
+                [
+                  634,
+                  65,
+                  46
+                ],
+                [
+                  30,
+                  69,
+                  14
+                ],
+                [
+                  24,
+                  25,
+                  73
+                ]
+              ],
+              "missed": 111
+            }
+          },
+          "validation": {
+            "calibrated": {
+              "confusion": [
+                [
+                  2190,
+                  416,
+                  542
+                ],
+                [
+                  567,
+                  1471,
+                  1027
+                ],
+                [
+                  372,
+                  593,
+                  2131
+                ]
+              ],
+              "correct": 5792,
+              "false": 102,
+              "hard": 127,
+              "high_confusion": [
+                [
+                  718,
+                  10,
+                  35
+                ],
+                [
+                  53,
+                  47,
+                  19
+                ],
+                [
+                  49,
+                  7,
+                  80
+                ]
+              ],
+              "missed": 45
+            },
+            "change": {
+              "delta": 59,
+              "fixed": 428,
+              "lost": 369
+            },
+            "parent": {
+              "confusion": [
+                [
+                  1976,
+                  617,
+                  555
+                ],
+                [
+                  439,
+                  1741,
+                  885
+                ],
+                [
+                  273,
+                  807,
+                  2016
+                ]
+              ],
+              "correct": 5733,
+              "false": 52,
+              "hard": 162,
+              "high_confusion": [
+                [
+                  657,
+                  52,
+                  54
+                ],
+                [
+                  31,
+                  67,
+                  21
+                ],
+                [
+                  21,
+                  20,
+                  95
+                ]
+              ],
+              "missed": 106
+            }
+          }
+        }
+      },
+      "contrast": {
+        "failed_checks": [
+          "validation_false",
+          "validation_hard",
+          "test_false",
+          "test_hard",
+          "action_clauses",
+          "challenge",
+          "challenge_clauses",
+          "complete",
+          "fresh_validation",
+          "fresh_test",
+          "fresh_validation_hard",
+          "fresh_validation_complete",
+          "fresh_validation_false",
+          "fresh_test_hard",
+          "fresh_test_complete",
+          "fresh_test_false",
+          "f90_false"
+        ],
+        "panels": {
+          "action": {
+            "calibrated": {
+              "confusion": [
+                [
+                  1594,
+                  56,
+                  1422
+                ],
+                [
+                  1013,
+                  847,
+                  1212
+                ],
+                [
+                  936,
+                  604,
+                  1532
+                ]
+              ],
+              "correct": 3973,
+              "false": 1949,
+              "hard": 2379,
+              "high_confusion": [
+                [
+                  1594,
+                  56,
+                  1422
+                ],
+                [
+                  1013,
+                  847,
+                  1212
+                ],
+                [
+                  936,
+                  604,
+                  1532
+                ]
+              ],
+              "missed": 1478
+            },
+            "change": {
+              "delta": 669,
+              "fixed": 2638,
+              "lost": 1969
+            },
+            "parent": {
+              "confusion": [
+                [
+                  489,
+                  2559,
+                  24
+                ],
+                [
+                  273,
+                  2751,
+                  48
+                ],
+                [
+                  124,
+                  2884,
+                  64
+                ]
+              ],
+              "correct": 3304,
+              "false": 397,
+              "hard": 2815,
+              "high_confusion": [
+                [
+                  489,
+                  2559,
+                  24
+                ],
+                [
+                  273,
+                  2751,
+                  48
+                ],
+                [
+                  124,
+                  2884,
+                  64
+                ]
+              ],
+              "missed": 2583
+            }
+          },
+          "action_clauses": {
+            "calibrated": {
+              "confusion": [
+                [
+                  2888,
+                  10,
+                  174
+                ],
+                [
+                  664,
+                  654,
+                  1754
+                ],
+                [
+                  268,
+                  6,
+                  2798
+                ]
+              ],
+              "correct": 6340,
+              "false": 932,
+              "hard": 3452,
+              "high_confusion": [
+                [
+                  2888,
+                  10,
+                  174
+                ],
+                [
+                  664,
+                  654,
+                  1754
+                ],
+                [
+                  268,
+                  6,
+                  2798
+                ]
+              ],
+              "missed": 184
+            },
+            "change": {
+              "delta": -906,
+              "fixed": 1166,
+              "lost": 2072
+            },
+            "parent": {
+              "confusion": [
+                [
+                  2552,
+                  444,
+                  76
+                ],
+                [
+                  382,
+                  2472,
+                  218
+                ],
+                [
+                  196,
+                  654,
+                  2222
+                ]
+              ],
+              "correct": 7246,
+              "false": 578,
+              "hard": 4694,
+              "high_confusion": [
+                [
+                  2552,
+                  444,
+                  76
+                ],
+                [
+                  382,
+                  2472,
+                  218
+                ],
+                [
+                  196,
+                  654,
+                  2222
+                ]
+              ],
+              "missed": 520
+            }
+          },
+          "challenge": {
+            "calibrated": {
+              "confusion": [
+                [
+                  478,
+                  5,
+                  285
+                ],
+                [
+                  448,
+                  31,
+                  289
+                ],
+                [
+                  339,
+                  66,
+                  363
+                ]
+              ],
+              "correct": 872,
+              "false": 787,
+              "hard": 394,
+              "high_confusion": [
+                [
+                  478,
+                  5,
+                  285
+                ],
+                [
+                  448,
+                  31,
+                  289
+                ],
+                [
+                  339,
+                  66,
+                  363
+                ]
+              ],
+              "missed": 290
+            },
+            "change": {
+              "delta": -260,
+              "fixed": 354,
+              "lost": 614
+            },
+            "parent": {
+              "confusion": [
+                [
+                  494,
+                  231,
+                  43
+                ],
+                [
+                  201,
+                  513,
+                  54
+                ],
+                [
+                  305,
+                  338,
+                  125
+                ]
+              ],
+              "correct": 1132,
+              "false": 506,
+              "hard": 638,
+              "high_confusion": [
+                [
+                  494,
+                  231,
+                  43
+                ],
+                [
+                  201,
+                  513,
+                  54
+                ],
+                [
+                  305,
+                  338,
+                  125
+                ]
+              ],
+              "missed": 274
+            }
+          },
+          "challenge_clauses": {
+            "calibrated": {
+              "confusion": [
+                [
+                  740,
+                  0,
+                  28
+                ],
+                [
+                  112,
+                  4,
+                  652
+                ],
+                [
+                  0,
+                  0,
+                  768
+                ]
+              ],
+              "correct": 1512,
+              "false": 112,
+              "hard": 772,
+              "high_confusion": [
+                [
+                  740,
+                  0,
+                  28
+                ],
+                [
+                  112,
+                  4,
+                  652
+                ],
+                [
+                  0,
+                  0,
+                  768
+                ]
+              ],
+              "missed": 28
+            },
+            "change": {
+              "delta": -360,
+              "fixed": 288,
+              "lost": 648
+            },
+            "parent": {
+              "confusion": [
+                [
+                  602,
+                  166,
+                  0
+                ],
+                [
+                  106,
+                  646,
+                  16
+                ],
+                [
+                  4,
+                  140,
+                  624
+                ]
+              ],
+              "correct": 1872,
+              "false": 110,
+              "hard": 1270,
+              "high_confusion": [
+                [
+                  602,
+                  166,
+                  0
+                ],
+                [
+                  106,
+                  646,
+                  16
+                ],
+                [
+                  4,
+                  140,
+                  624
+                ]
+              ],
+              "missed": 166
+            }
+          },
+          "f90": {
+            "calibrated": {
+              "complete": 23,
+              "confusion": [
+                [
+                  578,
+                  0,
+                  446
+                ],
+                [
+                  141,
+                  540,
+                  343
+                ],
+                [
+                  266,
+                  247,
+                  511
+                ]
+              ],
+              "correct": 1629,
+              "false": 314,
+              "hard": 796,
+              "high_confusion": [
+                [
+                  450,
+                  0,
+                  318
+                ],
+                [
+                  112,
+                  413,
+                  243
+                ],
+                [
+                  202,
+                  183,
+                  383
+                ]
+              ],
+              "missed": 318
+            },
+            "change": {
+              "delta": 642,
+              "fixed": 1091,
+              "lost": 449
+            },
+            "parent": {
+              "complete": 0,
+              "confusion": [
+                [
+                  0,
+                  1024,
+                  0
+                ],
+                [
+                  36,
+                  987,
+                  1
+                ],
+                [
+                  0,
+                  1024,
+                  0
+                ]
+              ],
+              "correct": 987,
+              "false": 36,
+              "hard": 731,
+              "high_confusion": [
+                [
+                  0,
+                  768,
+                  0
+                ],
+                [
+                  36,
+                  731,
+                  1
+                ],
+                [
+                  0,
+                  768,
+                  0
+                ]
+              ],
+              "missed": 768
+            }
+          },
+          "f91": {
+            "calibrated": {
+              "complete": 380,
+              "confusion": [
+                [
+                  384,
+                  0,
+                  0
+                ],
+                [
+                  4,
+                  380,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  384
+                ]
+              ],
+              "correct": 1148,
+              "false": 4,
+              "hard": 524,
+              "high_confusion": [
+                [
+                  288,
+                  0,
+                  0
+                ],
+                [
+                  4,
+                  284,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  240
+                ]
+              ],
+              "missed": 0
+            },
+            "change": {
+              "delta": 774,
+              "fixed": 776,
+              "lost": 2
+            },
+            "parent": {
+              "complete": 0,
+              "confusion": [
+                [
+                  0,
+                  383,
+                  1
+                ],
+                [
+                  8,
+                  374,
+                  2
+                ],
+                [
+                  0,
+                  384,
+                  0
+                ]
+              ],
+              "correct": 374,
+              "false": 8,
+              "hard": 278,
+              "high_confusion": [
+                [
+                  0,
+                  287,
+                  1
+                ],
+                [
+                  8,
+                  278,
+                  2
+                ],
+                [
+                  0,
+                  240,
+                  0
+                ]
+              ],
+              "missed": 288
+            }
+          },
+          "fresh_test": {
+            "calibrated": {
+              "complete": 427,
+              "confusion": [
+                [
+                  1342,
+                  60,
+                  98
+                ],
+                [
+                  429,
+                  772,
+                  299
+                ],
+                [
+                  318,
+                  251,
+                  931
+                ]
+              ],
+              "correct": 3045,
+              "false": 432,
+              "hard": 572,
+              "high_confusion": [
+                [
+                  1263,
+                  32,
+                  72
+                ],
+                [
+                  259,
+                  274,
+                  87
+                ],
+                [
+                  173,
+                  52,
+                  298
+                ]
+              ],
+              "missed": 104
+            },
+            "change": {
+              "delta": -67,
+              "fixed": 183,
+              "lost": 250
+            },
+            "parent": {
+              "complete": 472,
+              "confusion": [
+                [
+                  1230,
+                  125,
+                  145
+                ],
+                [
+                  294,
+                  930,
+                  276
+                ],
+                [
+                  192,
+                  356,
+                  952
+                ]
+              ],
+              "correct": 3112,
+              "false": 245,
+              "hard": 694,
+              "high_confusion": [
+                [
+                  1159,
+                  87,
+                  121
+                ],
+                [
+                  165,
+                  353,
+                  102
+                ],
+                [
+                  80,
+                  102,
+                  341
+                ]
+              ],
+              "missed": 208
+            }
+          },
+          "fresh_validation": {
+            "calibrated": {
+              "complete": 432,
+              "confusion": [
+                [
+                  1361,
+                  51,
+                  88
+                ],
+                [
+                  455,
+                  787,
+                  258
+                ],
+                [
+                  326,
+                  250,
+                  924
+                ]
+              ],
+              "correct": 3072,
+              "false": 431,
+              "hard": 614,
+              "high_confusion": [
+                [
+                  1277,
+                  22,
+                  65
+                ],
+                [
+                  248,
+                  316,
+                  77
+                ],
+                [
+                  183,
+                  44,
+                  298
+                ]
+              ],
+              "missed": 87
+            },
+            "change": {
+              "delta": -55,
+              "fixed": 193,
+              "lost": 248
+            },
+            "parent": {
+              "complete": 473,
+              "confusion": [
+                [
+                  1248,
+                  113,
+                  139
+                ],
+                [
+                  302,
+                  948,
+                  250
+                ],
+                [
+                  191,
+                  378,
+                  931
+                ]
+              ],
+              "correct": 3127,
+              "false": 235,
+              "hard": 743,
+              "high_confusion": [
+                [
+                  1176,
+                  75,
+                  113
+                ],
+                [
+                  144,
+                  407,
+                  90
+                ],
+                [
+                  91,
+                  98,
+                  336
+                ]
+              ],
+              "missed": 188
+            }
+          },
+          "matched": {
+            "calibrated": {
+              "complete": 66,
+              "confusion": [
+                [
+                  209,
+                  41,
+                  50
+                ],
+                [
+                  67,
+                  139,
+                  94
+                ],
+                [
+                  34,
+                  60,
+                  206
+                ]
+              ],
+              "correct": 554,
+              "false": 7,
+              "hard": 9,
+              "high_confusion": [
+                [
+                  62,
+                  0,
+                  4
+                ],
+                [
+                  5,
+                  4,
+                  4
+                ],
+                [
+                  2,
+                  2,
+                  5
+                ]
+              ],
+              "missed": 4
+            },
+            "change": {
+              "delta": 14,
+              "fixed": 42,
+              "lost": 28
+            },
+            "parent": {
+              "complete": 68,
+              "confusion": [
+                [
+                  188,
+                  63,
+                  49
+                ],
+                [
+                  55,
+                  157,
+                  88
+                ],
+                [
+                  26,
+                  79,
+                  195
+                ]
+              ],
+              "correct": 540,
+              "false": 5,
+              "hard": 10,
+              "high_confusion": [
+                [
+                  58,
+                  3,
+                  5
+                ],
+                [
+                  4,
+                  5,
+                  4
+                ],
+                [
+                  1,
+                  3,
+                  5
+                ]
+              ],
+              "missed": 8
+            }
+          },
+          "test": {
+            "calibrated": {
+              "confusion": [
+                [
+                  1980,
+                  456,
+                  471
+                ],
+                [
+                  463,
+                  1439,
+                  981
+                ],
+                [
+                  352,
+                  558,
+                  1941
+                ]
+              ],
+              "correct": 5360,
+              "false": 104,
+              "hard": 110,
+              "high_confusion": [
+                [
+                  699,
+                  16,
+                  30
+                ],
+                [
+                  54,
+                  48,
+                  11
+                ],
+                [
+                  50,
+                  10,
+                  62
+                ]
+              ],
+              "missed": 46
+            },
+            "change": {
+              "delta": 33,
+              "fixed": 365,
+              "lost": 332
+            },
+            "parent": {
+              "confusion": [
+                [
+                  1797,
+                  649,
+                  461
+                ],
+                [
+                  361,
+                  1685,
+                  837
+                ],
+                [
+                  260,
+                  746,
+                  1845
+                ]
+              ],
+              "correct": 5327,
+              "false": 54,
+              "hard": 142,
+              "high_confusion": [
+                [
+                  634,
+                  65,
+                  46
+                ],
+                [
+                  30,
+                  69,
+                  14
+                ],
+                [
+                  24,
+                  25,
+                  73
+                ]
+              ],
+              "missed": 111
+            }
+          },
+          "validation": {
+            "calibrated": {
+              "confusion": [
+                [
+                  2172,
+                  442,
+                  534
+                ],
+                [
+                  550,
+                  1509,
+                  1006
+                ],
+                [
+                  364,
+                  631,
+                  2101
+                ]
+              ],
+              "correct": 5782,
+              "false": 98,
+              "hard": 129,
+              "high_confusion": [
+                [
+                  716,
+                  12,
+                  35
+                ],
+                [
+                  51,
+                  48,
+                  20
+                ],
+                [
+                  47,
+                  8,
+                  81
+                ]
+              ],
+              "missed": 47
+            },
+            "change": {
+              "delta": 49,
+              "fixed": 383,
+              "lost": 334
+            },
+            "parent": {
+              "confusion": [
+                [
+                  1976,
+                  617,
+                  555
+                ],
+                [
+                  439,
+                  1741,
+                  885
+                ],
+                [
+                  273,
+                  807,
+                  2016
+                ]
+              ],
+              "correct": 5733,
+              "false": 52,
+              "hard": 162,
+              "high_confusion": [
+                [
+                  657,
+                  52,
+                  54
+                ],
+                [
+                  31,
+                  67,
+                  21
+                ],
+                [
+                  21,
+                  20,
+                  95
+                ]
+              ],
+              "missed": 106
+            }
+          }
+        }
+      }
+    }
+  },
+  "promotion": false,
+  "limitations": [
+    "The F91 held-out panel uses different occupations and verbs but the same controlled grammar as fitting. Accuracy therefore measures template-level generalization, not broad language competence.",
+    "F91 contains same-hypothesis, equal-word-multiset evidence reversals for entailment versus neutral. Contradiction toggles polarity.",
+    "Both CPUs are AMD. Cross-vendor optimizer reproducibility remains unqualified.",
+    "F90 improved overall but historical natural high-overlap false entailments and clause-separated challenge metrics failed unchanged gates."
+  ],
+  "next_experiment": "Preserve the F91 role-learning signal while testing clause-aware retention and matched natural hard-negative rehearsal. Use a separate reservation, a lexically and structurally distinct held-out panel, and unchanged historical gates."
+}
