@@ -1,0 +1,78 @@
+{
+  "source": "ebef47a581cd1a9a821229885e64e9660c3818c6",
+  "run": 50543480875,
+  "job": 155956352320,
+  "reservation": "e489b4fa71f806da230b0e560922577158b6abfc",
+  "retained": "5edd352bd09ad9af6070d4d11e1fcfaf0b003c25",
+  "archive_checks": {
+    "a_conditional/final.pt": true,
+    "a_conditional/ledger.json": true,
+    "a_conditional/resume.pt": true,
+    "a_conditional/weights.safetensors": true,
+    "a_control/final.pt": true,
+    "a_control/ledger.json": true,
+    "a_control/resume.pt": true,
+    "a_control/weights.safetensors": true,
+    "b_conditional/final.pt": true,
+    "b_conditional/ledger.json": true,
+    "b_conditional/resume.pt": true,
+    "b_conditional/weights.safetensors": true,
+    "b_control/final.pt": true,
+    "b_control/ledger.json": true,
+    "b_control/resume.pt": true,
+    "b_control/weights.safetensors": true,
+    "manifest.json": true,
+    "cpu.txt": true,
+    "reservation.txt": true,
+    "source.txt": true
+  },
+  "training_tests": 151,
+  "ledger": [
+    {
+      "seed": "a",
+      "mode": "control",
+      "primary": 600,
+      "replay": 8,
+      "cpu": 8.093186606000002,
+      "recovery": true,
+      "initial_loss": 0.6114848852157593,
+      "final_primary_loss": 0.6290041208267212
+    },
+    {
+      "seed": "a",
+      "mode": "conditional",
+      "primary": 600,
+      "replay": 8,
+      "cpu": 8.181186271000001,
+      "recovery": true,
+      "initial_loss": 1.2477009296417236,
+      "final_primary_loss": 0.8721712827682495
+    },
+    {
+      "seed": "b",
+      "mode": "control",
+      "primary": 600,
+      "replay": 8,
+      "cpu": 7.940067185000004,
+      "recovery": true,
+      "initial_loss": 0.4094448387622833,
+      "final_primary_loss": 0.25969380140304565
+    },
+    {
+      "seed": "b",
+      "mode": "conditional",
+      "primary": 600,
+      "replay": 8,
+      "cpu": 8.088454446,
+      "recovery": true,
+      "initial_loss": 0.5474292635917664,
+      "final_primary_loss": 0.37332233786582947
+    }
+  ],
+  "primary_updates": 2400,
+  "recovery_updates": 32,
+  "positions": 17432576,
+  "promotion": false,
+  "audit_run": 50543737163,
+  "decision": "Training complete; independent qualification and validation-only calibration pending. Do not repeat F93 training."
+}
