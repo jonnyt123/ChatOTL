@@ -18,7 +18,7 @@ jobs:
       PYTHONHASHSEED: '0'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Verify saved adapters and score all registered panels
+      - name: Restore retained adapters and verify registered overlap panels
         run: |
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/venv"
