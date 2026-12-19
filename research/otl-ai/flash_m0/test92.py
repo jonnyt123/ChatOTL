@@ -42,6 +42,14 @@ class F92(unittest.TestCase):
                 self.assertEqual([natural[i]['label'] for i in x['natural'][-3:]],[0,1,2])
         self.assertEqual(d.POSITIONS,17432576)
 
+    def test_imbalance(self):
+        natural=[dict(label=i%3) for i in range(20400)]
+        for i in range(12000,16800):
+            natural[i]['label']=0 if i<15611 else 1 if i<16286 else 2
+        p=d.plan('a',natural)
+        self.assertEqual([len({x['natural'][-3+y] for x in p}) for y in range(3)],[600,600,514])
+        self.assertTrue(all(len(set(x['natural']))==10 for x in p))
+
     def test_objective(self):
         try:
             import torch
