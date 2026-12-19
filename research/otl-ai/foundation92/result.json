@@ -1,0 +1,3433 @@
+{
+  "foundation": 92,
+  "decision": "Reject all four candidates for operational promotion. Close F92 training budget permanently and preserve each checkpoint and optimizer state.",
+  "training": {
+    "failed_preflight": {
+      "run": 50541884130,
+      "cause": "514 unique contradictions below planned 600, no reservation or updates",
+      "repair": "cycle scarce examples with separately recorded unique counts"
+    },
+    "run": 50542042973,
+    "job": 155951883976,
+    "source": "4abd25073bdb83550b1b75dcc8f0f1f4a0036408",
+    "reservation": "3c5adaa02767c25e41e41999fe3e7c63c471ae0b",
+    "retained": "3579f5d9e728928463f441e8a9c158109fb0a22b",
+    "tests": 143,
+    "primary": 2400,
+    "replay": 32,
+    "positions": 17432576,
+    "aggregate_cpu_seconds": 40.040795087,
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "hashes": {
+      "a_clause/final.pt": "ed7203eb109abc847279e72ad2529fedc44d07d67ef4c97a5502860432d6c50a",
+      "a_clause/ledger.json": "e51a07e8cad1acaa9f63bc8a920bb416fba0e83af57999027977a2e14d149343",
+      "a_clause/resume.pt": "1311fc5795d41a2b4a7e1bdf3ac7a968ea9d3c0e599c10b0f20932a623379095",
+      "a_clause/weights.safetensors": "0f15da1ab782c9c5101d22f057ad3d1be069ee179ad198faa7d340f9e4392ba6",
+      "a_rehearse/final.pt": "937545baa9fe855c6d779f71cada9ac4e3d29fb5be667e546875c0cf77e0727a",
+      "a_rehearse/ledger.json": "9bbeba01bb2ff57860cc3e72fd6272dfe022dbf63c48bb0a70ca69ef64e690f7",
+      "a_rehearse/resume.pt": "77ac576dd3b0bdff87ed5ecf853f96dc11b2c1c34820642acb59b89a6ad7ba0a",
+      "a_rehearse/weights.safetensors": "0451f0164f6a3aa50422c7a829db12eb0ef145151076e0633c3ba9b75a731693",
+      "b_clause/final.pt": "48885cb70d39fde530003be81ab1616b26e8d29e0a002624b4b8a13e694250be",
+      "b_clause/ledger.json": "07527789ed69125798817ab013c16b9dfb8a58c4e7695438c393fea4d01b2af7",
+      "b_clause/resume.pt": "e8cae7b2ccbc5ddfc9d7dbd530288c1819f75d0c4deb563c2edeb56ad4974f34",
+      "b_clause/weights.safetensors": "6c478229b01063ff5ef4a30a2a1b211fc69c879282d682b833b709b7b4dcf8e7",
+      "b_rehearse/final.pt": "9dbb576d5def0c4ff316287162b38f791b8b1a949cdd4be9332c03c044acbeb0",
+      "b_rehearse/ledger.json": "cc26d4ed8182866d171b71cb84b178983d2cc7c6e0820a997822e7a617ac144b",
+      "b_rehearse/resume.pt": "c31c3b3e693482f6931b4847f1b605b29c6d7399684896df0fcae0b8f6bd3701",
+      "b_rehearse/weights.safetensors": "4bcd0e72240cfcd6b12d01eac6327f4cdca5d1dc492cb909508b3d690ece96a3",
+      "cpu.txt": "3d9601a374bc3faf0c92865c7dfdd07f45e654ae6742304cea818ce3e5a7bdb4",
+      "manifest.json": "589449ce73f951af45301b1d1555d4904deb0fad92e04f753fb30ced99cc812a",
+      "reservation.txt": "16dc48125dd3e6b97943828cfb15579af85104eaefe482b6f64dc4a02c1ca2e4",
+      "source.txt": "a4b451bfdc875174d40fa9d26b4d1abb500ecbda9a0d83afc165b381bd623826"
+    },
+    "locally_retrieved_hashes": 20,
+    "finite_weight_tensors": 52,
+    "recovery": "4/4 bit-exact",
+    "high_unique_per_seed": [
+      600,
+      600,
+      514
+    ],
+    "high_exposures_per_seed": [
+      600,
+      600,
+      600
+    ]
+  },
+  "audit": {
+    "run": 50542293544,
+    "job": 155952628723,
+    "source": "b61006e147b11df412d519a1353ef5e15a68d0c3",
+    "retained": "f50d821b931379ce05e349fba1280795ab5c473f",
+    "tests": 148,
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "locally_verified_hashes": 28,
+    "predictions": 459344,
+    "local_recount": "byte-identical",
+    "optimizer_updates": 0
+  },
+  "comparison": {
+    "a": {
+      "rehearse": {
+        "failed_checks": [
+          "validation_missed",
+          "test_missed",
+          "action_clauses",
+          "challenge_clauses",
+          "fresh_validation_missed",
+          "fresh_test_missed",
+          "f90_F91_correct",
+          "f91_F91_correct",
+          "f91_F91_complete",
+          "f92_missed"
+        ],
+        "panels": {
+          "action": {
+            "historical": {
+              "correct": 3276,
+              "false": 1496,
+              "missed": 1815,
+              "hard": 2019
+            },
+            "f91": {
+              "correct": 4037,
+              "false": 1737,
+              "missed": 1357,
+              "hard": 2322
+            },
+            "f92": {
+              "correct": 3887,
+              "false": 1959,
+              "missed": 1435,
+              "hard": 2250
+            },
+            "change": {
+              "delta": -150,
+              "fixed": 170,
+              "lost": 320
+            }
+          },
+          "action_clauses": {
+            "historical": {
+              "correct": 6874,
+              "false": 1012,
+              "missed": 380,
+              "hard": 4182
+            },
+            "f91": {
+              "correct": 4604,
+              "false": 700,
+              "missed": 1266,
+              "hard": 2798
+            },
+            "f92": {
+              "correct": 3824,
+              "false": 588,
+              "missed": 2046,
+              "hard": 2798
+            },
+            "change": {
+              "delta": -780,
+              "fixed": 26,
+              "lost": 806
+            }
+          },
+          "challenge": {
+            "historical": {
+              "correct": 867,
+              "false": 930,
+              "missed": 228,
+              "hard": 327
+            },
+            "f91": {
+              "correct": 1012,
+              "false": 592,
+              "missed": 255,
+              "hard": 499
+            },
+            "f92": {
+              "correct": 991,
+              "false": 590,
+              "missed": 285,
+              "hard": 508
+            },
+            "change": {
+              "delta": -21,
+              "fixed": 17,
+              "lost": 38
+            }
+          },
+          "challenge_clauses": {
+            "historical": {
+              "correct": 1646,
+              "false": 330,
+              "missed": 42,
+              "hard": 920
+            },
+            "f91": {
+              "correct": 1126,
+              "false": 40,
+              "missed": 370,
+              "hard": 728
+            },
+            "f92": {
+              "correct": 976,
+              "false": 46,
+              "missed": 514,
+              "hard": 722
+            },
+            "change": {
+              "delta": -150,
+              "fixed": 2,
+              "lost": 152
+            }
+          },
+          "f90": {
+            "historical": {
+              "correct": 1110,
+              "complete": 2,
+              "false": 381,
+              "missed": 574,
+              "hard": 594
+            },
+            "f91": {
+              "correct": 1591,
+              "complete": 4,
+              "false": 181,
+              "missed": 317,
+              "hard": 756
+            },
+            "f92": {
+              "correct": 1505,
+              "complete": 4,
+              "false": 274,
+              "missed": 324,
+              "hard": 705
+            },
+            "change": {
+              "delta": -86,
+              "fixed": 13,
+              "lost": 99
+            }
+          },
+          "f91": {
+            "historical": {
+              "correct": 481,
+              "complete": 4,
+              "false": 140,
+              "missed": 114,
+              "hard": 161
+            },
+            "f91": {
+              "correct": 1146,
+              "complete": 378,
+              "false": 0,
+              "missed": 0,
+              "hard": 528
+            },
+            "f92": {
+              "correct": 1137,
+              "complete": 369,
+              "false": 0,
+              "missed": 1,
+              "hard": 528
+            },
+            "change": {
+              "delta": -9,
+              "fixed": 3,
+              "lost": 12
+            }
+          },
+          "f92": {
+            "f91": {
+              "correct": 1418,
+              "complete": 67,
+              "false": 406,
+              "missed": 110,
+              "hard": 547
+            },
+            "f92": {
+              "correct": 1434,
+              "complete": 105,
+              "false": 355,
+              "missed": 123,
+              "hard": 585
+            },
+            "change": {
+              "delta": 16,
+              "fixed": 40,
+              "lost": 24
+            }
+          },
+          "fresh_test": {
+            "historical": {
+              "correct": 3017,
+              "complete": 405,
+              "false": 331,
+              "missed": 153,
+              "hard": 640
+            },
+            "f91": {
+              "correct": 2974,
+              "complete": 388,
+              "false": 429,
+              "missed": 113,
+              "hard": 587
+            },
+            "f92": {
+              "correct": 3031,
+              "complete": 414,
+              "false": 264,
+              "missed": 210,
+              "hard": 688
+            },
+            "change": {
+              "delta": 57,
+              "fixed": 227,
+              "lost": 170
+            }
+          },
+          "fresh_validation": {
+            "historical": {
+              "correct": 3015,
+              "complete": 412,
+              "false": 337,
+              "missed": 141,
+              "hard": 665
+            },
+            "f91": {
+              "correct": 2987,
+              "complete": 404,
+              "false": 415,
+              "missed": 106,
+              "hard": 618
+            },
+            "f92": {
+              "correct": 3050,
+              "complete": 442,
+              "false": 268,
+              "missed": 186,
+              "hard": 712
+            },
+            "change": {
+              "delta": 63,
+              "fixed": 208,
+              "lost": 145
+            }
+          },
+          "matched": {
+            "historical": {
+              "correct": 553,
+              "complete": 61,
+              "false": 5,
+              "missed": 6,
+              "hard": 15
+            },
+            "f91": {
+              "correct": 553,
+              "complete": 62,
+              "false": 6,
+              "missed": 4,
+              "hard": 14
+            },
+            "f92": {
+              "correct": 563,
+              "complete": 72,
+              "false": 3,
+              "missed": 5,
+              "hard": 16
+            },
+            "change": {
+              "delta": 10,
+              "fixed": 35,
+              "lost": 25
+            }
+          },
+          "test": {
+            "historical": {
+              "correct": 5199,
+              "false": 88,
+              "missed": 72,
+              "hard": 109
+            },
+            "f91": {
+              "correct": 5197,
+              "false": 109,
+              "missed": 53,
+              "hard": 98
+            },
+            "f92": {
+              "correct": 5199,
+              "false": 64,
+              "missed": 98,
+              "hard": 121
+            },
+            "change": {
+              "delta": 2,
+              "fixed": 314,
+              "lost": 312
+            }
+          },
+          "validation": {
+            "historical": {
+              "correct": 5656,
+              "false": 85,
+              "missed": 70,
+              "hard": 137
+            },
+            "f91": {
+              "correct": 5662,
+              "false": 102,
+              "missed": 59,
+              "hard": 127
+            },
+            "f92": {
+              "correct": 5691,
+              "false": 62,
+              "missed": 94,
+              "hard": 154
+            },
+            "change": {
+              "delta": 29,
+              "fixed": 372,
+              "lost": 343
+            }
+          }
+        }
+      },
+      "clause": {
+        "failed_checks": [
+          "validation_missed",
+          "test_missed",
+          "action_clauses",
+          "challenge_clauses",
+          "fresh_validation_missed",
+          "fresh_test_missed",
+          "f90_F91_correct",
+          "f90_F91_complete",
+          "f92_missed"
+        ],
+        "panels": {
+          "action": {
+            "historical": {
+              "correct": 3276,
+              "false": 1496,
+              "missed": 1815,
+              "hard": 2019
+            },
+            "f91": {
+              "correct": 4037,
+              "false": 1737,
+              "missed": 1357,
+              "hard": 2322
+            },
+            "f92": {
+              "correct": 3871,
+              "false": 1757,
+              "missed": 1529,
+              "hard": 2328
+            },
+            "change": {
+              "delta": -166,
+              "fixed": 135,
+              "lost": 301
+            }
+          },
+          "action_clauses": {
+            "historical": {
+              "correct": 6874,
+              "false": 1012,
+              "missed": 380,
+              "hard": 4182
+            },
+            "f91": {
+              "correct": 4604,
+              "false": 700,
+              "missed": 1266,
+              "hard": 2798
+            },
+            "f92": {
+              "correct": 6470,
+              "false": 708,
+              "missed": 374,
+              "hard": 3772
+            },
+            "change": {
+              "delta": 1866,
+              "fixed": 1894,
+              "lost": 28
+            }
+          },
+          "challenge": {
+            "historical": {
+              "correct": 867,
+              "false": 930,
+              "missed": 228,
+              "hard": 327
+            },
+            "f91": {
+              "correct": 1012,
+              "false": 592,
+              "missed": 255,
+              "hard": 499
+            },
+            "f92": {
+              "correct": 1031,
+              "false": 557,
+              "missed": 266,
+              "hard": 529
+            },
+            "change": {
+              "delta": 19,
+              "fixed": 35,
+              "lost": 16
+            }
+          },
+          "challenge_clauses": {
+            "historical": {
+              "correct": 1646,
+              "false": 330,
+              "missed": 42,
+              "hard": 920
+            },
+            "f91": {
+              "correct": 1126,
+              "false": 40,
+              "missed": 370,
+              "hard": 728
+            },
+            "f92": {
+              "correct": 1410,
+              "false": 4,
+              "missed": 134,
+              "hard": 776
+            },
+            "change": {
+              "delta": 284,
+              "fixed": 284,
+              "lost": 0
+            }
+          },
+          "f90": {
+            "historical": {
+              "correct": 1110,
+              "complete": 2,
+              "false": 381,
+              "missed": 574,
+              "hard": 594
+            },
+            "f91": {
+              "correct": 1591,
+              "complete": 4,
+              "false": 181,
+              "missed": 317,
+              "hard": 756
+            },
+            "f92": {
+              "correct": 1563,
+              "complete": 3,
+              "false": 224,
+              "missed": 322,
+              "hard": 741
+            },
+            "change": {
+              "delta": -28,
+              "fixed": 25,
+              "lost": 53
+            }
+          },
+          "f91": {
+            "historical": {
+              "correct": 481,
+              "complete": 4,
+              "false": 140,
+              "missed": 114,
+              "hard": 161
+            },
+            "f91": {
+              "correct": 1146,
+              "complete": 378,
+              "false": 0,
+              "missed": 0,
+              "hard": 528
+            },
+            "f92": {
+              "correct": 1149,
+              "complete": 381,
+              "false": 0,
+              "missed": 0,
+              "hard": 528
+            },
+            "change": {
+              "delta": 3,
+              "fixed": 3,
+              "lost": 0
+            }
+          },
+          "f92": {
+            "f91": {
+              "correct": 1418,
+              "complete": 67,
+              "false": 406,
+              "missed": 110,
+              "hard": 547
+            },
+            "f92": {
+              "correct": 1482,
+              "complete": 151,
+              "false": 268,
+              "missed": 124,
+              "hard": 632
+            },
+            "change": {
+              "delta": 64,
+              "fixed": 85,
+              "lost": 21
+            }
+          },
+          "fresh_test": {
+            "historical": {
+              "correct": 3017,
+              "complete": 405,
+              "false": 331,
+              "missed": 153,
+              "hard": 640
+            },
+            "f91": {
+              "correct": 2974,
+              "complete": 388,
+              "false": 429,
+              "missed": 113,
+              "hard": 587
+            },
+            "f92": {
+              "correct": 3034,
+              "complete": 417,
+              "false": 272,
+              "missed": 198,
+              "hard": 679
+            },
+            "change": {
+              "delta": 60,
+              "fixed": 219,
+              "lost": 159
+            }
+          },
+          "fresh_validation": {
+            "historical": {
+              "correct": 3015,
+              "complete": 412,
+              "false": 337,
+              "missed": 141,
+              "hard": 665
+            },
+            "f91": {
+              "correct": 2987,
+              "complete": 404,
+              "false": 415,
+              "missed": 106,
+              "hard": 618
+            },
+            "f92": {
+              "correct": 3047,
+              "complete": 442,
+              "false": 277,
+              "missed": 183,
+              "hard": 709
+            },
+            "change": {
+              "delta": 60,
+              "fixed": 208,
+              "lost": 148
+            }
+          },
+          "matched": {
+            "historical": {
+              "correct": 553,
+              "complete": 61,
+              "false": 5,
+              "missed": 6,
+              "hard": 15
+            },
+            "f91": {
+              "correct": 553,
+              "complete": 62,
+              "false": 6,
+              "missed": 4,
+              "hard": 14
+            },
+            "f92": {
+              "correct": 560,
+              "complete": 69,
+              "false": 4,
+              "missed": 5,
+              "hard": 15
+            },
+            "change": {
+              "delta": 7,
+              "fixed": 34,
+              "lost": 27
+            }
+          },
+          "test": {
+            "historical": {
+              "correct": 5199,
+              "false": 88,
+              "missed": 72,
+              "hard": 109
+            },
+            "f91": {
+              "correct": 5197,
+              "false": 109,
+              "missed": 53,
+              "hard": 98
+            },
+            "f92": {
+              "correct": 5204,
+              "false": 66,
+              "missed": 94,
+              "hard": 120
+            },
+            "change": {
+              "delta": 7,
+              "fixed": 335,
+              "lost": 328
+            }
+          },
+          "validation": {
+            "historical": {
+              "correct": 5656,
+              "false": 85,
+              "missed": 70,
+              "hard": 137
+            },
+            "f91": {
+              "correct": 5662,
+              "false": 102,
+              "missed": 59,
+              "hard": 127
+            },
+            "f92": {
+              "correct": 5682,
+              "false": 62,
+              "missed": 93,
+              "hard": 152
+            },
+            "change": {
+              "delta": 20,
+              "fixed": 373,
+              "lost": 353
+            }
+          }
+        }
+      }
+    },
+    "b": {
+      "rehearse": {
+        "failed_checks": [
+          "test_missed",
+          "test_false",
+          "action_clauses",
+          "challenge",
+          "challenge_clauses",
+          "fresh_test",
+          "fresh_test_missed",
+          "f90_false",
+          "f91_false",
+          "f90_F91_correct",
+          "f91_F91_correct",
+          "f91_F91_complete",
+          "f92_false"
+        ],
+        "panels": {
+          "action": {
+            "historical": {
+              "correct": 3304,
+              "false": 397,
+              "missed": 2583,
+              "hard": 2815
+            },
+            "f91": {
+              "correct": 3973,
+              "false": 1949,
+              "missed": 1478,
+              "hard": 2379
+            },
+            "f92": {
+              "correct": 3982,
+              "false": 2072,
+              "missed": 1481,
+              "hard": 2391
+            },
+            "change": {
+              "delta": 9,
+              "fixed": 120,
+              "lost": 111
+            }
+          },
+          "action_clauses": {
+            "historical": {
+              "correct": 7246,
+              "false": 578,
+              "missed": 520,
+              "hard": 4694
+            },
+            "f91": {
+              "correct": 6340,
+              "false": 932,
+              "missed": 184,
+              "hard": 3452
+            },
+            "f92": {
+              "correct": 5642,
+              "false": 1026,
+              "missed": 530,
+              "hard": 3100
+            },
+            "change": {
+              "delta": -698,
+              "fixed": 104,
+              "lost": 802
+            }
+          },
+          "challenge": {
+            "historical": {
+              "correct": 1132,
+              "false": 506,
+              "missed": 274,
+              "hard": 638
+            },
+            "f91": {
+              "correct": 872,
+              "false": 787,
+              "missed": 290,
+              "hard": 394
+            },
+            "f92": {
+              "correct": 869,
+              "false": 828,
+              "missed": 285,
+              "hard": 386
+            },
+            "change": {
+              "delta": -3,
+              "fixed": 20,
+              "lost": 23
+            }
+          },
+          "challenge_clauses": {
+            "historical": {
+              "correct": 1872,
+              "false": 110,
+              "missed": 166,
+              "hard": 1270
+            },
+            "f91": {
+              "correct": 1512,
+              "false": 112,
+              "missed": 28,
+              "hard": 772
+            },
+            "f92": {
+              "correct": 1290,
+              "false": 150,
+              "missed": 246,
+              "hard": 768
+            },
+            "change": {
+              "delta": -222,
+              "fixed": 0,
+              "lost": 222
+            }
+          },
+          "f90": {
+            "historical": {
+              "correct": 987,
+              "complete": 0,
+              "false": 36,
+              "missed": 768,
+              "hard": 731
+            },
+            "f91": {
+              "correct": 1629,
+              "complete": 23,
+              "false": 314,
+              "missed": 318,
+              "hard": 796
+            },
+            "f92": {
+              "correct": 1615,
+              "complete": 29,
+              "false": 319,
+              "missed": 311,
+              "hard": 803
+            },
+            "change": {
+              "delta": -14,
+              "fixed": 38,
+              "lost": 52
+            }
+          },
+          "f91": {
+            "historical": {
+              "correct": 374,
+              "complete": 0,
+              "false": 8,
+              "missed": 288,
+              "hard": 278
+            },
+            "f91": {
+              "correct": 1148,
+              "complete": 380,
+              "false": 4,
+              "missed": 0,
+              "hard": 524
+            },
+            "f92": {
+              "correct": 1140,
+              "complete": 372,
+              "false": 12,
+              "missed": 0,
+              "hard": 516
+            },
+            "change": {
+              "delta": -8,
+              "fixed": 0,
+              "lost": 8
+            }
+          },
+          "f92": {
+            "f91": {
+              "correct": 1374,
+              "complete": 0,
+              "false": 563,
+              "missed": 100,
+              "hard": 478
+            },
+            "f92": {
+              "correct": 1379,
+              "complete": 1,
+              "false": 567,
+              "missed": 93,
+              "hard": 478
+            },
+            "change": {
+              "delta": 5,
+              "fixed": 12,
+              "lost": 7
+            }
+          },
+          "fresh_test": {
+            "historical": {
+              "correct": 3112,
+              "complete": 472,
+              "false": 245,
+              "missed": 208,
+              "hard": 694
+            },
+            "f91": {
+              "correct": 3045,
+              "complete": 427,
+              "false": 432,
+              "missed": 104,
+              "hard": 572
+            },
+            "f92": {
+              "correct": 3110,
+              "complete": 472,
+              "false": 218,
+              "missed": 228,
+              "hard": 727
+            },
+            "change": {
+              "delta": 65,
+              "fixed": 297,
+              "lost": 232
+            }
+          },
+          "fresh_validation": {
+            "historical": {
+              "correct": 3127,
+              "complete": 473,
+              "false": 235,
+              "missed": 188,
+              "hard": 743
+            },
+            "f91": {
+              "correct": 3072,
+              "complete": 432,
+              "false": 431,
+              "missed": 87,
+              "hard": 614
+            },
+            "f92": {
+              "correct": 3133,
+              "complete": 480,
+              "false": 219,
+              "missed": 186,
+              "hard": 759
+            },
+            "change": {
+              "delta": 61,
+              "fixed": 274,
+              "lost": 213
+            }
+          },
+          "matched": {
+            "historical": {
+              "correct": 540,
+              "complete": 68,
+              "false": 5,
+              "missed": 8,
+              "hard": 10
+            },
+            "f91": {
+              "correct": 554,
+              "complete": 66,
+              "false": 7,
+              "missed": 4,
+              "hard": 9
+            },
+            "f92": {
+              "correct": 547,
+              "complete": 71,
+              "false": 5,
+              "missed": 10,
+              "hard": 10
+            },
+            "change": {
+              "delta": -7,
+              "fixed": 47,
+              "lost": 54
+            }
+          },
+          "test": {
+            "historical": {
+              "correct": 5327,
+              "false": 54,
+              "missed": 111,
+              "hard": 142
+            },
+            "f91": {
+              "correct": 5360,
+              "false": 104,
+              "missed": 46,
+              "hard": 110
+            },
+            "f92": {
+              "correct": 5373,
+              "false": 56,
+              "missed": 123,
+              "hard": 147
+            },
+            "change": {
+              "delta": 13,
+              "fixed": 502,
+              "lost": 489
+            }
+          },
+          "validation": {
+            "historical": {
+              "correct": 5733,
+              "false": 52,
+              "missed": 106,
+              "hard": 162
+            },
+            "f91": {
+              "correct": 5782,
+              "false": 98,
+              "missed": 47,
+              "hard": 129
+            },
+            "f92": {
+              "correct": 5790,
+              "false": 43,
+              "missed": 105,
+              "hard": 172
+            },
+            "change": {
+              "delta": 8,
+              "fixed": 483,
+              "lost": 475
+            }
+          }
+        }
+      },
+      "clause": {
+        "failed_checks": [
+          "validation_missed",
+          "test_missed",
+          "action_clauses",
+          "challenge",
+          "challenge_clauses",
+          "fresh_validation_missed",
+          "fresh_test_missed",
+          "f90_false",
+          "f90_F91_complete",
+          "f92_F91_correct",
+          "f92_missed",
+          "f92_no_gain"
+        ],
+        "panels": {
+          "action": {
+            "historical": {
+              "correct": 3304,
+              "false": 397,
+              "missed": 2583,
+              "hard": 2815
+            },
+            "f91": {
+              "correct": 3973,
+              "false": 1949,
+              "missed": 1478,
+              "hard": 2379
+            },
+            "f92": {
+              "correct": 4226,
+              "false": 1458,
+              "missed": 1584,
+              "hard": 2738
+            },
+            "change": {
+              "delta": 253,
+              "fixed": 411,
+              "lost": 158
+            }
+          },
+          "action_clauses": {
+            "historical": {
+              "correct": 7246,
+              "false": 578,
+              "missed": 520,
+              "hard": 4694
+            },
+            "f91": {
+              "correct": 6340,
+              "false": 932,
+              "missed": 184,
+              "hard": 3452
+            },
+            "f92": {
+              "correct": 7170,
+              "false": 606,
+              "missed": 376,
+              "hard": 4474
+            },
+            "change": {
+              "delta": 830,
+              "fixed": 1108,
+              "lost": 278
+            }
+          },
+          "challenge": {
+            "historical": {
+              "correct": 1132,
+              "false": 506,
+              "missed": 274,
+              "hard": 638
+            },
+            "f91": {
+              "correct": 872,
+              "false": 787,
+              "missed": 290,
+              "hard": 394
+            },
+            "f92": {
+              "correct": 938,
+              "false": 674,
+              "missed": 329,
+              "hard": 499
+            },
+            "change": {
+              "delta": 66,
+              "fixed": 110,
+              "lost": 44
+            }
+          },
+          "challenge_clauses": {
+            "historical": {
+              "correct": 1872,
+              "false": 110,
+              "missed": 166,
+              "hard": 1270
+            },
+            "f91": {
+              "correct": 1512,
+              "false": 112,
+              "missed": 28,
+              "hard": 772
+            },
+            "f92": {
+              "correct": 1540,
+              "false": 164,
+              "missed": 36,
+              "hard": 808
+            },
+            "change": {
+              "delta": 28,
+              "fixed": 46,
+              "lost": 18
+            }
+          },
+          "f90": {
+            "historical": {
+              "correct": 987,
+              "complete": 0,
+              "false": 36,
+              "missed": 768,
+              "hard": 731
+            },
+            "f91": {
+              "correct": 1629,
+              "complete": 23,
+              "false": 314,
+              "missed": 318,
+              "hard": 796
+            },
+            "f92": {
+              "correct": 1916,
+              "complete": 19,
+              "false": 156,
+              "missed": 365,
+              "hard": 1052
+            },
+            "change": {
+              "delta": 287,
+              "fixed": 334,
+              "lost": 47
+            }
+          },
+          "f91": {
+            "historical": {
+              "correct": 374,
+              "complete": 0,
+              "false": 8,
+              "missed": 288,
+              "hard": 278
+            },
+            "f91": {
+              "correct": 1148,
+              "complete": 380,
+              "false": 4,
+              "missed": 0,
+              "hard": 524
+            },
+            "f92": {
+              "correct": 1151,
+              "complete": 383,
+              "false": 1,
+              "missed": 0,
+              "hard": 527
+            },
+            "change": {
+              "delta": 3,
+              "fixed": 3,
+              "lost": 0
+            }
+          },
+          "f92": {
+            "f91": {
+              "correct": 1374,
+              "complete": 0,
+              "false": 563,
+              "missed": 100,
+              "hard": 478
+            },
+            "f92": {
+              "correct": 1366,
+              "complete": 14,
+              "false": 504,
+              "missed": 126,
+              "hard": 502
+            },
+            "change": {
+              "delta": -8,
+              "fixed": 27,
+              "lost": 35
+            }
+          },
+          "fresh_test": {
+            "historical": {
+              "correct": 3112,
+              "complete": 472,
+              "false": 245,
+              "missed": 208,
+              "hard": 694
+            },
+            "f91": {
+              "correct": 3045,
+              "complete": 427,
+              "false": 432,
+              "missed": 104,
+              "hard": 572
+            },
+            "f92": {
+              "correct": 3129,
+              "complete": 482,
+              "false": 205,
+              "missed": 238,
+              "hard": 736
+            },
+            "change": {
+              "delta": 84,
+              "fixed": 332,
+              "lost": 248
+            }
+          },
+          "fresh_validation": {
+            "historical": {
+              "correct": 3127,
+              "complete": 473,
+              "false": 235,
+              "missed": 188,
+              "hard": 743
+            },
+            "f91": {
+              "correct": 3072,
+              "complete": 432,
+              "false": 431,
+              "missed": 87,
+              "hard": 614
+            },
+            "f92": {
+              "correct": 3147,
+              "complete": 481,
+              "false": 204,
+              "missed": 195,
+              "hard": 768
+            },
+            "change": {
+              "delta": 75,
+              "fixed": 307,
+              "lost": 232
+            }
+          },
+          "matched": {
+            "historical": {
+              "correct": 540,
+              "complete": 68,
+              "false": 5,
+              "missed": 8,
+              "hard": 10
+            },
+            "f91": {
+              "correct": 554,
+              "complete": 66,
+              "false": 7,
+              "missed": 4,
+              "hard": 9
+            },
+            "f92": {
+              "correct": 546,
+              "complete": 70,
+              "false": 4,
+              "missed": 10,
+              "hard": 9
+            },
+            "change": {
+              "delta": -8,
+              "fixed": 53,
+              "lost": 61
+            }
+          },
+          "test": {
+            "historical": {
+              "correct": 5327,
+              "false": 54,
+              "missed": 111,
+              "hard": 142
+            },
+            "f91": {
+              "correct": 5360,
+              "false": 104,
+              "missed": 46,
+              "hard": 110
+            },
+            "f92": {
+              "correct": 5338,
+              "false": 51,
+              "missed": 131,
+              "hard": 148
+            },
+            "change": {
+              "delta": -22,
+              "fixed": 547,
+              "lost": 569
+            }
+          },
+          "validation": {
+            "historical": {
+              "correct": 5733,
+              "false": 52,
+              "missed": 106,
+              "hard": 162
+            },
+            "f91": {
+              "correct": 5782,
+              "false": 98,
+              "missed": 47,
+              "hard": 129
+            },
+            "f92": {
+              "correct": 5746,
+              "false": 41,
+              "missed": 113,
+              "hard": 173
+            },
+            "change": {
+              "delta": -36,
+              "fixed": 528,
+              "lost": 564
+            }
+          }
+        }
+      }
+    }
+  },
+  "coordinated_clause_diagnostics": {
+    "a": {
+      "clause": {
+        "active_query": {
+          "complete": 67,
+          "confusion": [
+            [
+              297,
+              0,
+              87
+            ],
+            [
+              149,
+              67,
+              168
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 748,
+          "false": 137,
+          "hard": 259,
+          "high_confusion": [
+            [
+              283,
+              0,
+              5
+            ],
+            [
+              137,
+              67,
+              84
+            ],
+            [
+              0,
+              0,
+              192
+            ]
+          ],
+          "missed": 5,
+          "n": 1152
+        },
+        "fronted": {
+          "complete": 54,
+          "confusion": [
+            [
+              262,
+              0,
+              122
+            ],
+            [
+              132,
+              55,
+              197
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 701,
+          "false": 132,
+          "hard": 295,
+          "high_confusion": [
+            [
+              262,
+              0,
+              74
+            ],
+            [
+              132,
+              55,
+              149
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 74,
+          "n": 1152
+        },
+        "passive_query": {
+          "complete": 84,
+          "confusion": [
+            [
+              265,
+              0,
+              119
+            ],
+            [
+              131,
+              85,
+              168
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 734,
+          "false": 131,
+          "hard": 373,
+          "high_confusion": [
+            [
+              265,
+              0,
+              119
+            ],
+            [
+              131,
+              85,
+              168
+            ],
+            [
+              0,
+              0,
+              288
+            ]
+          ],
+          "missed": 119,
+          "n": 1152
+        },
+        "past": {
+          "complete": 73,
+          "confusion": [
+            [
+              274,
+              0,
+              110
+            ],
+            [
+              119,
+              73,
+              192
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 731,
+          "false": 116,
+          "hard": 313,
+          "high_confusion": [
+            [
+              270,
+              0,
+              66
+            ],
+            [
+              116,
+              73,
+              147
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 66,
+          "n": 1152
+        },
+        "present": {
+          "complete": 78,
+          "confusion": [
+            [
+              288,
+              0,
+              96
+            ],
+            [
+              161,
+              79,
+              144
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 751,
+          "false": 152,
+          "hard": 319,
+          "high_confusion": [
+            [
+              278,
+              0,
+              58
+            ],
+            [
+              152,
+              79,
+              105
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 58,
+          "n": 1152
+        },
+        "trailing": {
+          "complete": 97,
+          "confusion": [
+            [
+              300,
+              0,
+              84
+            ],
+            [
+              148,
+              97,
+              139
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 781,
+          "false": 136,
+          "hard": 337,
+          "high_confusion": [
+            [
+              286,
+              0,
+              50
+            ],
+            [
+              136,
+              97,
+              103
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 50,
+          "n": 1152
+        }
+      },
+      "frozen": {
+        "active_query": {
+          "complete": 0,
+          "confusion": [
+            [
+              194,
+              9,
+              181
+            ],
+            [
+              253,
+              0,
+              131
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 578,
+          "false": 245,
+          "hard": 192,
+          "high_confusion": [
+            [
+              175,
+              9,
+              104
+            ],
+            [
+              245,
+              0,
+              43
+            ],
+            [
+              0,
+              0,
+              192
+            ]
+          ],
+          "missed": 113,
+          "n": 1152
+        },
+        "fronted": {
+          "complete": 0,
+          "confusion": [
+            [
+              179,
+              7,
+              198
+            ],
+            [
+              212,
+              0,
+              172
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 563,
+          "false": 212,
+          "hard": 240,
+          "high_confusion": [
+            [
+              172,
+              7,
+              157
+            ],
+            [
+              212,
+              0,
+              124
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 164,
+          "n": 1152
+        },
+        "passive_query": {
+          "complete": 0,
+          "confusion": [
+            [
+              173,
+              6,
+              205
+            ],
+            [
+              236,
+              0,
+              148
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 557,
+          "false": 236,
+          "hard": 288,
+          "high_confusion": [
+            [
+              173,
+              6,
+              205
+            ],
+            [
+              236,
+              0,
+              148
+            ],
+            [
+              0,
+              0,
+              288
+            ]
+          ],
+          "missed": 211,
+          "n": 1152
+        },
+        "past": {
+          "complete": 0,
+          "confusion": [
+            [
+              159,
+              12,
+              213
+            ],
+            [
+              213,
+              0,
+              171
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 543,
+          "false": 213,
+          "hard": 240,
+          "high_confusion": [
+            [
+              158,
+              12,
+              166
+            ],
+            [
+              213,
+              0,
+              123
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 178,
+          "n": 1152
+        },
+        "present": {
+          "complete": 0,
+          "confusion": [
+            [
+              208,
+              3,
+              173
+            ],
+            [
+              276,
+              0,
+              108
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 592,
+          "false": 268,
+          "hard": 240,
+          "high_confusion": [
+            [
+              190,
+              3,
+              143
+            ],
+            [
+              268,
+              0,
+              68
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 146,
+          "n": 1152
+        },
+        "trailing": {
+          "complete": 0,
+          "confusion": [
+            [
+              188,
+              8,
+              188
+            ],
+            [
+              277,
+              0,
+              107
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 572,
+          "false": 269,
+          "hard": 240,
+          "high_confusion": [
+            [
+              176,
+              8,
+              152
+            ],
+            [
+              269,
+              0,
+              67
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 160,
+          "n": 1152
+        }
+      },
+      "parent": {
+        "active_query": {
+          "complete": 46,
+          "confusion": [
+            [
+              309,
+              0,
+              75
+            ],
+            [
+              203,
+              46,
+              135
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 739,
+          "false": 187,
+          "hard": 238,
+          "high_confusion": [
+            [
+              288,
+              0,
+              0
+            ],
+            [
+              187,
+              46,
+              55
+            ],
+            [
+              0,
+              0,
+              192
+            ]
+          ],
+          "missed": 0,
+          "n": 1152
+        },
+        "fronted": {
+          "complete": 17,
+          "confusion": [
+            [
+              277,
+              0,
+              107
+            ],
+            [
+              199,
+              17,
+              168
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 678,
+          "false": 199,
+          "hard": 257,
+          "high_confusion": [
+            [
+              275,
+              0,
+              61
+            ],
+            [
+              199,
+              17,
+              120
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 61,
+          "n": 1152
+        },
+        "passive_query": {
+          "complete": 21,
+          "confusion": [
+            [
+              274,
+              0,
+              110
+            ],
+            [
+              219,
+              21,
+              144
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 679,
+          "false": 219,
+          "hard": 309,
+          "high_confusion": [
+            [
+              274,
+              0,
+              110
+            ],
+            [
+              219,
+              21,
+              144
+            ],
+            [
+              0,
+              0,
+              288
+            ]
+          ],
+          "missed": 110,
+          "n": 1152
+        },
+        "past": {
+          "complete": 26,
+          "confusion": [
+            [
+              282,
+              0,
+              102
+            ],
+            [
+              198,
+              26,
+              160
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 692,
+          "false": 192,
+          "hard": 266,
+          "high_confusion": [
+            [
+              276,
+              0,
+              60
+            ],
+            [
+              192,
+              26,
+              118
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 60,
+          "n": 1152
+        },
+        "present": {
+          "complete": 41,
+          "confusion": [
+            [
+              301,
+              0,
+              83
+            ],
+            [
+              224,
+              41,
+              119
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 726,
+          "false": 214,
+          "hard": 281,
+          "high_confusion": [
+            [
+              286,
+              0,
+              50
+            ],
+            [
+              214,
+              41,
+              81
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 50,
+          "n": 1152
+        },
+        "trailing": {
+          "complete": 50,
+          "confusion": [
+            [
+              306,
+              0,
+              78
+            ],
+            [
+              223,
+              50,
+              111
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 740,
+          "false": 207,
+          "hard": 290,
+          "high_confusion": [
+            [
+              287,
+              0,
+              49
+            ],
+            [
+              207,
+              50,
+              79
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 49,
+          "n": 1152
+        }
+      },
+      "rehearse": {
+        "active_query": {
+          "complete": 76,
+          "confusion": [
+            [
+              291,
+              0,
+              93
+            ],
+            [
+              164,
+              76,
+              144
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 751,
+          "false": 156,
+          "hard": 268,
+          "high_confusion": [
+            [
+              279,
+              0,
+              9
+            ],
+            [
+              156,
+              76,
+              56
+            ],
+            [
+              0,
+              0,
+              192
+            ]
+          ],
+          "missed": 9,
+          "n": 1152
+        },
+        "fronted": {
+          "complete": 44,
+          "confusion": [
+            [
+              265,
+              0,
+              119
+            ],
+            [
+              161,
+              44,
+              179
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 693,
+          "false": 161,
+          "hard": 284,
+          "high_confusion": [
+            [
+              265,
+              0,
+              71
+            ],
+            [
+              161,
+              44,
+              131
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 71,
+          "n": 1152
+        },
+        "passive_query": {
+          "complete": 29,
+          "confusion": [
+            [
+              270,
+              0,
+              114
+            ],
+            [
+              199,
+              29,
+              156
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 683,
+          "false": 199,
+          "hard": 317,
+          "high_confusion": [
+            [
+              270,
+              0,
+              114
+            ],
+            [
+              199,
+              29,
+              156
+            ],
+            [
+              0,
+              0,
+              288
+            ]
+          ],
+          "missed": 114,
+          "n": 1152
+        },
+        "past": {
+          "complete": 51,
+          "confusion": [
+            [
+              274,
+              0,
+              110
+            ],
+            [
+              156,
+              51,
+              177
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 709,
+          "false": 155,
+          "hard": 291,
+          "high_confusion": [
+            [
+              272,
+              0,
+              64
+            ],
+            [
+              155,
+              51,
+              130
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 64,
+          "n": 1152
+        },
+        "present": {
+          "complete": 54,
+          "confusion": [
+            [
+              287,
+              0,
+              97
+            ],
+            [
+              207,
+              54,
+              123
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 725,
+          "false": 200,
+          "hard": 294,
+          "high_confusion": [
+            [
+              277,
+              0,
+              59
+            ],
+            [
+              200,
+              54,
+              82
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 59,
+          "n": 1152
+        },
+        "trailing": {
+          "complete": 61,
+          "confusion": [
+            [
+              296,
+              0,
+              88
+            ],
+            [
+              202,
+              61,
+              121
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 741,
+          "false": 194,
+          "hard": 301,
+          "high_confusion": [
+            [
+              284,
+              0,
+              52
+            ],
+            [
+              194,
+              61,
+              81
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 52,
+          "n": 1152
+        }
+      }
+    },
+    "b": {
+      "clause": {
+        "active_query": {
+          "complete": 2,
+          "confusion": [
+            [
+              294,
+              0,
+              90
+            ],
+            [
+              250,
+              2,
+              132
+            ],
+            [
+              1,
+              0,
+              383
+            ]
+          ],
+          "correct": 679,
+          "false": 227,
+          "hard": 193,
+          "high_confusion": [
+            [
+              264,
+              0,
+              24
+            ],
+            [
+              227,
+              1,
+              60
+            ],
+            [
+              0,
+              0,
+              192
+            ]
+          ],
+          "missed": 24,
+          "n": 1152
+        },
+        "fronted": {
+          "complete": 14,
+          "confusion": [
+            [
+              253,
+              0,
+              131
+            ],
+            [
+              225,
+              24,
+              135
+            ],
+            [
+              1,
+              0,
+              383
+            ]
+          ],
+          "correct": 660,
+          "false": 225,
+          "hard": 263,
+          "high_confusion": [
+            [
+              251,
+              0,
+              85
+            ],
+            [
+              225,
+              23,
+              88
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 85,
+          "n": 1152
+        },
+        "passive_query": {
+          "complete": 12,
+          "confusion": [
+            [
+              282,
+              0,
+              102
+            ],
+            [
+              276,
+              22,
+              86
+            ],
+            [
+              1,
+              0,
+              383
+            ]
+          ],
+          "correct": 687,
+          "false": 277,
+          "hard": 309,
+          "high_confusion": [
+            [
+              282,
+              0,
+              102
+            ],
+            [
+              276,
+              22,
+              86
+            ],
+            [
+              1,
+              0,
+              287
+            ]
+          ],
+          "missed": 102,
+          "n": 1152
+        },
+        "past": {
+          "complete": 12,
+          "confusion": [
+            [
+              316,
+              0,
+              68
+            ],
+            [
+              277,
+              15,
+              92
+            ],
+            [
+              1,
+              0,
+              383
+            ]
+          ],
+          "correct": 714,
+          "false": 258,
+          "hard": 254,
+          "high_confusion": [
+            [
+              293,
+              0,
+              43
+            ],
+            [
+              258,
+              14,
+              64
+            ],
+            [
+              0,
+              0,
+              240
+            ]
+          ],
+          "missed": 43,
+          "n": 1152
+        },
+        "present": {
+          "complete": 2,
+          "confusion": [
+            [
+              260,
+              0,
+              124
+            ],
+            [
+              249,
+              9,
+              126
+            ],
+            [
+              1,
+              0,
+              383
+            ]
+          ],
+          "correct": 652,
+          "false": 246,
+          "hard": 248,
+          "high_confusion": [
+            [
+              253,
+              0,
+              83
+            ],
+            [
+              245,
+              9,
+              82
+            ],
+            [
+              1,
+              0,
+              239
+            ]
+          ],
+          "missed": 83,
+          "n": 1152
+        },
+        "trailing": {
+          "complete": 0,
+          "confusion": [
+            [
+              323,
+              0,
+              61
+            ],
+            [
+              301,
+              0,
+              83
+            ],
+            [
+              1,
+              0,
+              383
+            ]
+          ],
+          "correct": 706,
+          "false": 279,
+          "hard": 239,
+          "high_confusion": [
+            [
+              295,
+              0,
+              41
+            ],
+            [
+              278,
+              0,
+              58
+            ],
+            [
+              1,
+              0,
+              239
+            ]
+          ],
+          "missed": 41,
+          "n": 1152
+        }
+      },
+      "frozen": {
+        "active_query": {
+          "complete": 0,
+          "confusion": [
+            [
+              195,
+              50,
+              139
+            ],
+            [
+              220,
+              2,
+              162
+            ],
+            [
+              0,
+              0,
+              384
+            ]
+          ],
+          "correct": 581,
+          "false": 214,
+          "hard": 192,
+          "high_confusion": [
+            [
+              182,
+              47,
+              59
+            ],
+            [
+              214,
+              0,
+              74
+            ],
+            [
+              0,
+              0,
+              192
+            ]
+          ],
+          "missed": 106,
+          "n": 1152
+        },
+        "fronted": {
+          "complete": 0,
+          "confusion": [
+            [
+              223,
+              53,
+              108
+            ],
+            [
+              285,
+              1,
+              98
+            ],
+            [
+              15,
+              0,
+              369
+            ]
+          ],
+          "correct": 593,
+          "false": 300,
+          "hard": 225,
+          "high_confusion": [
+            [
+              217,
+              51,
+              68
+            ],
+            [
+              285,
+              0,
+              51
+            ],
+            [
+              15,
+              0,
+              225
+            ]
+          ],
+          "missed": 119,
+          "n": 1152
+        },
+        "passive_query": {
+          "complete": 0,
+          "confusion": [
+            [
+              223,
+              87,
+              74
+            ],
+            [
+              357,
+              0,
+              27
+            ],
+            [
+              32,
+              0,
+              352
+            ]
+          ],
+          "correct": 575,
+          "false": 389,
+          "hard": 256,
+          "high_confusion": [
+            [
+              223,
+              87,
+              74
+            ],
+            [
+              357,
+              0,
+              27
+            ],
+            [
+              32,
+              0,
+              256
+            ]
+          ],
+          "missed": 161,
+          "n": 1152
+        },
+        "past": {
+          "complete": 0,
+          "confusion": [
+            [
+              199,
+              111,
+              74
+            ],
+            [
+              305,
+              2,
+              77
+            ],
+            [
+              21,
+              0,
+              363
+            ]
+          ],
+          "correct": 564,
+          "false": 320,
+          "hard": 219,
+          "high_confusion": [
+            [
+              189,
+              109,
+              38
+            ],
+            [
+              299,
+              0,
+              37
+            ],
+            [
+              21,
+              0,
+              219
+            ]
+          ],
+          "missed": 147,
+          "n": 1152
+        },
+        "present": {
+          "complete": 0,
+          "confusion": [
+            [
+              219,
+              26,
+              139
+            ],
+            [
+              272,
+              0,
+              112
+            ],
+            [
+              11,
+              0,
+              373
+            ]
+          ],
+          "correct": 592,
+          "false": 283,
+          "hard": 229,
+          "high_confusion": [
+            [
+              216,
+              25,
+              95
+            ],
+            [
+              272,
+              0,
+              64
+            ],
+            [
+              11,
+              0,
+              229
+            ]
+          ],
+          "missed": 120,
+          "n": 1152
+        },
+        "trailing": {
+          "complete": 0,
+          "confusion": [
+            [
+              195,
+              84,
+              105
+            ],
+            [
+              292,
+              1,
+              91
+            ],
+            [
+              17,
+              0,
+              367
+            ]
+          ],
+          "correct": 563,
+          "false": 303,
+          "hard": 223,
+          "high_confusion": [
+            [
+              188,
+              83,
+              65
+            ],
+            [
+              286,
+              0,
+              50
+            ],
+            [
+              17,
+              0,
+              223
+            ]
+          ],
+          "missed": 148,
+          "n": 1152
+        }
+      },
+      "parent": {
+        "active_query": {
+          "complete": 0,
+          "confusion": [
+            [
+              319,
+              0,
+              65
+            ],
+            [
+              291,
+              0,
+              93
+            ],
+            [
+              3,
+              0,
+              381
+            ]
+          ],
+          "correct": 700,
+          "false": 258,
+          "hard": 192,
+          "high_confusion": [
+            [
+              280,
+              0,
+              8
+            ],
+            [
+              258,
+              0,
+              30
+            ],
+            [
+              0,
+              0,
+              192
+            ]
+          ],
+          "missed": 8,
+          "n": 1152
+        },
+        "fronted": {
+          "complete": 0,
+          "confusion": [
+            [
+              273,
+              0,
+              111
+            ],
+            [
+              265,
+              0,
+              119
+            ],
+            [
+              3,
+              0,
+              381
+            ]
+          ],
+          "correct": 654,
+          "false": 263,
+          "hard": 239,
+          "high_confusion": [
+            [
+              269,
+              0,
+              67
+            ],
+            [
+              262,
+              0,
+              74
+            ],
+            [
+              1,
+              0,
+              239
+            ]
+          ],
+          "missed": 67,
+          "n": 1152
+        },
+        "passive_query": {
+          "complete": 0,
+          "confusion": [
+            [
+              292,
+              0,
+              92
+            ],
+            [
+              303,
+              0,
+              81
+            ],
+            [
+              2,
+              0,
+              382
+            ]
+          ],
+          "correct": 674,
+          "false": 305,
+          "hard": 286,
+          "high_confusion": [
+            [
+              292,
+              0,
+              92
+            ],
+            [
+              303,
+              0,
+              81
+            ],
+            [
+              2,
+              0,
+              286
+            ]
+          ],
+          "missed": 92,
+          "n": 1152
+        },
+        "past": {
+          "complete": 0,
+          "confusion": [
+            [
+              328,
+              0,
+              56
+            ],
+            [
+              315,
+              0,
+              69
+            ],
+            [
+              4,
+              0,
+              380
+            ]
+          ],
+          "correct": 708,
+          "false": 292,
+          "hard": 239,
+          "high_confusion": [
+            [
+              302,
+              0,
+              34
+            ],
+            [
+              291,
+              0,
+              45
+            ],
+            [
+              1,
+              0,
+              239
+            ]
+          ],
+          "missed": 34,
+          "n": 1152
+        },
+        "present": {
+          "complete": 0,
+          "confusion": [
+            [
+              283,
+              0,
+              101
+            ],
+            [
+              279,
+              0,
+              105
+            ],
+            [
+              1,
+              0,
+              383
+            ]
+          ],
+          "correct": 666,
+          "false": 271,
+          "hard": 239,
+          "high_confusion": [
+            [
+              270,
+              0,
+              66
+            ],
+            [
+              270,
+              0,
+              66
+            ],
+            [
+              1,
+              0,
+              239
+            ]
+          ],
+          "missed": 66,
+          "n": 1152
+        },
+        "trailing": {
+          "complete": 0,
+          "confusion": [
+            [
+              338,
+              0,
+              46
+            ],
+            [
+              329,
+              0,
+              55
+            ],
+            [
+              2,
+              0,
+              382
+            ]
+          ],
+          "correct": 720,
+          "false": 300,
+          "hard": 239,
+          "high_confusion": [
+            [
+              303,
+              0,
+              33
+            ],
+            [
+              299,
+              0,
+              37
+            ],
+            [
+              1,
+              0,
+              239
+            ]
+          ],
+          "missed": 33,
+          "n": 1152
+        }
+      },
+      "rehearse": {
+        "active_query": {
+          "complete": 0,
+          "confusion": [
+            [
+              315,
+              0,
+              69
+            ],
+            [
+              285,
+              0,
+              99
+            ],
+            [
+              1,
+              0,
+              383
+            ]
+          ],
+          "correct": 698,
+          "false": 256,
+          "hard": 192,
+          "high_confusion": [
+            [
+              280,
+              0,
+              8
+            ],
+            [
+              256,
+              0,
+              32
+            ],
+            [
+              0,
+              0,
+              192
+            ]
+          ],
+          "missed": 8,
+          "n": 1152
+        },
+        "fronted": {
+          "complete": 1,
+          "confusion": [
+            [
+              277,
+              0,
+              107
+            ],
+            [
+              265,
+              1,
+              118
+            ],
+            [
+              2,
+              0,
+              382
+            ]
+          ],
+          "correct": 660,
+          "false": 264,
+          "hard": 240,
+          "high_confusion": [
+            [
+              273,
+              0,
+              63
+            ],
+            [
+              263,
+              1,
+              72
+            ],
+            [
+              1,
+              0,
+              239
+            ]
+          ],
+          "missed": 63,
+          "n": 1152
+        },
+        "passive_query": {
+          "complete": 1,
+          "confusion": [
+            [
+              299,
+              0,
+              85
+            ],
+            [
+              308,
+              1,
+              75
+            ],
+            [
+              3,
+              0,
+              381
+            ]
+          ],
+          "correct": 681,
+          "false": 311,
+          "hard": 286,
+          "high_confusion": [
+            [
+              299,
+              0,
+              85
+            ],
+            [
+              308,
+              1,
+              75
+            ],
+            [
+              3,
+              0,
+              285
+            ]
+          ],
+          "missed": 85,
+          "n": 1152
+        },
+        "past": {
+          "complete": 1,
+          "confusion": [
+            [
+              332,
+              0,
+              52
+            ],
+            [
+              314,
+              1,
+              69
+            ],
+            [
+              3,
+              0,
+              381
+            ]
+          ],
+          "correct": 714,
+          "false": 294,
+          "hard": 239,
+          "high_confusion": [
+            [
+              306,
+              0,
+              30
+            ],
+            [
+              292,
+              1,
+              43
+            ],
+            [
+              2,
+              0,
+              238
+            ]
+          ],
+          "missed": 30,
+          "n": 1152
+        },
+        "present": {
+          "complete": 0,
+          "confusion": [
+            [
+              282,
+              0,
+              102
+            ],
+            [
+              279,
+              0,
+              105
+            ],
+            [
+              1,
+              0,
+              383
+            ]
+          ],
+          "correct": 665,
+          "false": 273,
+          "hard": 239,
+          "high_confusion": [
+            [
+              273,
+              0,
+              63
+            ],
+            [
+              272,
+              0,
+              64
+            ],
+            [
+              1,
+              0,
+              239
+            ]
+          ],
+          "missed": 63,
+          "n": 1152
+        },
+        "trailing": {
+          "complete": 0,
+          "confusion": [
+            [
+              337,
+              0,
+              47
+            ],
+            [
+              328,
+              0,
+              56
+            ],
+            [
+              2,
+              0,
+              382
+            ]
+          ],
+          "correct": 719,
+          "false": 303,
+          "hard": 238,
+          "high_confusion": [
+            [
+              306,
+              0,
+              30
+            ],
+            [
+              301,
+              0,
+              35
+            ],
+            [
+              2,
+              0,
+              238
+            ]
+          ],
+          "missed": 30,
+          "n": 1152
+        }
+      }
+    }
+  },
+  "promotion": false,
+  "limitations": [
+    "Both models trained on synthetic F91 controlled grammar and pinned licensed SNLI rehearsal; the new F92 evaluation uses distinct names, while-coordination and present/past forms, but remains synthetic.",
+    "Clause supervision improved both F91 clause metrics substantially but failed historical baseline retention and missed-entailment thresholds.",
+    "Scarce high-overlap contradiction examples have 514 unique identities and 600 scheduled exposures per arm.",
+    "Neither audit nor recovery demonstrates sustained cross-vendor optimizer reproducibility."
+  ],
+  "next_experiment": "Preserve clause-supervised role gains. Use separate label-conditional natural retention on high-overlap entailments and non-entailments, test joint decision calibration on validation only, and require paired historical and independent retention before promotion."
+}
