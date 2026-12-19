@@ -45,6 +45,7 @@ jobs:
           test "$(git ls-remote origin refs/heads/research/flash86-preflight-50330021665 | cut -f1)" = 7c906cac9d8294304c41e594291486feea74a157
           test "$(git ls-remote origin refs/heads/research/flash82-reserved | cut -f1)" = c5a45206d288193689a7cc41661367e9f2ebca43
           mkdir "$RUNNER_TEMP/check"
+          python research/otl-ai/flash_m0/fetch87.py "$RUNNER_TEMP"
           (cd research/otl-ai/flash_m0; python corpus86.py "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$RUNNER_TEMP/check")
           echo "d8a827933da8aef17aa1c2b43302dd8871614830731f57d76fecbb3f45a0c2c4  $RUNNER_TEMP/check/manifest.json" | sha256sum -c -
           git config user.name 'ChatOTL research CI'
