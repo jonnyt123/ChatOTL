@@ -1,0 +1,54 @@
+name: OTL Flash Foundation88 independent calibration audit
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash88-audit.yml]
+permissions:
+  contents: write
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ATEN_CPU_CAPABILITY: default
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify frozen calibration commit and replay all decisions
+        run: |
+          set -euo pipefail
+          pin=5e87ed66b849ea9e8ce244eb0b38d1d7b0949593
+          test "$(git ls-remote origin refs/heads/research/flash88-scores-50452146611 | cut -f1)" = "$pin"
+          git fetch --depth=1 origin "$pin"
+          folder=research/otl-ai/foundation88/scores-output
+          git archive "$pin" "$folder" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$folder"; sha256sum -c SHA256SUMS)
+          audit=4e257e246e042e8eaf473a4bceab49d328dbaf9b
+          git fetch --depth=1 origin "$audit"
+          git show "$audit:research/otl-ai/foundation87/audit-output/results.json" > "$RUNNER_TEMP/history.json"
+          fit=44f59a7bfab6689f33c5785c309648414c0e8d04
+          test "$(git ls-remote origin refs/heads/research/flash88-fit-50452403015 | cut -f1)" = "$fit"
+          git fetch --depth=1 origin "$fit"
+          git show "$fit:research/otl-ai/foundation88/fit-output/policy.json" > "$RUNNER_TEMP/policy.json"
+          echo "6586684cb96aa73cc4a43339d10eb7d056a09207edf9c6340e7d7ace80cd5f64  $RUNNER_TEMP/policy.json" | sha256sum -c -
+          dest=research/otl-ai/foundation88/audit-output
+          mkdir -p "$dest"
+          (cd research/otl-ai/flash_m0
+           python3 -m unittest -v test88 test88_audit
+           python3 audit88.py "$RUNNER_TEMP/$folder" "$RUNNER_TEMP/history.json" "$RUNNER_TEMP/policy.json" "$GITHUB_WORKSPACE/$dest/results.json")
+          echo "$GITHUB_SHA" > "$dest/source.txt"
+          lscpu > "$dest/cpu.txt"
+          (cd "$dest"; sha256sum *.json *.txt > SHA256SUMS)
+          git config user.name 'ChatOTL research CI'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git read-tree --empty
+          git add -f "$dest"
+          pin=$(echo 'F88 independent calibration report [skip ci]' | git commit-tree "$(git write-tree)")
+          ref=refs/heads/research/flash88-audit-$GITHUB_RUN_ID
+          git push --force-with-lease="$ref:" origin "$pin:$ref"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$pin"
