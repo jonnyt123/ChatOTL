@@ -4,8 +4,10 @@ import subprocess
 import sys
 from corpus67 import SNLI_SHA,SNLI_SIZE,SNLI_URL,SNLI_ORIGINAL,filehash,require
 
-URLS = ('https://downloads.cs.stanford.edu/nlp/projects/snli/snli_1.0.zip',
-        'https://downloads.cs.stanford.edu/nlp/snli/snli_1.0.zip',
+# Read only the archive at a fixed public commit. The original Stanford
+# size and SHA-256 must match before any contents are opened.
+URLS = ('https://raw.githubusercontent.com/vanh17/snli-classifier/'
+        '9f94a20b96f90fead58fa22fba43fd5fea084c57/data/snli_1.0.zip',
         SNLI_URL,SNLI_ORIGINAL)
 
 
