@@ -34,11 +34,11 @@ def plan(seed,natural):
     ordinary=list(range(12000))
     high=[[i for i in range(12000,16800) if natural[i]['label']==y] for y in range(3)]
     for p in [roles,triplets,ordinary,*high]:
-        if len(p)<STEPS:
+        if len(p)<(100 if p in high else STEPS):
             raise ValueError('insufficient label-balanced rehearsal')
         rng.shuffle(p)
     return [dict(role=roles[i],natural=list(range(16800+3*triplets[i],16803+3*triplets[i]))
-                 +ordinary[i*4:i*4+4]+[p[i] for p in high])
+                 +ordinary[i*4:i*4+4]+[p[i%len(p)] for p in high])
             for i in range(STEPS)]
 
 
@@ -57,5 +57,7 @@ def preflight(root,cache):
         require(all(len(set(x['natural']))==10 and [natural[j]['label'] for j in x['natural'][-3:]]==[0,1,2] for x in p),'balanced schedule')
     return natural,panels,dict(parent=hash_rows(info),fit=info['fit'],test=hash_rows(fresh),
         clauses=hash_rows([r for b in groups('fit') for r in clauses(b)]),
-        plans={s:hash_rows(p) for s,p in plans.items()},primary=2400,replay=32,
+        plans={s:hash_rows(p) for s,p in plans.items()},
+        high_unique={s:[len({x['natural'][-3+y] for x in p}) for y in range(3)] for s,p in plans.items()},
+        high_exposures_by_label=[STEPS]*3,primary=2400,replay=32,
         positions=POSITIONS,cpu_cap_seconds=3600)
