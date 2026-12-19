@@ -1,0 +1,67 @@
+name: OTL Flash Foundation89 peer verification
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [.github/workflows/flash89-peer.yml]
+permissions:
+  contents: write
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ATEN_CPU_CAPABILITY: default
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Authenticate score archives and run audit
+        run: |
+          set -euo pipefail
+          pin=5e87ed66b849ea9e8ce244eb0b38d1d7b0949593
+          test "$(git ls-remote origin refs/heads/research/flash88-scores-50452146611 | cut -f1)" = "$pin"
+          git fetch --depth=1 origin "$pin"
+          folder=research/otl-ai/foundation88/scores-output
+          git archive "$pin" "$folder" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$folder"; sha256sum -c SHA256SUMS)
+          audit=4e257e246e042e8eaf473a4bceab49d328dbaf9b
+          git fetch --depth=1 origin "$audit"
+          git show "$audit:research/otl-ai/foundation87/audit-output/results.json" > "$RUNNER_TEMP/history.json"
+          fresh=28adc648307c549ad18f3392aa574cf5ee9d4f69
+          test "$(git ls-remote origin refs/heads/research/flash89-scores-50455203000 | cut -f1)" = "$fresh"
+          git fetch --depth=1 origin "$fresh"
+          new=research/otl-ai/foundation89/scores-output
+          git archive "$fresh" "$new" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$new"; sha256sum -c SHA256SUMS)
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install numpy==2.3.5
+          dest=research/otl-ai/foundation89/audit-output
+          mkdir -p "$dest"
+          git fetch --depth=1 origin 48ddd2ad6de656075e52afd62dbc8179c562c093
+          git show 48ddd2ad6de656075e52afd62dbc8179c562c093:research/otl-ai/foundation89/consensus.json > "$RUNNER_TEMP/policy.json"
+          dest=research/otl-ai/foundation89/peer-output
+          mkdir -p "$dest"
+          fit=d03627d14a28f666990fd87cc02d369e90038ab1
+          test "$(git ls-remote origin refs/heads/research/flash89-fit-50455380101 | cut -f1)" = "$fit"
+          git fetch --depth=1 origin "$fit"
+          git show "$fit:research/otl-ai/foundation89/fit-output/policy.json" > "$RUNNER_TEMP/policy.json"
+          echo "66e60cb4bebf066c5db74ad0cdaed5cb36099a503a35393bb54a15e47e300343  $RUNNER_TEMP/policy.json" | sha256sum -c -
+          (cd research/otl-ai/flash_m0
+           python -m unittest -v test88 test88_audit test89_panel test89_shared test89_audit test89_consensus
+           python verify89.py "$RUNNER_TEMP/$folder" "$RUNNER_TEMP/$new" "$RUNNER_TEMP/history.json" "$RUNNER_TEMP/policy.json" "$GITHUB_WORKSPACE/$dest/results.json")
+          echo "$GITHUB_SHA" > "$dest/source.txt"
+          lscpu > "$dest/cpu.txt"
+          (cd "$dest"; sha256sum *.json *.txt > SHA256SUMS)
+          git config user.name 'ChatOTL research CI'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git read-tree --empty
+          git add -f "$dest"
+          pin=$(echo 'F89 peer verification [skip ci]' | git commit-tree "$(git write-tree)")
+          ref=refs/heads/research/flash89-peer-$GITHUB_RUN_ID
+          git push --force-with-lease="$ref:" origin "$pin:$ref"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$pin"
