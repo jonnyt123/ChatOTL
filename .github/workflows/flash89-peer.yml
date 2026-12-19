@@ -39,17 +39,10 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           source "$RUNNER_TEMP/venv/bin/activate"
           python -m pip install numpy==2.3.5
-          dest=research/otl-ai/foundation89/audit-output
-          mkdir -p "$dest"
           git fetch --depth=1 origin 48ddd2ad6de656075e52afd62dbc8179c562c093
           git show 48ddd2ad6de656075e52afd62dbc8179c562c093:research/otl-ai/foundation89/consensus.json > "$RUNNER_TEMP/policy.json"
           dest=research/otl-ai/foundation89/peer-output
           mkdir -p "$dest"
-          fit=d03627d14a28f666990fd87cc02d369e90038ab1
-          test "$(git ls-remote origin refs/heads/research/flash89-fit-50455380101 | cut -f1)" = "$fit"
-          git fetch --depth=1 origin "$fit"
-          git show "$fit:research/otl-ai/foundation89/fit-output/policy.json" > "$RUNNER_TEMP/policy.json"
-          echo "66e60cb4bebf066c5db74ad0cdaed5cb36099a503a35393bb54a15e47e300343  $RUNNER_TEMP/policy.json" | sha256sum -c -
           (cd research/otl-ai/flash_m0
            python -m unittest -v test88 test88_audit test89_panel test89_shared test89_audit test89_consensus
            python verify89.py "$RUNNER_TEMP/$folder" "$RUNNER_TEMP/$new" "$RUNNER_TEMP/history.json" "$RUNNER_TEMP/policy.json" "$GITHUB_WORKSPACE/$dest/results.json")
