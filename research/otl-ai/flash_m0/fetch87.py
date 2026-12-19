@@ -4,7 +4,9 @@ import subprocess
 import sys
 from corpus67 import SNLI_SHA,SNLI_SIZE,SNLI_URL,SNLI_ORIGINAL,filehash,require
 
-URLS = (SNLI_URL,SNLI_ORIGINAL,'https://downloads.cs.stanford.edu/nlp/data/snli_1.0.zip')
+URLS = ('https://downloads.cs.stanford.edu/nlp/projects/snli/snli_1.0.zip',
+        'https://downloads.cs.stanford.edu/nlp/snli/snli_1.0.zip',
+        SNLI_URL,SNLI_ORIGINAL)
 
 
 def fetch(folder):
