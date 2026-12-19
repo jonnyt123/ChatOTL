@@ -5,6 +5,7 @@ import torch
 from model import require
 import train87 as t
 import plan87 as d
+from corpus86 import overlap
 from neural84 import encode,frozen
 from verify63_continuation import verify_manifest
 from score84 import restore,digits
@@ -65,7 +66,7 @@ def run(root,cache,trained,out,parent):
                 key = name+('_clauses' if split else '')
                 if key not in records:
                     records[key] = dict(labels=digits([r['label'] for r in rows]),
-                                        high=digits([int(d.overlap(r)) for r in rows]),seeds={})
+                                        high=digits([int(overlap(r)) for r in rows]),seeds={})
                 result = score(backbone,models,rows,split)
                 records[key]['seeds'][seed] = result
                 print('F87_SCORE',seed,key,len(rows),{k:v['correct'] for k,v in result['scores'].items()},flush=True)
