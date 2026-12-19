@@ -23,7 +23,7 @@ class Fetch(TestCase):
 
     def test_timeout_then_success(self):
         def get(cmd,check):
-            if cmd[-1]==f.SNLI_URL:
+            if cmd[-1]==f.URLS[0]:
                 self.tmp.write_bytes(b'x')
                 raise f.subprocess.CalledProcessError(28,cmd)
             self.assertFalse(self.tmp.exists())
