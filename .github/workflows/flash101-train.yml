@@ -3,6 +3,9 @@ on:
   push:
     branches: [research/otl-models]
     paths: [.github/workflows/flash101-train.yml]
+concurrency:
+  group: otl-flash-foundation101
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
