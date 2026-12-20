@@ -1,0 +1,495 @@
+{
+  "foundation": 100,
+  "closed": true,
+  "additional_training_authorized": false,
+  "source": "b261bd6eb0a1d7d255745cc5ae711d7ad6921b4b",
+  "reservation": "7ab7d50ff18d36d03e51d4c9dcb2ffd640dd9fa9",
+  "training_output": "90986ee68b9c7351f2bd22d9aa52b55286e12689",
+  "audit_output": "1c6e27cdc355c4d08559ae8d03b5f8d5c3161900",
+  "audit_run": 50621588824,
+  "audit_job": 156200248275,
+  "predictions": 550544,
+  "primary": 2400,
+  "replay": 32,
+  "positions": 17432576,
+  "arm_cpu_seconds": 32.80977227599999,
+  "training_hashes": 20,
+  "fp32_checkpoint_tensors": 32,
+  "optimizer_states": 32,
+  "exported_tensors": 16,
+  "audit_updates": 0,
+  "selection": {
+    "comparisons": {
+      "control": {
+        "correct_gain": -76,
+        "failures": [
+          "a/validation/class2",
+          "b/validation/class2",
+          "a/fresh_validation/class2",
+          "b/fresh_validation/class1",
+          "b/fresh_validation/class2",
+          "a/mnli_validation/class1",
+          "a/mnli_validation/class2",
+          "b/mnli_validation/class1",
+          "a/f98_validation/class2",
+          "b/f98_validation/class1",
+          "b/f98_validation/class2",
+          "a/f99_validation/class2",
+          "b/f99_validation/class1",
+          "a/f100_validation/class2",
+          "b/f100_validation/class2"
+        ],
+        "neutral_gain": 165
+      },
+      "neutral": {
+        "correct_gain": -35,
+        "failures": [
+          "a/validation/class2",
+          "b/validation/class2",
+          "a/fresh_validation/class2",
+          "b/fresh_validation/class1",
+          "a/mnli_validation/class2",
+          "a/f98_validation/class2",
+          "b/f98_validation/class1",
+          "b/f98_validation/class2",
+          "a/f99_validation/class2",
+          "a/f100_validation/class2"
+        ],
+        "neutral_gain": 108
+      }
+    },
+    "panels": [
+      "validation",
+      "fresh_validation",
+      "mnli_validation",
+      "f98_validation",
+      "f99_validation",
+      "f100_validation"
+    ],
+    "rule": "per-seed every-class and high-overlap retention; positive neutral and overall gain; no test access",
+    "selected": "parent"
+  },
+  "failed_checks": {
+    "a": {
+      "control": [
+        "validation_missed",
+        "test_missed",
+        "action_clauses",
+        "challenge_clauses",
+        "fresh_validation_complete",
+        "fresh_validation_missed",
+        "fresh_test_missed",
+        "f90_F91_complete",
+        "f90_f92_complete",
+        "f92_f92_correct",
+        "f92_f92_complete",
+        "f94_correct",
+        "f94_complete",
+        "f94_hard",
+        "f94_no_gain",
+        "f96_correct",
+        "f96_class2",
+        "f96_complete",
+        "f96_no_gain",
+        "mnli_validation_correct",
+        "mnli_validation_class1",
+        "mnli_validation_class2",
+        "mnli_test_correct",
+        "mnli_test_class1",
+        "mnli_test_class2",
+        "f98_validation_hard",
+        "f98_validation_class2",
+        "f98_test_hard",
+        "f98_test_class2",
+        "f99_validation_correct",
+        "f99_validation_class2",
+        "f99_validation_complete",
+        "f99_validation_no_gain",
+        "f99_test_class2",
+        "f99_test_complete",
+        "f100_validation_correct",
+        "f100_validation_class2",
+        "f100_validation_complete",
+        "f100_validation_no_gain",
+        "f100_test_correct",
+        "f100_test_class2",
+        "f100_test_no_gain",
+        "action_clauses_entailment_invariant"
+      ],
+      "neutral": [
+        "validation_missed",
+        "test_missed",
+        "action_clauses",
+        "challenge_clauses",
+        "fresh_validation_complete",
+        "fresh_validation_missed",
+        "fresh_test_missed",
+        "f90_F91_complete",
+        "f90_f92_complete",
+        "f92_f92_correct",
+        "f92_f92_complete",
+        "f94_hard",
+        "f94_no_gain",
+        "f95_complete",
+        "f96_class2",
+        "mnli_validation_correct",
+        "mnli_validation_class2",
+        "mnli_test_correct",
+        "mnli_test_class2",
+        "f98_validation_correct",
+        "f98_validation_hard",
+        "f98_validation_class2",
+        "f98_validation_complete",
+        "f98_validation_no_gain",
+        "f98_test_class2",
+        "f99_validation_correct",
+        "f99_validation_class2",
+        "f99_validation_complete",
+        "f99_validation_no_gain",
+        "f99_test_correct",
+        "f99_test_class2",
+        "f99_test_complete",
+        "f99_test_no_gain",
+        "f100_validation_correct",
+        "f100_validation_class2",
+        "f100_validation_complete",
+        "f100_validation_no_gain",
+        "f100_test_correct",
+        "f100_test_class2",
+        "f100_test_no_gain"
+      ]
+    },
+    "b": {
+      "control": [
+        "validation",
+        "test",
+        "test_false",
+        "test_hard",
+        "complete",
+        "challenge",
+        "challenge_clauses",
+        "fresh_validation_false",
+        "fresh_test_missed",
+        "f90_false",
+        "f92_missed",
+        "f90_f93_correct",
+        "f94_correct",
+        "f94_complete",
+        "f94_hard",
+        "f94_no_gain",
+        "f95_correct",
+        "f95_complete",
+        "f95_hard",
+        "f95_no_gain",
+        "f96_correct",
+        "f96_class2",
+        "f96_complete",
+        "f96_no_gain",
+        "mnli_validation_correct",
+        "mnli_validation_class1",
+        "mnli_test_correct",
+        "mnli_test_class2",
+        "f98_validation_correct",
+        "f98_validation_hard",
+        "f98_validation_class1",
+        "f98_validation_class2",
+        "f98_validation_complete",
+        "f98_validation_no_gain",
+        "f98_test_hard",
+        "f99_validation_hard",
+        "f99_validation_class1",
+        "f99_validation_complete",
+        "f99_test_class2",
+        "f99_test_complete",
+        "f100_validation_correct",
+        "f100_validation_class2",
+        "f100_validation_complete",
+        "f100_validation_no_gain",
+        "f100_test_correct",
+        "f100_test_class1",
+        "f100_test_class2",
+        "f100_test_complete",
+        "f100_test_no_gain",
+        "challenge_clauses_entailment_invariant"
+      ],
+      "neutral": [
+        "test_false",
+        "challenge",
+        "challenge_clauses",
+        "fresh_validation_false",
+        "fresh_test_missed",
+        "f90_false",
+        "f92_missed",
+        "f90_f93_correct",
+        "f94_correct",
+        "f94_complete",
+        "f94_hard",
+        "f94_no_gain",
+        "f96_complete",
+        "mnli_test_correct",
+        "mnli_test_class2",
+        "f98_validation_correct",
+        "f98_validation_hard",
+        "f98_validation_class1",
+        "f98_validation_class2",
+        "f98_validation_complete",
+        "f98_validation_no_gain",
+        "f99_validation_hard",
+        "f99_validation_complete",
+        "f99_test_class2",
+        "f100_test_complete",
+        "f100_test_no_gain",
+        "challenge_clauses_entailment_invariant"
+      ]
+    }
+  },
+  "guard": {
+    "a_action": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_action_clauses": {
+      "control": 2,
+      "neutral": 0
+    },
+    "a_challenge": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_challenge_clauses": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f100_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f100_validation": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f90": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f91": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f92": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f94": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f95": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f96": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f98_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f98_validation": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f99_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_f99_validation": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_fresh_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_fresh_validation": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_matched": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_mnli_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_mnli_validation": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "a_validation": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_action": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_action_clauses": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_challenge": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_challenge_clauses": {
+      "control": 6,
+      "neutral": 2
+    },
+    "b_f100_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_f100_validation": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_f90": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_f91": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_f92": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_f94": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_f95": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_f96": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_f98_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_f98_validation": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_f99_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_f99_validation": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_fresh_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_fresh_validation": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_matched": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_mnli_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_mnli_validation": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_test": {
+      "control": 0,
+      "neutral": 0
+    },
+    "b_validation": {
+      "control": 0,
+      "neutral": 0
+    }
+  },
+  "fresh_inventory": {
+    "f100_test": 900,
+    "f100_validation": 900,
+    "f98_test": 900,
+    "f98_validation": 900,
+    "f99_test": 900,
+    "f99_validation": 900
+  },
+  "fresh_test_discrimination": {
+    "a": {
+      "control": {
+        "contradiction_correct": 163,
+        "contradiction_to_neutral": 101,
+        "neutral_correct": 171,
+        "neutral_to_contradiction": 84
+      },
+      "frozen": {
+        "contradiction_correct": 152,
+        "contradiction_to_neutral": 104,
+        "neutral_correct": 166,
+        "neutral_to_contradiction": 76
+      },
+      "neutral": {
+        "contradiction_correct": 168,
+        "contradiction_to_neutral": 96,
+        "neutral_correct": 170,
+        "neutral_to_contradiction": 85
+      },
+      "parent": {
+        "contradiction_correct": 177,
+        "contradiction_to_neutral": 87,
+        "neutral_correct": 162,
+        "neutral_to_contradiction": 93
+      }
+    },
+    "b": {
+      "control": {
+        "contradiction_correct": 187,
+        "contradiction_to_neutral": 91,
+        "neutral_correct": 163,
+        "neutral_to_contradiction": 100
+      },
+      "frozen": {
+        "contradiction_correct": 181,
+        "contradiction_to_neutral": 89,
+        "neutral_correct": 145,
+        "neutral_to_contradiction": 104
+      },
+      "neutral": {
+        "contradiction_correct": 188,
+        "contradiction_to_neutral": 90,
+        "neutral_correct": 166,
+        "neutral_to_contradiction": 97
+      },
+      "parent": {
+        "contradiction_correct": 188,
+        "contradiction_to_neutral": 90,
+        "neutral_correct": 166,
+        "neutral_to_contradiction": 97
+      }
+    }
+  },
+  "promotion": false
+}
