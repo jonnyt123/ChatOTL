@@ -1,5 +1,6 @@
 """Independent raw-score audit across pinned baselines and new natural identities."""
 import hashlib
+import struct
 import json
 from pathlib import Path
 import sys
@@ -93,7 +94,7 @@ def run(folder,old_path,f92_path,f93_path,f95_path,held94,held95,manifest_path):
             seen.update(sentence);groups.update(group);indices.update(index)
         fresh_ids.update(part)
     result={s:{m:dict(historical={},f91={},f92={},f93={}) for m in MODES[2:]} for s in 'ab'}
-    hashes={};predictions=0; discrimination={}
+    hashes={};predictions=0; discrimination={};guard={}
     for k,n in SIZES.items():
         panel=data['panels'][k];y,h=[list(map(int,panel[m])) for m in ('labels','high')]
         require(len(y)==len(h)==n and set(y)=={0,1,2} and set(h)<={0,1},'labels')
@@ -111,8 +112,23 @@ def run(folder,old_path,f92_path,f93_path,f95_path,held94,held95,manifest_path):
                 r=panel['seeds'][s]['scores'][m]
                 require(''.join(map(str,p))==r['pred'] and sum(a==b for a,b in zip(y,p))==r['correct'],'score replay')
                 pred[m]=p;predictions+=n
-            for mode in MODES[2:]:
-                require(all((x==0)==(y==0) for x,y in zip(pred['parent'],pred[mode],strict=True)),'entailment invariant')
+            direct=panel['seeds'][s]['guard']['direct']
+            combined={m:sum((x==0)!=(y==0) for x,y in zip(pred['parent'],pred[m],strict=True)) for m in MODES[2:]}
+            if k.endswith('_clauses'):
+                rawpath=folder/(s+'_'+k+'_direct.b64')
+                rawdirect=rawpath.read_bytes()
+                hashes[rawpath.name]=hashlib.sha256(rawdirect).hexdigest()
+                upstream=list(decode(rawdirect,2*n).values())
+                prepred=[[max(range(3),key=v.__getitem__) for v in mode] for mode in upstream]
+                require(direct=={m:sum((x==0)!=(y==0) for x,y in zip(prepred[1],prepred[i],strict=True)) for i,m in enumerate(MODES[2:],2)},'raw direct guard recount')
+                def f32(x):return struct.unpack('<f',struct.pack('<f',x))[0]
+                for original,pooled in zip(upstream,z.values(),strict=True):
+                    replay=[tuple(max(f32(original[2*j][i]-original[2*j][1]),f32(original[2*j+1][i]-original[2*j+1][1])) for i in range(3)) for j in range(n)]
+                    require(replay==pooled,'raw legacy pooling replay')
+            require(direct==dict(control=0,neutral=0),'direct entailment invariant')
+            require(combined==panel['seeds'][s]['guard']['combined'],'combined guard recount')
+            if not k.endswith('_clauses'):require(not any(combined.values()),'full-text entailment invariant')
+            guard[s+'_'+k]=combined
             if k not in OLD_NEW:
                 require(''.join(map(str,pred['parent']))==recent[k]['seeds'][s]['scores']['control']['pred'],'F93 parent replay')
             if k not in NEW:
@@ -129,10 +145,10 @@ def run(folder,old_path,f92_path,f93_path,f95_path,held94,held95,manifest_path):
                     result[s][m][base][k]=compare(y,h,p,pred[m],matched)
     for s in 'ab':
         for m in MODES[2:]:
-            result[s][m]['failed_checks']=gates96(result[s][m])
+            result[s][m]['failed_checks']=gates96(result[s][m])+[k+'_entailment_invariant' for k in SIZES if guard[s+'_'+k][m]]
     selection=choose({k:data['panels'][k] for k in KEYS})
     require(selection==json.loads((folder/'selection.json').read_bytes()),'validation selection replay')
-    return dict(fresh_inventory={k:len(v) for k,v in fresh_ids.items()},selection=selection,external_inventory=external,predictions=predictions,hashes=hashes,identity_inventory=ids,excluded_f94_inventory=old_ids,excluded_f95_inventory=ids95,discrimination=discrimination,optimizer_updates=0,promotion=False,comparison=result)
+    return dict(guard=guard,fresh_inventory={k:len(v) for k,v in fresh_ids.items()},selection=selection,external_inventory=external,predictions=predictions,hashes=hashes,identity_inventory=ids,excluded_f94_inventory=old_ids,excluded_f95_inventory=ids95,discrimination=discrimination,optimizer_updates=0,promotion=False,comparison=result)
 
 
 if __name__=='__main__':
