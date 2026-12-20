@@ -1,4 +1,4 @@
-"""F101 frozen F93 with learned error-confidence and conservative pair swap."""
+"""F102 frozen F93 with learned error-confidence and conservative pair swap."""
 from copy import deepcopy
 import json,os,resource,sys,time
 from pathlib import Path
@@ -62,7 +62,7 @@ def parent_model(seed,parent):
 def init(seed,mode):
     torch.manual_seed(d.SEEDS[seed])
     head=Residual(mode)
-    return head,torch.optim.AdamW(head.parameters(),lr=d.LR,foreach=False,fused=False)
+    return head,torch.optim.AdamW(head.parameters(),lr=d.LR,weight_decay=0.0,foreach=False,fused=False)
 
 def objective(logit,target,parent,clause,clause_teacher,mode):
     active=eligible(parent)
@@ -113,7 +113,7 @@ def arm(seed,mode,backbone,natural,fit,out,parent,earlier,manifest):
     start=time.process_time()
     plan=d.plan(seed,natural)
     scope=dict(seed=seed,mode=mode,manifest=d.hash_rows(manifest),plan=d.hash_rows(plan),
-               source=os.environ['GITHUB_SHA'],reservation=os.environ['F101_RESERVATION'])
+               source=os.environ['GITHUB_SHA'],reservation=os.environ['F102_RESERVATION'])
     out.mkdir()
     head,opt=init(seed,mode)
     role=parent_model(seed,parent)
@@ -143,7 +143,7 @@ def arm(seed,mode,backbone,natural,fit,out,parent,earlier,manifest):
               losses=first+last+replay,cpu=time.process_time()-start,recovery=True,
               parameters=sum(p.numel() for p in head.parameters()),promotion=False)
     (out/'ledger.json').write_text(json.dumps(info,sort_keys=True,allow_nan=False))
-    print('F101_TRAINED',seed,mode,len(trace),info['cpu'],flush=True)
+    print('F102_TRAINED',seed,mode,len(trace),info['cpu'],flush=True)
 
 
 def main(root,cache,out,parent,earlier,held94,held95,held101):
@@ -151,7 +151,7 @@ def main(root,cache,out,parent,earlier,held94,held95,held101):
     resource.setrlimit(resource.RLIMIT_CPU,(3600,3600))
     setup('portable')
     natural,_,manifest=d.preflight(root,cache,held94,held95,held101)
-    require(d.hash_rows(manifest)==os.environ['F101_MANIFEST'],'preflight')
+    require(d.hash_rows(manifest)==os.environ['F102_MANIFEST'],'preflight')
     (out/'manifest.json').write_text(json.dumps(manifest,sort_keys=True,separators=(',',':')))
     for seed in d.SEEDS:
         backbone=frozen(root,seed)
