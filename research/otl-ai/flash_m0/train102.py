@@ -147,7 +147,7 @@ def arm(seed,mode,backbone,natural,fit,out,parent,earlier,manifest):
 
 
 def main(root,cache,out,parent,earlier,held94,held95,held101):
-    require(len(os.environ['F101_RESERVATION'])==40 and os.environ['GITHUB_RUN_ATTEMPT']=='1','claim')
+    require(len(os.environ['F102_RESERVATION'])==40 and os.environ['GITHUB_RUN_ATTEMPT']=='1','claim')
     resource.setrlimit(resource.RLIMIT_CPU,(3600,3600))
     setup('portable')
     natural,_,manifest=d.preflight(root,cache,held94,held95,held101)
