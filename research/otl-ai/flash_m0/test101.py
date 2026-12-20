@@ -7,7 +7,7 @@ from select101 import choose,KEYS
 class F101(unittest.TestCase):
     def evaluate(self,m,p):
         q=torch.tensor([p]).log_softmax(1)
-        return q,m(q,torch.zeros(1,96),torch.zeros(1,2,24),torch.ones(1,2,dtype=torch.bool),q)
+        return q,m(q,torch.zeros(1,96),torch.zeros(2,3,24),torch.ones(2,3,dtype=torch.bool),q)
     def test_confidence_guard(self):
         m=Residual('control')
         p,y=self.evaluate(m,[-2.,.3,0.])
