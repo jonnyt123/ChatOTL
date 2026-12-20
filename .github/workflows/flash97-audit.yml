@@ -1,0 +1,195 @@
+name: OTL Flash Foundation97 independent natural generalization audit
+on:
+  push:
+    branches: [research/otl-models]
+    paths: [research/otl-ai/foundation97/audit-input.txt]
+permissions:
+  contents: write
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      ATEN_CPU_CAPABILITY: default
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Authenticate F97 weights and independently reconstruct evaluation
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install numpy==2.3.5 safetensors==0.7.0 packaging==25.0 pyarrow==22.0.0
+          python -m pip check
+          root=research/otl-ai/foundation79
+          pin=5a32cea24f7074e73f4dd7ac8693dfab23387b5e
+          test "$(git ls-remote origin refs/heads/research/flash79-learn-49763837394-a | cut -f1)" = "$pin"
+          test "$(git ls-remote origin refs/heads/research/flash79-reserved | cut -f1)" = 52dd2fcaadc62647e1ffbb28c1dde3f335bc8bd2
+          git fetch --depth=1 origin "$pin"
+          git archive "$pin" "$root/replica-a" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$root/replica-a"; sha256sum -c SHA256SUMS)
+          (cd research/otl-ai/flash_m0
+           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87 test87_compare test87_retention test87_fetch test90 test91 test92 test92_gates test93 test93_calibration test94 test94_audit test95 test95_audit test96 test96_audit test97)
+          test "$(git ls-remote origin refs/heads/research/flash86-reserved | cut -f1)" = 74ca7b3bc8d4925fd50c8ad0618e78bd7a236ff0
+          prior_pin=f419dc24e7bf9909d78ae71b376ae46d61964bb2
+          git fetch --depth=1 origin "$prior_pin"
+          git archive "$prior_pin" research/otl-ai/foundation86/training-output | tar -xf - -C "$RUNNER_TEMP"
+          prior="$RUNNER_TEMP/research/otl-ai/foundation86/training-output"
+          (cd "$prior"; sha256sum -c SHA256SUMS)
+          lock=b91e3e946a09ff1f6caa4c9a8cee1b54eec79aef
+          test "$(git ls-remote origin refs/heads/research/flash87-reserved | cut -f1)" = "$lock"
+          git fetch --depth=1 origin "$lock"
+          printf 'source=7e72f3d4a040ea4c3b70d126f7caa518b23c79c8\nrun=50445333669\narms=4\nprimary=4800\nreplay=32\npositions=19791872\ncpu_cap_s=3600\nmanifest=d8a827933da8aef17aa1c2b43302dd8871614830731f57d76fecbb3f45a0c2c4\n' | cmp - <(git show "$lock:reservation.txt")
+          trained=38c855fcdb9367b314768b0b1c507788e9953eb3
+          test "$(git ls-remote origin refs/heads/research/flash87-train-50445333669 | cut -f1)" = "$trained"
+          git fetch --depth=1 origin "$trained"
+          folder=research/otl-ai/foundation87/training-output
+          git archive "$trained" "$folder" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$folder"; sha256sum -c SHA256SUMS)
+          test "$(cat "$RUNNER_TEMP/$folder/reservation.txt")" = "$lock"
+          test "$(cat "$RUNNER_TEMP/$folder/source.txt")" = 7e72f3d4a040ea4c3b70d126f7caa518b23c79c8
+          f91lock=6d95361a6003b1b4918e25e37ab27090392bbeed
+          test "$(git ls-remote origin refs/heads/research/flash91-reserved | cut -f1)" = "$f91lock"
+          git fetch --depth=1 origin "$f91lock"
+          printf 'source=ad8d7ba6b8b04e4ab844f81defcabb4a6660a362\nrun=50530647301\narms=4\nprimary=2400\nreplay=32\npositions=9961472\ncpu_cap_s=3600\nmanifest=41c0bc7319a01ccc58c9c916015d7b2d863dc83d602794946ed42b61fbd10f2d\n' | cmp - <(git show "$f91lock:reservation.txt")
+          f91=92592f513ceb6523b6662cbb7018ce432777c6c7
+          test "$(git ls-remote origin refs/heads/research/flash91-train-50530647301 | cut -f1)" = "$f91"
+          git fetch --depth=1 origin "$f91"
+          f91folder=research/otl-ai/foundation91/training-output
+          git archive "$f91" "$f91folder" | tar -xf - -C "$RUNNER_TEMP"
+          parent="$RUNNER_TEMP/$f91folder"
+          (cd "$parent"; sha256sum -c SHA256SUMS)
+          test "$(cat "$parent/reservation.txt")" = "$f91lock"
+          test "$(cat "$parent/source.txt")" = ad8d7ba6b8b04e4ab844f81defcabb4a6660a362
+          f92lock=3c5adaa02767c25e41e41999fe3e7c63c471ae0b
+          test "$(git ls-remote origin refs/heads/research/flash92-reserved | cut -f1)" = "$f92lock"
+          git fetch --depth=1 origin "$f92lock"
+          printf 'source=4abd25073bdb83550b1b75dcc8f0f1f4a0036408\nrun=50542042973\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=589449ce73f951af45301b1d1555d4904deb0fad92e04f753fb30ced99cc812a\n' | cmp - <(git show "$f92lock:reservation.txt")
+          f92=3579f5d9e728928463f441e8a9c158109fb0a22b
+          test "$(git ls-remote origin refs/heads/research/flash92-train-50542042973 | cut -f1)" = "$f92"
+          git fetch --depth=1 origin "$f92"
+          f92folder=research/otl-ai/foundation92/training-output
+          git archive "$f92" "$f92folder" | tar -xf - -C "$RUNNER_TEMP"
+          parent="$RUNNER_TEMP/$f92folder"
+          (cd "$parent"; sha256sum -c SHA256SUMS)
+          test "$(cat "$parent/reservation.txt")" = "$f92lock"
+          test "$(cat "$parent/source.txt")" = 4abd25073bdb83550b1b75dcc8f0f1f4a0036408
+          f93lock=e489b4fa71f806da230b0e560922577158b6abfc
+          test "$(git ls-remote origin refs/heads/research/flash93-reserved | cut -f1)" = "$f93lock"
+          git fetch --depth=1 origin "$f93lock"
+          printf 'source=ebef47a581cd1a9a821229885e64e9660c3818c6\nrun=50543480875\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=4c5b9fe7dbcb2f7c048b263d0c64ae1b9c2d216135352ea470e21ca7e880dd91\n' | cmp - <(git show "$f93lock:reservation.txt")
+          f93=5edd352bd09ad9af6070d4d11e1fcfaf0b003c25
+          test "$(git ls-remote origin refs/heads/research/flash93-train-50543480875 | cut -f1)" = "$f93"
+          git fetch --depth=1 origin "$f93"
+          f93folder=research/otl-ai/foundation93/training-output
+          git archive "$f93" "$f93folder" | tar -xf - -C "$RUNNER_TEMP"
+          parent="$RUNNER_TEMP/$f93folder"
+          (cd "$parent"; sha256sum -c SHA256SUMS)
+          test "$(cat "$parent/reservation.txt")" = "$f93lock"
+          test "$(cat "$parent/source.txt")" = ebef47a581cd1a9a821229885e64e9660c3818c6
+          f94lock=28ae1b29329944b4bbef1c3d5fcf20d17711c668
+          test "$(git ls-remote origin refs/heads/research/flash94-reserved | cut -f1)" = "$f94lock"
+          git fetch --depth=1 origin "$f94lock"
+          printf 'source=a6659e3da3e14ca6ad50508454441fed3f3a32f0\nrun=50544521112\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=5d66796c9f8f902651c43d7171463fd2cee47a55ab71db934ce3cab8f3b31352\n' | cmp - <(git show "$f94lock:reservation.txt")
+          f94=1a5748ca37528d2ab60b382b3d26a49f7d97fcbd
+          test "$(git ls-remote origin refs/heads/research/flash94-train-50544521112 | cut -f1)" = "$f94"
+          git fetch --depth=1 origin "$f94"
+          f94folder=research/otl-ai/foundation94/training-output
+          git archive "$f94" "$f94folder" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$f94folder"; sha256sum -c SHA256SUMS)
+          test "$(cat "$RUNNER_TEMP/$f94folder/reservation.txt")" = "$f94lock"
+          history94=3404ddc0cf352084e20624182a39efdd222ac5f1
+          test "$(git ls-remote origin refs/heads/research/flash94-audit-50544988512 | cut -f1)" = "$history94"
+          git fetch --depth=1 origin "$history94"
+          git show "$history94:research/otl-ai/foundation94/audit-output/f94-identities.json" > "$RUNNER_TEMP/f94-identities.json"
+          echo "7e99d277896451fbdee9ea93e43e1f5ba482486436b63889dcc6e19b78c2bf65  $RUNNER_TEMP/f94-identities.json" | sha256sum -c -
+          git show "$history94:research/otl-ai/foundation94/audit-output/results.json" > "$RUNNER_TEMP/f94.json"
+          echo "da207c9537635f53b7b4ed993824495e505c96e4361ab13599773938459dfe3d  $RUNNER_TEMP/f94.json" | sha256sum -c -
+          f95lock=aff1d621b4110010c83cdc29632f880de07983e6
+          test "$(git ls-remote origin refs/heads/research/flash95-reserved | cut -f1)" = "$f95lock"
+          git fetch --depth=1 origin "$f95lock"
+          printf 'source=04f74a182433eef6109598ab8eb8f5c95edad3c9\nrun=50557355360\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=c6887a6536d27e1a98f53844816d2008a5ddd164b83fc38ea9828296f32004b9\n' | cmp - <(git show "$f95lock:reservation.txt")
+          f95=b23aca411d65af3c43f8620cea1c63462d2133b8
+          test "$(git ls-remote origin refs/heads/research/flash95-train-50557355360 | cut -f1)" = "$f95"
+          git fetch --depth=1 origin "$f95"
+          f95folder=research/otl-ai/foundation95/training-output
+          git archive "$f95" "$f95folder" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$f95folder"; sha256sum -c SHA256SUMS)
+          test "$(cat "$RUNNER_TEMP/$f95folder/reservation.txt")" = "$f95lock"
+          history95=640065b29f8314284cbcee7795470726798c209c
+          test "$(git ls-remote origin refs/heads/research/flash95-audit-50557645819 | cut -f1)" = "$history95"
+          git fetch --depth=1 origin "$history95"
+          git show "$history95:research/otl-ai/foundation95/audit-output/f95-identities.json" > "$RUNNER_TEMP/f95-identities.json"
+          echo "b166ee9ddecb89f71a2a86bc93247eda74043b64d8f21a102587c0258c4a2ba4  $RUNNER_TEMP/f95-identities.json" | sha256sum -c -
+          git show "$history95:research/otl-ai/foundation95/audit-output/results.json" > "$RUNNER_TEMP/f95.json"
+          echo "3b871f55979c08dbfa240ff0efcb9bd2bf84a44d728ddfe22d6f2e4d9889b0c6  $RUNNER_TEMP/f95.json" | sha256sum -c -
+          f96lock=a5a4caad248e9662bd2f5e9a1df3d281ddf25081
+          test "$(git ls-remote origin refs/heads/research/flash96-reserved | cut -f1)" = "$f96lock"
+          git fetch --depth=1 origin "$f96lock"
+          printf 'source=d84bf091a5620b0de376e1f7b8f527ba6670c567\nrun=50569535212\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=bc05379abebb03291e777e25f81bc63baddf021482b4ffc19336f9b1c20548cf\n' | cmp - <(git show "$f96lock:reservation.txt")
+          test "$(git ls-remote origin refs/heads/research/flash96-train-50569535212 | cut -f1)" = 4023c179923a2fb887f1c0e0903476ab6015b9f6
+          history96=8d8579081fa6e4f830eb72a5e3e08763ecad76a8
+          test "$(git ls-remote origin refs/heads/research/flash96-audit-50569879536 | cut -f1)" = "$history96"
+          git fetch --depth=1 origin "$history96"
+          git show "$history96:research/otl-ai/foundation96/audit-output/f96-identities.json" > "$RUNNER_TEMP/f96-identities.json"
+          git show "$history96:research/otl-ai/foundation96/audit-output/mnli-identities.json" > "$RUNNER_TEMP/f96-mnli-identities.json"
+          echo "1fc4770626b26f0232c41cd801c85fd1fe7fe72054d94fde6fc67937ac12f64c  $RUNNER_TEMP/f96-identities.json" | sha256sum -c -
+          echo "4d90f2df4b91325a0bd06f0cebfd7e2c7d068bfacf4e0b3c16fb1dc8c47666d5  $RUNNER_TEMP/f96-mnli-identities.json" | sha256sum -c -
+          read -r pin f97lock expected source runid < research/otl-ai/foundation97/audit-input.txt
+          [[ "$pin" =~ ^[a-f0-9]{40}$ && "$f97lock" =~ ^[a-f0-9]{40}$ && "$expected" =~ ^[a-f0-9]{64}$ && "$source" =~ ^[a-f0-9]{40}$ && "$runid" =~ ^[0-9]+$ ]]
+          test "$(git ls-remote origin refs/heads/research/flash97-reserved | cut -f1)" = "$f97lock"
+          git fetch --depth=1 origin "$f97lock"
+          printf 'source=%s\nrun=%s\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=%s\n' "$source" "$runid" "$expected" | cmp - <(git show "$f97lock:reservation.txt")
+          test "$(git ls-remote origin refs/heads/research/flash97-train-$runid | cut -f1)" = "$pin"
+          git fetch --depth=1 origin "$pin"
+          folder=research/otl-ai/foundation97/training-output
+          git archive "$pin" "$folder" | tar -xf - -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/$folder"; sha256sum -c SHA256SUMS)
+          test "$(cat "$RUNNER_TEMP/$folder/reservation.txt")" = "$f97lock"
+          test "$(cat "$RUNNER_TEMP/$folder/source.txt")" = "$source"
+          echo "$expected  $RUNNER_TEMP/$folder/manifest.json" | sha256sum -c -
+          history=9dc07ea37ad759ecba80d8959bd6620c9abfe2af
+          test "$(git ls-remote origin refs/heads/research/flash91-audit-50530900192 | cut -f1)" = "$history"
+          git fetch --depth=1 origin "$history"
+          git show "$history:research/otl-ai/foundation91/audit-output/results.json" > "$RUNNER_TEMP/f91.json"
+          echo "ca8f7681bef9b0abe75595a6fa55e1677285f7e356b1189e2292cdd4f4b37d46  $RUNNER_TEMP/f91.json" | sha256sum -c -
+          history=f50d821b931379ce05e349fba1280795ab5c473f
+          test "$(git ls-remote origin refs/heads/research/flash92-audit-50542293544 | cut -f1)" = "$history"
+          git fetch --depth=1 origin "$history"
+          git show "$history:research/otl-ai/foundation92/audit-output/results.json" > "$RUNNER_TEMP/f92.json"
+          echo "adbd1866e5c447014162acdf36d54ee9429104452c55abb362b356c0ed54b9a4  $RUNNER_TEMP/f92.json" | sha256sum -c -
+          history=e89a2df4ce61f1d9b50a4882bf23d5e7fcb4e4d3
+          test "$(git ls-remote origin refs/heads/research/flash93-audit-50543737163 | cut -f1)" = "$history"
+          git fetch --depth=1 origin "$history"
+          git show "$history:research/otl-ai/foundation93/audit-output/results.json" > "$RUNNER_TEMP/f93.json"
+          echo "599c3ea87d9f7908b9d518175f420170aacbe161cf3315124402b7fe16c852ab  $RUNNER_TEMP/f93.json" | sha256sum -c -
+          fresh=28adc648307c549ad18f3392aa574cf5ee9d4f69
+          git fetch --depth=1 origin "$fresh"
+          git show "$fresh:research/otl-ai/foundation89/scores-output/metadata.json" > "$RUNNER_TEMP/f89.json"
+          echo "1079def7bec82a51e7a49106943c3833603536e656161d6dd4a24fccf0346748  $RUNNER_TEMP/f89.json" | sha256sum -c -
+          dest="$GITHUB_WORKSPACE/research/otl-ai/foundation97/audit-output"
+          mkdir -p "$dest"
+          (cd research/otl-ai/flash_m0
+           python fetch87.py "$RUNNER_TEMP"
+           python -c 'import plan97,sys; plan97.acquire(sys.argv[1])' "$RUNNER_TEMP"
+           python score97.py "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$RUNNER_TEMP/$folder" "$dest" "$parent" "$prior" "$RUNNER_TEMP/f95.json" "$RUNNER_TEMP/f89.json" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json"
+           python audit96.py "$dest" "$RUNNER_TEMP/f91.json" "$RUNNER_TEMP/f92.json" "$RUNNER_TEMP/f93.json" "$RUNNER_TEMP/f95.json" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json" "$RUNNER_TEMP/$folder/manifest.json" > "$dest/audit.json")
+          cmp "$RUNNER_TEMP/f96-identities.json" "$dest/f96-identities.json"
+          cmp "$RUNNER_TEMP/f96-mnli-identities.json" "$dest/mnli-identities.json"
+          echo "$GITHUB_SHA" > "$dest/source.txt"
+          lscpu > "$dest/cpu.txt"
+          (cd "$dest"; sha256sum *.b64 *.json *.txt > SHA256SUMS; sha256sum -c SHA256SUMS)
+          git config user.name 'ChatOTL research CI'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git read-tree --empty
+          git add -f "$dest"
+          pin=$(echo 'F97 independently verified natural panel and inference scores [skip ci]' | git commit-tree "$(git write-tree)")
+          ref=refs/heads/research/flash97-audit-$GITHUB_RUN_ID
+          git push --force-with-lease="$ref:" origin "$pin:$ref"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$pin"
