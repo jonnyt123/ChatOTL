@@ -18,7 +18,7 @@ F95_IDS='b166ee9ddecb89f71a2a86bc93247eda74043b64d8f21a102587c0258c4a2ba4'
 F101_RESULTS='f13a92193045d4c2274e2c5ddfdae7beeb7770eab7dcd4ddc92c8b5a1f1cebe0'
 SIZES=dict(PAST,f94=1800,f95=1800,f96=1800,mnli_validation=360,mnli_test=240,f98_validation=900,f98_test=900,f99_validation=900,f99_test=900,f100_validation=900,f100_test=900,f101_validation=900,f101_test=900,f102_validation=900,f102_test=900)
 MODES=('frozen','parent','control','neutral')
-OLD_NEW=('f94','f95','f96','mnli_validation','mnli_test','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test')
+OLD_NEW=('f94','f95','f96','mnli_validation','mnli_test','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test','f102_validation','f102_test')
 NEW=('f96','mnli_validation','mnli_test','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test')
 
 
