@@ -19,7 +19,7 @@ F101_RESULTS='f13a92193045d4c2274e2c5ddfdae7beeb7770eab7dcd4ddc92c8b5a1f1cebe0'
 SIZES=dict(PAST,f94=1800,f95=1800,f96=1800,mnli_validation=360,mnli_test=240,f98_validation=900,f98_test=900,f99_validation=900,f99_test=900,f100_validation=900,f100_test=900,f101_validation=900,f101_test=900,f102_validation=900,f102_test=900)
 MODES=('frozen','parent','control','neutral')
 OLD_NEW=('f94','f95','f96','mnli_validation','mnli_test','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test','f102_validation','f102_test')
-NEW=('f96','mnli_validation','mnli_test','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test')
+NEW=('f96','mnli_validation','mnli_test','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test','f102_validation','f102_test')
 
 
 def gates96(rec):
@@ -32,7 +32,7 @@ def gates96(rec):
             if b[k]>a[k]:bad.append(name+'_'+k)
         for y in (1,2):
             if b['confusion'][y][y]<a['confusion'][y][y]:bad.append(name+'_class'+str(y))
-        if name in ('f96','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test'):
+        if name in ('f96','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test','f102_validation','f102_test'):
             if b['complete']<a['complete']:bad.append(name+'_complete')
             if b['correct']<=a['correct']:bad.append(name+'_no_gain')
     return bad
