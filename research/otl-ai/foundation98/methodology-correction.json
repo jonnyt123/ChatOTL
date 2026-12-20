@@ -1,0 +1,15 @@
+{
+  "foundation": 98,
+  "issue": "Configured learning rate differed from effective learning rate",
+  "source": "53dc33ca56a28e727d10de7c454280734c4cab91",
+  "configured_lr": 0.00012,
+  "effective_lr": 0.00085,
+  "evidence": [
+    "train98.py initializes AdamW(lr=.00012)",
+    "train98.advance invokes language79.install rather than optimizer.step",
+    "language79.install calls numerical79_stages.transition",
+    "numerical79_stages.transition hardcodes lr=.00085"
+  ],
+  "effect": "Prior checkpoint and prediction evidence is valid; low-rate objective attribution is not. No retraining, reopening, or performance promotion.",
+  "resolution": "Foundation99 separate native deterministic AdamW path with explicit rate and update regression; historic numerical implementations untouched."
+}
