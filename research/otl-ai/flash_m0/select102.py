@@ -1,6 +1,6 @@
 """F101 validation-only objective lock, including independent fresh validation."""
 from recount91 import require,count
-KEYS=('validation','fresh_validation','mnli_validation','f98_validation','f99_validation','f100_validation','f101_validation')
+KEYS=('validation','fresh_validation','mnli_validation','f98_validation','f99_validation','f100_validation','f101_validation','f102_validation')
 MODES=('parent','control','neutral')
 
 
