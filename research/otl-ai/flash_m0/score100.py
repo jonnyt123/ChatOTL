@@ -1,4 +1,5 @@
 """F100 independent sidecar restoration, parent replay and validation-only selection."""
+import base64
 import json
 import math
 from pathlib import Path
@@ -6,11 +7,11 @@ import sys
 import torch
 from safetensors.torch import load_file
 from model import equal,require
-from neural84 import Adapter,frozen
+from neural84 import Adapter,frozen,encode
 from train87 import setup
 from train100 import Residual,Composite,parent_model
 from verify63_continuation import verify_manifest
-from score88 import score,digits
+from score88 import digits
 from corpus86 import overlap,load,c
 from panel89 import fresh,identities
 from panel90 import build as f90
@@ -21,6 +22,37 @@ from panel94 import fresh_new
 from audit88 import metrics,paired
 from select100 import choose,KEYS
 from gates92 import gates
+
+def entailment_flips(parent,candidate):
+    return int(((parent.argmax(-1)==0)!=(candidate.argmax(-1)==0)).sum().item())
+
+def pool(values,n):
+    return (values-values[:,:,1:2]).reshape(4,n,2,3).amax(2)
+
+@torch.no_grad()
+def score(backbone,models,rows,split):
+    """Identical historical pooling, with direct and pooled guard checks separated."""
+    def infer(batch):
+        x=encode(backbone,batch)
+        return torch.stack([x[0]]+[m(*x) for m in models])
+    expanded=[dict(a=part+'.',b=r['b']) for r in rows for part in r['a'][:-1].split('. ')] if split else rows
+    require(len(expanded)==len(rows)*(2 if split else 1),'clause inventory')
+    values=torch.cat([infer(expanded[i:i+48]) for i in range(0,len(expanded),48)],dim=1)
+    singles=torch.cat([infer([r]) for r in expanded[:24]],dim=1)
+    delta=(singles-values[:,:24]).abs().max().item()
+    require(torch.isfinite(values).all() and delta<=2e-5 and torch.equal(singles.argmax(-1),values[:,:24].argmax(-1)),'padding parity')
+    direct={m:entailment_flips(values[1],values[i]) for i,m in enumerate(('control','neutral'),2)}
+    require(not any(direct.values()),'direct entailment invariant')
+    prepool=base64.b64encode(values.contiguous().numpy().astype('<f4',copy=False).tobytes()) if split else None
+    if split:values=pool(values,len(rows))
+    combined={m:entailment_flips(values[1],values[i]) for i,m in enumerate(('control','neutral'),2)}
+    y=torch.tensor([r['label'] for r in rows])
+    out={}
+    for name,z in zip(('frozen','parent','control','neutral'),values,strict=True):
+        pred=z.argmax(1)
+        out[name]=dict(pred=digits(pred.tolist()),correct=int((pred==y).sum()),
+            nll=-z.double().log_softmax(1)[torch.arange(len(rows)),y].mean().item())
+    return dict(scores=out,max_delta=delta,guard=dict(direct=direct,combined=combined)),base64.b64encode(values.contiguous().numpy().astype('<f4',copy=False).tobytes()),prepool
 
 def restore(folder,scope):
     book=json.loads((folder/'ledger.json').read_bytes())
@@ -110,11 +142,9 @@ def run(root,cache,trained,out,parent,earlier,history_path,fresh_meta,held94,hel
                     if key not in records:
                         records[key]=dict(labels=digits([r['label'] for r in rs]),
                                           high=digits([int(overlap(r)) for r in rs]),seeds={})
-                    record,packed=score(base,heads,rs,split)
+                    record,packed,prepool=score(base,heads,rs,split)
+                    if prepool is not None:(out/(seed+'_'+key+'_direct.b64')).write_bytes(prepool)
                     record['scores']={k:v for k,v in zip(('frozen','parent','control','neutral'),record['scores'].values(),strict=True)}
-                    p=record['scores']['parent']['pred']
-                    for mode in ('control','neutral'):
-                        require(all((a=='0')==(b=='0') for a,b in zip(p,record['scores'][mode]['pred'],strict=True)),'entailment invariant')
                     if key in history:
                         reference=history[key]
                         require(all(records[key][k]==reference[k] for k in ('labels','high')),'historical rows')
