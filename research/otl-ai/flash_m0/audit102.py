@@ -108,7 +108,7 @@ def run(folder,old_path,f92_path,f93_path,f95_path,held94,held95,held101,f101_pa
         if k not in OLD_NEW:require(all(panel[m]==recent[k][m] for m in ('labels','high')),'F93 identities')
         if k not in ('f92',*OLD_NEW):require(all(panel[m]==old[k][m] for m in ('labels','high')),'F91 identities')
         if k not in NEW:require(all(panel[m]==last[k][m] for m in ('labels','high')),'F94 identities')
-        matched=k in ('matched','fresh_validation','fresh_test','f90','f91','f92','f94','f95','f96','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test')
+        matched=k in ('matched','fresh_validation','fresh_test','f90','f91','f92','f94','f95','f96','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test','f102_validation','f102_test')
         for s in 'ab':
             path=folder/(s+'_'+k+'.b64');raw=path.read_bytes()
             hashes[path.name]=hashlib.sha256(raw).hexdigest()
