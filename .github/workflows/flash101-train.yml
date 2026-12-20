@@ -426,16 +426,16 @@ jobs:
           expected='${{ needs.learn.outputs.manifest }}'
           source="$GITHUB_SHA"
           runid="$GITHUB_RUN_ID"
-          [[ "$pin" =~ ^[a-f0-9]{40}$ && "$f100lock" =~ ^[a-f0-9]{40}$ && "$expected" =~ ^[a-f0-9]{64}$ && "$source" =~ ^[a-f0-9]{40}$ && "$runid" =~ ^[0-9]+$ ]]
-          test "$(git ls-remote origin refs/heads/research/flash101-reserved | cut -f1)" = "$f100lock"
-          git fetch --depth=1 origin "$f100lock"
-          printf 'source=%s\nrun=%s\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=%s\n' "$source" "$runid" "$expected" | cmp - <(git show "$f100lock:reservation.txt")
+          [[ "$pin" =~ ^[a-f0-9]{40}$ && "$f101lock" =~ ^[a-f0-9]{40}$ && "$expected" =~ ^[a-f0-9]{64}$ && "$source" =~ ^[a-f0-9]{40}$ && "$runid" =~ ^[0-9]+$ ]]
+          test "$(git ls-remote origin refs/heads/research/flash101-reserved | cut -f1)" = "$f101lock"
+          git fetch --depth=1 origin "$f101lock"
+          printf 'source=%s\nrun=%s\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=%s\n' "$source" "$runid" "$expected" | cmp - <(git show "$f101lock:reservation.txt")
           test "$(git ls-remote origin refs/heads/research/flash101-train-$runid | cut -f1)" = "$pin"
           git fetch --depth=1 origin "$pin"
           folder=research/otl-ai/foundation101/training-output
           git archive "$pin" "$folder" | tar -xf - -C "$RUNNER_TEMP"
           (cd "$RUNNER_TEMP/$folder"; sha256sum -c SHA256SUMS)
-          test "$(cat "$RUNNER_TEMP/$folder/reservation.txt")" = "$f100lock"
+          test "$(cat "$RUNNER_TEMP/$folder/reservation.txt")" = "$f101lock"
           test "$(cat "$RUNNER_TEMP/$folder/source.txt")" = "$source"
           echo "$expected  $RUNNER_TEMP/$folder/manifest.json" | sha256sum -c -
           history=9dc07ea37ad759ecba80d8959bd6620c9abfe2af
