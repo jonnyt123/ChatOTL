@@ -1,0 +1,27 @@
+{
+  "foundation": 100,
+  "original_run": 50620495695,
+  "failed_job": 156198818631,
+  "failure": "entailment invariant during action_clauses historical max-margin pooling",
+  "cause": "Individual clause class invariance does not imply invariance of max margins relative to neutral across clauses.",
+  "original_validation_selection": "parent",
+  "original_validation_gains": {
+    "control": {
+      "neutral": 165,
+      "correct": -76
+    },
+    "neutral": {
+      "neutral": 108,
+      "correct": -35
+    }
+  },
+  "repair": "Retain original scores and pooled qualification; separately verify each clause guard, retain raw clause scores, independently replay historical FP32 max-margin pooling, and record each pooled violation as candidate qualification failure.",
+  "audit_only": true,
+  "repair_source": "8ac45d3a6134f90a5d0f236206656953ec57e34a",
+  "repair_run": 50621588824,
+  "repair_job": 156200248275,
+  "training_output": "90986ee68b9c7351f2bd22d9aa52b55286e12689",
+  "training_budget_closed": true,
+  "optimizer_updates_authorized": 0,
+  "promotion": false
+}
