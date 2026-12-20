@@ -40,3 +40,12 @@ class F100(unittest.TestCase):
         records={k:panel for k in KEYS}
         self.assertEqual(choose(records)['selected'],'parent')
         with self.assertRaises(ValueError):choose(dict(records,f100_test=panel))
+
+class F100Pooling(unittest.TestCase):
+    def test_direct_guard_does_not_imply_pooled_guard(self):
+        from score100 import pool,entailment_flips
+        parent=torch.tensor([[2.,0.,1.],[0.,0.,3.]])
+        corrected=torch.tensor([[2.,0.,1.],[0.,2.,3.]])
+        self.assertEqual(entailment_flips(parent,corrected),0)
+        z=pool(torch.stack((parent,parent,corrected,corrected)),1)
+        self.assertEqual(entailment_flips(z[1],z[2]),1)
