@@ -179,6 +179,8 @@ jobs:
            python -c 'import plan97,sys; plan97.acquire(sys.argv[1])' "$RUNNER_TEMP"
            python score97.py "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$RUNNER_TEMP/$folder" "$dest" "$parent" "$prior" "$RUNNER_TEMP/f95.json" "$RUNNER_TEMP/f89.json" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json"
            python audit96.py "$dest" "$RUNNER_TEMP/f91.json" "$RUNNER_TEMP/f92.json" "$RUNNER_TEMP/f93.json" "$RUNNER_TEMP/f95.json" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json" "$RUNNER_TEMP/$folder/manifest.json" > "$dest/audit.json")
+          git show "$history96:research/otl-ai/foundation96/audit-output/results.json" > "$RUNNER_TEMP/f96.json"
+          python research/otl-ai/flash_m0/replay97.py "$RUNNER_TEMP/f96.json" "$dest/results.json" > "$dest/f96-replay.json"
           cmp "$RUNNER_TEMP/f96-identities.json" "$dest/f96-identities.json"
           cmp "$RUNNER_TEMP/f96-mnli-identities.json" "$dest/mnli-identities.json"
           echo "$GITHUB_SHA" > "$dest/source.txt"
