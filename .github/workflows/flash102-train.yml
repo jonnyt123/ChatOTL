@@ -235,7 +235,7 @@ jobs:
           git update-index --add --cacheinfo "100644,$blob,reservation.txt"
           export F102_RESERVATION=$(echo 'F102 single-use training reservation [skip ci]' | git commit-tree "$(git write-tree)")
           unset GIT_INDEX_FILE
-          ref=refs/heads/research/flash102-reserved
+          ref=refs/heads/research/flash102-reserved-$GITHUB_RUN_ID
           git push --force-with-lease="$ref:" origin "$F102_RESERVATION:$ref"
           test "$(git ls-remote origin "$ref" | cut -f1)" = "$F102_RESERVATION"
           dest=research/otl-ai/foundation102/training-output
@@ -463,7 +463,7 @@ jobs:
           source="$GITHUB_SHA"
           runid="$GITHUB_RUN_ID"
           [[ "$pin" =~ ^[a-f0-9]{40}$ && "$f101lock" =~ ^[a-f0-9]{40}$ && "$expected" =~ ^[a-f0-9]{64}$ && "$source" =~ ^[a-f0-9]{40}$ && "$runid" =~ ^[0-9]+$ ]]
-          test "$(git ls-remote origin refs/heads/research/flash102-reserved | cut -f1)" = "$f101lock"
+          test "$(git ls-remote origin refs/heads/research/flash102-reserved-$GITHUB_RUN_ID | cut -f1)" = "$f101lock"
           git fetch --depth=1 origin "$f101lock"
           printf 'source=%s\nrun=%s\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=%s\n' "$source" "$runid" "$expected" | cmp - <(git show "$f101lock:reservation.txt")
           test "$(git ls-remote origin refs/heads/research/flash102-train-$runid | cut -f1)" = "$pin"
