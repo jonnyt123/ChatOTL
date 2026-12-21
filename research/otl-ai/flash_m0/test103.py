@@ -81,6 +81,16 @@ class F103Objective(unittest.TestCase):
             if len(block) > 21000:
                 self.assertNotIn("${{", block, "GitHub caps expression-bearing run blocks at 21,000 characters")
 
+    def test_workflow_keeps_f101_and_f103_reservations_distinct(self):
+        from pathlib import Path
+
+        workflow = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "flash103-train.yml"
+        source = workflow.read_text()
+        self.assertIn("f101lock=a042dbc43462884592525c866f350ce15aa932d0", source)
+        self.assertIn('refs/heads/research/flash101-reserved | cut -f1)" = "$f101lock"', source)
+        self.assertIn('f103lock="$F103_RESERVATION"', source)
+        self.assertIn('refs/heads/research/flash103-reserved-$GITHUB_RUN_ID | cut -f1)" = "$f103lock"', source)
+
     def test_selector_uses_f102_and_f103_validation_but_no_test_panels(self):
         from select103 import choose, KEYS
         self.assertIn("f102_validation", KEYS)
