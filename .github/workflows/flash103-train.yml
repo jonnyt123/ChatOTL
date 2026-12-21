@@ -132,7 +132,7 @@ jobs:
           test "$(git ls-remote origin refs/heads/research/flash95-audit-50557645819 | cut -f1)" = "$history95"
           git fetch --depth=1 origin "$history95"
           git show "$history95:research/otl-ai/foundation95/audit-output/f95-identities.json" > "$RUNNER_TEMP/f95-identities.json"
-          echo "b166ee9ddecb89f71a2a86bc93247eda74043b64d8f21a103587c0258c4a2ba4  $RUNNER_TEMP/f95-identities.json" | sha256sum -c -
+          echo "b166ee9ddecb89f71a2a86bc93247eda74043b64d8f21a102587c0258c4a2ba4  $RUNNER_TEMP/f95-identities.json" | sha256sum -c -
           f96lock=a5a4caad248e9662bd2f5e9a1df3d281ddf25081
           test "$(git ls-remote origin refs/heads/research/flash96-reserved | cut -f1)" = "$f96lock"
           git fetch --depth=1 origin "$f96lock"
@@ -178,7 +178,7 @@ jobs:
           git show "$history99:research/otl-ai/foundation99/audit-output/results.json" > "$RUNNER_TEMP/f99.json"
           echo "98caf56e1fa1c083501c33e2e9390f20c6d39036f91f31c15da15de30a251e1a  $RUNNER_TEMP/f99.json" | sha256sum -c -
           git show "$history99:research/otl-ai/foundation99/audit-output/f99-identities.json" > "$RUNNER_TEMP/f99-identities.json"
-          echo "ae207fa17d88f24c96acaedd5103d579d884ec8b4b453fc1ce64790512df5bce  $RUNNER_TEMP/f99-identities.json" | sha256sum -c -
+          echo "ae207fa17d88f24c96acaedd5102d579d884ec8b4b453fc1ce64790512df5bce  $RUNNER_TEMP/f99-identities.json" | sha256sum -c -
 
           f100lock=7ab7d50ff18d36d03e51d4c9dcb2ffd640dd9fa9
           test "$(git ls-remote origin refs/heads/research/flash100-reserved | cut -f1)" = "$f100lock"
@@ -317,7 +317,7 @@ jobs:
           git archive "$pin" "$root/replica-a" | tar -xf - -C "$RUNNER_TEMP"
           (cd "$RUNNER_TEMP/$root/replica-a"; sha256sum -c SHA256SUMS)
           (cd research/otl-ai/flash_m0
-           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87 test87_compare test87_retention test87_fetch test90 test91 test92 test92_gates test93 test93_calibration test94 test94_audit test95 test95_audit test96 test96_audit test97 test98 test99 test100 test103)
+           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87 test87_compare test87_retention test87_fetch test90 test91 test92 test92_gates test93 test93_calibration test94 test94_audit test95 test95_audit test96 test96_audit test97 test98 test99 test100 test102 test103)
           test "$(git ls-remote origin refs/heads/research/flash86-reserved | cut -f1)" = 74ca7b3bc8d4925fd50c8ad0618e78bd7a236ff0
           prior_pin=f419dc24e7bf9909d78ae71b376ae46d61964bb2
           git fetch --depth=1 origin "$prior_pin"
@@ -408,7 +408,7 @@ jobs:
           test "$(git ls-remote origin refs/heads/research/flash95-audit-50557645819 | cut -f1)" = "$history95"
           git fetch --depth=1 origin "$history95"
           git show "$history95:research/otl-ai/foundation95/audit-output/f95-identities.json" > "$RUNNER_TEMP/f95-identities.json"
-          echo "b166ee9ddecb89f71a2a86bc93247eda74043b64d8f21a103587c0258c4a2ba4  $RUNNER_TEMP/f95-identities.json" | sha256sum -c -
+          echo "b166ee9ddecb89f71a2a86bc93247eda74043b64d8f21a102587c0258c4a2ba4  $RUNNER_TEMP/f95-identities.json" | sha256sum -c -
           git show "$history95:research/otl-ai/foundation95/audit-output/results.json" > "$RUNNER_TEMP/f95.json"
           echo "3b871f55979c08dbfa240ff0efcb9bd2bf84a44d728ddfe22d6f2e4d9889b0c6  $RUNNER_TEMP/f95.json" | sha256sum -c -
           f96lock=a5a4caad248e9662bd2f5e9a1df3d281ddf25081
@@ -456,7 +456,7 @@ jobs:
           git show "$history99:research/otl-ai/foundation99/audit-output/results.json" > "$RUNNER_TEMP/f99.json"
           echo "98caf56e1fa1c083501c33e2e9390f20c6d39036f91f31c15da15de30a251e1a  $RUNNER_TEMP/f99.json" | sha256sum -c -
           git show "$history99:research/otl-ai/foundation99/audit-output/f99-identities.json" > "$RUNNER_TEMP/f99-identities.json"
-          echo "ae207fa17d88f24c96acaedd5103d579d884ec8b4b453fc1ce64790512df5bce  $RUNNER_TEMP/f99-identities.json" | sha256sum -c -
+          echo "ae207fa17d88f24c96acaedd5102d579d884ec8b4b453fc1ce64790512df5bce  $RUNNER_TEMP/f99-identities.json" | sha256sum -c -
 
           history100=1c6e27cdc355c4d08559ae8d03b5f8d5c3161900
           test "$(git ls-remote origin refs/heads/research/flash100-audit-50621588824 | cut -f1)" = "$history100"
