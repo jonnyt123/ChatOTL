@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { researchModels, modelEvidence, productionDisclosure, researchMetrics, researchDate } from '../lib/model-research.ts';
+import { researchModels, modelEvidence, productionDisclosure, researchMetrics, researchDate, latestFoundationExperiment } from '../lib/model-research.ts';
 test('research cards are dated, immutable, experimental and linked to matching evidence', () => {
-  assert.equal(researchDate, '2026-12-13');
+  assert.equal(researchDate, '2026-12-21');
   assert.equal(researchModels.length, 4);
   assert.equal(new Set(researchModels.map(model => model.id)).size, 4);
   for (const model of researchModels) {
@@ -15,4 +15,14 @@ test('research cards are dated, immutable, experimental and linked to matching e
   assert.equal(researchMetrics.trainingTokens, 1396737385);
   assert.ok(researchModels[3].perplexity > researchModels[3].parent);
   assert.match(researchModels[3].limitation, /regressed/);
+});
+
+test('latest Foundation103 experiment is reported without implying model promotion', () => {
+  assert.equal(latestFoundationExperiment.runId, '50738333045');
+  assert.equal(latestFoundationExperiment.trainingUpdates, 2432);
+  assert.equal(latestFoundationExperiment.positions, 17432576);
+  assert.equal(latestFoundationExperiment.selected, 'parent');
+  assert.equal(latestFoundationExperiment.promoted, false);
+  assert.match(latestFoundationExperiment.outcome, /no new model was promoted/);
+  assert.match(latestFoundationExperiment.evidence, /foundation103\/audit-output$/);
 });
