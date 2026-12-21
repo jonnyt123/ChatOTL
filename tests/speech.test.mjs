@@ -19,7 +19,7 @@ test('read-aloud skips fenced code and preserves surrounding explanation', () =>
 test('read-aloud handles lists, quotes, tables, images, and empty replies', () => {
   assert.equal(
     speechTextFromReply('> Note\n- first item\n2. second item\n\n| Name | Value |\n| --- | --- |\n| A | B |\n\n![diagram](https://example.com/a.png)'),
-    'Note first item second item , Name , Value , A , B , diagram',
+    'Note first item second item Name , Value A , B diagram',
   );
   assert.equal(speechTextFromReply('  \n  '), '');
 });
