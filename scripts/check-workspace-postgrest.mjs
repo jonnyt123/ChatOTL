@@ -260,20 +260,22 @@ try {
   const firstRead = await readChatPreferences(owner.supabase, owner.id);
   assert.equal(firstRead.error, null);
   assert.equal(firstRead.ideaButtonsAvailable, true);
-  assert.deepEqual(firstRead.data, { system_instructions: savedInstructions, chat_idea_buttons: true });
-  await dataFrom(settings.upsert({ user_id: owner.id, chat_idea_buttons: false }, { onConflict: 'user_id' }));
+  assert.equal(firstRead.autoReadResponsesAvailable, true);
+  assert.deepEqual(firstRead.data, { system_instructions: savedInstructions, chat_idea_buttons: true, auto_read_responses: false });
+  await dataFrom(settings.upsert({ user_id: owner.id, chat_idea_buttons: false, auto_read_responses: true }, { onConflict: 'user_id' }));
 
   const isolatedRead = await readChatPreferences(other.supabase, owner.id);
   assert.equal(isolatedRead.error, null);
   assert.equal(isolatedRead.data, null);
   const foreignWrite = await other.supabase.from('user_settings').upsert({
-    user_id: owner.id, chat_idea_buttons: true,
+    user_id: owner.id, chat_idea_buttons: true, auto_read_responses: false,
   }, { onConflict: 'user_id' });
   assert.equal(foreignWrite.error?.code, '42501');
 
   const afterWrite = await readChatPreferences(owner.supabase, owner.id);
   assert.equal(afterWrite.error, null);
-  assert.deepEqual(afterWrite.data, { system_instructions: savedInstructions, chat_idea_buttons: false });
+  assert.equal(afterWrite.autoReadResponsesAvailable, true);
+  assert.deepEqual(afterWrite.data, { system_instructions: savedInstructions, chat_idea_buttons: false, auto_read_responses: true });
   console.log('Signed-in chat preferences passed with Supabase Auth and PostgREST, including owner isolation.');
 
   await dataFrom(admin.from('subscriptions').insert({ user_id: owner.id, plan: 'pro', status: 'active' }));

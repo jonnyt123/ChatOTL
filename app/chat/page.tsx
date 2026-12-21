@@ -46,6 +46,8 @@ import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
 import { ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
 import { readChatReply, ChatReplyDebugError } from '@/lib/chat/reply-stream';
+import { readChatPreferences } from '@/lib/chat/preferences';
+import { cancelSpeech, speakReply, unlockSpeechSynthesis } from '@/lib/chat/speech';
 import { emitDebugEvent } from '@/lib/debug/events';
 import { safeRequestRef } from '@/lib/debug/diagnostics';
 import { isReferencePlugin, readReferenceLookup, referencePluginFromMetadata, REFERENCE_PLUGINS, type ReferencePluginId } from '@/lib/chat/reference-plugins';
@@ -174,6 +176,7 @@ export default function ChatPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const referenceInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [autoReadResponses, setAutoReadResponses] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -223,6 +226,29 @@ export default function ChatPage() {
   const [revisionTarget, setRevisionTarget] = useState<{ message: Message; mode: RevisionMode } | null>(null);
   const [revisionText, setRevisionText] = useState('');
   const [revisionFiles, setRevisionFiles] = useState<string[]>([]);
+
+  useEffect(() => () => cancelSpeech(), []);
+
+  useEffect(() => {
+    if (!autoReadResponses || !('speechSynthesis' in window)) return;
+    let unlocked = false;
+    const unlock = () => {
+      if (unlocked) return;
+      unlocked = true;
+      unlockSpeechSynthesis();
+      document.removeEventListener('touchstart', unlock);
+      document.removeEventListener('click', unlock);
+      document.removeEventListener('keydown', unlock);
+    };
+    document.addEventListener('touchstart', unlock, { once: true, passive: true });
+    document.addEventListener('click', unlock, { once: true });
+    document.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      document.removeEventListener('touchstart', unlock);
+      document.removeEventListener('click', unlock);
+      document.removeEventListener('keydown', unlock);
+    };
+  }, [autoReadResponses]);
 
   const filteredConversations = useMemo(() => filterConversationHistory(conversations, search), [conversations, search]);
   const historyGroups = useMemo(() => groupConversationHistory(filteredConversations), [filteredConversations]);
@@ -405,14 +431,18 @@ export default function ChatPage() {
         const saved = sessionStorage.getItem('chatotl-registration:' + data.user.id);
         setPendingRegistration(parseUploadRegistration(saved ? JSON.parse(saved) : null, data.user.id).value);
       } catch { setPendingRegistration(null); }
-      const conversationResult = await supabase
-        .from('conversations')
-        .select('id,title,model,updated_at')
-        .eq('archived', false)
-        .order('updated_at', { ascending: false })
-        .limit(100);
+      const [conversationResult, preferencesResult] = await Promise.all([
+        supabase
+          .from('conversations')
+          .select('id,title,model,updated_at')
+          .eq('archived', false)
+          .order('updated_at', { ascending: false })
+          .limit(100),
+        readChatPreferences(supabase, data.user.id),
+      ]);
 
       if (cancelled) return;
+      setAutoReadResponses(!preferencesResult.error && preferencesResult.data?.auto_read_responses === true);
       if (conversationResult.error) setError(conversationResult.error.message);
       else setConversations((conversationResult.data ?? []) as Conversation[]);
 
@@ -483,6 +513,7 @@ export default function ChatPage() {
     replyId?: string;
   } = {}) {
     if (isLoading || fusionBusy) return;
+    cancelSpeech();
     const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     setError(null);
@@ -566,6 +597,7 @@ export default function ChatPage() {
 
   function newChat() {
     if (isLoading || fusionBusy) return;
+    cancelSpeech();
     historyRequestRef.current++;
     teamLaunchRef.current = null;
     setHistoryLoading(false);
@@ -955,6 +987,7 @@ export default function ChatPage() {
         setMessages([...history, { ...placeholder, content: accumulated }]);
       }, controller.signal);
       setMessages([...history, reply]);
+      if (autoReadResponses && reply.content.trim()) speakReply(reply.content);
     } catch (caught) {
       setMessages(history);
       if (retryAllowed || controller.signal.aborted) setFailedReply(request);

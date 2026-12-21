@@ -109,6 +109,7 @@ insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111',
 insert into public.user_settings (user_id, system_instructions)
   values ('11111111-1111-4111-8111-111111111111', 'Use short sentences.');
 \ir ../../supabase/migrations/20261204110000_chat_idea_buttons.sql
+\ir ../../supabase/migrations/20261221000000_auto_read_responses.sql
 \ir ../../supabase/migrations/20261204120000_workspace_collaboration.sql
 \ir ../../supabase/migrations/20261204130000_launch_collaboration_from_chat.sql
 \ir ../../supabase/migrations/20261205000000_workspace_background_workflow.sql

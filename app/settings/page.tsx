@@ -42,6 +42,8 @@ export default function SettingsPage() {
   const [instructions, setInstructions] = useState('');
   const [ideaButtons, setIdeaButtons] = useState(true);
   const [ideaButtonsAvailable, setIdeaButtonsAvailable] = useState(true);
+  const [autoReadResponses, setAutoReadResponses] = useState(false);
+  const [autoReadResponsesAvailable, setAutoReadResponsesAvailable] = useState(true);
   const [savingPreferences, setSavingPreferences] = useState(false);
   const [preferencesStatus, setPreferencesStatus] = useState('');
   const [preferencesUnavailable, setPreferencesUnavailable] = useState(false);
@@ -112,6 +114,8 @@ export default function SettingsPage() {
         setInstructions(preferencesResult.data?.system_instructions ?? '');
         setIdeaButtons(preferencesResult.data?.chat_idea_buttons !== false);
         setIdeaButtonsAvailable(preferencesResult.ideaButtonsAvailable);
+        setAutoReadResponses(preferencesResult.data?.auto_read_responses === true);
+        setAutoReadResponsesAvailable(preferencesResult.autoReadResponsesAvailable);
       }
       setEmail(data.user.email ?? '');
       const current = (subscriptionResult.data as Subscription | null) ?? null;
@@ -144,6 +148,7 @@ export default function SettingsPage() {
         user_id: userId,
         system_instructions: instructions.trim().slice(0, MAX_PERSONAL_INSTRUCTIONS),
         ...(ideaButtonsAvailable ? { chat_idea_buttons: ideaButtons } : {}),
+        ...(autoReadResponsesAvailable ? { auto_read_responses: autoReadResponses } : {}),
       }, { onConflict: 'user_id' });
       setPreferencesStatus(saveError ? 'Could not save preferences. Please try again.' : 'Preferences saved.');
     } catch {
@@ -272,6 +277,20 @@ export default function SettingsPage() {
             </label>
             {!ideaButtonsAvailable && (
               <p id="idea-buttons-status" className="text-sm text-slate-400">The idea button setting is temporarily unavailable.</p>
+            )}
+            <label className={styles.preferenceToggle}>
+              <input type="checkbox" checked={autoReadResponses}
+                disabled={loading || savingPreferences || preferencesUnavailable || !autoReadResponsesAvailable}
+                aria-describedby={autoReadResponsesAvailable ? 'auto-read-hint' : 'auto-read-status'}
+                onChange={(event) => { setAutoReadResponses(event.target.checked); setPreferencesStatus(''); }}
+                className="h-5 w-5 shrink-0 accent-teal-200" />
+              Automatically read AI responses aloud
+            </label>
+            <p id="auto-read-hint" className="text-sm text-slate-400">
+              ChatOTL will speak each new reply after it finishes generating, using the speech voice provided by your browser. On iPhone and iPad, tap or type in the chat once after opening it to enable speech for that page.
+            </p>
+            {!autoReadResponsesAvailable && (
+              <p id="auto-read-status" className="text-sm text-slate-400">Automatic read-aloud is unavailable until the latest settings migration is applied.</p>
             )}
             <div className="flex flex-wrap items-center gap-3">
               <button type="submit" disabled={loading || savingPreferences || preferencesUnavailable || !userId}
