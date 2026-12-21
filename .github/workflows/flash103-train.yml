@@ -203,16 +203,16 @@ jobs:
           echo "95814b2e2fcb5fb82495848dcc99d95ee9ab9cde60dc269e7698bce8d14a5f25  $RUNNER_TEMP/f100-identities.json" | sha256sum -c -
 
           f101lock=a042dbc43462884592525c866f350ce15aa932d0
-          test "$(git ls-remote origin refs/heads/research/flash101-reserved | cut -f1)" = "$f101lock"
-          git fetch --depth=1 origin "$f101lock"
-          printf 'source=b6c92d273fe25e3e53587c7d37c3c0bd569be99f\nrun=50668857159\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=575935017b8cd3bb49e4969de76e27dfe4da5f543f9da7297d18e94049c5e8d5\n' | cmp - <(git show "$f101lock:reservation.txt")
+          test "$(git ls-remote origin refs/heads/research/flash101-reserved | cut -f1)" = "$f103lock"
+          git fetch --depth=1 origin "$f103lock"
+          printf 'source=b6c92d273fe25e3e53587c7d37c3c0bd569be99f\nrun=50668857159\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=575935017b8cd3bb49e4969de76e27dfe4da5f543f9da7297d18e94049c5e8d5\n' | cmp - <(git show "$f103lock:reservation.txt")
           f101pin=7ca71e1e6f470c6173ea34433f8639c4342c0ebe
           test "$(git ls-remote origin refs/heads/research/flash101-train-50668857159 | cut -f1)" = "$f101pin"
           git fetch --depth=1 origin "$f101pin"
           f101folder=research/otl-ai/foundation101/training-output
           git archive "$f101pin" "$f101folder" | tar -xf - -C "$RUNNER_TEMP"
           (cd "$RUNNER_TEMP/$f101folder"; sha256sum -c SHA256SUMS)
-          test "$(cat "$RUNNER_TEMP/$f101folder/reservation.txt")" = "$f101lock"
+          test "$(cat "$RUNNER_TEMP/$f101folder/reservation.txt")" = "$f103lock"
           test "$(cat "$RUNNER_TEMP/$f101folder/source.txt")" = b6c92d273fe25e3e53587c7d37c3c0bd569be99f
           history101=10925a5189ed333babc37446db11a4ed7eabd63e
           test "$(git ls-remote origin refs/heads/research/flash101-audit-50668857159 | cut -f1)" = "$history101"
@@ -303,6 +303,10 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Authenticate F103 weights and independently reconstruct evaluation
+        env:
+          F103_TRAIN_PIN: ${{ needs.learn.outputs.pin }}
+          F103_RESERVATION: ${{ needs.learn.outputs.reservation }}
+          F103_MANIFEST: ${{ needs.learn.outputs.manifest }}
         run: |
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/venv"
@@ -468,9 +472,9 @@ jobs:
           echo "95814b2e2fcb5fb82495848dcc99d95ee9ab9cde60dc269e7698bce8d14a5f25  $RUNNER_TEMP/f100-identities.json" | sha256sum -c -
 
           f101lock=a042dbc43462884592525c866f350ce15aa932d0
-          test "$(git ls-remote origin refs/heads/research/flash101-reserved | cut -f1)" = "$f101lock"
-          git fetch --depth=1 origin "$f101lock"
-          printf 'source=b6c92d273fe25e3e53587c7d37c3c0bd569be99f\nrun=50668857159\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=575935017b8cd3bb49e4969de76e27dfe4da5f543f9da7297d18e94049c5e8d5\n' | cmp - <(git show "$f101lock:reservation.txt")
+          test "$(git ls-remote origin refs/heads/research/flash101-reserved | cut -f1)" = "$f103lock"
+          git fetch --depth=1 origin "$f103lock"
+          printf 'source=b6c92d273fe25e3e53587c7d37c3c0bd569be99f\nrun=50668857159\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=575935017b8cd3bb49e4969de76e27dfe4da5f543f9da7297d18e94049c5e8d5\n' | cmp - <(git show "$f103lock:reservation.txt")
           history101=10925a5189ed333babc37446db11a4ed7eabd63e
           test "$(git ls-remote origin refs/heads/research/flash101-audit-50668857159 | cut -f1)" = "$history101"
           git fetch --depth=1 origin "$history101"
@@ -498,21 +502,21 @@ jobs:
           echo "780f06c8bbc9425e80aeda2ceecfb589e0a967d746e41d782b491ac77f75caf8  $RUNNER_TEMP/f102.json" | sha256sum -c -
           git show "$history102:research/otl-ai/foundation102/audit-output/f102-identities.json" > "$RUNNER_TEMP/f102-identities.json"
           echo "eefaec33eb8316af7abd881a257eee6ee4b1a4f1f18f9fd3bebf1408ac111571  $RUNNER_TEMP/f102-identities.json" | sha256sum -c -
-          pin='${{ needs.learn.outputs.pin }}'
-          f101lock='${{ needs.learn.outputs.reservation }}'
-          expected='${{ needs.learn.outputs.manifest }}'
+          pin="$F103_TRAIN_PIN"
+          f103lock="$F103_RESERVATION"
+          expected="$F103_MANIFEST"
           source="$GITHUB_SHA"
           runid="$GITHUB_RUN_ID"
-          [[ "$pin" =~ ^[a-f0-9]{40}$ && "$f101lock" =~ ^[a-f0-9]{40}$ && "$expected" =~ ^[a-f0-9]{64}$ && "$source" =~ ^[a-f0-9]{40}$ && "$runid" =~ ^[0-9]+$ ]]
-          test "$(git ls-remote origin refs/heads/research/flash103-reserved-$GITHUB_RUN_ID | cut -f1)" = "$f101lock"
-          git fetch --depth=1 origin "$f101lock"
-          printf 'source=%s\nrun=%s\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=%s\n' "$source" "$runid" "$expected" | cmp - <(git show "$f101lock:reservation.txt")
+          [[ "$pin" =~ ^[a-f0-9]{40}$ && "$f103lock" =~ ^[a-f0-9]{40}$ && "$expected" =~ ^[a-f0-9]{64}$ && "$source" =~ ^[a-f0-9]{40}$ && "$runid" =~ ^[0-9]+$ ]]
+          test "$(git ls-remote origin refs/heads/research/flash103-reserved-$GITHUB_RUN_ID | cut -f1)" = "$f103lock"
+          git fetch --depth=1 origin "$f103lock"
+          printf 'source=%s\nrun=%s\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=%s\n' "$source" "$runid" "$expected" | cmp - <(git show "$f103lock:reservation.txt")
           test "$(git ls-remote origin refs/heads/research/flash103-train-$runid | cut -f1)" = "$pin"
           git fetch --depth=1 origin "$pin"
           folder=research/otl-ai/foundation103/training-output
           git archive "$pin" "$folder" | tar -xf - -C "$RUNNER_TEMP"
           (cd "$RUNNER_TEMP/$folder"; sha256sum -c SHA256SUMS)
-          test "$(cat "$RUNNER_TEMP/$folder/reservation.txt")" = "$f101lock"
+          test "$(cat "$RUNNER_TEMP/$folder/reservation.txt")" = "$f103lock"
           test "$(cat "$RUNNER_TEMP/$folder/source.txt")" = "$source"
           echo "$expected  $RUNNER_TEMP/$folder/manifest.json" | sha256sum -c -
           history=9dc07ea37ad759ecba80d8959bd6620c9abfe2af
