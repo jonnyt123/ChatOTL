@@ -66,6 +66,7 @@ def run(folder,old_path,f92_path,f93_path,f95_path,held94,held95,held101,f101_pa
     history101=checked(f101_path,F101_RESULTS)['panels']
     history102=checked(f102_path,F102_RESULTS)['panels']
     require(hashlib.sha256(Path(held102).read_bytes()).hexdigest()==F102_IDS,'F102 identity digest')
+    require(Path(held102).read_bytes()==(folder/'f102-identities.json').read_bytes(),'F102 identity replay')
     a94=checked(held94,F94_IDS);a95=checked(held95,F95_IDS)
     data=json.loads((folder/'results.json').read_bytes())
     require(data['training_updates']==2432 and data['positions']==17432576 and
@@ -85,6 +86,7 @@ def run(folder,old_path,f92_path,f93_path,f95_path,held94,held95,held101,f101_pa
     fresh_ids={}
     require(manifest['learning_rate']==manifest['effective_learning_rate'] and manifest['effective_learning_rate']==0.0012,'manifest effective learning rate')
     require(manifest['flip_thresholds']=={'control':0.0,'neutral':0.0} and manifest['negative_weights']==[1.0,2.0],'F103 objective calibration')
+    require(manifest['initial_bias']=={'control':-1.0,'neutral':-1.0} and manifest['objectives']==['prevalence_aware_cost_sensitive_pair_flip_log_loss'],'F103 objective identity')
     for stage,expected in [(98,manifest['excluded_f98']),(99,manifest['excluded_f99']),(100,manifest['excluded_f100']),(101,manifest['excluded_f101']),(102,manifest['excluded_f102']),(103,manifest['fresh_holdout_sha256'])]:
         raw=(folder/f'f{stage}-identities.json').read_bytes()
         require(hashlib.sha256(raw).hexdigest()==expected,'holdout manifest hash')
@@ -118,7 +120,7 @@ def run(folder,old_path,f92_path,f93_path,f95_path,held94,held95,held101,f101_pa
         if k not in OLD_NEW:require(all(panel[m]==recent[k][m] for m in ('labels','high')),'F93 identities')
         if k not in ('f92',*OLD_NEW):require(all(panel[m]==old[k][m] for m in ('labels','high')),'F91 identities')
         if k not in NEW:require(all(panel[m]==last[k][m] for m in ('labels','high')),'F94 identities')
-        matched=k in ('matched','fresh_validation','fresh_test','f90','f91','f92','f94','f95','f96','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test','f102_validation','f102_test')
+        matched=k in ('matched','fresh_validation','fresh_test','f90','f91','f92','f94','f95','f96','f98_validation','f98_test','f99_validation','f99_test','f100_validation','f100_test','f101_validation','f101_test','f102_validation','f102_test','f103_validation','f103_test')
         for s in 'ab':
             path=folder/(s+'_'+k+'.b64');raw=path.read_bytes()
             hashes[path.name]=hashlib.sha256(raw).hexdigest()
