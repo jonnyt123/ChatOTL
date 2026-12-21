@@ -9,6 +9,8 @@ export function speechTextFromReply(content: string): string {
     .replace(/^\s{0,3}>\s?/gm, '')
     .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, '')
     .replace(/[*_~\x60]/g, '')
+    .replace(/^\s*\|\s*/gm, '')
+    .replace(/\s*\|\s*$/gm, '')
     .replace(/\|/g, ', ')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/\s+/g, ' ')
