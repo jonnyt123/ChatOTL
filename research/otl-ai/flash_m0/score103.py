@@ -159,11 +159,11 @@ def run(root,cache,trained,out,parent,earlier,history_path,history102_path,fresh
                             require(record['scores'][m]['pred']==reference102['seeds'][seed]['scores'][m]['pred'],'F102 retained parent prediction identity')
                     records[key]['seeds'][seed]=record
                     (out/(seed+'_'+key+'.b64')).write_bytes(packed)
-                    print('F102_SCORE',seed,key,{k:v['correct'] for k,v in record['scores'].items()},flush=True)
+                    print('F103_SCORE',seed,key,{k:v['correct'] for k,v in record['scores'].items()},flush=True)
     evaluate(KEYS)
     selection=choose(records)
     (out/'selection.json').write_bytes(c.canonical(selection))
-    print('F102_SELECTION_LOCK',selection,flush=True)
+    print('F103_SELECTION_LOCK',selection,flush=True)
     evaluate([k for k in panels if k not in KEYS])
     require(total<3600,'training CPU budget')
     output=dict(panels=records,training_hashes=hashes,training_updates=2432,positions=d.POSITIONS,
