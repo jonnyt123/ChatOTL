@@ -1,6 +1,6 @@
 # OTL Nano — experimental architecture cards
 
-Dated snapshot: 2026-12-13. These are variants of OTL Nano, not four separate customer-facing models. All four are independently trained compact causal language-model research checkpoints, with tied embeddings, 1,028-token vocabulary, 96 hidden width, four attention heads and 96-token context. They are not production assistants. Live ChatOTL chat uses DeepSeek.
+Dated snapshot: 2026-12-21. These are variants of OTL Nano, not four separate customer-facing models. All four are independently trained compact causal language-model research checkpoints, with tied embeddings, 1,028-token vocabulary, 96 hidden width, four attention heads and 96-token context. They are not production assistants. Live ChatOTL chat uses DeepSeek.
 
 | Model | Layers / FFN | Selected step | Parent unseen PPL | Unseen PPL | FP32 regression PPL | Stored INT8 regression PPL |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -20,6 +20,11 @@ Twelve-layer expanded feed-forward architecture. Earlier checkpoint showed bette
 
 ## Wide FF1536
 2,781,504 parameters. Function-preserving migration of eight FFNs with exact retained parameter regions and optimizer moments, zero migration logit delta, and bit-exact interrupted recovery. Perplexity regressed relative to parent; rejected for promotion. [Migration, weights, benchmark and hashes](https://github.com/jonnyt123/ChatOTL/tree/0261034a7d67356b93c5a902d6c585b3925f95c1/research/otl-ai/foundation46/capacity-output).
+
+
+## Latest selection decision
+
+Foundation103 completed a separate confidence-calibration experiment on December 21, 2026 (2,432 training updates; 17,432,576 token positions). Its independent validation-only selector retained the parent checkpoint, so no new card or checkpoint is promoted here. These four cards continue to describe the previously retained variants. [Audit artifacts](https://github.com/jonnyt123/ChatOTL/tree/4bfb3226984b704cd87182b30589cb0796d07a27/research/otl-ai/foundation103/audit-output).
 
 ## Intended use, evaluation and limitations
 
