@@ -23,6 +23,6 @@ test('latest Foundation103 experiment is reported without implying model promoti
   assert.equal(latestFoundationExperiment.positions, 17432576);
   assert.equal(latestFoundationExperiment.selected, 'parent');
   assert.equal(latestFoundationExperiment.promoted, false);
-  assert.match(latestFoundationExperiment.outcome, /no new model was promoted/);
+  assert.match(latestFoundationExperiment.outcome, /no new model was promoted/i);
   assert.match(latestFoundationExperiment.evidence, /foundation103\/audit-output$/);
 });
