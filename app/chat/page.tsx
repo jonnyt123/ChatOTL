@@ -188,15 +188,16 @@ export default function ChatPage() {
   // Drafts remain ephemeral in memory. Keep their namespace stable while auth hydrates.
   const [drafts, setDrafts] = useState<ConversationDrafts>({});
   const [draftOwnerId, setDraftOwnerId] = useState<string | null>(null);
-  const draftKey = conversationDraftKey(draftOwnerId, selectedConversationId);
-  const input = readConversationDraft(drafts, draftKey);
-  useEffect(() => {
-    if (!userId || userId === draftOwnerId) return;
+  // Re-key once during the render that observes the resolved auth owner. This
+  // avoids an effect-driven render that could briefly hide a just-typed draft.
+  if (userId && userId !== draftOwnerId) {
     setDrafts(current => draftOwnerId
       ? {}
       : rekeyConversationDrafts(current, null, userId));
     setDraftOwnerId(userId);
-  }, [userId, draftOwnerId]);
+  }
+  const draftKey = conversationDraftKey(draftOwnerId, selectedConversationId);
+  const input = readConversationDraft(drafts, draftKey);
   function setInput(value: string) {
     setDrafts(current => writeConversationDraft(current, draftKey, value));
   }
