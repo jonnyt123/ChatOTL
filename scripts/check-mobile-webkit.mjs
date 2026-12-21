@@ -50,6 +50,10 @@ try {
       pricingAttempts++;
       return pricingAttempts===1 ? route.fulfill({status:503,json:{}}) : route.fulfill({json:{enabled:true}});
     });
+    await page.goto(origin+'/research');
+    await page.getByRole('heading',{level:1,name:'Technology and research'}).waitFor();
+    await width();
+    assert.match(await page.locator('.site-research-disclosure').innerText(),/currently use DeepSeek/);
     await page.goto(origin+'/pricing');
     const plans=page.getByRole('region',{name:'Available plans'});
     await plans.getByRole('button',{name:'Availability unverified',exact:true}).first().waitFor();

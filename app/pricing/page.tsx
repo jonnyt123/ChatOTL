@@ -118,7 +118,7 @@ export default function PricingPage() {
   return (
     <div className="site-paper">
       <a className="site-skip" href="#main-content">Skip to content</a>
-      <PublicHeader />
+      <PublicHeader current="pricing" />
       <main id="main-content" className="site-wrap site-pricing-body">
         <header className="site-pricing-head">
           <h1>A plan for how you use AI.</h1>

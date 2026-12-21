@@ -73,8 +73,11 @@ async function checkHome(page, name) {
   assert.equal(await page.locator('.site-home').evaluate(el => getComputedStyle(el).getPropertyValue('--brand-accent').trim()), '#f4f7fa');
   assert.equal(await page.locator('.site-home-hero img').getAttribute('src'), '/chatotl-icon-white.webp');
   assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), 'ChatOTL — Your AI. Your space.');
-  assert.match(await page.locator('meta[property="og:description"]').getAttribute('content'), /private AI workspace\. Start free\.$/);
+  assert.match(await page.locator('meta[property="og:description"]').getAttribute('content'), /ongoing in-house language model development\.$/);
   await page.getByText('Ask questions, work with files and build on your conversations in one private AI workspace. Start free.', { exact: true }).waitFor();
+  await page.getByText('Independently built, with our own AI technology in development.', { exact: false }).waitFor();
+  assert.equal(await page.locator('.site-home-technology a').getAttribute('href'), '/research');
+  assert.equal(await page.locator('.site-research-teaser, .site-research-stats, .site-research-models').count(), 0);
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await page.keyboard.press('Tab');
   assert.ok(await skip.evaluate((element) => element === document.activeElement), 'Skip link should receive first focus.');
@@ -299,6 +302,13 @@ try {
     console.log(`Anonymous signup (${name}): ${Math.round(performance.now() - start)} ms, ${authRequests.length} auth requests.`);
     page.off('request', recordAuth);
     await checkHome(page, name);
+    await openPage(page, '/research');
+    await page.getByRole('heading', { level: 1, name: 'Technology and research' }).waitFor();
+    assert.match(await page.locator('.site-research-disclosure').innerText(), /currently use DeepSeek/);
+    assert.equal(await page.getByRole('article').count(), 4);
+    assert.equal(await page.getByRole('contentinfo').getByRole('link', { name: 'Technology', exact: true }).getAttribute('href'), '/research');
+    await checkWidth(page, name + ' research');
+    await page.screenshot({ path: join(CHATOTL_SCREENSHOTS, 'research-' + name + '.png'), fullPage: true });
     await checkPricing(page, name);
     await checkAccount(page, name);
     await checkCallbackRecovery(page);
