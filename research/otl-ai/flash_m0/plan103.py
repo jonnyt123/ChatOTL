@@ -9,6 +9,9 @@ from plan102 import (
 from corpus86 import c, load, require
 from panel94 import fresh_new
 
+F101_RESULTS = old.F101_RESULTS
+F102_RESULTS = '780f06c8bbc9425e80aeda2ceecfb589e0a967d746e41d782b491ac77f75caf8'
+F102_IDS = 'eefaec33eb8316af7abd881a257eee6ee4b1a4f1f18f9fd3bebf1408ac111571'
 LR = old.LR
 THRESHOLDS = {"control": 0.0, "neutral": 0.0}
 NEGATIVE_WEIGHTS = {"control": 1.0, "neutral": 2.0}
