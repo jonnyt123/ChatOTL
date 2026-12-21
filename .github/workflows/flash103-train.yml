@@ -1,6 +1,7 @@
 name: OTL Flash Foundation103 cost-calibrated confidence correction experiment
-# Re-trigger after preflight regression repair; confidence thresholds follow the weighted-log-loss optimum.
+# Foundation103: prevalence-aware weighted pair-flip loss; validation-only selection; F102 holdouts retained. Triggered only by this workflow's own changes.
 on:
+  workflow_dispatch:
   push:
     branches: [research/otl-models]
     paths: [.github/workflows/flash103-train.yml]
