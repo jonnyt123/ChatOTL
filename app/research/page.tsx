@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { PublicHeader, PublicFooter } from '../site-chrome';
 import { getSiteUrl } from '@/lib/site-url';
-import { modelEvidence, productionDisclosure, researchBranch, researchDate, researchDescription, researchMetrics, researchModels, researchSources } from '@/lib/model-research';
+import { latestFoundationExperiment, modelEvidence, productionDisclosure, researchBranch, researchDate, researchDescription, researchMetrics, researchModels, researchSources } from '@/lib/model-research';
 
 export const metadata: Metadata = {
   title: 'Independent Language Model Research | ChatOTL',
@@ -23,7 +23,7 @@ export default function ResearchPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
       <main id="main-content" className="site-wrap site-research-main">
         <header className="site-research-intro">
-          <p className="site-research-kicker">ChatOTL Research · Updated <time dateTime={researchDate}>December 13, 2026</time></p>
+          <p className="site-research-kicker">ChatOTL Research · Updated <time dateTime={researchDate}>December 21, 2026</time></p>
           <h1>Technology and research</h1>
           <p>ChatOTL builds its own application, workspace features and AI infrastructure. We also independently design, train and evaluate our experimental language model, OTL Nano. This technical page documents that work.</p>
           <p className="site-research-disclosure">{productionDisclosure}</p>
@@ -34,6 +34,19 @@ export default function ResearchPage() {
           <div className="site-research-stat"><dt>Best ordinary-wide perplexity</dt><dd>{researchModels[0].perplexity.toFixed(4)}<span className="site-research-stat-detail">Fixed TinyStories unseen panel; lower is better.</span></dd></div>
           <div className="site-research-stat"><dt>Foundation47 recovered causal updates</dt><dd>36,000<span className="site-research-stat-detail">27,647,814 target exposures across two continuations.</span></dd></div>
         </dl>
+        <section className="site-research-section" aria-labelledby="latest-experiment-heading">
+          <h2 id="latest-experiment-heading">Latest experiment: Foundation103</h2>
+          <p className="site-research-copy">
+            Completed December 21, 2026 · {latestFoundationExperiment.trainingUpdates.toLocaleString('en-US')} training updates · {latestFoundationExperiment.positions.toLocaleString('en-US')} token positions.
+          </p>
+          <p className="site-research-copy">
+            {latestFoundationExperiment.outcome} The public model cards below remain unchanged because the experiment did not qualify a new checkpoint for promotion.
+          </p>
+          <div className="site-research-links">
+            <a href={latestFoundationExperiment.evidence}>Independent audit evidence</a>
+            <a href="https://github.com/jonnyt123/ChatOTL/actions/runs/50738333045">Training and audit workflow</a>
+          </div>
+        </section>
         <section className="site-research-section" aria-labelledby="models-heading">
           <h2 id="models-heading">OTL Nano architecture cards</h2>
           <p className="site-research-copy">Experimental variants of OTL Nano, not separate commercial products. Perplexity is measured on the same fixed evaluation panel; the regression and stored INT8 numbers use a separate regression panel. All four checkpoints passed interrupted-recovery checks. No broad assistant or production qualification is claimed.</p>
