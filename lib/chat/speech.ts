@@ -1,4 +1,4 @@
-let retainedUtterances = new Set<SpeechSynthesisUtterance>();
+const retainedUtterances = new Set<SpeechSynthesisUtterance>();
 
 function retainUtterance(utterance: SpeechSynthesisUtterance) {
   retainedUtterances.add(utterance);
