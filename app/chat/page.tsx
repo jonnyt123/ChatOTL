@@ -47,7 +47,7 @@ import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
 import { ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
 import { readChatReply, ChatReplyDebugError } from '@/lib/chat/reply-stream';
 import { readChatPreferences } from '@/lib/chat/preferences';
-import { speakReply } from '@/lib/chat/speech';
+import { cancelSpeech, speakReply, unlockSpeechSynthesis } from '@/lib/chat/speech';
 import { emitDebugEvent } from '@/lib/debug/events';
 import { safeRequestRef } from '@/lib/debug/diagnostics';
 import { isReferencePlugin, readReferenceLookup, referencePluginFromMetadata, REFERENCE_PLUGINS, type ReferencePluginId } from '@/lib/chat/reference-plugins';
@@ -227,9 +227,28 @@ export default function ChatPage() {
   const [revisionText, setRevisionText] = useState('');
   const [revisionFiles, setRevisionFiles] = useState<string[]>([]);
 
-  useEffect(() => () => {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  }, []);
+  useEffect(() => () => cancelSpeech(), []);
+
+  useEffect(() => {
+    if (!autoReadResponses || !('speechSynthesis' in window)) return;
+    let unlocked = false;
+    const unlock = () => {
+      if (unlocked) return;
+      unlocked = true;
+      unlockSpeechSynthesis();
+      document.removeEventListener('touchstart', unlock);
+      document.removeEventListener('click', unlock);
+      document.removeEventListener('keydown', unlock);
+    };
+    document.addEventListener('touchstart', unlock, { once: true, passive: true });
+    document.addEventListener('click', unlock, { once: true });
+    document.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      document.removeEventListener('touchstart', unlock);
+      document.removeEventListener('click', unlock);
+      document.removeEventListener('keydown', unlock);
+    };
+  }, [autoReadResponses]);
 
   const filteredConversations = useMemo(() => filterConversationHistory(conversations, search), [conversations, search]);
   const historyGroups = useMemo(() => groupConversationHistory(filteredConversations), [filteredConversations]);
