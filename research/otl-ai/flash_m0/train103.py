@@ -1,4 +1,4 @@
-"""F102 frozen F93 with learned error-confidence and conservative pair swap."""
+"""F103 frozen F93 with learned error-confidence and conservative pair swap."""
 from copy import deepcopy
 import json,os,resource,sys,time
 from pathlib import Path
