@@ -1,11 +1,11 @@
-name: OTL Flash Foundation103 cost-calibrated confidence correction experiment
+name: OTL Flash Foundation102 cost-calibrated confidence correction experiment
 # Re-trigger after preflight regression repair; confidence thresholds follow the weighted-log-loss optimum.
 on:
   push:
     branches: [research/otl-models]
     paths: [.github/workflows/flash102-train.yml]
 concurrency:
-  group: otl-flash-foundation103
+  group: otl-flash-foundation102
   cancel-in-progress: false
 permissions:
   contents: write
@@ -26,7 +26,7 @@ jobs:
       PYTHONHASHSEED: '0'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Verify revised label inventory and claim the bounded F103 reservation
+      - name: Verify revised label inventory and claim the bounded F102 reservation
         id: learn
         run: |
           set -euo pipefail
@@ -43,7 +43,7 @@ jobs:
           git archive "$pin" "$root/replica-a" | tar -xf - -C "$RUNNER_TEMP"
           (cd "$RUNNER_TEMP/$root/replica-a"; sha256sum -c SHA256SUMS)
           (cd research/otl-ai/flash_m0
-           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87 test87_compare test87_retention test87_fetch test90 test91 test92 test92_gates test93 test93_calibration test94 test95 test96 test97 test98 test99 test100 test102 test103)
+           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87 test87_compare test87_retention test87_fetch test90 test91 test92 test92_gates test93 test93_calibration test94 test95 test96 test97 test98 test99 test100 test102)
           test "$(git ls-remote origin refs/heads/research/flash86-reserved | cut -f1)" = 74ca7b3bc8d4925fd50c8ad0618e78bd7a236ff0
           prior_pin=f419dc24e7bf9909d78ae71b376ae46d61964bb2
           git fetch --depth=1 origin "$prior_pin"
@@ -220,72 +220,52 @@ jobs:
           echo "f13a92193045d4c2274e2c5ddfdae7beeb7770eab7dcd4ddc92c8b5a1f1cebe0  $RUNNER_TEMP/f101.json" | sha256sum -c -
           git show "$history101:research/otl-ai/foundation101/audit-output/f101-identities.json" > "$RUNNER_TEMP/f101-identities.json"
           echo "95009dfcd9683407c0eb973504aca9995b2de7983392cb2b37c6962eecc034aa  $RUNNER_TEMP/f101-identities.json" | sha256sum -c -
-          f102lock=36c42ff633f4a05724a06f6cfec725c9056231ad
-          test "$(git ls-remote origin refs/heads/research/flash102-reserved-50688652105 | cut -f1)" = "$f102lock"
-          git fetch --depth=1 origin "$f102lock"
-          printf 'source=693932c3f31278d74c901b453cd5046ef6282206\nrun=50688652105\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=97cc336ecb7b5af193a55c84f2c00f37bd4c57a674edd6cc0241c95a8bc60585\n' | cmp - <(git show "$f102lock:reservation.txt")
-          f102pin=74a878f440df1c231d576c3a809b02f42b610bd2
-          test "$(git ls-remote origin refs/heads/research/flash102-train-50688652105 | cut -f1)" = "$f102pin"
-          git fetch --depth=1 origin "$f102pin"
-          f102folder=research/otl-ai/foundation102/training-output
-          git archive "$f102pin" "$f102folder" | tar -xf - -C "$RUNNER_TEMP"
-          (cd "$RUNNER_TEMP/$f102folder"; sha256sum -c SHA256SUMS)
-          test "$(cat "$RUNNER_TEMP/$f102folder/reservation.txt")" = "$f102lock"
-          test "$(cat "$RUNNER_TEMP/$f102folder/source.txt")" = 693932c3f31278d74c901b453cd5046ef6282206
-          echo "97cc336ecb7b5af193a55c84f2c00f37bd4c57a674edd6cc0241c95a8bc60585  $RUNNER_TEMP/$f102folder/manifest.json" | sha256sum -c -
-          history102=e2c9c3cb201055a57ef755530af5bc2a3e89b355
-          test "$(git ls-remote origin refs/heads/research/flash102-audit-50688652105 | cut -f1)" = "$history102"
-          git fetch --depth=1 origin "$history102"
-          git show "$history102:research/otl-ai/foundation102/audit-output/results.json" > "$RUNNER_TEMP/f102.json"
-          echo "780f06c8bbc9425e80aeda2ceecfb589e0a967d746e41d782b491ac77f75caf8  $RUNNER_TEMP/f102.json" | sha256sum -c -
-          git show "$history102:research/otl-ai/foundation102/audit-output/f102-identities.json" > "$RUNNER_TEMP/f102-identities.json"
-          echo "eefaec33eb8316af7abd881a257eee6ee4b1a4f1f18f9fd3bebf1408ac111571  $RUNNER_TEMP/f102-identities.json" | sha256sum -c -
           test "$GITHUB_RUN_ATTEMPT" = 1
           (cd research/otl-ai/flash_m0
            python fetch87.py "$RUNNER_TEMP"
-           python -c 'import plan103,sys; plan103.acquire(sys.argv[1])' "$RUNNER_TEMP"
-           python -c 'import plan103 as d,sys,json; print(d.hash_rows(d.preflight(*sys.argv[1:])[2]))' "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json" "$RUNNER_TEMP/f101-identities.json" "$RUNNER_TEMP/f102-identities.json" > "$RUNNER_TEMP/f103-manifest")
-          export F103_MANIFEST=$(tail -1 "$RUNNER_TEMP/f103-manifest")
-          test "${#F103_MANIFEST}" = 64
+           python -c 'import plan102,sys; plan102.acquire(sys.argv[1])' "$RUNNER_TEMP"
+           python -c 'import plan102 as d,sys,json; print(d.hash_rows(d.preflight(*sys.argv[1:])[2]))' "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json" "$RUNNER_TEMP/f101-identities.json" > "$RUNNER_TEMP/f102-manifest")
+          export F102_MANIFEST=$(tail -1 "$RUNNER_TEMP/f102-manifest")
+          test "${#F102_MANIFEST}" = 64
           git config user.name 'ChatOTL research CI'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           export GIT_INDEX_FILE="$RUNNER_TEMP/claim"
           git read-tree --empty
-          blob=$(printf 'source=%s\nrun=%s\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$F103_MANIFEST" | git hash-object -w --stdin)
+          blob=$(printf 'source=%s\nrun=%s\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$F102_MANIFEST" | git hash-object -w --stdin)
           git update-index --add --cacheinfo "100644,$blob,reservation.txt"
-          export F103_RESERVATION=$(echo 'F103 single-use training reservation [skip ci]' | git commit-tree "$(git write-tree)")
+          export F102_RESERVATION=$(echo 'F102 single-use training reservation [skip ci]' | git commit-tree "$(git write-tree)")
           unset GIT_INDEX_FILE
-          ref=refs/heads/research/flash103-reserved-$GITHUB_RUN_ID
-          git push --force-with-lease="$ref:" origin "$F103_RESERVATION:$ref"
-          test "$(git ls-remote origin "$ref" | cut -f1)" = "$F103_RESERVATION"
-          dest=research/otl-ai/foundation103/training-output
+          ref=refs/heads/research/flash102-reserved-$GITHUB_RUN_ID
+          git push --force-with-lease="$ref:" origin "$F102_RESERVATION:$ref"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$F102_RESERVATION"
+          dest=research/otl-ai/foundation102/training-output
           mkdir -p "$dest"
           echo "$GITHUB_SHA" > "$dest/source.txt"
-          echo "$F103_RESERVATION" > "$dest/reservation.txt"
+          echo "$F102_RESERVATION" > "$dest/reservation.txt"
           lscpu > "$dest/cpu.txt"
-          (cd research/otl-ai/flash_m0; python train103.py "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$GITHUB_WORKSPACE/$dest" "$parent" "$prior" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json" "$RUNNER_TEMP/f101-identities.json" "$RUNNER_TEMP/f102-identities.json")
+          (cd research/otl-ai/flash_m0; python train102.py "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$GITHUB_WORKSPACE/$dest" "$parent" "$prior" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json" "$RUNNER_TEMP/f101-identities.json")
           (cd "$dest"; sha256sum */* *.json *.txt > SHA256SUMS; sha256sum -c SHA256SUMS)
           export GIT_INDEX_FILE="$RUNNER_TEMP/index"
           git read-tree --empty
           git add -f "$dest"
-          pin=$(echo 'F103 neural weights [skip ci]' | git commit-tree "$(git write-tree)")
-          ref=refs/heads/research/flash103-train-$GITHUB_RUN_ID
+          pin=$(echo 'F102 neural weights [skip ci]' | git commit-tree "$(git write-tree)")
+          ref=refs/heads/research/flash102-train-$GITHUB_RUN_ID
           git push --force-with-lease="$ref:" origin "$pin:$ref"
           test "$(git ls-remote origin "$ref" | cut -f1)" = "$pin"
-          printf "pin=%s\nreservation=%s\nmanifest=%s\n" "$pin" "$F103_RESERVATION" "$F103_MANIFEST" >> "$GITHUB_OUTPUT"
+          printf "pin=%s\nreservation=%s\nmanifest=%s\n" "$pin" "$F102_RESERVATION" "$F102_MANIFEST" >> "$GITHUB_OUTPUT"
       - name: Preserve interrupted training output without permitting retries
         if: failure()
         run: |
           set -euo pipefail
-          dest=research/otl-ai/foundation103/training-output
+          dest=research/otl-ai/foundation102/training-output
           if test -f "$dest/reservation.txt"; then
             git config user.name 'ChatOTL research CI'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             export GIT_INDEX_FILE="$RUNNER_TEMP/partial-index"
             git read-tree --empty
             git add -f "$dest"
-            pin=$(echo 'F103 incomplete training output [skip ci]' | git commit-tree "$(git write-tree)")
-            ref=refs/heads/research/flash103-partial-$GITHUB_RUN_ID
+            pin=$(echo 'F102 incomplete training output [skip ci]' | git commit-tree "$(git write-tree)")
+            ref=refs/heads/research/flash102-partial-$GITHUB_RUN_ID
             git push --force-with-lease="$ref:" origin "$pin:$ref"
           fi
   independent-audit:
@@ -301,7 +281,7 @@ jobs:
       PYTHONHASHSEED: '0'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Authenticate F103 weights and independently reconstruct evaluation
+      - name: Authenticate F102 weights and independently reconstruct evaluation
         run: |
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/venv"
@@ -317,7 +297,7 @@ jobs:
           git archive "$pin" "$root/replica-a" | tar -xf - -C "$RUNNER_TEMP"
           (cd "$RUNNER_TEMP/$root/replica-a"; sha256sum -c SHA256SUMS)
           (cd research/otl-ai/flash_m0
-           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87 test87_compare test87_retention test87_fetch test90 test91 test92 test92_gates test93 test93_calibration test94 test94_audit test95 test95_audit test96 test96_audit test97 test98 test99 test100 test102 test103)
+           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87 test87_compare test87_retention test87_fetch test90 test91 test92 test92_gates test93 test93_calibration test94 test94_audit test95 test95_audit test96 test96_audit test97 test98 test99 test100 test102)
           test "$(git ls-remote origin refs/heads/research/flash86-reserved | cut -f1)" = 74ca7b3bc8d4925fd50c8ad0618e78bd7a236ff0
           prior_pin=f419dc24e7bf9909d78ae71b376ae46d61964bb2
           git fetch --depth=1 origin "$prior_pin"
@@ -477,38 +457,18 @@ jobs:
           echo "f13a92193045d4c2274e2c5ddfdae7beeb7770eab7dcd4ddc92c8b5a1f1cebe0  $RUNNER_TEMP/f101.json" | sha256sum -c -
           git show "$history101:research/otl-ai/foundation101/audit-output/f101-identities.json" > "$RUNNER_TEMP/f101-identities.json"
           echo "95009dfcd9683407c0eb973504aca9995b2de7983392cb2b37c6962eecc034aa  $RUNNER_TEMP/f101-identities.json" | sha256sum -c -
-          f102lock=36c42ff633f4a05724a06f6cfec725c9056231ad
-          test "$(git ls-remote origin refs/heads/research/flash102-reserved-50688652105 | cut -f1)" = "$f102lock"
-          git fetch --depth=1 origin "$f102lock"
-          printf 'source=693932c3f31278d74c901b453cd5046ef6282206\nrun=50688652105\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=97cc336ecb7b5af193a55c84f2c00f37bd4c57a674edd6cc0241c95a8bc60585\n' | cmp - <(git show "$f102lock:reservation.txt")
-          f102pin=74a878f440df1c231d576c3a809b02f42b610bd2
-          test "$(git ls-remote origin refs/heads/research/flash102-train-50688652105 | cut -f1)" = "$f102pin"
-          git fetch --depth=1 origin "$f102pin"
-          f102folder=research/otl-ai/foundation102/training-output
-          git archive "$f102pin" "$f102folder" | tar -xf - -C "$RUNNER_TEMP"
-          (cd "$RUNNER_TEMP/$f102folder"; sha256sum -c SHA256SUMS)
-          test "$(cat "$RUNNER_TEMP/$f102folder/reservation.txt")" = "$f102lock"
-          test "$(cat "$RUNNER_TEMP/$f102folder/source.txt")" = 693932c3f31278d74c901b453cd5046ef6282206
-          echo "97cc336ecb7b5af193a55c84f2c00f37bd4c57a674edd6cc0241c95a8bc60585  $RUNNER_TEMP/$f102folder/manifest.json" | sha256sum -c -
-          history102=e2c9c3cb201055a57ef755530af5bc2a3e89b355
-          test "$(git ls-remote origin refs/heads/research/flash102-audit-50688652105 | cut -f1)" = "$history102"
-          git fetch --depth=1 origin "$history102"
-          git show "$history102:research/otl-ai/foundation102/audit-output/results.json" > "$RUNNER_TEMP/f102.json"
-          echo "780f06c8bbc9425e80aeda2ceecfb589e0a967d746e41d782b491ac77f75caf8  $RUNNER_TEMP/f102.json" | sha256sum -c -
-          git show "$history102:research/otl-ai/foundation102/audit-output/f102-identities.json" > "$RUNNER_TEMP/f102-identities.json"
-          echo "eefaec33eb8316af7abd881a257eee6ee4b1a4f1f18f9fd3bebf1408ac111571  $RUNNER_TEMP/f102-identities.json" | sha256sum -c -
           pin='${{ needs.learn.outputs.pin }}'
           f101lock='${{ needs.learn.outputs.reservation }}'
           expected='${{ needs.learn.outputs.manifest }}'
           source="$GITHUB_SHA"
           runid="$GITHUB_RUN_ID"
           [[ "$pin" =~ ^[a-f0-9]{40}$ && "$f101lock" =~ ^[a-f0-9]{40}$ && "$expected" =~ ^[a-f0-9]{64}$ && "$source" =~ ^[a-f0-9]{40}$ && "$runid" =~ ^[0-9]+$ ]]
-          test "$(git ls-remote origin refs/heads/research/flash103-reserved-$GITHUB_RUN_ID | cut -f1)" = "$f101lock"
+          test "$(git ls-remote origin refs/heads/research/flash102-reserved-$GITHUB_RUN_ID | cut -f1)" = "$f101lock"
           git fetch --depth=1 origin "$f101lock"
           printf 'source=%s\nrun=%s\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=%s\n' "$source" "$runid" "$expected" | cmp - <(git show "$f101lock:reservation.txt")
-          test "$(git ls-remote origin refs/heads/research/flash103-train-$runid | cut -f1)" = "$pin"
+          test "$(git ls-remote origin refs/heads/research/flash102-train-$runid | cut -f1)" = "$pin"
           git fetch --depth=1 origin "$pin"
-          folder=research/otl-ai/foundation103/training-output
+          folder=research/otl-ai/foundation102/training-output
           git archive "$pin" "$folder" | tar -xf - -C "$RUNNER_TEMP"
           (cd "$RUNNER_TEMP/$folder"; sha256sum -c SHA256SUMS)
           test "$(cat "$RUNNER_TEMP/$folder/reservation.txt")" = "$f101lock"
@@ -533,20 +493,19 @@ jobs:
           git fetch --depth=1 origin "$fresh"
           git show "$fresh:research/otl-ai/foundation89/scores-output/metadata.json" > "$RUNNER_TEMP/f89.json"
           echo "1079def7bec82a51e7a49106943c3833603536e656161d6dd4a24fccf0346748  $RUNNER_TEMP/f89.json" | sha256sum -c -
-          dest="$GITHUB_WORKSPACE/research/otl-ai/foundation103/audit-output"
+          dest="$GITHUB_WORKSPACE/research/otl-ai/foundation102/audit-output"
           mkdir -p "$dest"
           (cd research/otl-ai/flash_m0
            python fetch87.py "$RUNNER_TEMP"
-           python -c 'import plan103,sys; plan103.acquire(sys.argv[1])' "$RUNNER_TEMP"
-           python score103.py "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$RUNNER_TEMP/$folder" "$dest" "$parent" "$prior" "$RUNNER_TEMP/f101.json" "$RUNNER_TEMP/f102.json" "$RUNNER_TEMP/f89.json" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json" "$RUNNER_TEMP/f101-identities.json" "$RUNNER_TEMP/f102-identities.json"
-           python audit103.py "$dest" "$RUNNER_TEMP/f91.json" "$RUNNER_TEMP/f92.json" "$RUNNER_TEMP/f93.json" "$RUNNER_TEMP/f95.json" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json" "$RUNNER_TEMP/f101-identities.json" "$RUNNER_TEMP/f101.json" "$RUNNER_TEMP/f102-identities.json" "$RUNNER_TEMP/f102.json" "$RUNNER_TEMP/$folder/manifest.json" > "$dest/audit.json")
+           python -c 'import plan102,sys; plan102.acquire(sys.argv[1])' "$RUNNER_TEMP"
+           python score102.py "$RUNNER_TEMP/$root/replica-a" "$RUNNER_TEMP" "$RUNNER_TEMP/$folder" "$dest" "$parent" "$prior" "$RUNNER_TEMP/f101.json" "$RUNNER_TEMP/f89.json" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json" "$RUNNER_TEMP/f101-identities.json"
+           python audit102.py "$dest" "$RUNNER_TEMP/f91.json" "$RUNNER_TEMP/f92.json" "$RUNNER_TEMP/f93.json" "$RUNNER_TEMP/f95.json" "$RUNNER_TEMP/f94-identities.json" "$RUNNER_TEMP/f95-identities.json" "$RUNNER_TEMP/f101-identities.json" "$RUNNER_TEMP/f101.json" "$RUNNER_TEMP/$folder/manifest.json" > "$dest/audit.json")
           git show "$history96:research/otl-ai/foundation96/audit-output/results.json" > "$RUNNER_TEMP/f96.json"
           cmp "$RUNNER_TEMP/f99-identities.json" "$dest/f99-identities.json"
           cmp "$RUNNER_TEMP/f98-identities.json" "$dest/f98-identities.json"
           cmp "$RUNNER_TEMP/f96-identities.json" "$dest/f96-identities.json"
           cmp "$RUNNER_TEMP/f96-mnli-identities.json" "$dest/mnli-identities.json"
           cmp "$RUNNER_TEMP/f101-identities.json" "$dest/f101-identities.json"
-          cmp "$RUNNER_TEMP/f102-identities.json" "$dest/f102-identities.json"
           echo "$GITHUB_SHA" > "$dest/source.txt"
           lscpu > "$dest/cpu.txt"
           (cd "$dest"; sha256sum *.b64 *.json *.txt > SHA256SUMS; sha256sum -c SHA256SUMS)
@@ -555,7 +514,7 @@ jobs:
           export GIT_INDEX_FILE="$RUNNER_TEMP/index"
           git read-tree --empty
           git add -f "$dest"
-          pin=$(echo 'F103 independently verified confidence-gated panel and inference scores [skip ci]' | git commit-tree "$(git write-tree)")
-          ref=refs/heads/research/flash103-audit-$GITHUB_RUN_ID
+          pin=$(echo 'F102 independently verified confidence-gated panel and inference scores [skip ci]' | git commit-tree "$(git write-tree)")
+          ref=refs/heads/research/flash102-audit-$GITHUB_RUN_ID
           git push --force-with-lease="$ref:" origin "$pin:$ref"
           test "$(git ls-remote origin "$ref" | cut -f1)" = "$pin"
