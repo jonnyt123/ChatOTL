@@ -3,7 +3,7 @@
 import { loadSavedFiles } from '@/lib/files/saved-file-load';
 import { filterConversationHistory, groupConversationHistory } from '@/lib/chat/conversation-history';
 import { composerLengthState } from '@/lib/chat/composer-limits';
-import { conversationDraftKey, readConversationDraft, writeConversationDraft, moveConversationDraft, type ConversationDrafts } from '@/lib/chat/conversation-drafts';
+import { conversationDraftKey, readConversationDraft, writeConversationDraft, moveConversationDraft, rekeyConversationDrafts, type ConversationDrafts } from '@/lib/chat/conversation-drafts';
 import { normalizeConversationTitle, readRevisionDocumentIds, MAX_CONVERSATION_TITLE, MAX_REVISION_TEXT, type RevisionMode } from '@/lib/chat/conversation-management';
 
 import { ChangeEvent, FormEvent, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -185,10 +185,18 @@ export default function ChatPage() {
   const [filesLoadError, setFilesLoadError] = useState(false);
   const [filesAttempt, setFilesAttempt] = useState(0);
   const [attachedDocumentIds, setAttachedDocumentIds] = useState<string[]>([]);
-  // Private drafts are scoped to this mounted tab and account, not browser storage.
+  // Drafts remain ephemeral in memory. Keep their namespace stable while auth hydrates.
   const [drafts, setDrafts] = useState<ConversationDrafts>({});
-  const draftKey = conversationDraftKey(userId, selectedConversationId);
+  const [draftOwnerId, setDraftOwnerId] = useState<string | null>(null);
+  const draftKey = conversationDraftKey(draftOwnerId, selectedConversationId);
   const input = readConversationDraft(drafts, draftKey);
+  useEffect(() => {
+    if (!userId || userId === draftOwnerId) return;
+    setDrafts(current => draftOwnerId
+      ? {}
+      : rekeyConversationDrafts(current, null, userId));
+    setDraftOwnerId(userId);
+  }, [userId, draftOwnerId]);
   function setInput(value: string) {
     setDrafts(current => writeConversationDraft(current, draftKey, value));
   }
