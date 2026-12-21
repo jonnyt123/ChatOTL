@@ -62,6 +62,25 @@ class F103Objective(unittest.TestCase):
         self.assertTrue(torch.isfinite(loss))
         self.assertEqual(float(loss), 0.0)
 
+    def test_long_workflow_run_blocks_do_not_embed_expressions(self):
+        from pathlib import Path
+
+        workflow = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "flash103-train.yml"
+        lines = workflow.read_text().splitlines()
+        for index, line in enumerate(lines):
+            if line.strip() != "run: |":
+                continue
+            indent = len(line) - len(line.lstrip())
+            end = index + 1
+            while end < len(lines):
+                candidate = lines[end]
+                if candidate.strip() and len(candidate) - len(candidate.lstrip()) <= indent:
+                    break
+                end += 1
+            block = "\n".join(lines[index + 1:end])
+            if len(block) > 21000:
+                self.assertNotIn("${{", block, "GitHub caps expression-bearing run blocks at 21,000 characters")
+
     def test_selector_uses_f102_and_f103_validation_but_no_test_panels(self):
         from select103 import choose, KEYS
         self.assertIn("f102_validation", KEYS)
