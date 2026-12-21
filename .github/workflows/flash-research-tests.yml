@@ -1,0 +1,46 @@
+name: OTL Flash research regression suite
+
+on:
+  push:
+    branches: [research/otl-models]
+    paths:
+      - .github/workflows/flash-research-tests.yml
+      - research/otl-ai/flash_m0/test*.py
+      - research/otl-ai/flash_m0/plan*.py
+      - research/otl-ai/flash_m0/train*.py
+      - research/otl-ai/flash_m0/select*.py
+      - research/otl-ai/flash_m0/score*.py
+      - research/otl-ai/flash_m0/audit*.py
+
+concurrency:
+  group: otl-flash-research-regression
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ATEN_CPU_CAPABILITY: default
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up isolated Python environment
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install numpy==2.3.5 safetensors==0.7.0 packaging==25.0 pyarrow==22.0.0
+          python -m pip check
+      - name: Run complete OTL Flash regression suite
+        run: |
+          source "$RUNNER_TEMP/venv/bin/activate"
+          cd research/otl-ai/flash_m0
+          python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87 test87_compare test87_retention test87_fetch test90 test91 test92 test92_gates test93 test93_calibration test94 test94_audit test95 test95_audit test96 test96_audit test97 test98 test99 test100 test102 test103
