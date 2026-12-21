@@ -51,9 +51,9 @@ jobs:
               assert "jobs" in document and isinstance(document["jobs"], dict), f"{path}: missing jobs mapping"
               assert document["jobs"], f"{path}: empty jobs mapping"
           print("Workflow YAML parsed; all workflow files declare jobs.")
+          PY
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
           "$HOME/go/bin/actionlint" -color .github/workflows/*.yml
-          PY
       - name: Run complete OTL Flash regression suite
         run: |
           source "$RUNNER_TEMP/venv/bin/activate"
