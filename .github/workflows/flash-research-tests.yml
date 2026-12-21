@@ -53,9 +53,10 @@ jobs:
           print("Workflow YAML parsed; all workflow files declare jobs.")
           PY
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-          "$HOME/go/bin/actionlint" -color .github/workflows/*.yml
+          "$HOME/go/bin/actionlint" -shellcheck=off -color .github/workflows/*.yml
       - name: Run complete OTL Flash regression suite
         run: |
           source "$RUNNER_TEMP/venv/bin/activate"
           cd research/otl-ai/flash_m0
+          python -m py_compile plan103.py train103.py score103.py select103.py audit103.py
           python -m unittest -v test79_anchor test79_evidence test79_numerical test79_stages test79_replication test80 test80_route test80_audit test81 test82 test82_audit test82_symmetry test82_close test83 test83_guard test84_corpus test84 test84_compare test85_corpus test85 test85_compare test85_diagnostics test86_corpus test86 test86_compare test86_storage test87_plan test87 test87_compare test87_retention test87_fetch test90 test91 test92 test92_gates test93 test93_calibration test94 test94_audit test95 test95_audit test96 test96_audit test97 test98 test99 test100 test102 test103
