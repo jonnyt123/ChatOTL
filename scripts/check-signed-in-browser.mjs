@@ -2201,10 +2201,16 @@ try {
     assert.equal(await rendered.getByRole('heading',{name:'Preview fixture'}).evaluate(el=>getComputedStyle(el).color),'rgb(17, 34, 51)');
     const previewSummary = rendered.locator('details > summary').filter({hasText:'Open details'});
     const nativeDetails = rendered.locator('details');
-    await previewSummary.scrollIntoViewIfNeeded();
+    // Scroll inside the isolated document, then send a real top-level pointer
+    // event at its rendered coordinates. Playwright's locator scrolling can
+    // time out on an iframe whose dimensions are being updated by layout.
+    await previewSummary.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+    const previewSummaryBox = await previewSummary.boundingBox();
+    assert.ok(previewSummaryBox && previewSummaryBox.width > 0 && previewSummaryBox.height > 0,
+      'The isolated preview summary must have a rendered pointer target.');
     assert.equal(await nativeDetails.evaluate(el=>el.open),false);
-    // Pointer interaction must work; no script-driven toggle or fallback.
-    await previewSummary.click({position:{x:12,y:8}});
+    // This remains a physical pointer interaction, not HTMLElement.click().
+    await page.mouse.click(previewSummaryBox.x + 12, previewSummaryBox.y + 8);
     await rendered.getByText('Native interaction',{exact:true}).waitFor();
     assert.equal(await nativeDetails.evaluate(el=>el.open),true);
     await previewSummary.focus();
