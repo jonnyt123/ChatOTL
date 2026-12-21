@@ -513,6 +513,7 @@ export default function ChatPage() {
     replyId?: string;
   } = {}) {
     if (isLoading || fusionBusy) return;
+    cancelSpeech();
     const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     setError(null);
@@ -596,6 +597,7 @@ export default function ChatPage() {
 
   function newChat() {
     if (isLoading || fusionBusy) return;
+    cancelSpeech();
     historyRequestRef.current++;
     teamLaunchRef.current = null;
     setHistoryLoading(false);
