@@ -37,8 +37,21 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           source "$RUNNER_TEMP/venv/bin/activate"
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
-          python -m pip install numpy==2.3.5 safetensors==0.7.0 packaging==25.0 pyarrow==22.0.0
+          python -m pip install numpy==2.3.5 safetensors==0.7.0 packaging==25.0 pyarrow==22.0.0 PyYAML==6.0.3
           python -m pip check
+      - name: Validate workflow YAML and required job declarations
+        run: |
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+          for path in sorted(Path(".github/workflows").glob("*.yml")):
+              document = yaml.safe_load(path.read_text())
+              assert isinstance(document, dict), f"{path}: workflow must be a mapping"
+              assert "jobs" in document and isinstance(document["jobs"], dict), f"{path}: missing jobs mapping"
+              assert document["jobs"], f"{path}: empty jobs mapping"
+          print("Workflow YAML parsed; all workflow files declare jobs.")
+          PY
       - name: Run complete OTL Flash regression suite
         run: |
           source "$RUNNER_TEMP/venv/bin/activate"
