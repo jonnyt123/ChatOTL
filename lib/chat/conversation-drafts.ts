@@ -17,3 +17,19 @@ export function moveConversationDraft(drafts: ConversationDrafts, from: string, 
   if (!value) return drafts;
   return writeConversationDraft(writeConversationDraft(drafts,to,value),from,'');
 }
+/** Move drafts typed before the authenticated owner finished loading into that account's namespace. */
+export function rekeyConversationDrafts(drafts: ConversationDrafts, fromUserId: string | null, toUserId: string): ConversationDrafts {
+  if (fromUserId === toUserId) return drafts;
+  const next: Record<string, string> = {};
+  for (const [key, value] of Object.entries(drafts)) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(key); } catch { next[key] = value; continue; }
+    if (Array.isArray(parsed) && parsed.length === 2 && parsed[0] === fromUserId && (typeof parsed[1] === 'string' || parsed[1] === null)) {
+      next[conversationDraftKey(toUserId, parsed[1])] = value;
+    } else {
+      next[key] = value;
+    }
+  }
+  return next;
+}
+
