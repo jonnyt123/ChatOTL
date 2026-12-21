@@ -838,6 +838,9 @@ export default function ChatPage() {
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.conversation?.id) throw new Error(result?.error ?? 'Could not branch this conversation.');
       const branch = result.conversation as Conversation;
+      // Carry the in-progress composer draft into the new branch before
+      // selecting it; otherwise the selected conversation's empty draft wins.
+      setDrafts(current => moveConversationDraft(current, draftKey, conversationDraftKey(userId, branch.id)));
       setConversations((current) => [branch, ...current]);
       if (directionIndex === undefined && !revision) {
         await loadConversation(branch.id);
