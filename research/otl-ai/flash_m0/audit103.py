@@ -111,6 +111,10 @@ def run(folder,old_path,f92_path,f93_path,f95_path,held94,held95,held101,f101_pa
         if k in history101:
             for s in 'ab':
                 require(panel['seeds'][s]['scores']['parent']['pred']==history101[k]['seeds'][s]['scores']['parent']['pred'],'F101 parent prediction identity')
+        if k in history102:
+            require(all(panel[m]==history102[k][m] for m in ('labels','high')),'F102 historical identities')
+            for s in 'ab':
+                require(panel['seeds'][s]['scores']['parent']['pred']==history102[k]['seeds'][s]['scores']['parent']['pred'],'F102 parent prediction identity')
         if k not in OLD_NEW:require(all(panel[m]==recent[k][m] for m in ('labels','high')),'F93 identities')
         if k not in ('f92',*OLD_NEW):require(all(panel[m]==old[k][m] for m in ('labels','high')),'F91 identities')
         if k not in NEW:require(all(panel[m]==last[k][m] for m in ('labels','high')),'F94 identities')
