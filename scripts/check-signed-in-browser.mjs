@@ -1302,10 +1302,15 @@ try {
       assert.equal(importedRun.steps.at(-1).files.find(file=>file.path==='config.json').content,'{"enabled":true}');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
       console.log('Signed-in WebKit atomic text import passed at ' + viewport.width + 'px.');
+      const authenticatedUser = page.waitForResponse(response =>
+        new URL(response.url()).pathname === '/auth/v1/user' && response.status() === 200);
       await page.goto(appOrigin + '/chat');
+      await authenticatedUser;
       const composer = page.getByRole('textbox', { name: 'Chat message' });
       await composer.fill('Show formatted fixture');
+      assert.equal(await composer.inputValue(), 'Show formatted fixture');
       const sendFormatted = page.getByRole('button', { name: 'Send message', exact: true }).and(page.locator('button:enabled'));
+      await sendFormatted.waitFor();
       await sendFormatted.tap();
       const responseTable = page.getByRole('region', { name: 'Response table' });
       await responseTable.getByRole('columnheader', { name: 'Item', exact: true }).waitFor();
@@ -2308,11 +2313,22 @@ try {
     await page.getByRole('heading', { name: 'Idea: Harvest exchange', exact: true }).waitFor();
     await page.waitForFunction((id) => document.activeElement?.id === 'chat-ideas-' + id, harvestReply.id);
     assert.equal(await nextDirections.getByRole('button', { name: 'Create Pickup reminders', exact: true }).count(), 1);
+    assert.equal(await composer.inputValue(), '', 'A different conversation must not inherit the seasonal-listing draft.');
     await previousOptions.click();
     await page.getByText(laterChatMessage, { exact: true }).waitFor();
     await page.waitForFunction((id) => document.activeElement?.id === 'chat-ideas-' + id, ideaReply.id);
     assert.equal(await previousOptions.count(), 0);
-    assert.equal(await composer.inputValue(), 'Keep these notes while exploring.');
+    assert.equal(await composer.inputValue(), '', 'The original conversation must keep its own separate draft.');
+
+    const openIdeaConversation = async title => {
+      if (viewport.width < 768) await page.getByRole('button', { name: 'Open conversations', exact: true }).click();
+      await page.getByRole('button', { name: title, exact: true }).click();
+      await page.getByRole('heading', { name: title, exact: true }).waitFor();
+    };
+    await openIdeaConversation('Idea: Seasonal listings');
+    assert.equal(await composer.inputValue(), 'Keep these notes while exploring.', 'The draft must be restored when returning to its owning conversation.');
+    await openIdeaConversation(ideaChat.title);
+    assert.equal(await composer.inputValue(), '');
     assert.equal(await page.getByText(chosenChatPrompt, { exact: true }).count(), 0);
     await chatDirectionButtons.getByRole('button', { name: 'Create Plot planner', exact: true }).click();
     await page.getByText('Created a draft for the plot planner.', { exact: true }).waitFor();
