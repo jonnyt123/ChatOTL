@@ -203,16 +203,16 @@ jobs:
           echo "95814b2e2fcb5fb82495848dcc99d95ee9ab9cde60dc269e7698bce8d14a5f25  $RUNNER_TEMP/f100-identities.json" | sha256sum -c -
 
           f101lock=a042dbc43462884592525c866f350ce15aa932d0
-          test "$(git ls-remote origin refs/heads/research/flash101-reserved | cut -f1)" = "$f103lock"
-          git fetch --depth=1 origin "$f103lock"
-          printf 'source=b6c92d273fe25e3e53587c7d37c3c0bd569be99f\nrun=50668857159\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=575935017b8cd3bb49e4969de76e27dfe4da5f543f9da7297d18e94049c5e8d5\n' | cmp - <(git show "$f103lock:reservation.txt")
+          test "$(git ls-remote origin refs/heads/research/flash101-reserved | cut -f1)" = "$f101lock"
+          git fetch --depth=1 origin "$f101lock"
+          printf 'source=b6c92d273fe25e3e53587c7d37c3c0bd569be99f\nrun=50668857159\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=575935017b8cd3bb49e4969de76e27dfe4da5f543f9da7297d18e94049c5e8d5\n' | cmp - <(git show "$f101lock:reservation.txt")
           f101pin=7ca71e1e6f470c6173ea34433f8639c4342c0ebe
           test "$(git ls-remote origin refs/heads/research/flash101-train-50668857159 | cut -f1)" = "$f101pin"
           git fetch --depth=1 origin "$f101pin"
           f101folder=research/otl-ai/foundation101/training-output
           git archive "$f101pin" "$f101folder" | tar -xf - -C "$RUNNER_TEMP"
           (cd "$RUNNER_TEMP/$f101folder"; sha256sum -c SHA256SUMS)
-          test "$(cat "$RUNNER_TEMP/$f101folder/reservation.txt")" = "$f103lock"
+          test "$(cat "$RUNNER_TEMP/$f101folder/reservation.txt")" = "$f101lock"
           test "$(cat "$RUNNER_TEMP/$f101folder/source.txt")" = b6c92d273fe25e3e53587c7d37c3c0bd569be99f
           history101=10925a5189ed333babc37446db11a4ed7eabd63e
           test "$(git ls-remote origin refs/heads/research/flash101-audit-50668857159 | cut -f1)" = "$history101"
@@ -472,9 +472,9 @@ jobs:
           echo "95814b2e2fcb5fb82495848dcc99d95ee9ab9cde60dc269e7698bce8d14a5f25  $RUNNER_TEMP/f100-identities.json" | sha256sum -c -
 
           f101lock=a042dbc43462884592525c866f350ce15aa932d0
-          test "$(git ls-remote origin refs/heads/research/flash101-reserved | cut -f1)" = "$f103lock"
-          git fetch --depth=1 origin "$f103lock"
-          printf 'source=b6c92d273fe25e3e53587c7d37c3c0bd569be99f\nrun=50668857159\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=575935017b8cd3bb49e4969de76e27dfe4da5f543f9da7297d18e94049c5e8d5\n' | cmp - <(git show "$f103lock:reservation.txt")
+          test "$(git ls-remote origin refs/heads/research/flash101-reserved | cut -f1)" = "$f101lock"
+          git fetch --depth=1 origin "$f101lock"
+          printf 'source=b6c92d273fe25e3e53587c7d37c3c0bd569be99f\nrun=50668857159\narms=4\nprimary=2400\nreplay=32\npositions=17432576\ncpu_cap_s=3600\nmanifest=575935017b8cd3bb49e4969de76e27dfe4da5f543f9da7297d18e94049c5e8d5\n' | cmp - <(git show "$f101lock:reservation.txt")
           history101=10925a5189ed333babc37446db11a4ed7eabd63e
           test "$(git ls-remote origin refs/heads/research/flash101-audit-50668857159 | cut -f1)" = "$history101"
           git fetch --depth=1 origin "$history101"
