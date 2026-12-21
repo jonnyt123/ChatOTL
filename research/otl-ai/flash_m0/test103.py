@@ -62,6 +62,23 @@ class F103Objective(unittest.TestCase):
         self.assertTrue(torch.isfinite(loss))
         self.assertEqual(float(loss), 0.0)
 
+    def test_selector_uses_f102_and_f103_validation_but_no_test_panels(self):
+        from select103 import choose, KEYS
+        self.assertIn("f102_validation", KEYS)
+        self.assertIn("f103_validation", KEYS)
+        panel = {
+            "labels": "012",
+            "high": "111",
+            "seeds": {
+                seed: {"scores": {mode: {"pred": "012"} for mode in ("parent", "control", "neutral")}}
+                for seed in ("a", "b")
+            },
+        }
+        records = {key: panel for key in KEYS}
+        self.assertEqual(choose(records)["selected"], "parent")
+        with self.assertRaises(ValueError):
+            choose(dict(records, f103_test=panel))
+
 
 if __name__ == "__main__":
     unittest.main()
