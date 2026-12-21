@@ -1,5 +1,5 @@
 /** Dated, immutable research evidence. Not a production model registry. */
-export const researchDate = '2026-12-13';
+export const researchDate = '2026-12-21';
 export const researchDescription = 'Explore ChatOTL’s independently trained language models, neural architectures, evaluation results and limitations.';
 export const productionDisclosure = 'Live ChatOTL conversations currently use DeepSeek. Our in-house models are experimental and are not available in live chat.';
 export const researchRepo = 'https://github.com/jonnyt123/ChatOTL';
@@ -21,4 +21,18 @@ export const researchSources = {
   narrative: researchRepo + '/tree/2143531d4e53648913092d94d1dcd51d27b9b7ec/research/otl-ai/foundation45/quality-output',
   extraction: researchRepo + '/tree/18b867db6ac3ef5a312d4f1348d425553f8087b6/research/otl-ai/foundation47/route-output',
   native: researchRepo + '/blob/54529bdb2ef7e6a5a3c9e79edaf9afc3e6c25b45/research/otl-ai/foundation47/native-local-integrity.json',
+} as const;
+
+/** The latest completed experiment is not a promoted model checkpoint. */
+export const latestFoundationExperiment = {
+  id: 'foundation103',
+  name: 'Foundation103 confidence-calibration experiment',
+  completed: '2026-12-21',
+  runId: '50738333045',
+  trainingUpdates: 2432,
+  positions: 17432576,
+  selected: 'parent',
+  promoted: false,
+  outcome: 'The experiment completed, but the independent validation-only selector retained the parent checkpoint. No new model was promoted.',
+  evidence: 'https://github.com/jonnyt123/ChatOTL/tree/4bfb3226984b704cd87182b30589cb0796d07a27/research/otl-ai/foundation103/audit-output',
 } as const;
