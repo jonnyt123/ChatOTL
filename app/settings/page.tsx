@@ -287,7 +287,7 @@ export default function SettingsPage() {
               Automatically read AI responses aloud
             </label>
             <p id="auto-read-hint" className="text-sm text-slate-400">
-              ChatOTL will speak each new reply after it finishes generating, using the speech voice provided by your browser.
+              ChatOTL will speak each new reply after it finishes generating, using the speech voice provided by your browser. On iPhone and iPad, tap or type in the chat once after opening it to enable speech for that page.
             </p>
             {!autoReadResponsesAvailable && (
               <p id="auto-read-status" className="text-sm text-slate-400">Automatic read-aloud is unavailable until the latest settings migration is applied.</p>
