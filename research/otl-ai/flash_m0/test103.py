@@ -1,11 +1,13 @@
 """F103 regression: preserve empirical prevalence in the pair-flip objective."""
-import math
 import unittest
 
 import torch
 import torch.nn.functional as F
 
-from train102 import objective
+from train103 import objective, init
+
+
+from plan103 import LR, negative_weight, threshold
 
 
 class F103Objective(unittest.TestCase):
@@ -36,6 +38,29 @@ class F103Objective(unittest.TestCase):
         objective(logits, target, parent, clause_logits, clause_teacher, "neutral").backward()
         expected = torch.tensor([-0.1, 0.2, 0.2, -0.1, 0.2])
         self.assertTrue(torch.allclose(logits.grad, expected, atol=1e-6, rtol=0))
+
+    def test_weighted_loss_uses_zero_decision_threshold(self):
+        self.assertEqual(threshold("control"), 0.0)
+        self.assertEqual(threshold("neutral"), 0.0)
+        self.assertEqual(negative_weight("control"), 1.0)
+        self.assertEqual(negative_weight("neutral"), 2.0)
+
+    def test_initialization_and_optimizer_match_f103_contract(self):
+        for mode in ("control", "neutral"):
+            head, optimizer = init("a", mode)
+            self.assertAlmostEqual(float(head.pair[-1].bias), -1.0, places=6)
+            self.assertEqual(optimizer.param_groups[0]["lr"], LR)
+            self.assertEqual(LR, 0.0012)
+
+    def test_no_eligible_pairs_is_finite_zero(self):
+        logits = torch.zeros(3, requires_grad=True)
+        parent = torch.tensor([[3.0, 0.0, 0.0]] * 3)
+        target = torch.tensor([0, 1, 2])
+        clause = torch.zeros(3, requires_grad=True)
+        clause_teacher = parent.clone()
+        loss = objective(logits, target, parent, clause, clause_teacher, "neutral")
+        self.assertTrue(torch.isfinite(loss))
+        self.assertEqual(float(loss), 0.0)
 
 
 if __name__ == "__main__":
