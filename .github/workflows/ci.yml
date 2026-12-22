@@ -143,6 +143,29 @@ jobs:
 
           node scripts/check-workspace-postgrest.mjs
 
+  rls-policy-schema:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: chatotl-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify RLS policy and ownership regression fixture
+        env:
+          PGPASSWORD: chatotl-test
+        run: |
+          createdb -h 127.0.0.1 -U postgres chatotl_rls_test
+          psql -X -h 127.0.0.1 -U postgres -d chatotl_rls_test -v ON_ERROR_STOP=1 -f scripts/fixtures/check-rls-performance.sql
+
   mobile-webkit:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
