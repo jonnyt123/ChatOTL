@@ -1,4 +1,5 @@
 const retainedUtterances = new Set<SpeechSynthesisUtterance>();
+const MAX_SPEECH_CHUNK_LENGTH = 1800;
 
 function retainUtterance(utterance: SpeechSynthesisUtterance) {
   retainedUtterances.add(utterance);
@@ -28,6 +29,50 @@ export function speechTextFromReply(content: string): string {
     .trim();
 }
 
+export function splitSpeechText(text: string, maxChunkLength = MAX_SPEECH_CHUNK_LENGTH): string[] {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (!normalized) return [];
+  if (!Number.isInteger(maxChunkLength) || maxChunkLength < 2) {
+    throw new RangeError('Speech chunk length must be an integer of at least 2 characters.');
+  }
+
+  const chunks: string[] = [];
+  let remaining = normalized;
+
+  while (remaining.length > maxChunkLength) {
+    const minimumBoundary = Math.floor(maxChunkLength * 0.6);
+    let boundary = -1;
+
+    // Prefer ending a chunk at sentence punctuation, but avoid very short chunks.
+    for (let index = maxChunkLength; index >= minimumBoundary; index -= 1) {
+      if (/[.!?;:]/.test(remaining[index - 1] ?? '') && /\s/.test(remaining[index] ?? '')) {
+        boundary = index;
+        break;
+      }
+    }
+
+    // Otherwise split at a word boundary; only split a long unbroken token as a last resort.
+    if (boundary < 0) {
+      const whitespace = remaining.lastIndexOf(' ', maxChunkLength);
+      boundary = whitespace >= minimumBoundary ? whitespace : maxChunkLength;
+    }
+
+    // Never separate the two UTF-16 code units that represent a supplementary character.
+    const previousCodeUnit = remaining.charCodeAt(boundary - 1);
+    const nextCodeUnit = remaining.charCodeAt(boundary);
+    if (previousCodeUnit >= 0xd800 && previousCodeUnit <= 0xdbff &&
+        nextCodeUnit >= 0xdc00 && nextCodeUnit <= 0xdfff) {
+      boundary -= 1;
+    }
+
+    chunks.push(remaining.slice(0, boundary).trim());
+    remaining = remaining.slice(boundary).trimStart();
+  }
+
+  if (remaining) chunks.push(remaining);
+  return chunks;
+}
+
 export function unlockSpeechSynthesis(): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window) ||
       typeof SpeechSynthesisUtterance === 'undefined') return false;
@@ -35,11 +80,16 @@ export function unlockSpeechSynthesis(): boolean {
   // iOS Safari requires the first speech request to originate from a user gesture.
   // A silent primer unlocks later automatic replies for this page session.
   const primer = new SpeechSynthesisUtterance('');
-  primer.volume = 0;
-  primer.rate = 10;
-  retainUtterance(primer);
-  window.speechSynthesis.speak(primer);
-  return true;
+  try {
+    primer.volume = 0;
+    primer.rate = 10;
+    retainUtterance(primer);
+    window.speechSynthesis.speak(primer);
+    return true;
+  } catch {
+    retainedUtterances.delete(primer);
+    return false;
+  }
 }
 
 export function speakReply(content: string): boolean {
@@ -51,16 +101,33 @@ export function speakReply(content: string): boolean {
 
   // Queue instead of cancel-then-speak: Safari can discard a new utterance
   // when cancel() is called immediately before speak().
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = navigator.language || 'en-US';
-  retainUtterance(utterance);
-  window.speechSynthesis.speak(utterance);
-  return true;
+  const language = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-US';
+  const chunks = splitSpeechText(text);
+  for (const chunk of chunks) {
+    let utterance: SpeechSynthesisUtterance | null = null;
+    try {
+      utterance = new SpeechSynthesisUtterance(chunk);
+      utterance.lang = language;
+      retainUtterance(utterance);
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      if (utterance) retainedUtterances.delete(utterance);
+      // Speech is optional: a browser speech failure must not fail the chat reply.
+      return false;
+    }
+  }
+
+  return chunks.length > 0;
 }
 
 export function cancelSpeech(): void {
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
+  try {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  } catch {
+    // Still release retained utterances when a WebView speech service is unavailable.
+  } finally {
+    retainedUtterances.clear();
   }
-  retainedUtterances.clear();
 }
