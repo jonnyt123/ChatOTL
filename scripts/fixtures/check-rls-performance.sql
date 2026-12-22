@@ -150,7 +150,21 @@ BEGIN
   UPDATE public.conversations SET title='owner cannot rewrite another account'
     WHERE user_id='22222222-2222-4222-8222-222222222222';
   GET DIAGNOSTICS v_rows = ROW_COUNT;
-  IF v_rows <> 0 THEN RAISE EXCEPTION 'Owner gained cross-user UPDATE access'; END IF;
+  IF v_rows <> 0 THEN RAISE EXCEPTION 'Owner gained cross-user conversation UPDATE access'; END IF;
+  UPDATE public.messages SET content='owner cannot rewrite another account'
+    WHERE user_id='22222222-2222-4222-8222-222222222222';
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 0 THEN RAISE EXCEPTION 'Owner gained cross-user message UPDATE access'; END IF;
+  UPDATE public.prompt_presets SET name='owner cannot rewrite another account'
+    WHERE user_id='22222222-2222-4222-8222-222222222222';
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 0 THEN RAISE EXCEPTION 'Owner gained cross-user preset UPDATE access'; END IF;
+  BEGIN
+    INSERT INTO public.conversations(id,user_id,title)
+      VALUES (100,'22222222-2222-4222-8222-222222222222','forbidden owner insert');
+    RAISE EXCEPTION 'Owner inserted a conversation for another account';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   SELECT count(*) INTO v_count FROM public.messages;
   IF v_count <> 2 THEN RAISE EXCEPTION 'Owner message SELECT access changed'; END IF;
   SELECT count(*) INTO v_count FROM public.prompt_presets;
@@ -179,8 +193,8 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.context_fusions;
   IF v_count <> 1 THEN RAISE EXCEPTION 'Duplicate fusion policy removal changed row isolation'; END IF;
   BEGIN
-    INSERT INTO public.conversations(user_id,title)
-      VALUES ('11111111-1111-4111-8111-111111111111','forbidden');
+    INSERT INTO public.conversations(id,user_id,title)
+      VALUES (101,'11111111-1111-4111-8111-111111111111','forbidden');
     RAISE EXCEPTION 'User inserted a conversation for another account';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
