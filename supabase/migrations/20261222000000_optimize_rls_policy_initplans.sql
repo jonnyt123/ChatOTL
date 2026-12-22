@@ -104,7 +104,7 @@ BEGIN
     next_check := policy_row.with_check;
 
     IF next_qual IS NOT NULL
-       AND next_qual !~* '\\(\\s*select\\s+auth\\.uid\\(\\)' THEN
+       AND position('select auth.uid()' in lower(next_qual)) = 0 THEN
       next_qual := replace(next_qual, 'auth.uid()', '(select auth.uid())');
       next_qual := replace(
         next_qual,
@@ -114,7 +114,7 @@ BEGIN
     END IF;
 
     IF next_check IS NOT NULL
-       AND next_check !~* '\\(\\s*select\\s+auth\\.uid\\(\\)' THEN
+       AND position('select auth.uid()' in lower(next_check)) = 0 THEN
       next_check := replace(next_check, 'auth.uid()', '(select auth.uid())');
       next_check := replace(
         next_check,
