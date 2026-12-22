@@ -99,7 +99,7 @@ INSERT INTO public.prompt_presets(user_id,name) VALUES
   ('11111111-1111-4111-8111-111111111111','owner preset'),
   ('22222222-2222-4222-8222-222222222222','user preset');
 
-\i ../../supabase/migrations/20261222000000_optimize_rls_policy_initplans.sql
+\ir ../../supabase/migrations/20261222000000_optimize_rls_policy_initplans.sql
 
 DO $catalog_checks$
 DECLARE v_count integer;
@@ -108,9 +108,9 @@ BEGIN
   FROM pg_policies
   WHERE schemaname = 'public'
     AND (
-      (qual IS NOT NULL AND qual ~ 'auth\\.uid\\(\\)' AND qual !~* '\\(\\s*select\\s+auth\\.uid\\(\\)')
+      (qual IS NOT NULL AND position('auth.uid()' in lower(qual)) > 0 AND position('select auth.uid()' in lower(qual)) = 0)
       OR
-      (with_check IS NOT NULL AND with_check ~ 'auth\\.uid\\(\\)' AND with_check !~* '\\(\\s*select\\s+auth\\.uid\\(\\)')
+      (with_check IS NOT NULL AND position('auth.uid()' in lower(with_check)) > 0 AND position('select auth.uid()' in lower(with_check)) = 0)
     );
   IF v_count <> 0 THEN RAISE EXCEPTION 'Found % RLS policies with per-row auth.uid() calls', v_count; END IF;
 
