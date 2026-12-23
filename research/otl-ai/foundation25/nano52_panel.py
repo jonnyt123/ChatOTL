@@ -1,4 +1,4 @@
-""""Prepare a new multi-author Nano qualification candidate panel.
+"""Prepare a new multi-author Nano qualification candidate panel.
 
 No model is loaded, scored, trained, or selected. Outputs are candidate-only.
 The panel must pass independent rights, leakage, and human review before final use.
@@ -100,27 +100,27 @@ def main():
         edition_url = f"https://www.gutenberg.org/cache/epub/{book_id}/pg{book_id}.txt"
         raw = fetch(edition_url)
         text = raw.decode("utf-8-sig").replace("\r\n", "\n")
-        start = re.search(r"(?im)^\\*\\*\\* START OF (?:THIS|THE) PROJECT GUTENBERG EBOOK.*\\*\\*\\*\\s*$", text)
-        end = re.search(r"(?im)^\\*\\*\\* END OF (?:THIS|THE) PROJECT GUTENBERG EBOOK.*\\*\\*\\*\\s*$", text)
+        start = re.search(r"(?im)^\*\*\* START OF (?:THIS|THE) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", text)
+        end = re.search(r"(?im)^\*\*\* END OF (?:THIS|THE) PROJECT GUTENBERG EBOOK.*\*\*\*\s*$", text)
         assert start and end and start.end() < end.start(), book_id
         body = text[start.end():end.start()].strip()
         assert len(words(body)) > 8000, book_id
 
         # Segment complete prose paragraphs into bounded passage candidates.
-        paragraphs = re.split(r"\\n\\s*\\n", body)
+        paragraphs = re.split(r"\n\s*\n", body)
         buffer = []
         buffered_words = 0
         first_row = len(rows)
 
         def emit():
             nonlocal buffer, buffered_words
-            passage = "\\n\\n".join(buffer).strip()
+            passage = "\n\n".join(buffer).strip()
             buffer = []
             buffered_words = 0
             tokens = words(passage)
             if not 65 <= len(tokens) <= 240:
                 return
-            if len(re.findall(r"[.!?](?:[\"']|\\s|$)", passage)) < 2:
+            if len(re.findall(r"[.!?](?:[\"']|\s|$)", passage)) < 2:
                 return
             normalized = hashlib.sha256(" ".join(tokens).encode()).hexdigest()
             if normalized in seen:
@@ -215,8 +215,8 @@ def main():
                 assert pathlib.Path(name).name == name and digest(directory / name) == expected
             benchmark = json.loads((directory / "benchmark.json").read_text())
             count = 0
-            for text in cases(benchmark):
-                tokens = words(text)
+            for item in cases(benchmark):
+                tokens = words(item)
                 if tokens:
                     total += 1
                     count += 1
@@ -233,12 +233,12 @@ def main():
             "residual_documents": [row["text"] for row in residual],
             "rehearsal_prompts": [row["prompt"] for row in blind],
             "rehearsal_completions": [output["completion"] for row in blind for output in row["outputs"]],
-            "rehearsal_prompt_completion": [row["prompt"] + "\\n" + output["completion"] for row in blind for output in row["outputs"]],
+            "rehearsal_prompt_completion": [row["prompt"] + "\n" + output["completion"] for row in blind for output in row["outputs"]],
         }
         for name, texts in sets.items():
             count = 0
-            for text in texts:
-                tokens = words(text)
+            for item in texts:
+                tokens = words(item)
                 if tokens:
                     total += 1
                     count += 1
@@ -259,7 +259,7 @@ def main():
     eligible = [row for row in rows if row["id"] not in rejected]
     chosen = select_round_robin(eligible)
     (out / "candidate-panel.jsonl").write_text(
-        "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in chosen),
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in chosen),
         encoding="utf-8",
     )
 
@@ -288,9 +288,9 @@ def main():
         "actual_updates": 0,
         "promotion": "blocked",
     }
-    (out / "manifest.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    (out / "manifest.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (out / "SHA256SUMS").write_text(
-        "".join(f"{digest(path)}  {path.name}\\n" for path in sorted(out.iterdir())),
+        "".join(f"{digest(path)}  {path.name}\n" for path in sorted(out.iterdir())),
         encoding="utf-8",
     )
     print("NANO52_PANEL_RESULT", json.dumps(report), flush=True)
