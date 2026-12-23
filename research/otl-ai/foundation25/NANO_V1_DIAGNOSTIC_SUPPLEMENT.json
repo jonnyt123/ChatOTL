@@ -64,5 +64,38 @@
     "production_approved": false,
     "training_updates": 0,
     "checkpoint_modified": false
+  },
+  "termination_boundary_diagnostic": {
+    "source": "Frozen Foundation47 step-492640 benchmark; reused research holdout, diagnostic only",
+    "benchmark_sha256": "8299323a0d89705dea0297bada60490ceccc1c293990652a232f2cae8b614936",
+    "documents": 511,
+    "mean_eos_probability_at_natural_document_end": {
+      "parent": 0.28174305566268404,
+      "candidate_fp32": 0.2494903136075306,
+      "candidate_stored_int8": 0.273372322163511
+    },
+    "mean_eos_probability_at_internal_boundary": {
+      "parent": 0.0009988601032792036,
+      "candidate_fp32": 0.0006474553232446232,
+      "candidate_stored_int8": 0.000834585072208637
+    },
+    "candidate_true_end_probability_exceeds_internal": {
+      "correct_pairs": 507,
+      "total_pairs": 511
+    },
+    "interpretation": [
+      "The frozen model is not simply failing to recognize document boundaries: on this reused 511-document diagnostic, its EOS probability was higher at the natural document end than at a matched internal boundary for 507/511 documents.",
+      "Absolute EOS probability at a true document end is still only about 24.9% for FP32 and 27.3% for stored INT8. Relative boundary discrimination is strong, but absolute termination calibration is too weak for the 95% generation gate.",
+      "The inference path explicitly checks token ID 259 (EOS), does not mask it, and the training corpus encodes each document as BOS + text + EOS. This makes an obvious tokenizer-ID or EOS-mask mismatch less likely, but does not prove the entire inference path is bug-free.",
+      "The current ending-batch trainer includes one true-end row and one near-end negative row per eight-row batch, and uses such batches 25% of the time. That supervision exists, but the frozen candidate still failed the output termination diagnostic.",
+      "The remaining cause may involve weak calibration, prompt/task distribution shift, sampling, or a combination. These are hypotheses, not isolated root-cause findings."
+    ],
+    "qualification_effect": {
+      "eos_gate": "failed_on_reused_diagnostic_only",
+      "95_percent_final_generation_gate": "not_established",
+      "v1_training_budget": "closed",
+      "fresh_successor_experiment_required_for_training_changes": true,
+      "production_approved": false
+    }
   }
 }
