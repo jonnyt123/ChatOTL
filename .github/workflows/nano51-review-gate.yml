@@ -1,0 +1,53 @@
+name: OTL Nano frozen v1 independent-review preflight
+on:
+  push:
+    branches: [research/nano51-independent-qualification]
+    paths:
+      - .github/workflows/nano51-review-gate.yml
+      - research/otl-ai/foundation25/nano51_review_gate.py
+      - research/otl-ai/foundation25/test_nano51_review_gate.py
+      - research/otl-ai/foundation25/nano51-independent-review.json
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch exact retained review inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nano51/panel-root" "$RUNNER_TEMP/nano51/inputs-root" "$RUNNER_TEMP/nano51/checkpoint-root"
+          git fetch --depth=1 origin refs/heads/research/nano49-panel-49183812628:refs/remotes/origin/nano49-panel
+          git archive refs/remotes/origin/nano49-panel research/otl-ai/foundation49/panel-output | tar -x -C "$RUNNER_TEMP/nano51/panel-root"
+          git fetch --depth=1 origin refs/heads/research/nano50-inputs-49185101856:refs/remotes/origin/nano50-inputs
+          git archive refs/remotes/origin/nano50-inputs research/otl-ai/foundation50/inputs-output | tar -x -C "$RUNNER_TEMP/nano51/inputs-root"
+          git fetch --depth=1 origin 0b62589cd92bd558bdcf8e5466943f7248a9d5a1
+          git archive 0b62589cd92bd558bdcf8e5466943f7248a9d5a1 research/otl-ai/foundation47/wide-output | tar -x -C "$RUNNER_TEMP/nano51/checkpoint-root"
+      - name: Run deterministic validator tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/foundation25
+          python -m py_compile nano51_review_gate.py test_nano51_review_gate.py
+          python -m unittest -v test_nano51_review_gate.py
+      - name: Verify frozen candidate review gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          review_args=()
+          review_file=research/otl-ai/foundation25/nano51-independent-review.json
+          if [[ -f "$review_file" ]]; then review_args+=(--review "$review_file"); fi
+          python research/otl-ai/foundation25/nano51_review_gate.py \
+            --panel-dir "$RUNNER_TEMP/nano51/panel-root/research/otl-ai/foundation49/panel-output" \
+            --inputs-dir "$RUNNER_TEMP/nano51/inputs-root/research/otl-ai/foundation50/inputs-output" \
+            --frozen research/otl-ai/NANO_V1_FROZEN.json \
+            --disposition research/otl-ai/NANO_V1_DISPOSITION.json \
+            --tokenizer research/otl-ai/foundation12/tokenizer-extension.json \
+            --checkpoint-dir "$RUNNER_TEMP/nano51/checkpoint-root/research/otl-ai/foundation47/wide-output" \
+            --out "$RUNNER_TEMP/nano51/report.json" \
+            "${review_args[@]}"
+          cat "$RUNNER_TEMP/nano51/report.json" >> "$GITHUB_STEP_SUMMARY"
