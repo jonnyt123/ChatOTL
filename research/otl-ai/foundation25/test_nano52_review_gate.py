@@ -46,7 +46,7 @@ class Nano52ReviewGateTests(unittest.TestCase):
             rows.append({
                 "id": index + 1, "source_book": source_id, "source_author": f"Author {source_id}",
                 "text": text, "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
-                "normalized_sha256": hashlib.sha256(" ".join(__import__("re").findall(r"[^\\W_]+(?:'[^\\W_]+)*", text.lower())).encode()).hexdigest(),
+                "normalized_sha256": hashlib.sha256(" ".join(__import__("re").findall(r"[^\W_]+(?:'[^\W_]+)*", text.lower())).encode()).hexdigest(),
             })
         (self.panel / "candidate-panel.jsonl").write_text(
             "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8"
