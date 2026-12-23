@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import re
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,12 @@ EXPECTED_PASSAGES = 512
 EXPECTED_WORKS = 10
 EXPECTED_AUTHORS = 10
 HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+WORDS_RE = re.compile(r"[^\\W_]+(?:'[^\\W_]+)*")
+
+
+def normalized_text_hash(value: str) -> str:
+    tokens = WORDS_RE.findall(unicodedata.normalize("NFKC", value).lower().replace("’", "'"))
+    return hashlib.sha256(" ".join(tokens).encode("utf-8")).hexdigest()
 
 
 class PanelError(ValueError):
@@ -178,6 +185,10 @@ def inspect(panel_dir: Path, review_path: Path | None = None) -> dict[str, Any]:
             raise PanelError(f"Source metadata checksum differs from manifest: {source_id}")
         if not nonempty(source.get("title")) or not nonempty(source.get("author")):
             raise PanelError(f"Source title/author missing: {source_id}")
+        if type(source.get("original_publication_year")) is not int or source["original_publication_year"] > 1930:
+            raise PanelError(f"Candidate source fails the pre-1931 publication screen: {source_id}")
+        if type(source.get("author_death_year")) is not int or source["author_death_year"] > 1955:
+            raise PanelError(f"Candidate source fails the pre-1956 author-death screen: {source_id}")
         if not nonempty(source.get("edition_url")) or not nonempty(source.get("metadata_url")):
             raise PanelError(f"Source URL missing: {source_id}")
 
@@ -211,6 +222,11 @@ def inspect(panel_dir: Path, review_path: Path | None = None) -> dict[str, Any]:
             raise PanelError(f"Passage text is empty: {row_id}")
         if hashlib.sha256(text.encode("utf-8")).hexdigest() != row.get("text_sha256"):
             raise PanelError(f"Passage text hash mismatch: {row_id}")
+        word_count = len(WORDS_RE.findall(unicodedata.normalize("NFKC", text).lower().replace("’", "'")))
+        if not 65 <= word_count <= 240:
+            raise PanelError(f"Passage word count outside 65-240 range: {row_id}")
+        if normalized_text_hash(text) != row.get("normalized_sha256"):
+            raise PanelError(f"Passage normalized-text hash mismatch: {row_id}")
         normalized = row.get("normalized_sha256")
         if not isinstance(normalized, str) or not HASH_RE.fullmatch(normalized) or normalized in normalized_hashes:
             raise PanelError(f"Passage normalized hash missing or duplicated: {row_id}")
