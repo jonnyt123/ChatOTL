@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "model": "OTL Nano v1.0 frozen candidate",
+  "candidate": {
+    "commit": "0b62589cd92bd558bdcf8e5466943f7248a9d5a1",
+    "step": 492640,
+    "path": "foundation47/wide-output"
+  },
+  "diagnostic": {
+    "run_id": 49185101856,
+    "artifact_branch": "research/nano50-diagnostic-49185101856",
+    "execution_source_commit": "ba4b904978f7676f325da3ff8046764d3fd3da2b",
+    "benchmark_sha256": "4f704cf35486b780e533cf486e636554f601f3dc863fc6f55470df6f3c1b5a4b",
+    "scope": "Reused 705-document regression material, 256 previously used narrative cases and 100 previously used prompt candidates. No final qualification score is credited.",
+    "runtime": {
+      "torch": "2.10.0+cpu",
+      "threads": 4,
+      "combined_process_peak_rss_kib": 474252
+    },
+    "models": {
+      "prior": {
+        "token_weighted_perplexity": 3.0155092455961503,
+        "bits_per_utf8_byte": 1.01772108801131,
+        "narrative_both_correct": 138,
+        "narrative_total": 256,
+        "generation_prompts": 100,
+        "eos_terminated": 13,
+        "generation_human_review": "not_reviewed"
+      },
+      "candidate_fp32": {
+        "token_weighted_perplexity": 3.0084376599894247,
+        "bits_per_utf8_byte": 1.015556294117599,
+        "narrative_both_correct": 145,
+        "narrative_total": 256,
+        "generation_prompts": 100,
+        "eos_terminated": 6,
+        "generation_human_review": "not_reviewed"
+      },
+      "candidate_stored_int8": {
+        "token_weighted_perplexity": 3.0144477928385873,
+        "bits_per_utf8_byte": 1.0173964740883708,
+        "narrative_both_correct": 146,
+        "narrative_total": 256,
+        "generation_prompts": 100,
+        "eos_terminated": 8,
+        "generation_human_review": "not_reviewed"
+      }
+    }
+  },
+  "interpretation": [
+    "The FP32 candidate is slightly better than the parent on this reused diagnostic perplexity panel, but this is not fresh independent language-prediction evidence.",
+    "The reused narrative diagnostic remains below the v1 charter's 65% both-correct threshold; it cannot establish the final narrative gate.",
+    "Only 6 of 100 candidate FP32 generations and 8 of 100 stored-INT8 generations emitted EOS on this reused prompt panel. This is a serious response-termination risk signal, not a final-test result.",
+    "The stored-INT8 diagnostic perplexity is close to FP32, but generation and narrative acceptance remain unreviewed and no native INT8 execution claim is made."
+  ],
+  "qualification_effect": {
+    "fresh_language_prediction": "not_established",
+    "fresh_narrative": "not_established",
+    "human_generation_acceptance": "not_established",
+    "final_termination": "not_established",
+    "final_quantization": "not_established",
+    "rights_and_provenance": "blocked_pending_independent_review",
+    "release_qualified": false,
+    "production_approved": false,
+    "training_updates": 0,
+    "checkpoint_modified": false
+  }
+}
