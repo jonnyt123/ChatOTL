@@ -68,6 +68,21 @@ def select_round_robin(rows, specs=SPECS, count=PANEL_SIZE, seed=SEED):
     return chosen
 
 
+
+
+def verify_output_directory(directory, digest):
+    """Verify every retained artifact against its pinned SHA-256 inventory."""
+    sums = directory / "SHA256SUMS"
+    if not sums.is_file():
+        raise ValueError(f"Missing SHA256SUMS: {directory}")
+    verified = {}
+    for line_number, line in enumerate(sums.read_text(encoding="utf-8").splitlines(), 1):
+        expected, name = line.split("  ", 1)
+        if pathlib.Path(name).name != name or name in verified or digest(directory / name) != expected:
+            raise ValueError(f"Invalid retained artifact at {directory}:{line_number}")
+        verified[name] = expected
+    return verified
+
 def main():
     from diverse43 import fetch, words, acquire, segments, write, digest, ROOT
     from reconcile45 import cases
@@ -84,6 +99,41 @@ def main():
     oldmeta = json.loads((old / "manifest.json").read_text())
     prior_source_ids = {item["id"] for item in oldmeta["sources"]}
     assert not ({item[0] for item in SPECS} & prior_source_ids)
+
+    # Screen directly against the prior Nano50 candidate panel and its prompt set.
+    # These are not final tests, but cross-panel overlap should still be excluded.
+    nano50_panel = root / "foundation49/panel-output"
+    nano50_inputs = root / "foundation50/inputs-output"
+    nano50_panel_hashes = verify_output_directory(nano50_panel, digest)
+    nano50_input_hashes = verify_output_directory(nano50_inputs, digest)
+    nano50_panel_manifest = json.loads((nano50_panel / "manifest.json").read_text())
+    nano50_input_manifest = json.loads((nano50_inputs / "manifest.json").read_text())
+    assert nano50_panel_manifest["selected_passages"] == 512
+    assert nano50_panel_manifest["training_admission"] == 0
+    assert nano50_panel_manifest["final_evaluation_admission"] == 0
+    assert nano50_panel_manifest["historical_clearance_complete"] is False
+    assert nano50_input_manifest["passages"] == 512
+    assert nano50_input_manifest["narrative_triplets"] == 256
+    assert nano50_input_manifest["generation_prompts"] == 100
+    assert nano50_input_manifest["panel_sha256"] == nano50_panel_hashes["candidate-panel.jsonl"]
+    assert nano50_input_manifest["final_evaluation_admission"] == 0
+    assert nano50_input_manifest["actual_updates"] == 0
+    assert nano50_input_manifest["scores_computed"] is False
+    assert nano50_input_manifest["promotion"] == "blocked"
+    nano50_passages = [
+        json.loads(line)
+        for line in (nano50_panel / "candidate-panel.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(nano50_passages) == 512 and len({row["id"] for row in nano50_passages}) == 512
+    assert len({row["normalized_sha256"] for row in nano50_passages}) == 512
+    assert all(isinstance(row.get("text"), str) and row["text"].strip() for row in nano50_passages)
+    nano50_prompts = json.loads((nano50_inputs / "generation-candidates.json").read_text())
+    assert len(nano50_prompts) == 100
+    assert len({item["id"] for item in nano50_prompts}) == 100
+    assert len({item["prompt"] for item in nano50_prompts}) == 100
+    assert all(isinstance(item.get("prompt"), str) and item["prompt"].strip() and item.get("requires_ending") is True for item in nano50_prompts)
+    assert "generation-candidates.json" in nano50_input_hashes
 
     seen = set()
     rows = []
@@ -208,6 +258,13 @@ def main():
             write(stream, total, [vocab.get(token, 0) for token in words(row["text"])])
         comparison_counts["prior_quarantine"] = len(quarantined)
 
+        for row in nano50_passages:
+            tokens = words(row["text"])
+            if tokens:
+                total += 1
+                write(stream, total, [vocab.get(token, 0) for token in tokens])
+        comparison_counts["nano50_candidate_passages"] = len(nano50_passages)
+
         for relative in ("foundation45/quality-output", "foundation47/route-output", "foundation48/nano-rehearsal-output"):
             directory = root / relative
             for line in (directory / "SHA256SUMS").read_text().splitlines():
@@ -244,6 +301,16 @@ def main():
                     count += 1
                     write(stream, total, [vocab.get(token, 0) for token in tokens])
             comparison_counts[name] = count
+
+        prompt_count = 0
+        for item in nano50_prompts:
+            tokens = words(item["prompt"])
+            if tokens:
+                total += 1
+                prompt_count += 1
+                write(stream, total, [vocab.get(token, 0) for token in tokens])
+        comparison_counts["nano50_generation_prompts"] = prompt_count
+        comparison_counts["nano50_narrative_triplets_source_covered_by_passages"] = 256
 
     cpp = (ROOT / "foundation25/diverse31.cpp").read_text()
     cpp = cpp.replace("../foundation13/audit.cpp", str(ROOT / "foundation13/audit.cpp"))
