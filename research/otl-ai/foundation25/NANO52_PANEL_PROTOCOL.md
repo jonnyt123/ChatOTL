@@ -34,6 +34,7 @@ The script:
 - checks the previously quarantined source panel;
 - checks prior Foundation45/47/48 model evaluation material;
 - adds the retained 705 residual official records and all 100 prior rehearsal prompts, 300 completions, and paired prompt/completion records;
+- records the cross-panel comparison counts separately so later reviewers can reproduce exactly which candidate pools were screened;
 - uses the existing exact-passage and five-token-shingle near-duplicate scanner;
 - selects 512 candidates with deterministic round-robin selection across the ten source works, without model scoring.
 
