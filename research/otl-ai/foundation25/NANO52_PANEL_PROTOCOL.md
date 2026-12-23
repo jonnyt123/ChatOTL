@@ -15,7 +15,7 @@ The workflow acquires the original English text editions from Project Gutenberg 
 | 55 | The Wonderful Wizard of Oz | L. Frank Baum | 1900 | 1919 |
 | 113 | The Secret Garden | Frances Hodgson Burnett | 1911 | 1924 |
 | 45 | Anne of Green Gables | L. M. Montgomery | 1908 | 1942 |
-| 14838 | The Tale of Peter Rabbit | Beatrix Potter | 1902 | 1943 |
+| 514 | Little Women | Louisa May Alcott | 1868 | 1888 |
 | 289 | The Wind in the Willows | Kenneth Grahame | 1908 | 1932 |
 | 1874 | The Railway Children | E. Nesbit | 1906 | 1924 |
 | 1661 | The Adventures of Sherlock Holmes | Arthur Conan Doyle | 1892 | 1930 |
