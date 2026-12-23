@@ -20,7 +20,7 @@ EXPECTED_PASSAGES = 512
 EXPECTED_WORKS = 10
 EXPECTED_AUTHORS = 10
 HASH_RE = re.compile(r"^[0-9a-f]{64}$")
-WORDS_RE = re.compile(r"[^\\W_]+(?:'[^\\W_]+)*")
+WORDS_RE = re.compile(r"[^\W_]+(?:'[^\W_]+)*")
 
 
 def normalized_text_hash(value: str) -> str:
