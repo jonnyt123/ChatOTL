@@ -34,6 +34,7 @@ class Nano52ReviewGateTests(unittest.TestCase):
             (self.panel / meta).write_text(f"metadata edition {source_id}", encoding="utf-8")
             sources.append({
                 "id": source_id, "title": f"Work {source_id}", "author": f"Author {source_id}",
+                "original_publication_year": 1900, "author_death_year": 1920,
                 "edition_url": f"https://example.test/edition/{source_id}",
                 "metadata_url": f"https://example.test/metadata/{source_id}",
                 "source_sha256": hashlib.sha256((self.panel / raw).read_bytes()).hexdigest(),
