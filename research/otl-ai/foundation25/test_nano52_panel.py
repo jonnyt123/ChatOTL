@@ -1,4 +1,4 @@
-""""Offline tests for Nano52's deterministic panel selection and source ledger."""
+"""Offline tests for Nano52's deterministic panel selection and source ledger."""
 import unittest
 
 from nano52_panel import SPECS, PANEL_SIZE, validate_specs, select_round_robin
