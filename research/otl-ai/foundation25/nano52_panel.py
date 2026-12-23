@@ -17,7 +17,7 @@ SPECS = (
     (55, "The Wonderful Wizard of Oz", "Baum", 1900, 1919),
     (113, "The Secret Garden", "Burnett", 1911, 1924),
     (45, "Anne of Green Gables", "Montgomery", 1908, 1942),
-    (14838, "The Tale of Peter Rabbit", "Potter", 1902, 1943),
+    (514, "Little Women", "Alcott", 1868, 1888),
     (289, "The Wind in the Willows", "Grahame", 1908, 1932),
     (1874, "The Railway Children", "Nesbit", 1906, 1924),
     (1661, "The Adventures of Sherlock Holmes", "Doyle", 1892, 1930),
