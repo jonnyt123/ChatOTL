@@ -1,5 +1,12 @@
 name: OTL Nano frozen v1 independent-review preflight
 on:
+  pull_request:
+    branches: [research/otl-models]
+    paths:
+      - .github/workflows/nano51-review-gate.yml
+      - research/otl-ai/foundation25/nano51_review_gate.py
+      - research/otl-ai/foundation25/test_nano51_review_gate.py
+      - research/otl-ai/foundation25/nano51-independent-review.json
   push:
     branches: [research/nano51-independent-qualification]
     paths:
