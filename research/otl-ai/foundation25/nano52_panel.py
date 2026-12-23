@@ -11,9 +11,6 @@ import re
 import subprocess
 import sys
 
-from diverse43 import fetch, words, acquire, segments, write, digest, ROOT
-from reconcile45 import cases
-
 # Original-language text editions only. Publication and death dates are
 # provenance signals, not a legal opinion or an automatic rights clearance.
 SPECS = (
@@ -72,6 +69,9 @@ def select_round_robin(rows, specs=SPECS, count=PANEL_SIZE, seed=SEED):
 
 
 def main():
+    from diverse43 import fetch, words, acquire, segments, write, digest, ROOT
+    from reconcile45 import cases
+
     validate_specs()
     root, work, out = map(pathlib.Path, sys.argv[1:])
     work.mkdir(parents=True, exist_ok=False)
