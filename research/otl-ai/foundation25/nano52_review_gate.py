@@ -262,6 +262,49 @@ def inspect(panel_dir: Path, review_path: Path | None = None) -> dict[str, Any]:
             raise PanelError("Independent review record must be a JSON object")
         blockers = validate_review(review, review_hashes, {int(value) for value in source_ids})
 
+    review_template = {
+        "schema_version": 1,
+        "signed_at_utc": "REPLACE_WITH_REVIEW_TIMESTAMP",
+        "reviewer": {
+            "full_name": "REPLACE",
+            "affiliation": "REPLACE",
+            "public_profile_url": "https://REPLACE",
+            "independent_from_development": False,
+            "conflicts_disclosed": False,
+            "identity_verified_by_owner": False,
+        },
+        "reviewed_artifact_hashes": review_hashes,
+        "rights_review": {
+            "complete": False,
+            "sources": [
+                {
+                    "id": source["id"],
+                    "decision": "pending",
+                    "jurisdictions_reviewed": [],
+                    "evidence_urls": [],
+                    "basis": "",
+                    "edition_specific_material_reviewed": False,
+                }
+                for source in sources
+            ],
+        },
+        "leakage_review": {
+            "tinystories_train_checked": False,
+            "tinystories_validation_checked": False,
+            "prior_quarantine_checked": False,
+            "prior_nano50_panel_and_prompts_checked": False,
+            "prior_model_evaluation_checked": False,
+            "prior_rehearsal_prompts_and_outputs_checked": False,
+            "customer_data_absent": False,
+        },
+        "panel_review": {
+            "all_ten_sources_reviewed": False,
+            "passage_quality_approved": False,
+            "source_balance_approved": False,
+            "overlap_report_approved": False,
+        },
+    }
+
     return {
         "schema_version": 1,
         "model": "OTL Nano v1.0 frozen candidate / Nano52 evaluation panel",
@@ -274,6 +317,7 @@ def inspect(panel_dir: Path, review_path: Path | None = None) -> dict[str, Any]:
         "rejected_candidate_passages": rejected_count,
         "comparison_records": manifest["total_comparison_records"],
         "review_blockers": sorted(set(blockers)),
+        "review_record_template": review_template,
         "training_admission": 0,
         "final_evaluation_admission": 0,
         "scoring_performed": False,
@@ -292,6 +336,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--panel-dir", type=Path, required=True)
     parser.add_argument("--review", type=Path)
+    parser.add_argument("--template-out", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     try:
@@ -314,6 +359,9 @@ def main() -> int:
         return 2
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    if args.template_out and "review_record_template" in result:
+        args.template_out.parent.mkdir(parents=True, exist_ok=True)
+        args.template_out.write_text(json.dumps(result["review_record_template"], indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2), flush=True)
     return 0
 
