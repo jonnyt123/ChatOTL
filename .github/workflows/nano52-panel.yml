@@ -85,7 +85,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           commit=$(printf 'research(nano52): immutable multi-author panel output [skip ci]\n' | git commit-tree "$tree")
           unset GIT_INDEX_FILE
-          result_branch=research/nano52-panel-\${GITHUB_RUN_ID}
+          result_branch=research/nano52-panel-${GITHUB_RUN_ID}
           git push origin "$commit:refs/heads/$result_branch"
           test "$(git ls-remote --heads origin "refs/heads/$result_branch" | cut -f1)" = "$commit"
           printf 'NANO52_RETAINED %s %s\n' "$commit" "$result_branch"
