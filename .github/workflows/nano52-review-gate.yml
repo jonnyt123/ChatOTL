@@ -1,0 +1,57 @@
+name: OTL Nano52 independent review gate
+on:
+  push:
+    branches: [research/nano52-multiauthor-panel]
+    paths:
+      - .github/workflows/nano52-review-gate.yml
+      - research/otl-ai/foundation25/nano52_review_gate.py
+      - research/otl-ai/foundation25/test_nano52_review_gate.py
+      - research/otl-ai/foundation52/nano52-independent-review.json
+  pull_request:
+    branches: [research/otl-models]
+    paths:
+      - .github/workflows/nano52-review-gate.yml
+      - research/otl-ai/foundation25/nano52_review_gate.py
+      - research/otl-ai/foundation25/test_nano52_review_gate.py
+      - research/otl-ai/foundation52/nano52-independent-review.json
+permissions:
+  contents: read
+jobs:
+  review-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout review-gate code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch immutable Nano52 panel commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nano52-panel-root"
+          git fetch --depth=1 origin 699f4b7bb7c0e52c7783f708b3415764bbf2a691
+          git archive 699f4b7bb7c0e52c7783f708b3415764bbf2a691 research/otl-ai/foundation52/panel-output | tar -x -C "$RUNNER_TEMP/nano52-panel-root"
+      - name: Run review-gate unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/otl-ai/foundation25
+          python -m py_compile nano52_review_gate.py test_nano52_review_gate.py
+          python -m unittest -v test_nano52_review_gate.py
+      - name: Validate immutable candidate and generate reviewer template
+        shell: bash
+        run: |
+          set -euo pipefail
+          review_file=research/otl-ai/foundation52/nano52-independent-review.json
+          if [[ -f "$review_file" ]]; then
+            python research/otl-ai/foundation25/nano52_review_gate.py --panel-dir "$RUNNER_TEMP/nano52-panel-root/research/otl-ai/foundation52/panel-output" --review "$review_file" --out "$RUNNER_TEMP/nano52-review-report.json" --template-out nano52-independent-review-template.json
+          else
+            python research/otl-ai/foundation25/nano52_review_gate.py --panel-dir "$RUNNER_TEMP/nano52-panel-root/research/otl-ai/foundation52/panel-output" --out "$RUNNER_TEMP/nano52-review-report.json" --template-out nano52-independent-review-template.json
+          fi
+          cat "$RUNNER_TEMP/nano52-review-report.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain reviewer template
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nano52-independent-review-template
+          path: nano52-independent-review-template.json
+          if-no-files-found: error
+          retention-days: 90
