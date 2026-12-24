@@ -978,6 +978,9 @@ def main() -> int:
     train_parser.add_argument("--context", type=int, default=256)
     train_parser.add_argument("--batch-size", type=int, default=8)
     train_parser.add_argument("--grad-accum", type=int, default=2)
+    train_parser.add_argument("--learning-rate", type=float, default=3e-4)
+    train_parser.add_argument("--warmup-steps", type=int, default=100)
+    train_parser.add_argument("--save-every", type=int, default=100)
     train_parser.add_argument("--resume", action="store_true")
     generate_parser = sub.add_parser("generate")
     generate_parser.add_argument("--weights", type=Path, required=True)
@@ -1002,6 +1005,9 @@ def main() -> int:
             args.seed,
             args.batch_size,
             args.grad_accum,
+            learning_rate_value=args.learning_rate,
+            warmup_steps=args.warmup_steps,
+            save_every=args.save_every,
             resume=args.resume,
         )
     else:
