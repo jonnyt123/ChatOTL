@@ -495,6 +495,8 @@ def build_stream(records: list[dict[str, Any]], seed: int | None = None) -> list
 class Model(nn.Module):
     def __init__(self, width: int = 128, layers: int = 4, heads: int = 4, context: int = 256):
         super().__init__()
+        if any(type(value) is not int for value in (width, layers, heads, context)):
+            raise ValueError("Model width, depth, heads and context must be integers")
         if width not in (32, 64, 96, 128, 192, 256):
             raise ValueError("Unsupported model width")
         if not 1 <= layers <= 8 or heads not in (2, 4, 8) or width % heads:
@@ -777,11 +779,33 @@ def train(
     save_every: int = 100,
     resume: bool = False,
 ) -> dict[str, Any]:
+    integer_parameters = {
+        "steps": steps,
+        "seed": seed,
+        "batch_size": batch_size,
+        "grad_accum": grad_accum,
+        "warmup_steps": warmup_steps,
+        "save_every": save_every,
+    }
+    if any(type(value) is not int for value in integer_parameters.values()):
+        raise ValueError("Training steps, seed, batch size, accumulation, warmup and save interval must be integers")
     if steps < 1 or batch_size < 1 or grad_accum < 1 or save_every < 1:
         raise ValueError("Training steps, batch size, accumulation and save interval must be positive")
-    if warmup_steps < 0 or not math.isfinite(learning_rate_value) or learning_rate_value <= 0:
-        raise ValueError("Warmup must be nonnegative and learning rate must be finite and positive")
+    if warmup_steps < 0:
+        raise ValueError("Warmup steps must be nonnegative")
+    if (isinstance(learning_rate_value, bool)
+            or not isinstance(learning_rate_value, (int, float))
+            or not math.isfinite(float(learning_rate_value))
+            or learning_rate_value <= 0):
+        raise ValueError("Learning rate must be finite and positive")
+    learning_rate_value = float(learning_rate_value)
+    if config is not None and not isinstance(config, dict):
+        raise ValueError("Model config must be a dictionary")
     config = config or {"width": 128, "layers": 4, "heads": 4, "context": 256}
+    if not set(config).issubset({"width", "layers", "heads", "context"}):
+        raise ValueError("Model config contains unsupported keys")
+    if any(type(value) is not int for value in config.values()):
+        raise ValueError("Model config values must be integers")
     manifest, train_rows, validation_rows = load_prepared_dataset(prepared_dir)
     fingerprint = sha256_bytes(
         json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
