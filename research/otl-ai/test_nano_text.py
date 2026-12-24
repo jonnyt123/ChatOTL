@@ -144,13 +144,13 @@ class NanoTextArtifactTests(unittest.TestCase):
         rows = [json.loads(line) for line in train_path.read_text(encoding="utf-8").splitlines()]
         rows[0].pop("rights_review")
         train_path.write_text(
-            "".join(json.dumps(row, sort_keys=True) + "\\n" for row in rows),
+            "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows),
             encoding="utf-8",
         )
         manifest_path = self.prepared / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest["splits"]["train.jsonl"]["sha256"] = nano.sha256_file(train_path)
-        manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         with self.assertRaises(nano.TrainingArtifactError):
             nano.load_prepared_dataset(self.prepared)
 
@@ -159,13 +159,13 @@ class NanoTextArtifactTests(unittest.TestCase):
         rows = [json.loads(line) for line in train_path.read_text(encoding="utf-8").splitlines()]
         rows[0]["license"] = "UNREVIEWED"
         train_path.write_text(
-            "".join(json.dumps(row, sort_keys=True) + "\\n" for row in rows),
+            "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows),
             encoding="utf-8",
         )
         manifest_path = self.prepared / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest["splits"]["train.jsonl"]["sha256"] = nano.sha256_file(train_path)
-        manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         with self.assertRaises(nano.TrainingArtifactError):
             nano.load_prepared_dataset(self.prepared)
 
