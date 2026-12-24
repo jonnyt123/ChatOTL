@@ -160,6 +160,20 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.assertEqual(resumed["initial_validation"], first["initial_validation"])
         self.assertEqual(resumed["final_validation"], first["final_validation"])
 
+    def test_resume_rejects_changed_training_hyperparameters(self):
+        output = self.root / "resume-hyperparameters"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared, output, config=config, steps=1, seed=45,
+            batch_size=2, grad_accum=1, warmup_steps=1, save_every=1,
+        )
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.train(
+                self.prepared, output, config=config, steps=1, seed=45,
+                batch_size=3, grad_accum=1, warmup_steps=1, save_every=1,
+                resume=True,
+            )
+
     def test_resume_rejects_changed_target_steps(self):
         output = self.root / "resume-mismatch"
         config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
