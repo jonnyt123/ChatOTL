@@ -636,6 +636,13 @@ def train(
     torch.use_deterministic_algorithms(True)
     generator = torch.Generator(device="cpu")
     generator.manual_seed(seed)
+    training_parameters = {
+        "batch_size": batch_size,
+        "grad_accum": grad_accum,
+        "learning_rate": learning_rate_value,
+        "warmup_steps": warmup_steps,
+        "save_every": save_every,
+    }
     model = Model(**config)
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate_value, weight_decay=0.1)
     start_step = 0
@@ -657,6 +664,8 @@ def train(
             raise TrainingArtifactError("Resume model config or seed differs")
         if state.get("target_steps") != steps:
             raise TrainingArtifactError("Resume must use the original target step count")
+        if state.get("training_parameters") != training_parameters:
+            raise TrainingArtifactError("Resume training hyperparameters differ from the original run")
         if state.get("schema_version") != SCHEMA_VERSION:
             raise TrainingArtifactError("Unsupported training checkpoint schema")
         if type(state.get("step")) is not int or not 0 <= state["step"] <= steps:
@@ -703,6 +712,7 @@ def train(
                     "seed": seed,
                     "step": completed,
                     "target_steps": total_steps,
+                    "training_parameters": training_parameters,
                     "dataset_fingerprint": fingerprint,
                     "model": model.state_dict(),
                     "optimizer": optimizer.state_dict(),
