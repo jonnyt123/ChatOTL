@@ -26,6 +26,7 @@ from safetensors.torch import save_file, load_file
 PAD, BOS, EOS = 256, 257, 258
 VOCAB_SIZE = 259
 SCHEMA_VERSION = 1
+CHECKPOINT_SCHEMA_VERSION = 2
 ACCEPTED_LICENSES = {
     "CC0-1.0",
     "CC-BY-4.0",
@@ -755,7 +756,7 @@ def train(
             raise TrainingArtifactError("Resume must use the original target step count")
         if state.get("training_parameters") != training_parameters:
             raise TrainingArtifactError("Resume training hyperparameters differ from the original run")
-        if state.get("schema_version") != SCHEMA_VERSION:
+        if state.get("schema_version") != CHECKPOINT_SCHEMA_VERSION:
             raise TrainingArtifactError("Unsupported training checkpoint schema")
         if type(state.get("step")) is not int or not 0 <= state["step"] <= steps:
             raise TrainingArtifactError("Checkpoint step is outside the requested training range")
@@ -796,7 +797,7 @@ def train(
         if completed % save_every == 0 or completed == total_steps:
             _atomic_torch_save(
                 {
-                    "schema_version": SCHEMA_VERSION,
+                    "schema_version": CHECKPOINT_SCHEMA_VERSION,
                     "config": config,
                     "seed": seed,
                     "step": completed,
