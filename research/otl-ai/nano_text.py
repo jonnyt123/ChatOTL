@@ -923,7 +923,7 @@ def train(
 
 
 def load_weights(path: Path, config: dict[str, int]) -> Model:
-    """Load weights only when the adjacent run manifest authenticates their identity and hash."""
+    """Check adjacent run-manifest consistency and weight SHA-256 before loading."""
     manifest_path = path.parent / "manifest.json"
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -951,11 +951,11 @@ def load_weights(path: Path, config: dict[str, int]) -> Model:
     if file_record.get("sha256") != actual_sha256:
         raise TrainingArtifactError("Nano model weights SHA-256 differs from the run manifest")
 
-    model = Model(**config)
     try:
+        model = Model(**config)
         raw = load_file(str(path))
         model.load_state_dict(raw)
-    except (OSError, RuntimeError, ValueError) as exc:
+    except Exception as exc:
         raise TrainingArtifactError("Nano model weights are invalid for the declared configuration") from exc
     return model.eval()
 
