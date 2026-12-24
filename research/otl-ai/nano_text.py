@@ -623,10 +623,13 @@ def train(
     final_validation = evaluate_loss(model, validation_stream)
     boundary = eos_boundary_metrics(model, validation_rows)
     weights_path = output_dir / "nano-text-v1.safetensors"
-    save_file(
-        {key: value.detach().cpu().contiguous() for key, value in model.state_dict().items()},
-        str(weights_path),
-    )
+    # Tied token embedding/output weights share storage; safetensors requires
+    # independent storage for each serialized tensor key.
+    export_state = {
+        key: value.detach().cpu().clone().contiguous()
+        for key, value in model.state_dict().items()
+    }
+    save_file(export_state, str(weights_path))
     report = {
         "schema_version": SCHEMA_VERSION,
         "model": "otl-nano-text-v1-experimental",
