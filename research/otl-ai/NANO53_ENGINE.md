@@ -1,0 +1,60 @@
+# OTL Nano53 document-level byte-language engine
+
+Status: **research implementation; untrained on an approved corpus; not release-qualified**.
+
+This engine is a from-scratch, CPU-first byte-level causal language model. It is a separate research track from ChatOTL's production DeepSeek-backed chat inference. Nothing in this directory changes production model routing or promotes Nano weights.
+
+## Model
+
+- Vocabulary: 259 IDs — UTF-8 bytes 0–255, PAD 256, BOS 257, EOS 258.
+- Architecture: causal Transformer encoder stack with a strict upper-triangular attention mask, learned token/position embeddings, GELU feed-forward blocks, LayerNorm, and tied input/output embeddings.
+- Default configuration: width 128, 4 layers, 4 heads, context 256.
+- Supported widths: 32, 64, 96, 128, 192, 256; 1–8 layers; 2, 4 or 8 heads; context 32–1024.
+- Generation is byte-autoregressive, UTF-8 decoded with replacement for incomplete/invalid byte sequences, and stops on EOS. PAD and BOS are masked from output.
+
+This is a compact research baseline, not evidence of general-purpose language competence. A successful training run, falling perplexity, or synthetically generated text does not qualify the model for production.
+
+## Dataset admission contract
+
+The prepare command accepts reviewed JSONL records only. Each record must provide:
+
+- Unique doc_id, source, source_group, and UTF-8 text.
+- HTTPS source_url and license_url, an explicitly accepted license identifier, and authorized: true.
+- A rights_review record with a review ID, independent reviewer ID, explicit no-conflict declaration, reviewed edition scope, jurisdiction list, HTTPS review-record URL, 64-character SHA-256, and HTTPS evidence URLs.
+- At least 40 bytes and at most 64 KiB of UTF-8 text, with at least eight words.
+- CC-BY records must include attribution. CDLA-Sharing records must explicitly attest to Results-use review.
+
+The review fields are admission assertions and audit metadata; the engine does not independently authenticate a reviewer or fetch/verify the remote review record. A human must verify the underlying rights evidence and the review-record hash before data is admitted. Do not treat a self-authored JSON assertion as legal clearance.
+
+At least 30 documents and 30 independent source groups are required. Keep related material together under one source_group (for example, the same author/work, conversation thread, or repository). The deterministic hash split targets 80/10/10 by source group. Train, validation and final-test groups must be disjoint.
+
+The prepared manifest binds all three split files. The loader checks the split hashes, manifest inventory, source-group separation, document counts, raw text hashes and normalized text hashes. It reads only train and validation rows. The final-test file is hash-checked but never parsed or scored by the training function.
+
+## Commands
+
+Run from the repository root:
+
+    python research/otl-ai/nano_text.py prepare --input /path/to/reviewed-corpus.jsonl --out /path/to/prepared-corpus
+
+    python research/otl-ai/nano_text.py train --prepared /path/to/prepared-corpus --out /path/to/nano-run --steps 1000 --seed 42 --width 128 --layers 4 --heads 4 --context 256 --batch-size 8 --grad-accum 2
+
+    python research/otl-ai/nano_text.py train --prepared /path/to/prepared-corpus --out /path/to/nano-run --steps 1000 --seed 42 --width 128 --layers 4 --heads 4 --context 256 --batch-size 8 --grad-accum 2 --resume
+
+    python research/otl-ai/nano_text.py generate --weights /path/to/nano-run/nano-text-v1.safetensors --prompt "Once upon a time" --max-new-tokens 128 --temperature 0.8 --top-k 40 --seed 42
+
+Use exactly the same model configuration and training hyperparameters when resuming. The checkpoint binds dataset fingerprint, model config, seed, target steps, batch size, gradient accumulation, learning rate, warmup and save interval. A changed experiment must use a new output directory. Checkpoints use a separate schema version from prepared-corpus manifests.
+
+Model weights and run manifests are written atomically. The run manifest records validation perplexity, EOS-boundary diagnostics, artifact hashes and the explicit experimental_unqualified status.
+
+## Regression tests
+
+The synthetic-fixture suite exercises admission, independent-review metadata, license attribution, source-group isolation, manifest and document tampering, final-test isolation, causal attention, exact sampler boundaries, checkpoint resume identity, tied-weight serialization, weight loading and generation.
+
+    cd research/otl-ai
+    python -m unittest -v test_nano_text
+
+GitHub Actions runs the suite on pinned CPU dependencies and smoke-tests both CLI entry points. The suite does not use customer data or an uncleared corpus.
+
+## Release gates
+
+Do not start training on external material until the rights review and source provenance are independently verified. Do not use validation to tune against the final-test split. A later qualification process must use a fresh, blind, multi-author evaluation set and pre-registered quality, safety, calibration, latency and artifact-integrity thresholds. Production remains unchanged until the candidate independently passes those gates and receives explicit release approval.
