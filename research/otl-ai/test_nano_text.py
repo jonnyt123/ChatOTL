@@ -218,7 +218,7 @@ class NanoTextModelTests(unittest.TestCase):
         model = FixedLogitModel([nano.PAD])
         # After structural-token masking, the remaining tied logits select byte 0.
         text = nano.generate(model, "", max_new_tokens=1, temperature=0)
-        self.assertEqual(text, "\\x00")
+        self.assertEqual(text, "\x00")
 
     def test_model_is_causal(self):
         torch.manual_seed(7)
