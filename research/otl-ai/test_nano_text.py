@@ -147,10 +147,11 @@ class NanoTextArtifactTests(unittest.TestCase):
         manifest["splits"]["final_test.jsonl"]["sha256"] = nano.sha256_file(final_path)
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
         report = nano.train(
             self.prepared,
             self.root / "run",
-            config={"width": 32, "layers": 1, "heads": 2, "context": 32},
+            config=config,
             steps=1,
             seed=42,
             batch_size=2,
