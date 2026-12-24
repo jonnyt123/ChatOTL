@@ -851,10 +851,21 @@ def main() -> int:
     train_parser.add_argument("--batch-size", type=int, default=8)
     train_parser.add_argument("--grad-accum", type=int, default=2)
     train_parser.add_argument("--resume", action="store_true")
+    generate_parser = sub.add_parser("generate")
+    generate_parser.add_argument("--weights", type=Path, required=True)
+    generate_parser.add_argument("--prompt", required=True)
+    generate_parser.add_argument("--max-new-tokens", type=int, default=128)
+    generate_parser.add_argument("--temperature", type=float, default=0.8)
+    generate_parser.add_argument("--top-k", type=int, default=40, help="Use 0 to disable top-k filtering")
+    generate_parser.add_argument("--seed", type=int, default=42)
+    generate_parser.add_argument("--width", type=int, default=128)
+    generate_parser.add_argument("--layers", type=int, default=4)
+    generate_parser.add_argument("--heads", type=int, default=4)
+    generate_parser.add_argument("--context", type=int, default=256)
     args = parser.parse_args()
     if args.command == "prepare":
         result = prepare_dataset(args.input, args.out, args.seed)
-    else:
+    elif args.command == "train":
         result = train(
             args.prepared,
             args.out,
@@ -865,6 +876,21 @@ def main() -> int:
             args.grad_accum,
             resume=args.resume,
         )
+    else:
+        model = load_weights(
+            args.weights,
+            {"width": args.width, "layers": args.layers, "heads": args.heads, "context": args.context},
+        )
+        result = generate(
+            model,
+            args.prompt,
+            max_new_tokens=args.max_new_tokens,
+            temperature=args.temperature,
+            top_k=args.top_k or None,
+            seed=args.seed,
+        )
+        print(result, end="", flush=True)
+        return 0
     print(json.dumps(result, indent=2), flush=True)
     return 0
 
