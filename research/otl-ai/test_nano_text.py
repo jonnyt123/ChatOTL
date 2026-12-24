@@ -246,6 +246,46 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.assertEqual(resumed["initial_validation"], first["initial_validation"])
         self.assertEqual(resumed["final_validation"], first["final_validation"])
 
+    def test_interrupted_training_resumes_to_same_weights_as_uninterrupted_run(self):
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        settings = {
+            "config": config,
+            "steps": 3,
+            "seed": 5309,
+            "batch_size": 2,
+            "grad_accum": 1,
+            "learning_rate_value": 3e-4,
+            "warmup_steps": 1,
+            "save_every": 1,
+        }
+        uninterrupted_dir = self.root / "uninterrupted-run"
+        resumed_dir = self.root / "interrupted-run"
+        expected = nano.train(self.prepared, uninterrupted_dir, **settings)
+
+        atomic_save = nano._atomic_torch_save
+
+        def interrupt_after_first_checkpoint(value, path):
+            atomic_save(value, path)
+            if value["step"] == 1:
+                raise RuntimeError("simulated interruption after durable checkpoint")
+
+        with mock.patch.object(nano, "_atomic_torch_save", side_effect=interrupt_after_first_checkpoint):
+            with self.assertRaisesRegex(RuntimeError, "simulated interruption"):
+                nano.train(self.prepared, resumed_dir, **settings)
+
+        checkpoint = resumed_dir / "training-state.pt"
+        self.assertTrue(checkpoint.is_file())
+        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        self.assertEqual(state["step"], 1)
+
+        resumed = nano.train(self.prepared, resumed_dir, resume=True, **settings)
+        expected_weights = uninterrupted_dir / "nano-text-v1.safetensors"
+        resumed_weights = resumed_dir / "nano-text-v1.safetensors"
+        self.assertEqual(nano.sha256_file(expected_weights), nano.sha256_file(resumed_weights))
+        self.assertEqual(expected["initial_validation"], resumed["initial_validation"])
+        self.assertEqual(expected["final_validation"], resumed["final_validation"])
+        self.assertEqual(resumed["resumed_from"], 1)
+
     def test_resume_rejects_changed_training_hyperparameters(self):
         output = self.root / "resume-hyperparameters"
         config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
