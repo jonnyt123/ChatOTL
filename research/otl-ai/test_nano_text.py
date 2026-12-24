@@ -104,6 +104,14 @@ class NanoTextArtifactTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_prepare_failure_does_not_leave_partial_dataset_directory(self):
+        output = self.root / "atomic-prepared"
+        with mock.patch.object(nano, "_write_jsonl", side_effect=OSError("simulated storage failure")):
+            with self.assertRaises(OSError):
+                nano.prepare_dataset(self.input, output, seed=5301)
+        self.assertFalse(output.exists())
+        self.assertEqual(list(self.root.glob(".atomic-prepared.*")), [])
+
     def test_prepared_splits_are_hash_verified(self):
         manifest, train, validation = nano.load_prepared_dataset(self.prepared)
         self.assertEqual(len(train), manifest["splits"]["train.jsonl"]["documents"])
