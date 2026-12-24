@@ -460,7 +460,11 @@ def sample_batch(
     context: int,
     generator: torch.Generator,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    if len(stream) < context + 2:
+    if type(batch_size) is not int or batch_size < 1:
+        raise ValueError("batch_size must be a positive integer")
+    if type(context) is not int or context < 1:
+        raise ValueError("context must be a positive integer")
+    if len(stream) < context + 1:
         raise ValueError("Token stream does not contain enough tokens for a training window")
     source = stream if isinstance(stream, torch.Tensor) else torch.tensor(stream, dtype=torch.long)
     if source.dtype != torch.long or source.ndim != 1:
