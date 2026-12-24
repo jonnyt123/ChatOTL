@@ -923,9 +923,40 @@ def train(
 
 
 def load_weights(path: Path, config: dict[str, int]) -> Model:
+    """Load weights only when the adjacent run manifest authenticates their identity and hash."""
+    manifest_path = path.parent / "manifest.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise TrainingArtifactError("Nano run manifest is missing or invalid") from exc
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != SCHEMA_VERSION:
+        raise TrainingArtifactError("Unsupported Nano run-manifest schema")
+    if manifest.get("model") != "otl-nano-text-v1-experimental":
+        raise TrainingArtifactError("Run manifest does not describe this Nano model family")
+    if manifest.get("production_ready") is not False or manifest.get("qualification_status") != "experimental_unqualified":
+        raise TrainingArtifactError("Run manifest does not carry the expected experimental qualification state")
+    if manifest.get("config") != config:
+        raise TrainingArtifactError("Requested model configuration differs from the run manifest")
+
+    file_record = manifest.get("files", {}).get(path.name) if isinstance(manifest.get("files"), dict) else None
+    if not isinstance(file_record, dict):
+        raise TrainingArtifactError("Run manifest does not inventory the requested weights file")
+    try:
+        actual_bytes = path.stat().st_size
+        actual_sha256 = sha256_file(path)
+    except OSError as exc:
+        raise TrainingArtifactError("Nano model weights are missing or unreadable") from exc
+    if type(file_record.get("bytes")) is not int or file_record["bytes"] != actual_bytes:
+        raise TrainingArtifactError("Nano model weights byte count differs from the run manifest")
+    if file_record.get("sha256") != actual_sha256:
+        raise TrainingArtifactError("Nano model weights SHA-256 differs from the run manifest")
+
     model = Model(**config)
-    raw = load_file(str(path))
-    model.load_state_dict(raw)
+    try:
+        raw = load_file(str(path))
+        model.load_state_dict(raw)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise TrainingArtifactError("Nano model weights are invalid for the declared configuration") from exc
     return model.eval()
 
 
