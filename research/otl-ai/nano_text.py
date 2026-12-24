@@ -920,6 +920,8 @@ def train(
         "config": config,
         "seed": seed,
         "steps": total_steps,
+        "training_parameters": training_parameters,
+        "effective_warmup_steps": effective_warmup,
         "resumed_from": start_step,
         "parameters": sum(parameter.numel() for parameter in model.parameters()),
         "prepared_manifest_sha256": sha256_file(prepared_dir / "manifest.json"),
