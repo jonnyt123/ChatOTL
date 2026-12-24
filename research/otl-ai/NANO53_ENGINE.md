@@ -26,9 +26,9 @@ The prepare command accepts reviewed JSONL records only. Each record must provid
 
 The review fields are admission assertions and audit metadata; the engine does not independently authenticate a reviewer or fetch/verify the remote review record. A human must verify the underlying rights evidence and the review-record hash before data is admitted. Do not treat a self-authored JSON assertion as legal clearance.
 
-At least 30 documents and 30 independent source groups are required. Keep related material together under one source_group (for example, the same author/work, conversation thread, or repository). The deterministic hash split targets 80/10/10 by source group. Train, validation and final-test groups must be disjoint.
+At least 30 documents and 30 independent source groups are required. Keep related material together under one source_group (for example, the same author or work, conversation thread, or repository). Prefer author-level grouping when multiple works by the same author appear, so one author's style cannot cross the split boundary. The deterministic hash split targets 80/10/10 by source group. Train, validation and final-test groups must be disjoint.
 
-The prepared manifest binds all three split files. The loader checks the split hashes, manifest inventory, source-group separation, document counts, raw text hashes and normalized text hashes. It reads only train and validation rows. The final-test file is hash-checked but never parsed or scored by the training function.
+The preparation command writes into a sibling staging directory and atomically publishes the complete prepared dataset; a failure removes the incomplete staging directory. The prepared manifest binds all three split files. Before training, the loader checks split hashes, manifest inventory, source-group separation, document counts, raw and normalized text hashes, and revalidates the full source/license/independent-review contract for every train and validation record. It rejects records that no longer match the canonical sanitized representation. It reads only train and validation rows. The final-test file is hash-checked but never parsed or scored by the training function.
 
 ## Commands
 
@@ -36,19 +36,19 @@ Run from the repository root:
 
     python research/otl-ai/nano_text.py prepare --input /path/to/reviewed-corpus.jsonl --out /path/to/prepared-corpus
 
-    python research/otl-ai/nano_text.py train --prepared /path/to/prepared-corpus --out /path/to/nano-run --steps 1000 --seed 42 --width 128 --layers 4 --heads 4 --context 256 --batch-size 8 --grad-accum 2
+    python research/otl-ai/nano_text.py train --prepared /path/to/prepared-corpus --out /path/to/nano-run --steps 1000 --seed 42 --width 128 --layers 4 --heads 4 --context 256 --batch-size 8 --grad-accum 2 --learning-rate 0.0003 --warmup-steps 100 --save-every 100
 
     python research/otl-ai/nano_text.py train --prepared /path/to/prepared-corpus --out /path/to/nano-run --steps 1000 --seed 42 --width 128 --layers 4 --heads 4 --context 256 --batch-size 8 --grad-accum 2 --resume
 
     python research/otl-ai/nano_text.py generate --weights /path/to/nano-run/nano-text-v1.safetensors --prompt "Once upon a time" --max-new-tokens 128 --temperature 0.8 --top-k 40 --seed 42
 
-Use exactly the same model configuration and training hyperparameters when resuming. The checkpoint binds dataset fingerprint, model config, seed, target steps, batch size, gradient accumulation, learning rate, warmup and save interval. A changed experiment must use a new output directory. Checkpoints use a separate schema version from prepared-corpus manifests.
+Use exactly the same model configuration and training hyperparameters when resuming. The CLI exposes learning rate, warmup steps and save interval in addition to model size and batch settings. The checkpoint binds dataset fingerprint, model config, seed, target steps, batch size, gradient accumulation, learning rate, warmup and save interval. A changed experiment must use a new output directory. Checkpoints use a separate schema version from prepared-corpus manifests. Validation loss is computed in bounded batches while preserving token-weighted loss and perplexity.
 
-Model weights and run manifests are written atomically. The run manifest records validation perplexity, EOS-boundary diagnostics, artifact hashes and the explicit experimental_unqualified status.
+Model weights and run manifests are written atomically. Before inference, the weight loader requires the adjacent run manifest and verifies model family, experimental qualification state, configuration, byte count and SHA-256. The run manifest records validation perplexity, EOS-boundary diagnostics, artifact hashes and the explicit experimental_unqualified status.
 
 ## Regression tests
 
-The synthetic-fixture suite exercises admission, independent-review metadata, license attribution, source-group isolation, manifest and document tampering, final-test isolation, causal attention, exact sampler boundaries, checkpoint resume identity, tied-weight serialization, weight loading and generation.
+The synthetic-fixture suite exercises admission, independent-review metadata, license attribution, source-group isolation, manifest and document tampering, atomic preparation cleanup, final-test isolation, causal attention, exact sampler boundaries, batched evaluation parity, checkpoint resume identity, tied-weight serialization, weight-manifest integrity, weight loading and generation.
 
     cd research/otl-ai
     python -m unittest -v test_nano_text
