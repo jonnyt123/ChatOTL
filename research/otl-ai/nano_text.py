@@ -289,22 +289,56 @@ def load_prepared_dataset(
     prepared_dir: Path,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
     """Verify every split hash; load train/validation only, never final_test rows."""
-    manifest = json.loads((prepared_dir / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("schema_version") != SCHEMA_VERSION:
+    manifest_path = prepared_dir / "manifest.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise TrainingArtifactError("Prepared dataset manifest is missing or invalid JSON") from exc
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != SCHEMA_VERSION:
         raise TrainingArtifactError("Unsupported prepared-dataset schema")
+    if manifest.get("final_test_used_for_training") is not False or manifest.get("final_test_scored_during_training") is not False:
+        raise TrainingArtifactError("Prepared manifest does not preserve the final-test boundary")
 
-    split_files = manifest.get("splits", {})
-    if set(split_files) != {"train.jsonl", "validation.jsonl", "final_test.jsonl"}:
+    split_files = manifest.get("splits")
+    expected_files = {"train.jsonl", "validation.jsonl", "final_test.jsonl"}
+    if not isinstance(split_files, dict) or set(split_files) != expected_files:
         raise TrainingArtifactError("Prepared manifest must bind all three split files")
 
+    total_documents = 0
     for filename, metadata in split_files.items():
+        if not isinstance(metadata, dict):
+            raise TrainingArtifactError(f"Invalid split metadata: {filename}")
+        documents = metadata.get("documents")
+        source_groups = metadata.get("source_groups")
+        digest = metadata.get("sha256")
+        if type(documents) is not int or documents < 1:
+            raise TrainingArtifactError(f"Invalid document count: {filename}")
+        if type(source_groups) is not int or source_groups < 1:
+            raise TrainingArtifactError(f"Invalid source-group count: {filename}")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise TrainingArtifactError(f"Invalid SHA-256 in split metadata: {filename}")
         path = prepared_dir / filename
-        if not path.is_file() or sha256_file(path) != metadata.get("sha256"):
+        if not path.is_file() or sha256_file(path) != digest:
             raise TrainingArtifactError(f"Prepared split is missing or corrupt: {filename}")
+        total_documents += documents
+    if type(manifest.get("documents")) is not int or manifest["documents"] != total_documents:
+        raise TrainingArtifactError("Prepared document total differs from split inventory")
 
-    groups = manifest.get("groups_by_split", {})
-    if set(groups) != {"train", "validation", "final_test"}:
+    groups = manifest.get("groups_by_split")
+    if not isinstance(groups, dict) or set(groups) != {"train", "validation", "final_test"}:
         raise TrainingArtifactError("Prepared manifest has incomplete source-group inventory")
+    for split_name, filename in (
+        ("train", "train.jsonl"),
+        ("validation", "validation.jsonl"),
+        ("final_test", "final_test.jsonl"),
+    ):
+        values = groups[split_name]
+        if (not isinstance(values, list) or not values
+                or any(not _nonempty(value) for value in values)
+                or len(values) != len(set(values))):
+            raise TrainingArtifactError(f"Invalid source-group inventory: {split_name}")
+        if len(values) != split_files[filename]["source_groups"]:
+            raise TrainingArtifactError(f"Source-group count differs from manifest: {split_name}")
     group_sets = {key: set(value) for key, value in groups.items()}
     if (group_sets["train"] & group_sets["validation"]
             or group_sets["train"] & group_sets["final_test"]
@@ -316,26 +350,50 @@ def load_prepared_dataset(
         with (prepared_dir / filename).open("r", encoding="utf-8") as stream:
             for line_number, line in enumerate(stream, 1):
                 try:
-                    rows.append(json.loads(line))
+                    row = json.loads(line)
                 except json.JSONDecodeError as exc:
                     raise TrainingArtifactError(f"Invalid JSON in {filename}:{line_number}") from exc
+                rows.append(row)
         return rows
 
     train_rows = read_split("train.jsonl")
     validation_rows = read_split("validation.jsonl")
-    if len(train_rows) != split_files["train.jsonl"]["documents"]:
-        raise TrainingArtifactError("Training document count differs from manifest")
-    if len(validation_rows) != split_files["validation.jsonl"]["documents"]:
-        raise TrainingArtifactError("Validation document count differs from manifest")
+
+    def validate_rows(rows: list[dict[str, Any]], expected_groups: set[str], split_name: str) -> set[str]:
+        seen_ids: set[str] = set()
+        observed_groups: set[str] = set()
+        for index, row in enumerate(rows):
+            if not isinstance(row, dict) or not all(
+                _nonempty(row.get(key)) for key in ("doc_id", "source_group", "text")
+            ):
+                raise TrainingArtifactError(f"Invalid {split_name} document at row {index}")
+            if row["doc_id"] in seen_ids:
+                raise TrainingArtifactError(f"Duplicate {split_name} document ID: {row['doc_id']}")
+            seen_ids.add(row["doc_id"])
+            observed_groups.add(row["source_group"])
+            try:
+                text_bytes = row["text"].encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise TrainingArtifactError(f"Invalid UTF-8 in {split_name}: {row['doc_id']}") from exc
+            if not 40 <= len(text_bytes) <= MAX_DOCUMENT_BYTES:
+                raise TrainingArtifactError(f"Invalid text byte length in {split_name}: {row['doc_id']}")
+            if sha256_bytes(text_bytes) != row.get("text_sha256"):
+                raise TrainingArtifactError(f"{split_name} text hash mismatch: {row['doc_id']}")
+            if canonical_text_hash(row["text"]) != row.get("normalized_sha256"):
+                raise TrainingArtifactError(f"{split_name} normalized text hash mismatch: {row['doc_id']}")
+        if len(rows) != split_files[f"{split_name}.jsonl"]["documents"]:
+            raise TrainingArtifactError(f"{split_name} document count differs from manifest")
+        if observed_groups != expected_groups:
+            raise TrainingArtifactError(f"Loaded documents differ from source-group inventory: {split_name}")
+        return seen_ids
+
+    train_ids = validate_rows(train_rows, group_sets["train"], "train")
+    validation_ids = validate_rows(validation_rows, group_sets["validation"], "validation")
+    if train_ids & validation_ids:
+        raise TrainingArtifactError("Document ID leakage between train and validation")
     if not train_rows or not validation_rows:
         raise TrainingArtifactError("Training and validation splits must both be nonempty")
-
-    observed_train = {item["source_group"] for item in train_rows}
-    observed_validation = {item["source_group"] for item in validation_rows}
-    if observed_train != group_sets["train"] or observed_validation != group_sets["validation"]:
-        raise TrainingArtifactError("Loaded documents differ from source-group inventory")
     return manifest, train_rows, validation_rows
-
 
 def encode_document(text: str) -> list[int]:
     return [BOS, *text.encode("utf-8"), EOS]
@@ -409,7 +467,7 @@ def sample_batch(
         raise ValueError("Training stream must be a one-dimensional int64 sequence")
     starts = torch.randint(
         low=0,
-        high=len(stream) - context - 1,
+        high=len(stream) - context,
         size=(batch_size,),
         generator=generator,
     )
