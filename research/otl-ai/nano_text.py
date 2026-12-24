@@ -66,9 +66,12 @@ def canonical_text_hash(text: str) -> str:
 
 
 def _https_url(value: Any) -> bool:
-    if not isinstance(value, str):
+    if not isinstance(value, str) or not value or len(value) > 2048:
         return False
-    parsed = urlparse(value)
+    try:
+        parsed = urlparse(value)
+    except ValueError:
+        return False
     return parsed.scheme == "https" and bool(parsed.netloc)
 
 
@@ -76,10 +79,17 @@ def _nonempty(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def validate_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Validate records before they can be split or tokenized."""
-    if not isinstance(records, list) or len(records) < 30:
-        raise DataAdmissionError("At least 30 source-reviewed documents are required")
+def validate_records(
+    records: list[dict[str, Any]],
+    minimum_documents: int = 30,
+) -> list[dict[str, Any]]:
+    """Validate and canonicalize records before they can be split or tokenized."""
+    if type(minimum_documents) is not int or minimum_documents < 1:
+        raise ValueError("minimum_documents must be a positive integer")
+    if not isinstance(records, list) or len(records) < minimum_documents:
+        raise DataAdmissionError(
+            f"At least {minimum_documents} source-reviewed documents are required"
+        )
 
     seen_ids: set[str] = set()
     seen_text: set[str] = set()
@@ -118,18 +128,18 @@ def validate_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             raise DataAdmissionError(f"Missing rights review for {doc_id}")
         if review.get("decision") != "cleared_for_training":
             raise DataAdmissionError(f"Rights review has not cleared training: {doc_id}")
-        if not _nonempty(review.get("review_id")):
-            raise DataAdmissionError(f"Missing rights-review ID for {doc_id}")
-        if not _nonempty(review.get("reviewer_id")):
-            raise DataAdmissionError(f"Missing independent reviewer identity for {doc_id}")
+        if not _nonempty(review.get("review_id")) or len(review["review_id"].strip()) > 512:
+            raise DataAdmissionError(f"Missing or oversized rights-review ID for {doc_id}")
+        if not _nonempty(review.get("reviewer_id")) or len(review["reviewer_id"].strip()) > 512:
+            raise DataAdmissionError(f"Missing or oversized independent reviewer identity for {doc_id}")
         if review.get("conflict_of_interest") is not False:
             raise DataAdmissionError(f"Reviewer conflict-of-interest status is not cleared: {doc_id}")
         if review.get("independent_review") is not True:
             raise DataAdmissionError(f"Rights review is not independently attested: {doc_id}")
-        if not _nonempty(review.get("edition_scope")):
-            raise DataAdmissionError(f"Rights review does not identify the reviewed edition: {doc_id}")
+        if not _nonempty(review.get("edition_scope")) or len(review["edition_scope"].strip()) > 512:
+            raise DataAdmissionError(f"Rights review has missing or oversized edition scope: {doc_id}")
         jurisdictions = review.get("jurisdictions")
-        if (not isinstance(jurisdictions, list) or not jurisdictions
+        if (not isinstance(jurisdictions, list) or not jurisdictions or len(jurisdictions) > 50
                 or any(not isinstance(item, str) or not re.fullmatch(r"[A-Z]{2}", item) for item in jurisdictions)
                 or len(jurisdictions) != len(set(jurisdictions))):
             raise DataAdmissionError(f"Rights review has invalid jurisdiction scope: {doc_id}")
@@ -140,7 +150,8 @@ def validate_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         ):
             raise DataAdmissionError(f"Missing valid independent review-record SHA-256 for {doc_id}")
         evidence = review.get("evidence_urls")
-        if not isinstance(evidence, list) or not evidence or not all(_https_url(item) for item in evidence):
+        if (not isinstance(evidence, list) or not evidence or len(evidence) > 50
+                or not all(_https_url(item) for item in evidence)):
             raise DataAdmissionError(f"Rights evidence URLs are missing or invalid: {doc_id}")
 
         # CDLA-Sharing grants unrestricted rights in computational-use Results,
@@ -388,6 +399,26 @@ def load_prepared_dataset(
 
     train_rows = read_split("train.jsonl")
     validation_rows = read_split("validation.jsonl")
+
+    # A split-file checksum only detects edits while its manifest remains
+    # unchanged. Revalidate all training-eligible source/license evidence and
+    # require the exact canonical sanitized record representation.
+    loaded_rows = train_rows + validation_rows
+    try:
+        canonical_rows = validate_records(loaded_rows, minimum_documents=1)
+    except DataAdmissionError as exc:
+        raise TrainingArtifactError(
+            f"Prepared training/validation provenance or license validation failed: {exc}"
+        ) from exc
+    canonical_by_id = {row["doc_id"]: row for row in canonical_rows}
+    for index, row in enumerate(loaded_rows):
+        if not isinstance(row, dict):
+            raise TrainingArtifactError(f"Invalid prepared document at row {index}")
+        canonical = canonical_by_id.get(row.get("doc_id"))
+        if canonical is None or row != canonical:
+            raise TrainingArtifactError(
+                f"Prepared document is not in canonical sanitized form: {row.get('doc_id', index)}"
+            )
 
     def validate_rows(rows: list[dict[str, Any]], expected_groups: set[str], split_name: str) -> set[str]:
         seen_ids: set[str] = set()
