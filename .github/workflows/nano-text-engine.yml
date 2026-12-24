@@ -42,6 +42,10 @@ jobs:
       - name: Compile Nano text engine and tests
         run: |
           python -m py_compile research/otl-ai/nano_text.py research/otl-ai/test_nano_text.py
+      - name: Verify Nano CLI entry points
+        run: |
+          python research/otl-ai/nano_text.py --help
+          python research/otl-ai/nano_text.py generate --help
       - name: Run Nano text-engine regression tests
         working-directory: research/otl-ai
         run: python -m unittest -v test_nano_text
