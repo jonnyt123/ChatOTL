@@ -14,6 +14,7 @@ import os
 import random
 import re
 import tempfile
+import shutil
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -258,12 +259,23 @@ def _write_jsonl(path: Path, records: list[dict[str, Any]]) -> None:
         os.fsync(stream.fileno())
 
 
+def _fsync_directory(path: Path) -> None:
+    """Persist directory entries on POSIX filesystems when supported."""
+    if os.name == "nt":
+        return
+    descriptor = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
 def prepare_dataset(
     input_path: Path,
     output_dir: Path,
     seed: int = 5301,
 ) -> dict[str, Any]:
-    """Create deterministic train/validation/final-test files from reviewed JSONL."""
+    """Atomically publish a deterministic train/validation/final-test dataset."""
     if output_dir.exists():
         raise FileExistsError(f"Refusing to overwrite prepared dataset: {output_dir}")
     raw_records = []
@@ -278,52 +290,60 @@ def prepare_dataset(
 
     records = validate_records(raw_records)
     splits = split_by_source_group(records, seed=seed)
-    output_dir.mkdir(parents=True, exist_ok=False)
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    staging_dir = Path(tempfile.mkdtemp(
+        prefix=f".{output_dir.name}.",
+        dir=str(output_dir.parent),
+    ))
+    try:
+        files: dict[str, dict[str, Any]] = {}
+        for split_name, rows in splits.items():
+            path = staging_dir / f"{split_name}.jsonl"
+            _write_jsonl(path, rows)
+            files[path.name] = {
+                "sha256": sha256_file(path),
+                "documents": len(rows),
+                "source_groups": len({item["source_group"] for item in rows}),
+                "utf8_bytes": sum(len(item["text"].encode("utf-8")) for item in rows),
+            }
 
-    files: dict[str, dict[str, Any]] = {}
-    for split_name, rows in splits.items():
-        path = output_dir / f"{split_name}.jsonl"
-        _write_jsonl(path, rows)
-        files[path.name] = {
-            "sha256": sha256_file(path),
-            "documents": len(rows),
-            "source_groups": len({item["source_group"] for item in rows}),
-            "utf8_bytes": sum(len(item["text"].encode("utf-8")) for item in rows),
+        sources = sorted({
+            (item["source"], item["license"], item["source_url"], item["rights_review"]["review_id"])
+            for item in records
+        })
+        manifest = {
+            "schema_version": SCHEMA_VERSION,
+            "model_family": "OTL Nano text successor",
+            "split_policy": "deterministic source_group isolation; 80/10/10 hash buckets",
+            "seed": seed,
+            "documents": len(records),
+            "source_groups": len({item["source_group"] for item in records}),
+            "licenses": dict(sorted({
+                license_id: sum(item["license"] == license_id for item in records)
+                for license_id in {item["license"] for item in records}
+            }.items())),
+            "sources": [
+                {"source": source, "license": license_id, "source_url": url, "review_id": review_id}
+                for source, license_id, url, review_id in sources
+            ],
+            "groups_by_split": {
+                name: sorted({item["source_group"] for item in rows})
+                for name, rows in splits.items()
+            },
+            "splits": files,
+            "final_test_used_for_training": False,
+            "final_test_scored_during_training": False,
+            "production_approved": False,
         }
-
-    sources = sorted({
-        (item["source"], item["license"], item["source_url"], item["rights_review"]["review_id"])
-        for item in records
-    })
-    manifest = {
-        "schema_version": SCHEMA_VERSION,
-        "model_family": "OTL Nano text successor",
-        "split_policy": "deterministic source_group isolation; 80/10/10 hash buckets",
-        "seed": seed,
-        "documents": len(records),
-        "source_groups": len({item["source_group"] for item in records}),
-        "licenses": dict(sorted({
-            license_id: sum(item["license"] == license_id for item in records)
-            for license_id in {item["license"] for item in records}
-        }.items())),
-        "sources": [
-            {"source": source, "license": license_id, "source_url": url, "review_id": review_id}
-            for source, license_id, url, review_id in sources
-        ],
-        "groups_by_split": {
-            name: sorted({item["source_group"] for item in rows})
-            for name, rows in splits.items()
-        },
-        "splits": files,
-        "final_test_used_for_training": False,
-        "final_test_scored_during_training": False,
-        "production_approved": False,
-    }
-    manifest_path = output_dir / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    with manifest_path.open("rb") as stream:
-        os.fsync(stream.fileno())
-    return manifest
+        _atomic_json_write(manifest, staging_dir / "manifest.json")
+        _fsync_directory(staging_dir)
+        if output_dir.exists():
+            raise FileExistsError(f"Prepared dataset appeared during creation: {output_dir}")
+        os.rename(staging_dir, output_dir)
+        return manifest
+    except Exception:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise
 
 
 def load_prepared_dataset(
