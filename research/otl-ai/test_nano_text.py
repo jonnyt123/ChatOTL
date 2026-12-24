@@ -143,6 +143,11 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.assertFalse(report["trained_on_final_test"])
         self.assertEqual(report["qualification_status"], "experimental_unqualified")
         self.assertTrue((self.root / "run" / "nano-text-v1.safetensors").is_file())
+        loaded = nano.load_weights(self.root / "run" / "nano-text-v1.safetensors", config)
+        self.assertIsInstance(loaded, nano.Model)
+        self.assertFalse(loaded.training)
+        generated = nano.generate(loaded, "A short prompt", max_new_tokens=2, temperature=0)
+        self.assertIsInstance(generated, str)
 
     def test_resume_keeps_original_initial_validation(self):
         output = self.root / "resume-run"
