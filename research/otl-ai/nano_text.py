@@ -1,0 +1,720 @@
+"""OTL Nano text-training engine v1.
+
+A CPU-first, from-scratch byte-level causal language model. Data admission is
+fail-closed and source-group splits keep related works/threads in one split.
+The final-test file is integrity-checked but never loaded or scored by train().
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import random
+import re
+import tempfile
+import unicodedata
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+import torch
+from torch import nn
+from safetensors.torch import save_file, load_file
+
+PAD, BOS, EOS = 256, 257, 258
+VOCAB_SIZE = 259
+SCHEMA_VERSION = 1
+ACCEPTED_LICENSES = {
+    "CC0-1.0",
+    "CC-BY-4.0",
+    "MIT",
+    "Apache-2.0",
+    "CDLA-Sharing-1.0",
+    "LicenseRef-Public-Domain-Cleared",
+}
+WORD_RE = re.compile(r"[^\W_]+(?:'[^\W_]+)*", re.UNICODE)
+
+
+class DataAdmissionError(ValueError):
+    """A corpus record fails provenance, authorization, or split validation."""
+
+
+class TrainingArtifactError(ValueError):
+    """A prepared dataset or checkpoint fails integrity validation."""
+
+
+def sha256_bytes(value: bytes) -> str:
+    return hashlib.sha256(value).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def canonical_text_hash(text: str) -> str:
+    normalized = unicodedata.normalize("NFKC", text).replace("’", "'").casefold()
+    normalized = " ".join(normalized.split())
+    return sha256_bytes(normalized.encode("utf-8"))
+
+
+def _https_url(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    parsed = urlparse(value)
+    return parsed.scheme == "https" and bool(parsed.netloc)
+
+
+def _nonempty(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def validate_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Validate records before they can be split or tokenized."""
+    if not isinstance(records, list) or len(records) < 30:
+        raise DataAdmissionError("At least 30 source-reviewed documents are required")
+
+    seen_ids: set[str] = set()
+    seen_text: set[str] = set()
+    output: list[dict[str, Any]] = []
+
+    for index, record in enumerate(records):
+        if not isinstance(record, dict):
+            raise DataAdmissionError(f"Record {index} is not an object")
+
+        required_strings = ("doc_id", "source", "source_group", "text")
+        for key in required_strings:
+            if not _nonempty(record.get(key)):
+                raise DataAdmissionError(f"Record {index} has no valid {key}")
+
+        doc_id = record["doc_id"].strip()
+        if doc_id in seen_ids:
+            raise DataAdmissionError(f"Duplicate document ID: {doc_id}")
+        seen_ids.add(doc_id)
+
+        if record.get("authorized") is not True:
+            raise DataAdmissionError(f"Document is not authorized: {doc_id}")
+
+        license_id = record.get("license")
+        if license_id not in ACCEPTED_LICENSES:
+            raise DataAdmissionError(f"Unsupported or unreviewed license on {doc_id}: {license_id!r}")
+
+        if not _https_url(record.get("source_url")):
+            raise DataAdmissionError(f"Document source URL must be HTTPS: {doc_id}")
+
+        review = record.get("rights_review")
+        if not isinstance(review, dict):
+            raise DataAdmissionError(f"Missing rights review for {doc_id}")
+        if review.get("decision") != "cleared_for_training":
+            raise DataAdmissionError(f"Rights review has not cleared training: {doc_id}")
+        if not _nonempty(review.get("review_id")):
+            raise DataAdmissionError(f"Missing rights-review ID for {doc_id}")
+        if review.get("independent_review") is not True:
+            raise DataAdmissionError(f"Rights review is not independently attested: {doc_id}")
+        evidence = review.get("evidence_urls")
+        if not isinstance(evidence, list) or not evidence or not all(_https_url(item) for item in evidence):
+            raise DataAdmissionError(f"Rights evidence URLs are missing or invalid: {doc_id}")
+
+        # CDLA-Sharing grants unrestricted rights in computational-use Results,
+        # but does not authorize republishing the source corpus or substantial
+        # excerpts. Keep source files private and require explicit Results review.
+        if license_id == "CDLA-Sharing-1.0" and review.get("results_only_use_reviewed") is not True:
+            raise DataAdmissionError(f"CDLA-Sharing Results-use review is missing: {doc_id}")
+
+        text = record["text"]
+        if not isinstance(text, str) or len(text.encode("utf-8")) < 40:
+            raise DataAdmissionError(f"Document is too short or is not UTF-8 text: {doc_id}")
+        if len(WORD_RE.findall(text)) < 8:
+            raise DataAdmissionError(f"Document contains too little natural language: {doc_id}")
+
+        normalized_hash = canonical_text_hash(text)
+        if normalized_hash in seen_text:
+            raise DataAdmissionError(f"Duplicate normalized document text: {doc_id}")
+        seen_text.add(normalized_hash)
+
+        sanitized = {
+            "doc_id": doc_id,
+            "source": record["source"].strip(),
+            "source_group": record["source_group"].strip(),
+            "source_url": record["source_url"],
+            "license": license_id,
+            "authorized": True,
+            "rights_review": {
+                "review_id": review["review_id"],
+                "decision": "cleared_for_training",
+                "independent_review": True,
+                "results_only_use_reviewed": review.get("results_only_use_reviewed") is True,
+                "evidence_urls": sorted(set(evidence)),
+            },
+            "text": text,
+            "text_sha256": sha256_bytes(text.encode("utf-8")),
+            "normalized_sha256": normalized_hash,
+        }
+        output.append(sanitized)
+
+    return sorted(output, key=lambda item: item["doc_id"])
+
+
+def split_by_source_group(
+    records: list[dict[str, Any]],
+    seed: int = 5301,
+) -> dict[str, list[dict[str, Any]]]:
+    """Assign entire authors, books, threads, or repositories to one split."""
+    groups = sorted({item["source_group"] for item in records})
+    if len(groups) < 30:
+        raise DataAdmissionError("At least 30 independent source groups are required")
+
+    assignments: dict[str, str] = {}
+    for group in groups:
+        value = int(sha256_bytes(f"{seed}:{group}".encode("utf-8"))[:8], 16) % 100
+        assignments[group] = "final_test" if value < 10 else "validation" if value < 20 else "train"
+
+    splits = {
+        name: [record for record in records if assignments[record["source_group"]] == name]
+        for name in ("train", "validation", "final_test")
+    }
+    group_counts = {
+        name: len({record["source_group"] for record in rows})
+        for name, rows in splits.items()
+    }
+    for name, count in group_counts.items():
+        if count < 3:
+            raise DataAdmissionError(
+                f"Split {name} has only {count} source groups; provide more independently reviewed groups"
+            )
+
+    group_sets = {name: set(assignments[group] for group in groups if assignments[group] == name) for name in splits}
+    # Direct disjointness is the invariant; record IDs alone are insufficient.
+    for left in splits:
+        for right in splits:
+            if left < right:
+                left_groups = {item["source_group"] for item in splits[left]}
+                right_groups = {item["source_group"] for item in splits[right]}
+                if left_groups & right_groups:
+                    raise DataAdmissionError(f"Source-group leakage between {left} and {right}")
+
+    return splits
+
+
+def _write_jsonl(path: Path, records: list[dict[str, Any]]) -> None:
+    with path.open("w", encoding="utf-8", newline="\n") as stream:
+        for record in records:
+            stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def prepare_dataset(
+    input_path: Path,
+    output_dir: Path,
+    seed: int = 5301,
+) -> dict[str, Any]:
+    """Create deterministic train/validation/final-test files from reviewed JSONL."""
+    if output_dir.exists():
+        raise FileExistsError(f"Refusing to overwrite prepared dataset: {output_dir}")
+    raw_records = []
+    with input_path.open("r", encoding="utf-8") as stream:
+        for line_number, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            try:
+                raw_records.append(json.loads(line))
+            except json.JSONDecodeError as exc:
+                raise DataAdmissionError(f"Invalid JSON on line {line_number}: {exc}") from exc
+
+    records = validate_records(raw_records)
+    splits = split_by_source_group(records, seed=seed)
+    output_dir.mkdir(parents=True, exist_ok=False)
+
+    files: dict[str, dict[str, Any]] = {}
+    for split_name, rows in splits.items():
+        path = output_dir / f"{split_name}.jsonl"
+        _write_jsonl(path, rows)
+        files[path.name] = {
+            "sha256": sha256_file(path),
+            "documents": len(rows),
+            "source_groups": len({item["source_group"] for item in rows}),
+            "utf8_bytes": sum(len(item["text"].encode("utf-8")) for item in rows),
+        }
+
+    sources = sorted({
+        (item["source"], item["license"], item["source_url"], item["rights_review"]["review_id"])
+        for item in records
+    })
+    manifest = {
+        "schema_version": SCHEMA_VERSION,
+        "model_family": "OTL Nano text successor",
+        "split_policy": "deterministic source_group isolation; 80/10/10 hash buckets",
+        "seed": seed,
+        "documents": len(records),
+        "source_groups": len({item["source_group"] for item in records}),
+        "licenses": dict(sorted({
+            license_id: sum(item["license"] == license_id for item in records)
+            for license_id in {item["license"] for item in records}
+        }.items())),
+        "sources": [
+            {"source": source, "license": license_id, "source_url": url, "review_id": review_id}
+            for source, license_id, url, review_id in sources
+        ],
+        "groups_by_split": {
+            name: sorted({item["source_group"] for item in rows})
+            for name, rows in splits.items()
+        },
+        "splits": files,
+        "final_test_used_for_training": False,
+        "final_test_scored_during_training": False,
+        "production_approved": False,
+    }
+    manifest_path = output_dir / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    with manifest_path.open("rb") as stream:
+        os.fsync(stream.fileno())
+    return manifest
+
+
+def load_prepared_dataset(
+    prepared_dir: Path,
+) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Verify every split hash; load train/validation only, never final_test rows."""
+    manifest = json.loads((prepared_dir / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("schema_version") != SCHEMA_VERSION:
+        raise TrainingArtifactError("Unsupported prepared-dataset schema")
+
+    split_files = manifest.get("splits", {})
+    if set(split_files) != {"train.jsonl", "validation.jsonl", "final_test.jsonl"}:
+        raise TrainingArtifactError("Prepared manifest must bind all three split files")
+
+    for filename, metadata in split_files.items():
+        path = prepared_dir / filename
+        if not path.is_file() or sha256_file(path) != metadata.get("sha256"):
+            raise TrainingArtifactError(f"Prepared split is missing or corrupt: {filename}")
+
+    groups = manifest.get("groups_by_split", {})
+    if set(groups) != {"train", "validation", "final_test"}:
+        raise TrainingArtifactError("Prepared manifest has incomplete source-group inventory")
+    group_sets = {key: set(value) for key, value in groups.items()}
+    if (group_sets["train"] & group_sets["validation"]
+            or group_sets["train"] & group_sets["final_test"]
+            or group_sets["validation"] & group_sets["final_test"]):
+        raise TrainingArtifactError("Prepared manifest contains source-group leakage")
+
+    def read_split(filename: str) -> list[dict[str, Any]]:
+        rows = []
+        with (prepared_dir / filename).open("r", encoding="utf-8") as stream:
+            for line_number, line in enumerate(stream, 1):
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError as exc:
+                    raise TrainingArtifactError(f"Invalid JSON in {filename}:{line_number}") from exc
+        return rows
+
+    train_rows = read_split("train.jsonl")
+    validation_rows = read_split("validation.jsonl")
+    if len(train_rows) != split_files["train.jsonl"]["documents"]:
+        raise TrainingArtifactError("Training document count differs from manifest")
+    if len(validation_rows) != split_files["validation.jsonl"]["documents"]:
+        raise TrainingArtifactError("Validation document count differs from manifest")
+    if not train_rows or not validation_rows:
+        raise TrainingArtifactError("Training and validation splits must both be nonempty")
+
+    observed_train = {item["source_group"] for item in train_rows}
+    observed_validation = {item["source_group"] for item in validation_rows}
+    if observed_train != group_sets["train"] or observed_validation != group_sets["validation"]:
+        raise TrainingArtifactError("Loaded documents differ from source-group inventory")
+    return manifest, train_rows, validation_rows
+
+
+def encode_document(text: str) -> list[int]:
+    return [BOS, *text.encode("utf-8"), EOS]
+
+
+def build_stream(records: list[dict[str, Any]], seed: int | None = None) -> list[int]:
+    rows = list(records)
+    if seed is not None:
+        random.Random(seed).shuffle(rows)
+    stream: list[int] = []
+    for record in rows:
+        stream.extend(encode_document(record["text"]))
+    if len(stream) < 3:
+        raise ValueError("Token stream is too short")
+    return stream
+
+
+class Model(nn.Module):
+    def __init__(self, width: int = 128, layers: int = 4, heads: int = 4, context: int = 256):
+        super().__init__()
+        if width not in (32, 64, 96, 128, 192, 256):
+            raise ValueError("Unsupported model width")
+        if not 1 <= layers <= 8 or heads not in (2, 4, 8) or width % heads:
+            raise ValueError("Invalid transformer depth or attention-head count")
+        if not 32 <= context <= 1024:
+            raise ValueError("Context must be between 32 and 1024")
+        self.context = context
+        self.emb = nn.Embedding(VOCAB_SIZE, width)
+        self.pos = nn.Embedding(context, width)
+        layer = nn.TransformerEncoderLayer(
+            d_model=width,
+            nhead=heads,
+            dim_feedforward=width * 4,
+            dropout=0.0,
+            activation="gelu",
+            batch_first=True,
+            norm_first=True,
+        )
+        self.blocks = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
+        self.norm = nn.LayerNorm(width)
+        self.head = nn.Linear(width, VOCAB_SIZE, bias=False)
+        self.head.weight = self.emb.weight
+        nn.init.normal_(self.emb.weight, std=0.02)
+        nn.init.normal_(self.pos.weight, std=0.02)
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        if tokens.ndim != 2 or tokens.shape[1] < 1 or tokens.shape[1] > self.context:
+            raise ValueError("Expected [batch, sequence] within the configured context")
+        if tokens.dtype != torch.long:
+            raise ValueError("Token IDs must be int64")
+        if torch.any(tokens < 0) or torch.any(tokens >= VOCAB_SIZE):
+            raise ValueError("Token ID outside the byte vocabulary")
+        length = tokens.shape[1]
+        causal = torch.ones(length, length, dtype=torch.bool, device=tokens.device).triu(1)
+        positions = torch.arange(length, device=tokens.device)
+        hidden = self.emb(tokens) + self.pos(positions)
+        hidden = self.blocks(hidden, mask=causal, is_causal=True)
+        return self.head(self.norm(hidden))
+
+
+def sample_batch(
+    stream: list[int],
+    batch_size: int,
+    context: int,
+    generator: torch.Generator,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    if len(stream) < context + 2:
+        raise ValueError("Token stream does not contain enough tokens for a training window")
+    source = torch.tensor(stream, dtype=torch.long)
+    starts = torch.randint(
+        low=0,
+        high=len(stream) - context - 1,
+        size=(batch_size,),
+        generator=generator,
+    )
+    offsets = torch.arange(context + 1, dtype=torch.long)
+    windows = source[starts[:, None] + offsets[None, :]]
+    return windows[:, :-1], windows[:, 1:]
+
+
+@torch.no_grad()
+def evaluate_loss(model: Model, stream: list[int], batch_size: int = 8) -> dict[str, float]:
+    model.eval()
+    total_loss = 0.0
+    total_tokens = 0
+    context = model.context
+    data = torch.tensor(stream, dtype=torch.long)
+    for start in range(0, len(stream) - 1, context):
+        window = data[start:start + context + 1]
+        if len(window) < 2:
+            continue
+        if len(window) < context + 1:
+            padded = torch.full((context + 1,), PAD, dtype=torch.long)
+            padded[:len(window)] = window
+            window = padded
+        x = window[:-1].unsqueeze(0)
+        y = window[1:].unsqueeze(0)
+        logits = model(x)
+        loss = nn.functional.cross_entropy(
+            logits.reshape(-1, VOCAB_SIZE),
+            y.reshape(-1),
+            ignore_index=PAD,
+            reduction="sum",
+        )
+        total_loss += float(loss.item())
+        total_tokens += int((y != PAD).sum().item())
+    if total_tokens == 0:
+        raise ValueError("Validation stream produced no scored tokens")
+    mean_loss = total_loss / total_tokens
+    return {
+        "loss": mean_loss,
+        "perplexity": math.exp(min(mean_loss, 20.0)),
+        "tokens": total_tokens,
+    }
+
+
+@torch.no_grad()
+def eos_boundary_metrics(model: Model, records: list[dict[str, Any]]) -> dict[str, float]:
+    model.eval()
+    boundary_probs = []
+    internal_probs = []
+    for record in records:
+        encoded = encode_document(record["text"])
+        if len(encoded) < 5:
+            continue
+
+        boundary_prefix = encoded[:-1][-model.context:]
+        boundary_input = torch.tensor([boundary_prefix], dtype=torch.long)
+        boundary_logits = model(boundary_input)[0, -1]
+        boundary_probs.append(float(torch.softmax(boundary_logits, dim=-1)[EOS].item()))
+
+        internal_target_index = max(2, min(len(encoded) - 3, len(encoded) // 2))
+        internal_prefix = encoded[:internal_target_index + 1][-model.context:]
+        internal_input = torch.tensor([internal_prefix], dtype=torch.long)
+        internal_logits = model(internal_input)[0, -1]
+        internal_probs.append(float(torch.softmax(internal_logits, dim=-1)[EOS].item()))
+
+    if not boundary_probs:
+        raise ValueError("No validation documents were long enough for EOS calibration")
+    return {
+        "documents": len(boundary_probs),
+        "mean_eos_probability_at_document_end": sum(boundary_probs) / len(boundary_probs),
+        "mean_eos_probability_at_internal_position": sum(internal_probs) / len(internal_probs),
+        "end_probability_exceeds_internal_fraction": sum(
+            end > inner for end, inner in zip(boundary_probs, internal_probs)
+        ) / len(boundary_probs),
+    }
+
+
+def learning_rate(step: int, total_steps: int, base_lr: float, warmup_steps: int) -> float:
+    if total_steps < 1 or step < 0 or step >= total_steps:
+        raise ValueError("Invalid scheduler step")
+    if step < warmup_steps:
+        return base_lr * float(step + 1) / max(1, warmup_steps)
+    decay_steps = max(1, total_steps - warmup_steps)
+    progress = min(1.0, (step - warmup_steps) / decay_steps)
+    return base_lr * (0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * progress)))
+
+
+def _atomic_torch_save(value: Any, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            torch.save(value, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp_name, path)
+    except Exception:
+        try:
+            os.unlink(temp_name)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def train(
+    prepared_dir: Path,
+    output_dir: Path,
+    config: dict[str, int] | None = None,
+    steps: int = 1000,
+    seed: int = 42,
+    batch_size: int = 8,
+    grad_accum: int = 2,
+    learning_rate_value: float = 3e-4,
+    warmup_steps: int = 100,
+    save_every: int = 100,
+    resume: bool = False,
+) -> dict[str, Any]:
+    if steps < 1 or batch_size < 1 or grad_accum < 1 or save_every < 1:
+        raise ValueError("Training steps, batch size, accumulation and save interval must be positive")
+    config = config or {"width": 128, "layers": 4, "heads": 4, "context": 256}
+    manifest, train_rows, validation_rows = load_prepared_dataset(prepared_dir)
+    fingerprint = sha256_bytes(
+        json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    )
+    train_stream = build_stream(train_rows, seed=seed)
+    validation_stream = build_stream(validation_rows)
+    torch.set_num_threads(1)
+    torch.manual_seed(seed)
+    torch.use_deterministic_algorithms(True)
+    generator = torch.Generator(device="cpu")
+    generator.manual_seed(seed)
+    model = Model(**config)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate_value, weight_decay=0.1)
+    start_step = 0
+    checkpoint_path = output_dir / "training-state.pt"
+
+    if output_dir.exists() and any(output_dir.iterdir()) and not resume:
+        raise FileExistsError("Output directory is not empty; use --resume or a new path")
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    if resume:
+        if not checkpoint_path.is_file():
+            raise TrainingArtifactError("No trusted training-state.pt checkpoint exists to resume")
+        state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+        if state.get("dataset_fingerprint") != fingerprint:
+            raise TrainingArtifactError("Resume dataset fingerprint differs from prepared corpus")
+        if state.get("config") != config or state.get("seed") != seed:
+            raise TrainingArtifactError("Resume model config or seed differs")
+        if state.get("target_steps") != steps:
+            raise TrainingArtifactError("Resume must use the original target step count")
+        start_step = int(state["step"])
+        if start_step > steps:
+            raise TrainingArtifactError("Checkpoint step exceeds requested target")
+        model.load_state_dict(state["model"])
+        optimizer.load_state_dict(state["optimizer"])
+        generator.set_state(state["batch_rng_state"])
+
+    initial_validation = evaluate_loss(model, validation_stream)
+    model.train()
+    last_loss = float("nan")
+    total_steps = steps
+    effective_warmup = min(warmup_steps, max(1, total_steps // 10))
+
+    for step in range(start_step, total_steps):
+        current_lr = learning_rate(step, total_steps, learning_rate_value, effective_warmup)
+        for group in optimizer.param_groups:
+            group["lr"] = current_lr
+        optimizer.zero_grad(set_to_none=True)
+        accumulated = 0.0
+        for _ in range(grad_accum):
+            x, y = sample_batch(train_stream, batch_size, model.context, generator)
+            loss = nn.functional.cross_entropy(
+                model(x).reshape(-1, VOCAB_SIZE),
+                y.reshape(-1),
+            )
+            (loss / grad_accum).backward()
+            accumulated += float(loss.detach().item()) / grad_accum
+        nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        optimizer.step()
+        last_loss = accumulated
+        completed = step + 1
+
+        if completed % save_every == 0 or completed == total_steps:
+            _atomic_torch_save(
+                {
+                    "schema_version": SCHEMA_VERSION,
+                    "config": config,
+                    "seed": seed,
+                    "step": completed,
+                    "target_steps": total_steps,
+                    "dataset_fingerprint": fingerprint,
+                    "model": model.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "batch_rng_state": generator.get_state(),
+                },
+                checkpoint_path,
+            )
+
+    final_validation = evaluate_loss(model, validation_stream)
+    boundary = eos_boundary_metrics(model, validation_rows)
+    weights_path = output_dir / "nano-text-v1.safetensors"
+    save_file(
+        {key: value.detach().cpu().contiguous() for key, value in model.state_dict().items()},
+        str(weights_path),
+    )
+    report = {
+        "schema_version": SCHEMA_VERSION,
+        "model": "otl-nano-text-v1-experimental",
+        "config": config,
+        "seed": seed,
+        "steps": total_steps,
+        "resumed_from": start_step,
+        "parameters": sum(parameter.numel() for parameter in model.parameters()),
+        "prepared_manifest_sha256": sha256_file(prepared_dir / "manifest.json"),
+        "dataset_fingerprint": fingerprint,
+        "training_documents": len(train_rows),
+        "validation_documents": len(validation_rows),
+        "training_source_groups": manifest["splits"]["train.jsonl"]["source_groups"],
+        "validation_source_groups": manifest["splits"]["validation.jsonl"]["source_groups"],
+        "initial_validation": initial_validation,
+        "final_validation": final_validation,
+        "final_validation_eos_boundary": boundary,
+        "last_training_loss": last_loss,
+        "final_test_loaded": False,
+        "final_test_scored": False,
+        "trained_on_final_test": False,
+        "files": {
+            weights_path.name: {"bytes": weights_path.stat().st_size, "sha256": sha256_file(weights_path)},
+            checkpoint_path.name: {"bytes": checkpoint_path.stat().st_size, "sha256": sha256_file(checkpoint_path)},
+        },
+        "production_ready": False,
+        "qualification_status": "experimental_unqualified",
+    }
+    (output_dir / "manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return report
+
+
+def load_weights(path: Path, config: dict[str, int]) -> Model:
+    model = Model(**config)
+    raw = load_file(str(path))
+    model.load_state_dict(raw)
+    return model.eval()
+
+
+@torch.no_grad()
+def generate(
+    model: Model,
+    prompt: str,
+    max_new_tokens: int = 128,
+    temperature: float = 0.8,
+    top_k: int = 40,
+    seed: int = 42,
+) -> str:
+    if not isinstance(prompt, str) or not prompt:
+        raise ValueError("Prompt must be a nonempty string")
+    if max_new_tokens < 1 or temperature <= 0 or top_k < 1:
+        raise ValueError("Invalid generation parameters")
+    prefix = [BOS, *prompt.encode("utf-8")]
+    if len(prefix) >= model.context:
+        raise ValueError("Prompt fills or exceeds the configured context")
+    model.eval()
+    generator = torch.Generator(device="cpu").manual_seed(seed)
+    output: list[int] = []
+    for _ in range(min(max_new_tokens, model.context - len(prefix))):
+        context = prefix[-model.context:]
+        logits = model(torch.tensor([context], dtype=torch.long))[0, -1] / temperature
+        logits[:BOS + 1] = -float("inf")
+        if top_k < logits.numel():
+            threshold = torch.topk(logits, top_k).values[-1]
+            logits[logits < threshold] = -float("inf")
+        probabilities = torch.softmax(logits, dim=-1)
+        token = int(torch.multinomial(probabilities, 1, generator=generator).item())
+        if token == EOS:
+            break
+        prefix.append(token)
+        output.append(token)
+    return bytes(output).decode("utf-8", errors="replace")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    prepare_parser = sub.add_parser("prepare")
+    prepare_parser.add_argument("--input", type=Path, required=True)
+    prepare_parser.add_argument("--out", type=Path, required=True)
+    prepare_parser.add_argument("--seed", type=int, default=5301)
+    train_parser = sub.add_parser("train")
+    train_parser.add_argument("--prepared", type=Path, required=True)
+    train_parser.add_argument("--out", type=Path, required=True)
+    train_parser.add_argument("--steps", type=int, default=1000)
+    train_parser.add_argument("--seed", type=int, default=42)
+    train_parser.add_argument("--width", type=int, default=128)
+    train_parser.add_argument("--layers", type=int, default=4)
+    train_parser.add_argument("--heads", type=int, default=4)
+    train_parser.add_argument("--context", type=int, default=256)
+    train_parser.add_argument("--batch-size", type=int, default=8)
+    train_parser.add_argument("--grad-accum", type=int, default=2)
+    train_parser.add_argument("--resume", action="store_true")
+    args = parser.parse_args()
+    if args.command == "prepare":
+        result = prepare_dataset(args.input, args.out, args.seed)
+    else:
+        result = train(
+            args.prepared,
+            args.out,
+            {"width": args.width, "layers": args.layers, "heads": args.heads, "context": args.context},
+            args.steps,
+            args.seed,
+            args.batch_size,
+            args.grad_accum,
+            resume=args.resume,
+        )
+    print(json.dumps(result, indent=2), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
