@@ -201,6 +201,17 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.assertFalse(report["final_test_scored"])
         self.assertFalse(report["trained_on_final_test"])
         self.assertEqual(report["qualification_status"], "experimental_unqualified")
+        self.assertEqual(
+            report["training_parameters"],
+            {
+                "batch_size": 2,
+                "grad_accum": 1,
+                "learning_rate": 3e-4,
+                "warmup_steps": 1,
+                "save_every": 1,
+            },
+        )
+        self.assertEqual(report["effective_warmup_steps"], 1)
         self.assertTrue((self.root / "run" / "nano-text-v1.safetensors").is_file())
         weights_path = self.root / "run" / "nano-text-v1.safetensors"
         loaded = nano.load_weights(weights_path, config)
