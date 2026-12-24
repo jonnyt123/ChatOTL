@@ -230,6 +230,14 @@ class NanoTextModelTests(unittest.TestCase):
             right = model(extended)
         self.assertTrue(torch.allclose(left, right[:, :prefix.shape[1]], atol=1e-6, rtol=1e-5))
 
+    def test_sample_batch_accepts_exact_minimum_stream_length(self):
+        context = 32
+        stream = torch.arange(context + 1, dtype=torch.long)
+        generator = torch.Generator().manual_seed(13)
+        x, y = nano.sample_batch(stream, batch_size=1, context=context, generator=generator)
+        self.assertTrue(torch.equal(x[0], stream[:-1]))
+        self.assertTrue(torch.equal(y[0], stream[1:]))
+
     def test_sample_batch_can_select_last_valid_window(self):
         stream = torch.arange(200, dtype=torch.long)
         context = 32
