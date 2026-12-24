@@ -95,6 +95,29 @@ class NanoTextArtifactTests(unittest.TestCase):
         with self.assertRaises(nano.TrainingArtifactError):
             nano.load_prepared_dataset(self.prepared)
 
+    def test_manifest_duplicate_source_group_is_rejected(self):
+        path = self.prepared / "manifest.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest["groups_by_split"]["train"].append(manifest["groups_by_split"]["train"][0])
+        path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.load_prepared_dataset(self.prepared)
+
+    def test_record_hash_mismatch_is_rejected_even_when_split_hash_is_recomputed(self):
+        train_path = self.prepared / "train.jsonl"
+        rows = [json.loads(line) for line in train_path.read_text(encoding="utf-8").splitlines()]
+        rows[0]["text"] += " Tampered content."
+        train_path.write_text(
+            "".join(json.dumps(row, sort_keys=True) + "\\n" for row in rows),
+            encoding="utf-8",
+        )
+        manifest_path = self.prepared / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["splits"]["train.jsonl"]["sha256"] = nano.sha256_file(train_path)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.load_prepared_dataset(self.prepared)
+
     def test_final_test_is_integrity_checked_but_not_parsed_or_scored(self):
         final_path = self.prepared / "final_test.jsonl"
         final_path.write_text("deliberately not JSON and must never be opened by train()", encoding="utf-8")
@@ -161,6 +184,16 @@ class NanoTextModelTests(unittest.TestCase):
             left = model(prefix)
             right = model(extended)
         self.assertTrue(torch.allclose(left, right[:, :prefix.shape[1]], atol=1e-6, rtol=1e-5))
+
+    def test_sample_batch_can_select_last_valid_window(self):
+        stream = torch.arange(200, dtype=torch.long)
+        context = 32
+        final_start = len(stream) - context - 1
+        generator = torch.Generator().manual_seed(12)
+        with unittest.mock.patch("nano_text.torch.randint", return_value=torch.tensor([final_start])):
+            x, y = nano.sample_batch(stream, batch_size=1, context=context, generator=generator)
+        self.assertEqual(x[0, 0].item(), final_start)
+        self.assertEqual(y[0, -1].item(), len(stream) - 1)
 
     def test_sample_batch_accepts_prebuilt_tensor(self):
         stream = torch.arange(200, dtype=torch.long)
