@@ -269,6 +269,16 @@ class FixedLogitModel(torch.nn.Module):
         return logits
 
 
+class BatchRecordingModel(nano.Model):
+    def __init__(self):
+        super().__init__(width=32, layers=1, heads=2, context=32)
+        self.seen_batch_sizes: list[int] = []
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        self.seen_batch_sizes.append(tokens.shape[0])
+        return super().forward(tokens)
+
+
 class NanoTextModelTests(unittest.TestCase):
     def test_generation_decodes_bytes_and_stops_at_eos(self):
         model = FixedLogitModel([ord("H"), ord("i"), nano.EOS])
@@ -283,6 +293,29 @@ class NanoTextModelTests(unittest.TestCase):
         # After structural-token masking, the remaining tied logits select byte 0.
         text = nano.generate(model, "", max_new_tokens=1, temperature=0)
         self.assertEqual(text, "\x00")
+
+    def test_evaluation_uses_batch_size_without_changing_metrics(self):
+        torch.manual_seed(91)
+        model = BatchRecordingModel()
+        stream = nano.build_stream([{
+            "text": (
+                "The river moved past the village while families prepared for the winter market. "
+                "People carried baskets along the road and discussed the work ahead. "
+            ) * 8
+        }])
+        single = nano.evaluate_loss(model, stream, batch_size=1)
+        model.seen_batch_sizes.clear()
+        batched = nano.evaluate_loss(model, stream, batch_size=8)
+        self.assertGreater(max(model.seen_batch_sizes), 1)
+        self.assertLessEqual(max(model.seen_batch_sizes), 8)
+        self.assertEqual(single["tokens"], batched["tokens"])
+        self.assertAlmostEqual(single["loss"], batched["loss"], places=5)
+        self.assertAlmostEqual(single["perplexity"], batched["perplexity"], places=4)
+
+    def test_evaluation_rejects_nonpositive_batch_size(self):
+        model = BatchRecordingModel()
+        with self.assertRaises(ValueError):
+            nano.evaluate_loss(model, [nano.BOS, 65, nano.EOS], batch_size=0)
 
     def test_model_is_causal(self):
         torch.manual_seed(7)
