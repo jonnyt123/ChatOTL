@@ -5,6 +5,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import torch
@@ -190,7 +191,7 @@ class NanoTextModelTests(unittest.TestCase):
         context = 32
         final_start = len(stream) - context - 1
         generator = torch.Generator().manual_seed(12)
-        with unittest.mock.patch("nano_text.torch.randint", return_value=torch.tensor([final_start])):
+        with mock.patch("nano_text.torch.randint", return_value=torch.tensor([final_start])):
             x, y = nano.sample_batch(stream, batch_size=1, context=context, generator=generator)
         self.assertEqual(x[0, 0].item(), final_start)
         self.assertEqual(y[0, -1].item(), len(stream) - 1)
