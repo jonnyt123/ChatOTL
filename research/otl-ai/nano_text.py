@@ -545,6 +545,62 @@ def eos_boundary_metrics(model: Model, records: list[dict[str, Any]]) -> dict[st
     }
 
 
+@torch.no_grad()
+def generate(
+    model: Model,
+    prompt: str,
+    max_new_tokens: int = 128,
+    temperature: float = 0.8,
+    top_k: int | None = 40,
+    seed: int = 42,
+) -> str:
+    """Generate UTF-8 text from a prompt using byte-level autoregressive decoding."""
+    if not isinstance(prompt, str):
+        raise TypeError("Prompt must be a string")
+    if type(max_new_tokens) is not int or max_new_tokens < 0:
+        raise ValueError("max_new_tokens must be a nonnegative integer")
+    if not math.isfinite(temperature) or temperature < 0:
+        raise ValueError("temperature must be finite and nonnegative")
+    if top_k is not None and (type(top_k) is not int or not 1 <= top_k <= VOCAB_SIZE):
+        raise ValueError("top_k must be between 1 and the vocabulary size")
+    if type(seed) is not int:
+        raise ValueError("seed must be an integer")
+
+    tokens = [BOS, *prompt.encode("utf-8")]
+    if len(tokens) > model.context:
+        tokens = tokens[-model.context:]
+    generated: list[int] = []
+    generator = torch.Generator(device="cpu")
+    generator.manual_seed(seed)
+    was_training = model.training
+    model.eval()
+    try:
+        for _ in range(max_new_tokens):
+            context = torch.tensor([tokens[-model.context:]], dtype=torch.long)
+            logits = model(context)[0, -1].float()
+            # PAD and BOS are structural tokens, never valid generation output.
+            logits[PAD] = -torch.inf
+            logits[BOS] = -torch.inf
+            if temperature == 0:
+                next_token = int(torch.argmax(logits).item())
+            else:
+                logits = logits / temperature
+                if top_k is not None and top_k < VOCAB_SIZE:
+                    threshold = torch.topk(logits, top_k).values[-1]
+                    logits[logits < threshold] = -torch.inf
+                probabilities = torch.softmax(logits, dim=-1)
+                next_token = int(torch.multinomial(probabilities, 1, generator=generator).item())
+            if next_token == EOS:
+                break
+            if next_token < 256:
+                generated.append(next_token)
+            tokens.append(next_token)
+    finally:
+        model.train(was_training)
+
+    return bytes(generated).decode("utf-8", errors="replace")
+
+
 def learning_rate(step: int, total_steps: int, base_lr: float, warmup_steps: int) -> float:
     if total_steps < 1 or step < 0 or step >= total_steps:
         raise ValueError("Invalid scheduler step")
