@@ -219,6 +219,17 @@ class NanoTextArtifactTests(unittest.TestCase):
         with self.assertRaises(nano.TrainingArtifactError):
             nano.load_weights(weights_path, config)
 
+    def test_train_rejects_non_integer_steps_before_creating_output(self):
+        output = self.root / "invalid-step-run"
+        with self.assertRaises(ValueError):
+            nano.train(
+                self.prepared,
+                output,
+                config={"width": 32, "layers": 1, "heads": 2, "context": 32},
+                steps=1.5,
+            )
+        self.assertFalse(output.exists())
+
     def test_resume_keeps_original_initial_validation(self):
         output = self.root / "resume-run"
         config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
