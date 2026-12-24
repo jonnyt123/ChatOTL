@@ -832,41 +832,6 @@ def load_weights(path: Path, config: dict[str, int]) -> Model:
     return model.eval()
 
 
-@torch.no_grad()
-def generate(
-    model: Model,
-    prompt: str,
-    max_new_tokens: int = 128,
-    temperature: float = 0.8,
-    top_k: int = 40,
-    seed: int = 42,
-) -> str:
-    if not isinstance(prompt, str) or not prompt:
-        raise ValueError("Prompt must be a nonempty string")
-    if max_new_tokens < 1 or temperature <= 0 or top_k < 1:
-        raise ValueError("Invalid generation parameters")
-    prefix = [BOS, *prompt.encode("utf-8")]
-    if len(prefix) >= model.context:
-        raise ValueError("Prompt fills or exceeds the configured context")
-    model.eval()
-    generator = torch.Generator(device="cpu").manual_seed(seed)
-    output: list[int] = []
-    for _ in range(min(max_new_tokens, model.context - len(prefix))):
-        context = prefix[-model.context:]
-        logits = model(torch.tensor([context], dtype=torch.long))[0, -1] / temperature
-        logits[:BOS + 1] = -float("inf")
-        if top_k < logits.numel():
-            threshold = torch.topk(logits, top_k).values[-1]
-            logits[logits < threshold] = -float("inf")
-        probabilities = torch.softmax(logits, dim=-1)
-        token = int(torch.multinomial(probabilities, 1, generator=generator).item())
-        if token == EOS:
-            break
-        prefix.append(token)
-        output.append(token)
-    return bytes(output).decode("utf-8", errors="replace")
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
