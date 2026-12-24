@@ -189,7 +189,37 @@ class NanoTextArtifactTests(unittest.TestCase):
             )
 
 
+class FixedLogitModel(torch.nn.Module):
+    context = 32
+
+    def __init__(self, token_ids: list[int]):
+        super().__init__()
+        self.token_ids = token_ids
+        self.calls = 0
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        logits = torch.full((*tokens.shape, nano.VOCAB_SIZE), -1000.0, device=tokens.device)
+        token_id = self.token_ids[min(self.calls, len(self.token_ids) - 1)]
+        self.calls += 1
+        logits[:, -1, token_id] = 1000.0
+        return logits
+
+
 class NanoTextModelTests(unittest.TestCase):
+    def test_generation_decodes_bytes_and_stops_at_eos(self):
+        model = FixedLogitModel([ord("H"), ord("i"), nano.EOS])
+        model.train()
+        text = nano.generate(model, "prompt", max_new_tokens=8, temperature=0)
+        self.assertEqual(text, "Hi")
+        self.assertEqual(model.calls, 3)
+        self.assertTrue(model.training)
+
+    def test_generation_never_emits_pad_or_bos(self):
+        model = FixedLogitModel([nano.PAD])
+        # After structural-token masking, the remaining tied logits select byte 0.
+        text = nano.generate(model, "", max_new_tokens=1, temperature=0)
+        self.assertEqual(text, "\\x00")
+
     def test_model_is_causal(self):
         torch.manual_seed(7)
         model = nano.Model(width=32, layers=1, heads=2, context=32).eval()
