@@ -35,6 +35,7 @@ ACCEPTED_LICENSES = {
     "LicenseRef-Public-Domain-Cleared",
 }
 WORD_RE = re.compile(r"[^\W_]+(?:'[^\W_]+)*", re.UNICODE)
+MAX_DOCUMENT_BYTES = 65_536
 
 
 class DataAdmissionError(ValueError):
@@ -91,6 +92,8 @@ def validate_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for key in required_strings:
             if not _nonempty(record.get(key)):
                 raise DataAdmissionError(f"Record {index} has no valid {key}")
+            if len(record[key].strip()) > 512:
+                raise DataAdmissionError(f"Record {index} has an oversized {key}")
 
         doc_id = record["doc_id"].strip()
         if doc_id in seen_ids:
@@ -127,8 +130,14 @@ def validate_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             raise DataAdmissionError(f"CDLA-Sharing Results-use review is missing: {doc_id}")
 
         text = record["text"]
-        if not isinstance(text, str) or len(text.encode("utf-8")) < 40:
-            raise DataAdmissionError(f"Document is too short or is not UTF-8 text: {doc_id}")
+        if not isinstance(text, str):
+            raise DataAdmissionError(f"Document text is not a string: {doc_id}")
+        try:
+            text_bytes = text.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise DataAdmissionError(f"Document is not valid UTF-8 text: {doc_id}") from exc
+        if not 40 <= len(text_bytes) <= MAX_DOCUMENT_BYTES:
+            raise DataAdmissionError(f"Document byte length must be 40-{MAX_DOCUMENT_BYTES}: {doc_id}")
         if len(WORD_RE.findall(text)) < 8:
             raise DataAdmissionError(f"Document contains too little natural language: {doc_id}")
 
@@ -152,7 +161,7 @@ def validate_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "evidence_urls": sorted(set(evidence)),
             },
             "text": text,
-            "text_sha256": sha256_bytes(text.encode("utf-8")),
+            "text_sha256": sha256_bytes(text_bytes),
             "normalized_sha256": normalized_hash,
         }
         output.append(sanitized)
@@ -188,7 +197,6 @@ def split_by_source_group(
                 f"Split {name} has only {count} source groups; provide more independently reviewed groups"
             )
 
-    group_sets = {name: set(assignments[group] for group in groups if assignments[group] == name) for name in splits}
     # Direct disjointness is the invariant; record IDs alone are insufficient.
     for left in splits:
         for right in splits:
@@ -389,14 +397,16 @@ class Model(nn.Module):
 
 
 def sample_batch(
-    stream: list[int],
+    stream: list[int] | torch.Tensor,
     batch_size: int,
     context: int,
     generator: torch.Generator,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     if len(stream) < context + 2:
         raise ValueError("Token stream does not contain enough tokens for a training window")
-    source = torch.tensor(stream, dtype=torch.long)
+    source = stream if isinstance(stream, torch.Tensor) else torch.tensor(stream, dtype=torch.long)
+    if source.dtype != torch.long or source.ndim != 1:
+        raise ValueError("Training stream must be a one-dimensional int64 sequence")
     starts = torch.randint(
         low=0,
         high=len(stream) - context - 1,
@@ -519,12 +529,14 @@ def train(
 ) -> dict[str, Any]:
     if steps < 1 or batch_size < 1 or grad_accum < 1 or save_every < 1:
         raise ValueError("Training steps, batch size, accumulation and save interval must be positive")
+    if warmup_steps < 0 or not math.isfinite(learning_rate_value) or learning_rate_value <= 0:
+        raise ValueError("Warmup must be nonnegative and learning rate must be finite and positive")
     config = config or {"width": 128, "layers": 4, "heads": 4, "context": 256}
     manifest, train_rows, validation_rows = load_prepared_dataset(prepared_dir)
     fingerprint = sha256_bytes(
         json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
     )
-    train_stream = build_stream(train_rows, seed=seed)
+    train_stream = torch.tensor(build_stream(train_rows, seed=seed), dtype=torch.long)
     validation_stream = build_stream(validation_rows)
     torch.set_num_threads(1)
     torch.manual_seed(seed)
@@ -534,6 +546,8 @@ def train(
     model = Model(**config)
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate_value, weight_decay=0.1)
     start_step = 0
+    initial_validation: dict[str, float] | None = None
+    last_loss = float("nan")
     checkpoint_path = output_dir / "training-state.pt"
 
     if output_dir.exists() and any(output_dir.iterdir()) and not resume:
@@ -550,16 +564,22 @@ def train(
             raise TrainingArtifactError("Resume model config or seed differs")
         if state.get("target_steps") != steps:
             raise TrainingArtifactError("Resume must use the original target step count")
-        start_step = int(state["step"])
-        if start_step > steps:
-            raise TrainingArtifactError("Checkpoint step exceeds requested target")
+        if state.get("schema_version") != SCHEMA_VERSION:
+            raise TrainingArtifactError("Unsupported training checkpoint schema")
+        if type(state.get("step")) is not int or not 0 <= state["step"] <= steps:
+            raise TrainingArtifactError("Checkpoint step is outside the requested training range")
+        start_step = state["step"]
+        initial_validation = state.get("initial_validation")
+        last_loss = float(state.get("last_training_loss", float("nan")))
+        if not isinstance(initial_validation, dict) or not math.isfinite(last_loss):
+            raise TrainingArtifactError("Checkpoint is missing its original validation or loss state")
         model.load_state_dict(state["model"])
         optimizer.load_state_dict(state["optimizer"])
         generator.set_state(state["batch_rng_state"])
 
-    initial_validation = evaluate_loss(model, validation_stream)
+    if initial_validation is None:
+        initial_validation = evaluate_loss(model, validation_stream)
     model.train()
-    last_loss = float("nan")
     total_steps = steps
     effective_warmup = min(warmup_steps, max(1, total_steps // 10))
 
@@ -594,6 +614,8 @@ def train(
                     "model": model.state_dict(),
                     "optimizer": optimizer.state_dict(),
                     "batch_rng_state": generator.get_state(),
+                    "initial_validation": initial_validation,
+                    "last_training_loss": last_loss,
                 },
                 checkpoint_path,
             )
