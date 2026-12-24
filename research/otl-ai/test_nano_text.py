@@ -27,9 +27,16 @@ def fixture_records(count: int = 120) -> list[dict]:
             "source_group": f"independent-work-{index:04d}",
             "source_url": f"https://example.org/source/{index}",
             "license": "CC0-1.0",
+            "license_url": "https://example.org/licenses/CC0-1.0",
             "authorized": True,
             "rights_review": {
                 "review_id": f"review-{index:04d}",
+                "reviewer_id": f"independent-reviewer-{index:04d}",
+                "review_record_url": f"https://example.org/reviews/{index}",
+                "review_record_sha256": hashlib.sha256(f"review-{index}".encode()).hexdigest(),
+                "edition_scope": f"Reviewed source edition {index}",
+                "jurisdictions": ["CA", "US"],
+                "conflict_of_interest": False,
                 "decision": "cleared_for_training",
                 "independent_review": True,
                 "evidence_urls": [f"https://example.org/rights/{index}"],
@@ -49,6 +56,19 @@ class NanoTextAdmissionTests(unittest.TestCase):
     def test_rejects_unbounded_document(self):
         rows = fixture_records()
         rows[0]["text"] = "word " * (nano.MAX_DOCUMENT_BYTES // 4 + 100)
+        with self.assertRaises(nano.DataAdmissionError):
+            nano.validate_records(rows)
+
+    def test_requires_hash_bound_reviewer_record_and_jurisdiction_scope(self):
+        rows = fixture_records()
+        rows[0]["rights_review"]["review_record_sha256"] = "not-a-hash"
+        with self.assertRaises(nano.DataAdmissionError):
+            nano.validate_records(rows)
+
+    def test_cc_by_requires_preserved_attribution(self):
+        rows = fixture_records()
+        rows[0]["license"] = "CC-BY-4.0"
+        rows[0]["license_url"] = "https://creativecommons.org/licenses/by/4.0/"
         with self.assertRaises(nano.DataAdmissionError):
             nano.validate_records(rows)
 
