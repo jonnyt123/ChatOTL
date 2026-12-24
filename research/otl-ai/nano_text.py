@@ -563,21 +563,21 @@ def sample_batch(
 
 @torch.no_grad()
 def evaluate_loss(model: Model, stream: list[int], batch_size: int = 8) -> dict[str, float]:
+    """Evaluate the causal stream in bounded batches without changing token weighting."""
+    if type(batch_size) is not int or batch_size < 1:
+        raise ValueError("Evaluation batch_size must be a positive integer")
     model.eval()
     total_loss = 0.0
     total_tokens = 0
     context = model.context
     data = torch.tensor(stream, dtype=torch.long)
-    for start in range(0, len(stream) - 1, context):
-        window = data[start:start + context + 1]
-        if len(window) < 2:
-            continue
-        if len(window) < context + 1:
-            padded = torch.full((context + 1,), PAD, dtype=torch.long)
-            padded[:len(window)] = window
-            window = padded
-        x = window[:-1].unsqueeze(0)
-        y = window[1:].unsqueeze(0)
+    pending_windows: list[torch.Tensor] = []
+
+    def score_windows(windows: list[torch.Tensor]) -> None:
+        nonlocal total_loss, total_tokens
+        batch = torch.stack(windows)
+        x = batch[:, :-1]
+        y = batch[:, 1:]
         logits = model(x)
         loss = nn.functional.cross_entropy(
             logits.reshape(-1, VOCAB_SIZE),
@@ -587,6 +587,22 @@ def evaluate_loss(model: Model, stream: list[int], batch_size: int = 8) -> dict[
         )
         total_loss += float(loss.item())
         total_tokens += int((y != PAD).sum().item())
+
+    for start in range(0, len(stream) - 1, context):
+        window = data[start:start + context + 1]
+        if len(window) < 2:
+            continue
+        if len(window) < context + 1:
+            padded = torch.full((context + 1,), PAD, dtype=torch.long)
+            padded[:len(window)] = window
+            window = padded
+        pending_windows.append(window)
+        if len(pending_windows) == batch_size:
+            score_windows(pending_windows)
+            pending_windows = []
+
+    if pending_windows:
+        score_windows(pending_windows)
     if total_tokens == 0:
         raise ValueError("Validation stream produced no scored tokens")
     mean_loss = total_loss / total_tokens
