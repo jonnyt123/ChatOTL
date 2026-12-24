@@ -109,6 +109,8 @@ def validate_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
         if not _https_url(record.get("source_url")):
             raise DataAdmissionError(f"Document source URL must be HTTPS: {doc_id}")
+        if not _https_url(record.get("license_url")):
+            raise DataAdmissionError(f"License URL must be HTTPS: {doc_id}")
 
         review = record.get("rights_review")
         if not isinstance(review, dict):
@@ -117,8 +119,25 @@ def validate_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             raise DataAdmissionError(f"Rights review has not cleared training: {doc_id}")
         if not _nonempty(review.get("review_id")):
             raise DataAdmissionError(f"Missing rights-review ID for {doc_id}")
+        if not _nonempty(review.get("reviewer_id")):
+            raise DataAdmissionError(f"Missing independent reviewer identity for {doc_id}")
+        if review.get("conflict_of_interest") is not False:
+            raise DataAdmissionError(f"Reviewer conflict-of-interest status is not cleared: {doc_id}")
         if review.get("independent_review") is not True:
             raise DataAdmissionError(f"Rights review is not independently attested: {doc_id}")
+        if not _nonempty(review.get("edition_scope")):
+            raise DataAdmissionError(f"Rights review does not identify the reviewed edition: {doc_id}")
+        jurisdictions = review.get("jurisdictions")
+        if (not isinstance(jurisdictions, list) or not jurisdictions
+                or any(not isinstance(item, str) or not re.fullmatch(r"[A-Z]{2}", item) for item in jurisdictions)
+                or len(jurisdictions) != len(set(jurisdictions))):
+            raise DataAdmissionError(f"Rights review has invalid jurisdiction scope: {doc_id}")
+        if not _https_url(review.get("review_record_url")):
+            raise DataAdmissionError(f"Missing hash-bound independent review record URL for {doc_id}")
+        if not isinstance(review.get("review_record_sha256"), str) or not re.fullmatch(
+            r"[0-9a-f]{64}", review["review_record_sha256"]
+        ):
+            raise DataAdmissionError(f"Missing valid independent review-record SHA-256 for {doc_id}")
         evidence = review.get("evidence_urls")
         if not isinstance(evidence, list) or not evidence or not all(_https_url(item) for item in evidence):
             raise DataAdmissionError(f"Rights evidence URLs are missing or invalid: {doc_id}")
@@ -128,6 +147,8 @@ def validate_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         # excerpts. Keep source files private and require explicit Results review.
         if license_id == "CDLA-Sharing-1.0" and review.get("results_only_use_reviewed") is not True:
             raise DataAdmissionError(f"CDLA-Sharing Results-use review is missing: {doc_id}")
+        if license_id == "CC-BY-4.0" and not _nonempty(record.get("attribution")):
+            raise DataAdmissionError(f"CC-BY attribution is missing: {doc_id}")
 
         text = record["text"]
         if not isinstance(text, str):
@@ -152,9 +173,17 @@ def validate_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "source_group": record["source_group"].strip(),
             "source_url": record["source_url"],
             "license": license_id,
+            "license_url": record["license_url"],
+            "attribution": record.get("attribution", "").strip() if isinstance(record.get("attribution"), str) else "",
             "authorized": True,
             "rights_review": {
                 "review_id": review["review_id"],
+                "reviewer_id": review["reviewer_id"].strip(),
+                "review_record_url": review["review_record_url"],
+                "review_record_sha256": review["review_record_sha256"],
+                "edition_scope": review["edition_scope"].strip(),
+                "jurisdictions": sorted(jurisdictions),
+                "conflict_of_interest": False,
                 "decision": "cleared_for_training",
                 "independent_review": True,
                 "results_only_use_reviewed": review.get("results_only_use_reviewed") is True,
