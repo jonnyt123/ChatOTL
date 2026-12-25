@@ -287,6 +287,30 @@ class NanoTextArtifactTests(unittest.TestCase):
             torch.random.set_rng_state(original_rng)
             torch.use_deterministic_algorithms(original_deterministic, warn_only=original_warn_only)
 
+    def test_training_and_final_evaluation_cannot_overlap(self):
+        activity_lock = self.prepared / nano.FINAL_EVALUATION_ACTIVITY_LOCK
+        activity_lock.write_text('{"status":"active"}', encoding="utf-8")
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "operation is active"):
+            nano.train(
+                self.prepared,
+                self.root / "concurrent-training",
+                config=config,
+                steps=1,
+                seed=5310,
+                batch_size=2,
+                grad_accum=1,
+                warmup_steps=0,
+                save_every=1,
+            )
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "operation is active"):
+            nano.evaluate_final_test(
+                self.prepared,
+                self.root / "not-a-candidate" / "nano-text-v1.safetensors",
+            )
+        self.assertFalse((self.prepared / nano.FINAL_EVALUATION_LOCK).exists())
+        self.assertFalse((self.prepared / nano.FINAL_EVALUATION_REPORT).exists())
+
     def test_final_evaluation_scores_once_and_blocks_future_training(self):
         output = self.root / "final-eval-candidate"
         config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
