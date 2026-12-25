@@ -28,7 +28,7 @@ from safetensors.torch import save_file, load_file
 PAD, BOS, EOS = 256, 257, 258
 VOCAB_SIZE = 259
 SCHEMA_VERSION = 1
-CHECKPOINT_SCHEMA_VERSION = 2
+CHECKPOINT_SCHEMA_VERSION = 3
 ACCEPTED_LICENSES = {
     "CC0-1.0",
     "CC-BY-4.0",
@@ -819,6 +819,7 @@ def train(
             or learning_rate_value <= 0):
         raise ValueError("Learning rate must be finite and positive")
     learning_rate_value = float(learning_rate_value)
+    effective_warmup = min(warmup_steps, max(1, steps // 10))
     if config is not None and not isinstance(config, dict):
         raise ValueError("Model config must be a dictionary")
     config = config or {"width": 128, "layers": 4, "heads": 4, "context": 256}
@@ -842,10 +843,21 @@ def train(
         "grad_accum": grad_accum,
         "learning_rate": learning_rate_value,
         "warmup_steps": warmup_steps,
+        "effective_warmup_steps": effective_warmup,
         "save_every": save_every,
+        "optimizer": "AdamW",
+        "weight_decay": 0.1,
+        "gradient_clip_norm": 1.0,
+        "learning_rate_schedule": "linear_warmup_cosine_decay_10pct_floor_v1",
+        "loss_function": "cross_entropy",
+        "batch_sampling": "uniform_contiguous_token_window_v1",
     }
     model = Model(**config)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate_value, weight_decay=0.1)
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=learning_rate_value,
+        weight_decay=training_parameters["weight_decay"],
+    )
     start_step = 0
     initial_validation: dict[str, float] | None = None
     last_loss = float("nan")
@@ -884,7 +896,6 @@ def train(
         initial_validation = evaluate_loss(model, validation_stream)
     model.train()
     total_steps = steps
-    effective_warmup = min(warmup_steps, max(1, total_steps // 10))
 
     for step in range(start_step, total_steps):
         current_lr = learning_rate(step, total_steps, learning_rate_value, effective_warmup)
@@ -900,7 +911,7 @@ def train(
             )
             (loss / grad_accum).backward()
             accumulated += float(loss.detach().item()) / grad_accum
-        nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        nn.utils.clip_grad_norm_(model.parameters(), training_parameters["gradient_clip_norm"])
         optimizer.step()
         last_loss = accumulated
         completed = step + 1
