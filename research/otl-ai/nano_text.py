@@ -28,7 +28,7 @@ from safetensors.torch import save_file, load_file
 PAD, BOS, EOS = 256, 257, 258
 VOCAB_SIZE = 259
 SCHEMA_VERSION = 1
-CHECKPOINT_SCHEMA_VERSION = 5
+CHECKPOINT_SCHEMA_VERSION = 6
 FINAL_EVALUATION_LOCK = ".nano-final-evaluation.lock.json"
 FINAL_EVALUATION_ACTIVITY_LOCK = ".nano-prepared-corpus-activity.lock.json"
 FINAL_EVALUATION_REPORT = "final-evaluation.json"
@@ -582,6 +582,33 @@ class Model(nn.Module):
         return self.head(self.norm(hidden))
 
 
+def _document_spans(stream: list[int] | torch.Tensor) -> list[tuple[int, int]]:
+    """Return complete [BOS, ..., EOS] spans, or empty for a generic token stream."""
+    values = stream.tolist() if isinstance(stream, torch.Tensor) else stream
+    contains_bos = any(token == BOS for token in values)
+    contains_eos = any(token == EOS for token in values)
+    if not contains_bos and not contains_eos:
+        return []
+    if not contains_bos or not contains_eos:
+        raise ValueError("Document stream must contain matched BOS and EOS markers")
+
+    spans: list[tuple[int, int]] = []
+    start: int | None = None
+    for index, token in enumerate(values):
+        if token == BOS:
+            if start is not None:
+                raise ValueError("Document stream contains a BOS before the preceding EOS")
+            start = index
+        elif token == EOS:
+            if start is None:
+                raise ValueError("Document stream contains an EOS without a preceding BOS")
+            spans.append((start, index + 1))
+            start = None
+    if start is not None or not spans:
+        raise ValueError("Document stream contains an incomplete or empty document")
+    return spans
+
+
 def sample_batch(
     stream: list[int] | torch.Tensor,
     batch_size: int,
@@ -597,16 +624,51 @@ def sample_batch(
     source = stream if isinstance(stream, torch.Tensor) else torch.tensor(stream, dtype=torch.long)
     if source.dtype != torch.long or source.ndim != 1:
         raise ValueError("Training stream must be a one-dimensional int64 sequence")
-    starts = torch.randint(
-        low=0,
-        high=len(stream) - context,
-        size=(batch_size,),
-        generator=generator,
-    )
-    offsets = torch.arange(context + 1, dtype=torch.long)
-    windows = source[starts[:, None] + offsets[None, :]]
-    inputs = windows[:, :-1]
-    targets = windows[:, 1:].clone()
+    spans = _document_spans(source)
+    if spans:
+        documents = [source[start:end] for start, end in spans]
+        # Match the number of possible windows so longer documents retain
+        # proportionate token exposure without crossing a document boundary.
+        weights = torch.tensor(
+            [max(1, len(document) - context) for document in documents],
+            dtype=torch.float64,
+        )
+        selected = torch.multinomial(
+            weights,
+            num_samples=batch_size,
+            replacement=True,
+            generator=generator,
+        )
+        windows = []
+        for document_index in selected.tolist():
+            document = documents[document_index]
+            final_start = max(0, len(document) - context - 1)
+            start = int(torch.randint(
+                low=0,
+                high=final_start + 1,
+                size=(1,),
+                generator=generator,
+            ).item())
+            window = document[start:start + context + 1]
+            if len(window) < context + 1:
+                padded = torch.full((context + 1,), PAD, dtype=torch.long)
+                padded[:len(window)] = window
+                window = padded
+            windows.append(window)
+        batch = torch.stack(windows)
+    else:
+        # Retain generic flat-stream support for small model/sampler fixtures.
+        starts = torch.randint(
+            low=0,
+            high=len(stream) - context,
+            size=(batch_size,),
+            generator=generator,
+        )
+        offsets = torch.arange(context + 1, dtype=torch.long)
+        batch = source[starts[:, None] + offsets[None, :]]
+
+    inputs = batch[:, :-1]
+    targets = batch[:, 1:].clone()
     # EOS terminates one document; the following BOS begins another.
     # BOS is structural and generation forbids it, so do not train EOS -> BOS.
     targets.masked_fill_(inputs == EOS, PAD)
@@ -641,18 +703,21 @@ def evaluate_loss(model: Model, stream: list[int], batch_size: int = 8) -> dict[
         total_loss += float(loss.item())
         total_tokens += int((y != PAD).sum().item())
 
-    for start in range(0, len(stream) - 1, context):
-        window = data[start:start + context + 1]
-        if len(window) < 2:
-            continue
-        if len(window) < context + 1:
-            padded = torch.full((context + 1,), PAD, dtype=torch.long)
-            padded[:len(window)] = window
-            window = padded
-        pending_windows.append(window)
-        if len(pending_windows) == batch_size:
-            score_windows(pending_windows)
-            pending_windows = []
+    spans = _document_spans(data)
+    segments = [data[start:end] for start, end in spans] if spans else [data]
+    for segment in segments:
+        for start in range(0, len(segment) - 1, context):
+            window = segment[start:start + context + 1]
+            if len(window) < 2:
+                continue
+            if len(window) < context + 1:
+                padded = torch.full((context + 1,), PAD, dtype=torch.long)
+                padded[:len(window)] = window
+                window = padded
+            pending_windows.append(window)
+            if len(pending_windows) == batch_size:
+                score_windows(pending_windows)
+                pending_windows = []
 
     if pending_windows:
         score_windows(pending_windows)
@@ -937,9 +1002,10 @@ def train(
         "weight_decay": 0.1,
         "gradient_clip_norm": 1.0,
         "learning_rate_schedule": "linear_warmup_cosine_decay_10pct_floor_v1",
-        "loss_function": "cross_entropy_ignore_pad_v1",
+        "loss_function": "cross_entropy_ignore_pad_document_isolated_v2",
         "target_masking": "ignore_eos_to_bos_boundary_v1",
-        "batch_sampling": "uniform_contiguous_token_window_v1",
+        "document_boundary_policy": "isolate_context_per_document_v1",
+        "batch_sampling": "uniform_document_window_v2",
     }
     model = Model(**config)
     optimizer = torch.optim.AdamW(

@@ -214,9 +214,10 @@ class NanoTextArtifactTests(unittest.TestCase):
                 "weight_decay": 0.1,
                 "gradient_clip_norm": 1.0,
                 "learning_rate_schedule": "linear_warmup_cosine_decay_10pct_floor_v1",
-                "loss_function": "cross_entropy_ignore_pad_v1",
+                "loss_function": "cross_entropy_ignore_pad_document_isolated_v2",
                 "target_masking": "ignore_eos_to_bos_boundary_v1",
-                "batch_sampling": "uniform_contiguous_token_window_v1",
+                "document_boundary_policy": "isolate_context_per_document_v1",
+                "batch_sampling": "uniform_document_window_v2",
             },
         )
         self.assertEqual(report["effective_warmup_steps"], 1)
