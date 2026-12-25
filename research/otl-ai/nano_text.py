@@ -28,7 +28,7 @@ from safetensors.torch import save_file, load_file
 PAD, BOS, EOS = 256, 257, 258
 VOCAB_SIZE = 259
 SCHEMA_VERSION = 1
-CHECKPOINT_SCHEMA_VERSION = 3
+CHECKPOINT_SCHEMA_VERSION = 4
 ACCEPTED_LICENSES = {
     "CC0-1.0",
     "CC-BY-4.0",
@@ -58,6 +58,47 @@ def sha256_file(path: Path) -> str:
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
+    return digest.hexdigest()
+
+
+def checkpoint_integrity_sha256(state: dict[str, Any]) -> str:
+    """Hash a checkpoint payload deterministically, excluding its digest field."""
+    digest = hashlib.sha256()
+
+    def update(value: Any) -> None:
+        if isinstance(value, torch.Tensor):
+            tensor = value.detach().to(device="cpu").contiguous()
+            header = {
+                "dtype": str(tensor.dtype),
+                "shape": list(tensor.shape),
+            }
+            digest.update(b"T")
+            digest.update(json.dumps(header, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+            digest.update(tensor.reshape(-1).view(torch.uint8).numpy().tobytes())
+        elif isinstance(value, dict):
+            digest.update(b"D")
+            for key, child in sorted(value.items(), key=lambda item: (type(item[0]).__name__, str(item[0]))):
+                update(key)
+                update(child)
+        elif isinstance(value, (list, tuple)):
+            digest.update(b"L" if isinstance(value, list) else b"U")
+            digest.update(str(len(value)).encode("ascii"))
+            for child in value:
+                update(child)
+        elif value is None or isinstance(value, (bool, int, float, str)):
+            digest.update(b"V")
+            digest.update(type(value).__name__.encode("ascii"))
+            digest.update(json.dumps(
+                value,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            ).encode("utf-8"))
+        else:
+            raise TypeError(f"Unsupported checkpoint value type: {type(value).__name__}")
+
+    payload = {key: value for key, value in state.items() if key != "integrity_sha256"}
+    update(payload)
     return digest.hexdigest()
 
 
@@ -870,7 +911,17 @@ def train(
     if resume:
         if not checkpoint_path.is_file():
             raise TrainingArtifactError("No trusted training-state.pt checkpoint exists to resume")
-        state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+        try:
+            state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+        except Exception as exc:
+            raise TrainingArtifactError("Training checkpoint is unreadable or corrupt") from exc
+        if not isinstance(state, dict):
+            raise TrainingArtifactError("Training checkpoint must contain a state dictionary")
+        stored_integrity = state.get("integrity_sha256")
+        if (not isinstance(stored_integrity, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", stored_integrity)
+                or checkpoint_integrity_sha256(state) != stored_integrity):
+            raise TrainingArtifactError("Training checkpoint content-integrity check failed")
         if state.get("dataset_fingerprint") != fingerprint:
             raise TrainingArtifactError("Resume dataset fingerprint differs from prepared corpus")
         if state.get("config") != config or state.get("seed") != seed:
@@ -888,9 +939,12 @@ def train(
         last_loss = float(state.get("last_training_loss", float("nan")))
         if not isinstance(initial_validation, dict) or not math.isfinite(last_loss):
             raise TrainingArtifactError("Checkpoint is missing its original validation or loss state")
-        model.load_state_dict(state["model"])
-        optimizer.load_state_dict(state["optimizer"])
-        generator.set_state(state["batch_rng_state"])
+        try:
+            model.load_state_dict(state["model"])
+            optimizer.load_state_dict(state["optimizer"])
+            generator.set_state(state["batch_rng_state"])
+        except Exception as exc:
+            raise TrainingArtifactError("Training checkpoint model, optimizer or RNG state is invalid") from exc
 
     if initial_validation is None:
         initial_validation = evaluate_loss(model, validation_stream)
@@ -917,23 +971,22 @@ def train(
         completed = step + 1
 
         if completed % save_every == 0 or completed == total_steps:
-            _atomic_torch_save(
-                {
-                    "schema_version": CHECKPOINT_SCHEMA_VERSION,
-                    "config": config,
-                    "seed": seed,
-                    "step": completed,
-                    "target_steps": total_steps,
-                    "training_parameters": training_parameters,
-                    "dataset_fingerprint": fingerprint,
-                    "model": model.state_dict(),
-                    "optimizer": optimizer.state_dict(),
-                    "batch_rng_state": generator.get_state(),
-                    "initial_validation": initial_validation,
-                    "last_training_loss": last_loss,
-                },
-                checkpoint_path,
-            )
+            checkpoint_state = {
+                "schema_version": CHECKPOINT_SCHEMA_VERSION,
+                "config": config,
+                "seed": seed,
+                "step": completed,
+                "target_steps": total_steps,
+                "training_parameters": training_parameters,
+                "dataset_fingerprint": fingerprint,
+                "model": model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "batch_rng_state": generator.get_state(),
+                "initial_validation": initial_validation,
+                "last_training_loss": last_loss,
+            }
+            checkpoint_state["integrity_sha256"] = checkpoint_integrity_sha256(checkpoint_state)
+            _atomic_torch_save(checkpoint_state, checkpoint_path)
 
     final_validation = evaluate_loss(model, validation_stream)
     boundary = eos_boundary_metrics(model, validation_rows)
