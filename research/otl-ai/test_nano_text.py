@@ -372,13 +372,13 @@ class NanoTextArtifactTests(unittest.TestCase):
         final_rows[0]["text_sha256"] = nano.sha256_bytes(final_rows[0]["text"].encode("utf-8"))
         final_rows[0]["normalized_sha256"] = nano.canonical_text_hash(final_rows[0]["text"])
         final_path.write_text(
-            "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n" for row in final_rows),
+            "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in final_rows),
             encoding="utf-8",
         )
         manifest_path = self.prepared / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest["splits"]["final_test.jsonl"]["sha256"] = nano.sha256_file(final_path)
-        manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
         output = self.root / "leaked-final-candidate"
         config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
