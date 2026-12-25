@@ -287,6 +287,119 @@ class NanoTextArtifactTests(unittest.TestCase):
             torch.random.set_rng_state(original_rng)
             torch.use_deterministic_algorithms(original_deterministic, warn_only=original_warn_only)
 
+    def test_final_evaluation_scores_once_and_blocks_future_training(self):
+        output = self.root / "final-eval-candidate"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared,
+            output,
+            config=config,
+            steps=1,
+            seed=5311,
+            batch_size=2,
+            grad_accum=1,
+            warmup_steps=0,
+            save_every=1,
+        )
+        report = nano.evaluate_final_test(
+            self.prepared,
+            output / "nano-text-v1.safetensors",
+            batch_size=4,
+        )
+        expected_docs = self.manifest["splits"]["final_test.jsonl"]["documents"]
+        self.assertEqual(report["evaluation"]["documents"], expected_docs)
+        self.assertGreater(report["evaluation"]["perplexity"], 0)
+        self.assertGreater(report["evaluation"]["scored_tokens"], 0)
+        self.assertTrue(report["controls"]["final_test_loaded"])
+        self.assertTrue(report["controls"]["final_test_scored"])
+        self.assertEqual(report["controls"]["training_updates"], 0)
+        self.assertFalse(report["controls"]["raw_text_retained"])
+
+        lock_path = self.prepared / nano.FINAL_EVALUATION_LOCK
+        report_path = self.prepared / nano.FINAL_EVALUATION_REPORT
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        self.assertEqual(lock["status"], "completed")
+        self.assertEqual(lock["report_sha256"], nano.sha256_file(report_path))
+        report_text = report_path.read_text(encoding="utf-8")
+        self.assertNotIn("Document 0 describes a small town", report_text)
+
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "already been reserved"):
+            nano.evaluate_final_test(self.prepared, output / "nano-text-v1.safetensors")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "final-test split has been opened"):
+            nano.train(
+                self.prepared,
+                self.root / "training-after-final-eval",
+                config=config,
+                steps=1,
+                seed=5311,
+                batch_size=2,
+                grad_accum=1,
+                warmup_steps=0,
+                save_every=1,
+            )
+
+    def test_final_evaluation_rejects_candidate_from_another_prepared_corpus(self):
+        other_prepared = self.root / "other-prepared"
+        nano.prepare_dataset(self.input, other_prepared, seed=5302)
+        output = self.root / "wrong-panel-candidate"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared,
+            output,
+            config=config,
+            steps=1,
+            seed=5312,
+            batch_size=2,
+            grad_accum=1,
+            warmup_steps=0,
+            save_every=1,
+        )
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "exact prepared corpus"):
+            nano.evaluate_final_test(other_prepared, output / "nano-text-v1.safetensors")
+        self.assertFalse((other_prepared / nano.FINAL_EVALUATION_LOCK).exists())
+
+    def test_final_evaluation_detects_cross_split_content_leakage(self):
+        final_path = self.prepared / "final_test.jsonl"
+        train_rows = [
+            json.loads(line)
+            for line in (self.prepared / "train.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        final_rows = [
+            json.loads(line)
+            for line in final_path.read_text(encoding="utf-8").splitlines()
+        ]
+        final_rows[0]["text"] = train_rows[0]["text"]
+        final_rows[0]["text_sha256"] = nano.sha256_bytes(final_rows[0]["text"].encode("utf-8"))
+        final_rows[0]["normalized_sha256"] = nano.canonical_text_hash(final_rows[0]["text"])
+        final_path.write_text(
+            "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n" for row in final_rows),
+            encoding="utf-8",
+        )
+        manifest_path = self.prepared / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["splits"]["final_test.jsonl"]["sha256"] = nano.sha256_file(final_path)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+
+        output = self.root / "leaked-final-candidate"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared,
+            output,
+            config=config,
+            steps=1,
+            seed=5313,
+            batch_size=2,
+            grad_accum=1,
+            warmup_steps=0,
+            save_every=1,
+        )
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "text overlaps training or validation"):
+            nano.evaluate_final_test(self.prepared, output / "nano-text-v1.safetensors")
+        lock = json.loads((self.prepared / nano.FINAL_EVALUATION_LOCK).read_text(encoding="utf-8"))
+        self.assertEqual(lock["status"], "incomplete")
+        self.assertEqual(lock["failure_type"], "TrainingArtifactError")
+        self.assertFalse((self.prepared / nano.FINAL_EVALUATION_REPORT).exists())
+
     def test_train_rejects_non_integer_steps_before_creating_output(self):
         output = self.root / "invalid-step-run"
         with self.assertRaises(ValueError):
