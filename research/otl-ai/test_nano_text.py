@@ -577,6 +577,20 @@ class FixedLogitModel(torch.nn.Module):
         return logits
 
 
+class BoundaryLeakDetectingModel(torch.nn.Module):
+    context = 32
+
+    def __init__(self):
+        super().__init__()
+        self.crossed_document_boundary = False
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        for row in tokens.tolist():
+            if 65 in row and 66 in row:
+                self.crossed_document_boundary = True
+        return torch.zeros((*tokens.shape, nano.VOCAB_SIZE), dtype=torch.float32)
+
+
 class BatchRecordingModel(nano.Model):
     def __init__(self):
         super().__init__(width=32, layers=1, heads=2, context=32)
@@ -642,6 +656,31 @@ class NanoTextModelTests(unittest.TestCase):
         x, y = nano.sample_batch(stream, batch_size=1, context=context, generator=generator)
         self.assertTrue(torch.equal(x[0], stream[:-1]))
         self.assertTrue(torch.equal(y[0], stream[1:]))
+
+    def test_sample_batch_never_mixes_neighboring_documents(self):
+        stream = nano.build_stream([
+            {"text": "A" * 48},
+            {"text": "B" * 48},
+        ])
+        inputs, _targets = nano.sample_batch(
+            stream,
+            batch_size=256,
+            context=8,
+            generator=torch.Generator().manual_seed(41),
+        )
+        for row in inputs.tolist():
+            content_bytes = set(row) & {65, 66}
+            self.assertLessEqual(len(content_bytes), 1)
+
+    def test_evaluation_resets_context_at_document_boundaries(self):
+        model = BoundaryLeakDetectingModel()
+        stream = nano.build_stream([
+            {"text": "A" * 48},
+            {"text": "B" * 48},
+        ])
+        metrics = nano.evaluate_loss(model, stream, batch_size=8)
+        self.assertGreater(metrics["tokens"], 0)
+        self.assertFalse(model.crossed_document_boundary)
 
     def test_sample_batch_ignores_bos_target_after_eos(self):
         stream = torch.tensor(
