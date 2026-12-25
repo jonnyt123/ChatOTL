@@ -585,27 +585,26 @@ class Model(nn.Module):
 def _document_spans(stream: list[int] | torch.Tensor) -> list[tuple[int, int]]:
     """Return complete [BOS, ..., EOS] spans, or empty for a generic token stream."""
     values = stream.tolist() if isinstance(stream, torch.Tensor) else stream
-    contains_bos = any(token == BOS for token in values)
-    contains_eos = any(token == EOS for token in values)
-    if not contains_bos and not contains_eos:
-        return []
-    if not contains_bos or not contains_eos:
-        raise ValueError("Document stream must contain matched BOS and EOS markers")
-
     spans: list[tuple[int, int]] = []
     start: int | None = None
+    contains_bos = False
+    contains_eos = False
     for index, token in enumerate(values):
         if token == BOS:
+            contains_bos = True
             if start is not None:
                 raise ValueError("Document stream contains a BOS before the preceding EOS")
             start = index
         elif token == EOS:
+            contains_eos = True
             if start is None:
                 raise ValueError("Document stream contains an EOS without a preceding BOS")
             spans.append((start, index + 1))
             start = None
-    if start is not None or not spans:
-        raise ValueError("Document stream contains an incomplete or empty document")
+    if not contains_bos and not contains_eos:
+        return []
+    if not contains_bos or not contains_eos or start is not None or not spans:
+        raise ValueError("Document stream must contain complete BOS/EOS pairs")
     return spans
 
 
@@ -614,6 +613,8 @@ def sample_batch(
     batch_size: int,
     context: int,
     generator: torch.Generator,
+    document_spans: list[tuple[int, int]] | None = None,
+    document_weights: torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     if type(batch_size) is not int or batch_size < 1:
         raise ValueError("batch_size must be a positive integer")
@@ -624,15 +625,20 @@ def sample_batch(
     source = stream if isinstance(stream, torch.Tensor) else torch.tensor(stream, dtype=torch.long)
     if source.dtype != torch.long or source.ndim != 1:
         raise ValueError("Training stream must be a one-dimensional int64 sequence")
-    spans = _document_spans(source)
+    spans = document_spans if document_spans is not None else _document_spans(source)
     if spans:
-        documents = [source[start:end] for start, end in spans]
-        # Match the number of possible windows so longer documents retain
-        # proportionate token exposure without crossing a document boundary.
-        weights = torch.tensor(
-            [max(1, len(document) - context) for document in documents],
-            dtype=torch.float64,
-        )
+        # Precompute these immutable spans/weights once before the training loop.
+        if document_weights is None:
+            weights = torch.tensor(
+                [max(1, end - start - context) for start, end in spans],
+                dtype=torch.float64,
+            )
+        else:
+            if (document_weights.ndim != 1 or len(document_weights) != len(spans)
+                    or document_weights.dtype not in (torch.float32, torch.float64)
+                    or torch.any(document_weights <= 0)):
+                raise ValueError("document_weights must be positive and match document_spans")
+            weights = document_weights
         selected = torch.multinomial(
             weights,
             num_samples=batch_size,
@@ -641,7 +647,8 @@ def sample_batch(
         )
         windows = []
         for document_index in selected.tolist():
-            document = documents[document_index]
+            document_start, document_end = spans[document_index]
+            document = source[document_start:document_end]
             final_start = max(0, len(document) - context - 1)
             start = int(torch.randint(
                 low=0,
@@ -656,6 +663,8 @@ def sample_batch(
                 window = padded
             windows.append(window)
         batch = torch.stack(windows)
+    elif document_weights is not None:
+        raise ValueError("document_weights require a document_spans index")
     else:
         # Retain generic flat-stream support for small model/sampler fixtures.
         starts = torch.randint(
@@ -985,6 +994,13 @@ def train(
         json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
     )
     train_stream = torch.tensor(build_stream(train_rows, seed=seed), dtype=torch.long)
+    train_document_spans = _document_spans(train_stream)
+    if not train_document_spans:
+        raise TrainingArtifactError("Training corpus did not produce valid document boundaries")
+    train_document_weights = torch.tensor(
+        [max(1, end - start - config["context"]) for start, end in train_document_spans],
+        dtype=torch.float64,
+    )
     validation_stream = build_stream(validation_rows)
     torch.set_num_threads(1)
     torch.manual_seed(seed)
@@ -1076,7 +1092,14 @@ def train(
         optimizer.zero_grad(set_to_none=True)
         accumulated = 0.0
         for _ in range(grad_accum):
-            x, y = sample_batch(train_stream, batch_size, model.context, generator)
+            x, y = sample_batch(
+                train_stream,
+                batch_size,
+                model.context,
+                generator,
+                document_spans=train_document_spans,
+                document_weights=train_document_weights,
+            )
             loss = nn.functional.cross_entropy(
                 model(x).reshape(-1, VOCAB_SIZE),
                 y.reshape(-1),
