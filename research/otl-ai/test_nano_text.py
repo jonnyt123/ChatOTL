@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import tempfile
 import unittest
 from unittest import mock
@@ -578,6 +579,21 @@ class FixedLogitModel(torch.nn.Module):
         return logits
 
 
+class StructuralLogitModel(torch.nn.Module):
+    context = 32
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        logits = torch.zeros(
+            (*tokens.shape, nano.VOCAB_SIZE),
+            dtype=torch.float32,
+            device=tokens.device,
+        )
+        logits[..., nano.PAD] = 20.0
+        logits[..., nano.BOS] = 20.0
+        logits[..., nano.EOS] = 1.0
+        return logits
+
+
 class BoundaryLeakDetectingModel(torch.nn.Module):
     context = 32
 
@@ -616,6 +632,32 @@ class NanoTextModelTests(unittest.TestCase):
         # After structural-token masking, the remaining tied logits select byte 0.
         text = nano.generate(model, "", max_new_tokens=1, temperature=0)
         self.assertEqual(text, "\x00")
+
+    def test_eos_boundary_metrics_use_generation_legal_vocabulary(self):
+        model = StructuralLogitModel()
+        metrics = nano.eos_boundary_metrics(
+            model,
+            [{"text": "A sufficiently long document for EOS boundary calibration."}],
+        )
+        expected_probability = math.exp(1.0) / (256.0 + math.exp(1.0))
+        self.assertAlmostEqual(
+            metrics["mean_eos_probability_at_document_end"],
+            expected_probability,
+            places=7,
+        )
+        self.assertAlmostEqual(
+            metrics["mean_eos_probability_at_internal_position"],
+            expected_probability,
+            places=7,
+        )
+
+    def test_eos_boundary_metrics_restore_model_training_mode(self):
+        model = StructuralLogitModel().train()
+        nano.eos_boundary_metrics(
+            model,
+            [{"text": "A sufficiently long document for EOS boundary calibration."}],
+        )
+        self.assertTrue(model.training)
 
     def test_evaluation_uses_batch_size_without_changing_metrics(self):
         torch.manual_seed(91)
