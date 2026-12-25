@@ -642,6 +642,31 @@ class NanoTextModelTests(unittest.TestCase):
         self.assertTrue(torch.equal(x[0], stream[:-1]))
         self.assertTrue(torch.equal(y[0], stream[1:]))
 
+    def test_sample_batch_ignores_bos_target_after_eos(self):
+        stream = torch.tensor(
+            [nano.BOS, 65, 66, nano.EOS, nano.BOS],
+            dtype=torch.long,
+        )
+        with mock.patch("nano_text.torch.randint", return_value=torch.tensor([0])):
+            x, y = nano.sample_batch(
+                stream,
+                batch_size=1,
+                context=4,
+                generator=torch.Generator().manual_seed(17),
+            )
+        self.assertTrue(torch.equal(x[0], stream[:-1]))
+        self.assertTrue(torch.equal(y[0, :3], stream[1:4]))
+        self.assertEqual(y[0, 3].item(), nano.PAD)
+
+    def test_evaluation_excludes_eos_to_bos_boundary_targets(self):
+        model = BatchRecordingModel()
+        stream = [
+            nano.BOS, 65, nano.EOS,
+            nano.BOS, 66, nano.EOS,
+        ]
+        metrics = nano.evaluate_loss(model, stream, batch_size=2)
+        self.assertEqual(metrics["tokens"], 4)
+
     def test_sample_batch_can_select_last_valid_window(self):
         stream = torch.arange(200, dtype=torch.long)
         context = 32
