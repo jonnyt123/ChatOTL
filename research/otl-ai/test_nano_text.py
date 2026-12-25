@@ -1,0 +1,689 @@
+"""Regression tests for the OTL Nano document-level training engine."""
+from __future__ import annotations
+
+import hashlib
+import json
+import tempfile
+import unittest
+from unittest import mock
+from pathlib import Path
+
+import torch
+
+import nano_text as nano
+
+
+def fixture_records(count: int = 120) -> list[dict]:
+    rows = []
+    for index in range(count):
+        text = (
+            f"Document {index} describes a small town, its people, and the events "
+            f"that changed their lives. The account includes ordinary details and "
+            f"clear sentences for language modeling. Unique reference {index}."
+        )
+        rows.append({
+            "doc_id": f"doc-{index:04d}",
+            "source": f"Reviewed collection {index}",
+            "source_group": f"independent-work-{index:04d}",
+            "source_url": f"https://example.org/source/{index}",
+            "license": "CC0-1.0",
+            "license_url": "https://example.org/licenses/CC0-1.0",
+            "authorized": True,
+            "rights_review": {
+                "review_id": f"review-{index:04d}",
+                "reviewer_id": f"independent-reviewer-{index:04d}",
+                "review_record_url": f"https://example.org/reviews/{index}",
+                "review_record_sha256": hashlib.sha256(f"review-{index}".encode()).hexdigest(),
+                "edition_scope": f"Reviewed source edition {index}",
+                "jurisdictions": ["CA", "US"],
+                "conflict_of_interest": False,
+                "decision": "cleared_for_training",
+                "independent_review": True,
+                "evidence_urls": [f"https://example.org/rights/{index}"],
+            },
+            "text": text,
+        })
+    return rows
+
+
+class NanoTextAdmissionTests(unittest.TestCase):
+    def test_requires_independent_rights_review(self):
+        rows = fixture_records()
+        rows[0]["rights_review"]["independent_review"] = False
+        with self.assertRaises(nano.DataAdmissionError):
+            nano.validate_records(rows)
+
+    def test_rejects_unbounded_document(self):
+        rows = fixture_records()
+        rows[0]["text"] = "word " * (nano.MAX_DOCUMENT_BYTES // 4 + 100)
+        with self.assertRaises(nano.DataAdmissionError):
+            nano.validate_records(rows)
+
+    def test_requires_hash_bound_reviewer_record_and_jurisdiction_scope(self):
+        rows = fixture_records()
+        rows[0]["rights_review"]["review_record_sha256"] = "not-a-hash"
+        with self.assertRaises(nano.DataAdmissionError):
+            nano.validate_records(rows)
+
+    def test_cc_by_requires_preserved_attribution(self):
+        rows = fixture_records()
+        rows[0]["license"] = "CC-BY-4.0"
+        rows[0]["license_url"] = "https://creativecommons.org/licenses/by/4.0/"
+        with self.assertRaises(nano.DataAdmissionError):
+            nano.validate_records(rows)
+
+    def test_rejects_normalized_duplicate_documents(self):
+        rows = fixture_records()
+        rows[1]["text"] = rows[0]["text"].upper()
+        with self.assertRaises(nano.DataAdmissionError):
+            nano.validate_records(rows)
+
+    def test_source_groups_are_disjoint(self):
+        records = nano.validate_records(fixture_records())
+        splits = nano.split_by_source_group(records, seed=5301)
+        groups = {name: {row["source_group"] for row in rows} for name, rows in splits.items()}
+        self.assertTrue(groups["train"])
+        self.assertTrue(groups["validation"])
+        self.assertTrue(groups["final_test"])
+        self.assertFalse(groups["train"] & groups["validation"])
+        self.assertFalse(groups["train"] & groups["final_test"])
+        self.assertFalse(groups["validation"] & groups["final_test"])
+
+
+class NanoTextArtifactTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.input = self.root / "reviewed.jsonl"
+        self.prepared = self.root / "prepared"
+        with self.input.open("w", encoding="utf-8") as stream:
+            for row in fixture_records():
+                stream.write(json.dumps(row) + "\n")
+        self.manifest = nano.prepare_dataset(self.input, self.prepared, seed=5301)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_prepare_failure_does_not_leave_partial_dataset_directory(self):
+        output = self.root / "atomic-prepared"
+        with mock.patch.object(nano, "_write_jsonl", side_effect=OSError("simulated storage failure")):
+            with self.assertRaises(OSError):
+                nano.prepare_dataset(self.input, output, seed=5301)
+        self.assertFalse(output.exists())
+        self.assertEqual(list(self.root.glob(".atomic-prepared.*")), [])
+
+    def test_prepared_splits_are_hash_verified(self):
+        manifest, train, validation = nano.load_prepared_dataset(self.prepared)
+        self.assertEqual(len(train), manifest["splits"]["train.jsonl"]["documents"])
+        self.assertEqual(len(validation), manifest["splits"]["validation.jsonl"]["documents"])
+        self.assertFalse(manifest["final_test_used_for_training"])
+
+    def test_corrupt_train_split_is_rejected(self):
+        path = self.prepared / "train.jsonl"
+        path.write_text(path.read_text(encoding="utf-8") + " ", encoding="utf-8")
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.load_prepared_dataset(self.prepared)
+
+    def test_manifest_duplicate_source_group_is_rejected(self):
+        path = self.prepared / "manifest.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest["groups_by_split"]["train"].append(manifest["groups_by_split"]["train"][0])
+        path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.load_prepared_dataset(self.prepared)
+
+    def test_record_hash_mismatch_is_rejected_even_when_split_hash_is_recomputed(self):
+        train_path = self.prepared / "train.jsonl"
+        rows = [json.loads(line) for line in train_path.read_text(encoding="utf-8").splitlines()]
+        rows[0]["text"] += " Tampered content."
+        train_path.write_text(
+            "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows),
+            encoding="utf-8",
+        )
+        manifest_path = self.prepared / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["splits"]["train.jsonl"]["sha256"] = nano.sha256_file(train_path)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.load_prepared_dataset(self.prepared)
+
+    def test_prepared_rows_cannot_drop_independent_rights_review(self):
+        train_path = self.prepared / "train.jsonl"
+        rows = [json.loads(line) for line in train_path.read_text(encoding="utf-8").splitlines()]
+        rows[0].pop("rights_review")
+        train_path.write_text(
+            "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows),
+            encoding="utf-8",
+        )
+        manifest_path = self.prepared / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["splits"]["train.jsonl"]["sha256"] = nano.sha256_file(train_path)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.load_prepared_dataset(self.prepared)
+
+    def test_prepared_rows_cannot_substitute_unreviewed_license(self):
+        train_path = self.prepared / "train.jsonl"
+        rows = [json.loads(line) for line in train_path.read_text(encoding="utf-8").splitlines()]
+        rows[0]["license"] = "UNREVIEWED"
+        train_path.write_text(
+            "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows),
+            encoding="utf-8",
+        )
+        manifest_path = self.prepared / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["splits"]["train.jsonl"]["sha256"] = nano.sha256_file(train_path)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.load_prepared_dataset(self.prepared)
+
+    def test_final_test_is_integrity_checked_but_not_parsed_or_scored(self):
+        final_path = self.prepared / "final_test.jsonl"
+        final_path.write_text("deliberately not JSON and must never be opened by train()", encoding="utf-8")
+        manifest_path = self.prepared / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["splits"]["final_test.jsonl"]["sha256"] = nano.sha256_file(final_path)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        report = nano.train(
+            self.prepared,
+            self.root / "run",
+            config=config,
+            steps=1,
+            seed=42,
+            batch_size=2,
+            grad_accum=1,
+            warmup_steps=1,
+            save_every=1,
+        )
+        self.assertFalse(report["final_test_loaded"])
+        self.assertFalse(report["final_test_scored"])
+        self.assertFalse(report["trained_on_final_test"])
+        self.assertEqual(report["qualification_status"], "experimental_unqualified")
+        self.assertEqual(
+            report["training_parameters"],
+            {
+                "batch_size": 2,
+                "grad_accum": 1,
+                "learning_rate": 3e-4,
+                "warmup_steps": 1,
+                "effective_warmup_steps": 1,
+                "save_every": 1,
+                "optimizer": "AdamW",
+                "weight_decay": 0.1,
+                "gradient_clip_norm": 1.0,
+                "learning_rate_schedule": "linear_warmup_cosine_decay_10pct_floor_v1",
+                "loss_function": "cross_entropy",
+                "batch_sampling": "uniform_contiguous_token_window_v1",
+            },
+        )
+        self.assertEqual(report["effective_warmup_steps"], 1)
+        self.assertTrue((self.root / "run" / "nano-text-v1.safetensors").is_file())
+        weights_path = self.root / "run" / "nano-text-v1.safetensors"
+        loaded = nano.load_weights(weights_path, config)
+        self.assertIsInstance(loaded, nano.Model)
+        self.assertFalse(loaded.training)
+        generated = nano.generate(loaded, "A short prompt", max_new_tokens=2, temperature=0)
+        self.assertIsInstance(generated, str)
+
+        bad_config = {**config, "width": 64}
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.load_weights(weights_path, bad_config)
+
+        original = weights_path.read_bytes()
+        corrupted = original[:-1] + bytes([original[-1] ^ 0x01])
+        weights_path.write_bytes(corrupted)
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.load_weights(weights_path, config)
+
+    def test_train_restores_global_torch_state_after_success_and_failure(self):
+        original_threads = torch.get_num_threads()
+        original_deterministic = torch.are_deterministic_algorithms_enabled()
+        original_warn_only = torch.is_deterministic_algorithms_warn_only_enabled()
+        original_rng = torch.random.get_rng_state().clone()
+        try:
+            torch.set_num_threads(2)
+            torch.use_deterministic_algorithms(False)
+            torch.manual_seed(7319)
+            expected_rng = torch.random.get_rng_state().clone()
+            config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+            nano.train(
+                self.prepared,
+                self.root / "runtime-state-success",
+                config=config,
+                steps=1,
+                seed=7319,
+                batch_size=2,
+                grad_accum=1,
+                warmup_steps=0,
+                save_every=1,
+            )
+            self.assertEqual(torch.get_num_threads(), 2)
+            self.assertFalse(torch.are_deterministic_algorithms_enabled())
+            self.assertTrue(torch.equal(torch.random.get_rng_state(), expected_rng))
+
+            def interrupt(_value, _path):
+                raise RuntimeError("simulated checkpoint write failure")
+
+            with mock.patch.object(nano, "_atomic_torch_save", side_effect=interrupt):
+                with self.assertRaisesRegex(RuntimeError, "simulated checkpoint write failure"):
+                    nano.train(
+                        self.prepared,
+                        self.root / "runtime-state-failure",
+                        config=config,
+                        steps=1,
+                        seed=7319,
+                        batch_size=2,
+                        grad_accum=1,
+                        warmup_steps=0,
+                        save_every=1,
+                    )
+            self.assertEqual(torch.get_num_threads(), 2)
+            self.assertFalse(torch.are_deterministic_algorithms_enabled())
+            self.assertTrue(torch.equal(torch.random.get_rng_state(), expected_rng))
+        finally:
+            torch.set_num_threads(original_threads)
+            torch.random.set_rng_state(original_rng)
+            torch.use_deterministic_algorithms(original_deterministic, warn_only=original_warn_only)
+
+    def test_training_and_final_evaluation_cannot_overlap(self):
+        activity_lock = self.prepared / nano.FINAL_EVALUATION_ACTIVITY_LOCK
+        activity_lock.write_text('{"status":"active"}', encoding="utf-8")
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "operation is active"):
+            nano.train(
+                self.prepared,
+                self.root / "concurrent-training",
+                config=config,
+                steps=1,
+                seed=5310,
+                batch_size=2,
+                grad_accum=1,
+                warmup_steps=0,
+                save_every=1,
+            )
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "operation is active"):
+            nano.evaluate_final_test(
+                self.prepared,
+                self.root / "not-a-candidate" / "nano-text-v1.safetensors",
+            )
+        self.assertFalse((self.prepared / nano.FINAL_EVALUATION_LOCK).exists())
+        self.assertFalse((self.prepared / nano.FINAL_EVALUATION_REPORT).exists())
+
+    def test_final_evaluation_scores_once_and_blocks_future_training(self):
+        output = self.root / "final-eval-candidate"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared,
+            output,
+            config=config,
+            steps=1,
+            seed=5311,
+            batch_size=2,
+            grad_accum=1,
+            warmup_steps=0,
+            save_every=1,
+        )
+        report = nano.evaluate_final_test(
+            self.prepared,
+            output / "nano-text-v1.safetensors",
+            batch_size=4,
+        )
+        expected_docs = self.manifest["splits"]["final_test.jsonl"]["documents"]
+        self.assertEqual(report["evaluation"]["documents"], expected_docs)
+        self.assertGreater(report["evaluation"]["perplexity"], 0)
+        self.assertGreater(report["evaluation"]["scored_tokens"], 0)
+        self.assertTrue(report["controls"]["final_test_loaded"])
+        self.assertTrue(report["controls"]["final_test_scored"])
+        self.assertEqual(report["controls"]["training_updates"], 0)
+        self.assertFalse(report["controls"]["raw_text_retained"])
+
+        lock_path = self.prepared / nano.FINAL_EVALUATION_LOCK
+        report_path = self.prepared / nano.FINAL_EVALUATION_REPORT
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        self.assertEqual(lock["status"], "completed")
+        self.assertEqual(lock["report_sha256"], nano.sha256_file(report_path))
+        report_text = report_path.read_text(encoding="utf-8")
+        self.assertNotIn("Document 0 describes a small town", report_text)
+
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "already been reserved"):
+            nano.evaluate_final_test(self.prepared, output / "nano-text-v1.safetensors")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "final-test split has been opened"):
+            nano.train(
+                self.prepared,
+                self.root / "training-after-final-eval",
+                config=config,
+                steps=1,
+                seed=5311,
+                batch_size=2,
+                grad_accum=1,
+                warmup_steps=0,
+                save_every=1,
+            )
+
+    def test_final_evaluation_rejects_candidate_from_another_prepared_corpus(self):
+        other_prepared = self.root / "other-prepared"
+        nano.prepare_dataset(self.input, other_prepared, seed=5302)
+        output = self.root / "wrong-panel-candidate"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared,
+            output,
+            config=config,
+            steps=1,
+            seed=5312,
+            batch_size=2,
+            grad_accum=1,
+            warmup_steps=0,
+            save_every=1,
+        )
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "exact prepared corpus"):
+            nano.evaluate_final_test(other_prepared, output / "nano-text-v1.safetensors")
+        self.assertFalse((other_prepared / nano.FINAL_EVALUATION_LOCK).exists())
+
+    def test_final_evaluation_detects_cross_split_content_leakage(self):
+        final_path = self.prepared / "final_test.jsonl"
+        train_rows = [
+            json.loads(line)
+            for line in (self.prepared / "train.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        final_rows = [
+            json.loads(line)
+            for line in final_path.read_text(encoding="utf-8").splitlines()
+        ]
+        final_rows[0]["text"] = train_rows[0]["text"]
+        final_rows[0]["text_sha256"] = nano.sha256_bytes(final_rows[0]["text"].encode("utf-8"))
+        final_rows[0]["normalized_sha256"] = nano.canonical_text_hash(final_rows[0]["text"])
+        final_path.write_text(
+            "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in final_rows),
+            encoding="utf-8",
+        )
+        manifest_path = self.prepared / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["splits"]["final_test.jsonl"]["sha256"] = nano.sha256_file(final_path)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+        output = self.root / "leaked-final-candidate"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared,
+            output,
+            config=config,
+            steps=1,
+            seed=5313,
+            batch_size=2,
+            grad_accum=1,
+            warmup_steps=0,
+            save_every=1,
+        )
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "text overlaps training or validation"):
+            nano.evaluate_final_test(self.prepared, output / "nano-text-v1.safetensors")
+        lock = json.loads((self.prepared / nano.FINAL_EVALUATION_LOCK).read_text(encoding="utf-8"))
+        self.assertEqual(lock["status"], "incomplete")
+        self.assertEqual(lock["failure_type"], "TrainingArtifactError")
+        self.assertFalse((self.prepared / nano.FINAL_EVALUATION_REPORT).exists())
+
+    def test_train_rejects_non_integer_steps_before_creating_output(self):
+        output = self.root / "invalid-step-run"
+        with self.assertRaises(ValueError):
+            nano.train(
+                self.prepared,
+                output,
+                config={"width": 32, "layers": 1, "heads": 2, "context": 32},
+                steps=1.5,
+            )
+        self.assertFalse(output.exists())
+
+    def test_resume_keeps_original_initial_validation(self):
+        output = self.root / "resume-run"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        first = nano.train(
+            self.prepared, output, config=config, steps=2, seed=43,
+            batch_size=2, grad_accum=1, warmup_steps=1, save_every=1,
+        )
+        resumed = nano.train(
+            self.prepared, output, config=config, steps=2, seed=43,
+            batch_size=2, grad_accum=1, warmup_steps=1, save_every=1,
+            resume=True,
+        )
+        self.assertEqual(resumed["resumed_from"], 2)
+        self.assertEqual(resumed["initial_validation"], first["initial_validation"])
+        self.assertEqual(resumed["final_validation"], first["final_validation"])
+
+    def test_interrupted_training_resumes_to_same_weights_as_uninterrupted_run(self):
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        settings = {
+            "config": config,
+            "steps": 3,
+            "seed": 5309,
+            "batch_size": 2,
+            "grad_accum": 1,
+            "learning_rate_value": 3e-4,
+            "warmup_steps": 1,
+            "save_every": 1,
+        }
+        uninterrupted_dir = self.root / "uninterrupted-run"
+        resumed_dir = self.root / "interrupted-run"
+        expected = nano.train(self.prepared, uninterrupted_dir, **settings)
+
+        atomic_save = nano._atomic_torch_save
+
+        def interrupt_after_first_checkpoint(value, path):
+            atomic_save(value, path)
+            if value["step"] == 1:
+                raise RuntimeError("simulated interruption after durable checkpoint")
+
+        with mock.patch.object(nano, "_atomic_torch_save", side_effect=interrupt_after_first_checkpoint):
+            with self.assertRaisesRegex(RuntimeError, "simulated interruption"):
+                nano.train(self.prepared, resumed_dir, **settings)
+
+        checkpoint = resumed_dir / "training-state.pt"
+        self.assertTrue(checkpoint.is_file())
+        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        self.assertEqual(state["step"], 1)
+
+        resumed = nano.train(self.prepared, resumed_dir, resume=True, **settings)
+        expected_weights = uninterrupted_dir / "nano-text-v1.safetensors"
+        resumed_weights = resumed_dir / "nano-text-v1.safetensors"
+        self.assertEqual(nano.sha256_file(expected_weights), nano.sha256_file(resumed_weights))
+        self.assertEqual(expected["initial_validation"], resumed["initial_validation"])
+        self.assertEqual(expected["final_validation"], resumed["final_validation"])
+        self.assertEqual(resumed["resumed_from"], 1)
+
+    def test_resume_rejects_checkpoint_tensor_tampering(self):
+        output = self.root / "tampered-checkpoint"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        settings = {
+            "config": config,
+            "steps": 1,
+            "seed": 5307,
+            "batch_size": 2,
+            "grad_accum": 1,
+            "warmup_steps": 0,
+            "save_every": 1,
+        }
+        nano.train(self.prepared, output, **settings)
+        checkpoint = output / "training-state.pt"
+        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        key = next(iter(state["model"]))
+        altered = state["model"][key].clone()
+        altered.reshape(-1)[0] += 1
+        state["model"][key] = altered
+        torch.save(state, checkpoint)
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "content-integrity"):
+            nano.train(self.prepared, output, resume=True, **settings)
+
+    def test_resume_wraps_unreadable_checkpoint_as_artifact_error(self):
+        output = self.root / "unreadable-checkpoint"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        settings = {
+            "config": config,
+            "steps": 1,
+            "seed": 5308,
+            "batch_size": 2,
+            "grad_accum": 1,
+            "warmup_steps": 0,
+            "save_every": 1,
+        }
+        nano.train(self.prepared, output, **settings)
+        (output / "training-state.pt").write_bytes(b"not a PyTorch checkpoint")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "unreadable or corrupt"):
+            nano.train(self.prepared, output, resume=True, **settings)
+
+    def test_resume_rejects_changed_training_hyperparameters(self):
+        output = self.root / "resume-hyperparameters"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared, output, config=config, steps=1, seed=45,
+            batch_size=2, grad_accum=1, warmup_steps=1, save_every=1,
+        )
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.train(
+                self.prepared, output, config=config, steps=1, seed=45,
+                batch_size=3, grad_accum=1, warmup_steps=1, save_every=1,
+                resume=True,
+            )
+
+    def test_resume_rejects_changed_target_steps(self):
+        output = self.root / "resume-mismatch"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared, output, config=config, steps=1, seed=44,
+            batch_size=2, grad_accum=1, warmup_steps=1, save_every=1,
+        )
+        with self.assertRaises(nano.TrainingArtifactError):
+            nano.train(
+                self.prepared, output, config=config, steps=2, seed=44,
+                batch_size=2, grad_accum=1, warmup_steps=1, save_every=1,
+                resume=True,
+            )
+
+
+class FixedLogitModel(torch.nn.Module):
+    context = 32
+
+    def __init__(self, token_ids: list[int]):
+        super().__init__()
+        self.token_ids = token_ids
+        self.calls = 0
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        logits = torch.full((*tokens.shape, nano.VOCAB_SIZE), -1000.0, device=tokens.device)
+        token_id = self.token_ids[min(self.calls, len(self.token_ids) - 1)]
+        self.calls += 1
+        logits[:, -1, token_id] = 1000.0
+        return logits
+
+
+class BatchRecordingModel(nano.Model):
+    def __init__(self):
+        super().__init__(width=32, layers=1, heads=2, context=32)
+        self.seen_batch_sizes: list[int] = []
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        self.seen_batch_sizes.append(tokens.shape[0])
+        return super().forward(tokens)
+
+
+class NanoTextModelTests(unittest.TestCase):
+    def test_generation_decodes_bytes_and_stops_at_eos(self):
+        model = FixedLogitModel([ord("H"), ord("i"), nano.EOS])
+        model.train()
+        text = nano.generate(model, "prompt", max_new_tokens=8, temperature=0)
+        self.assertEqual(text, "Hi")
+        self.assertEqual(model.calls, 3)
+        self.assertTrue(model.training)
+
+    def test_generation_never_emits_pad_or_bos(self):
+        model = FixedLogitModel([nano.PAD])
+        # After structural-token masking, the remaining tied logits select byte 0.
+        text = nano.generate(model, "", max_new_tokens=1, temperature=0)
+        self.assertEqual(text, "\x00")
+
+    def test_evaluation_uses_batch_size_without_changing_metrics(self):
+        torch.manual_seed(91)
+        model = BatchRecordingModel()
+        stream = nano.build_stream([{
+            "text": (
+                "The river moved past the village while families prepared for the winter market. "
+                "People carried baskets along the road and discussed the work ahead. "
+            ) * 8
+        }])
+        single = nano.evaluate_loss(model, stream, batch_size=1)
+        model.seen_batch_sizes.clear()
+        batched = nano.evaluate_loss(model, stream, batch_size=8)
+        self.assertGreater(max(model.seen_batch_sizes), 1)
+        self.assertLessEqual(max(model.seen_batch_sizes), 8)
+        self.assertEqual(single["tokens"], batched["tokens"])
+        self.assertAlmostEqual(single["loss"], batched["loss"], places=5)
+        self.assertAlmostEqual(single["perplexity"], batched["perplexity"], places=4)
+
+    def test_evaluation_rejects_nonpositive_batch_size(self):
+        model = BatchRecordingModel()
+        with self.assertRaises(ValueError):
+            nano.evaluate_loss(model, [nano.BOS, 65, nano.EOS], batch_size=0)
+
+    def test_model_is_causal(self):
+        torch.manual_seed(7)
+        model = nano.Model(width=32, layers=1, heads=2, context=32).eval()
+        prefix = torch.tensor([[nano.BOS, 65, 66, 67]], dtype=torch.long)
+        extended = torch.tensor([[nano.BOS, 65, 66, 67, 88, 89]], dtype=torch.long)
+        with torch.no_grad():
+            left = model(prefix)
+            right = model(extended)
+        self.assertTrue(torch.allclose(left, right[:, :prefix.shape[1]], atol=1e-6, rtol=1e-5))
+
+    def test_sample_batch_accepts_exact_minimum_stream_length(self):
+        context = 32
+        stream = torch.arange(context + 1, dtype=torch.long)
+        generator = torch.Generator().manual_seed(13)
+        x, y = nano.sample_batch(stream, batch_size=1, context=context, generator=generator)
+        self.assertTrue(torch.equal(x[0], stream[:-1]))
+        self.assertTrue(torch.equal(y[0], stream[1:]))
+
+    def test_sample_batch_ignores_bos_target_after_eos(self):
+        stream = torch.tensor(
+            [nano.BOS, 65, 66, nano.EOS, nano.BOS],
+            dtype=torch.long,
+        )
+        with mock.patch("nano_text.torch.randint", return_value=torch.tensor([0])):
+            x, y = nano.sample_batch(
+                stream,
+                batch_size=1,
+                context=4,
+                generator=torch.Generator().manual_seed(17),
+            )
+        self.assertTrue(torch.equal(x[0], stream[:-1]))
+        self.assertTrue(torch.equal(y[0, :3], stream[1:4]))
+        self.assertEqual(y[0, 3].item(), nano.PAD)
+
+    def test_evaluation_excludes_eos_to_bos_boundary_targets(self):
+        model = BatchRecordingModel()
+        stream = [
+            nano.BOS, 65, nano.EOS,
+            nano.BOS, 66, nano.EOS,
+        ]
+        metrics = nano.evaluate_loss(model, stream, batch_size=2)
+        self.assertEqual(metrics["tokens"], 4)
+
+    def test_sample_batch_can_select_last_valid_window(self):
+        stream = torch.arange(200, dtype=torch.long)
+        context = 32
+        final_start = len(stream) - context - 1
+        generator = torch.Generator().manual_seed(12)
+        with mock.patch("nano_text.torch.randint", return_value=torch.tensor([final_start])):
+            x, y = nano.sample_batch(stream, batch_size=1, context=context, generator=generator)
+        self.assertEqual(x[0, 0].item(), final_start)
+        self.assertEqual(y[0, -1].item(), len(stream) - 1)
+
+    def test_sample_batch_accepts_prebuilt_tensor(self):
+        stream = torch.arange(200, dtype=torch.long)
+        generator = torch.Generator().manual_seed(11)
+        x, y = nano.sample_batch(stream, batch_size=2, context=32, generator=generator)
+        self.assertEqual(tuple(x.shape), (2, 32))
+        self.assertTrue(torch.equal(x[:, 1:], y[:, :-1]))
+
+
+if __name__ == "__main__":
+    unittest.main()
