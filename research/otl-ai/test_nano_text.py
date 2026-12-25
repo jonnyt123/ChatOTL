@@ -658,6 +658,25 @@ class NanoTextModelTests(unittest.TestCase):
         self.assertTrue(torch.equal(x[0], stream[:-1]))
         self.assertTrue(torch.equal(y[0], stream[1:]))
 
+    def test_sample_batch_pads_documents_when_corpus_is_shorter_than_context(self):
+        stream = torch.tensor(
+            [nano.BOS, 65, nano.EOS, nano.BOS, 66, nano.EOS],
+            dtype=torch.long,
+        )
+        inputs, targets = nano.sample_batch(
+            stream,
+            batch_size=4,
+            context=8,
+            generator=torch.Generator().manual_seed(42),
+        )
+        self.assertEqual(tuple(inputs.shape), (4, 8))
+        self.assertEqual(tuple(targets.shape), (4, 8))
+        self.assertFalse(torch.any(targets == nano.BOS).item())
+        for row in inputs.tolist():
+            content = set(row) & {65, 66}
+            self.assertLessEqual(len(content), 1)
+        self.assertTrue(torch.any(targets == nano.PAD).item())
+
     def test_sample_batch_never_mixes_neighboring_documents(self):
         stream = nano.build_stream([
             {"text": "A" * 48},
