@@ -29,6 +29,8 @@ PAD, BOS, EOS = 256, 257, 258
 VOCAB_SIZE = 259
 SCHEMA_VERSION = 1
 CHECKPOINT_SCHEMA_VERSION = 4
+FINAL_EVALUATION_LOCK = ".nano-final-evaluation.lock.json"
+FINAL_EVALUATION_REPORT = "final-evaluation.json"
 ACCEPTED_LICENSES = {
     "CC0-1.0",
     "CC-BY-4.0",
@@ -868,6 +870,11 @@ def train(
         raise ValueError("Model config contains unsupported keys")
     if any(type(value) is not int for value in config.values()):
         raise ValueError("Model config values must be integers")
+    if ((prepared_dir / FINAL_EVALUATION_LOCK).exists() or
+            (prepared_dir / FINAL_EVALUATION_REPORT).exists()):
+        raise TrainingArtifactError(
+            "This prepared dataset's final-test split has been opened; training is permanently blocked"
+        )
     manifest, train_rows, validation_rows = load_prepared_dataset(prepared_dir)
     fingerprint = sha256_bytes(
         json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -1036,6 +1043,7 @@ def train(
     return report
 
 
+@_preserve_torch_runtime_state
 def load_weights(path: Path, config: dict[str, int]) -> Model:
     """Check adjacent run-manifest consistency and weight SHA-256 before loading."""
     manifest_path = path.parent / "manifest.json"
@@ -1074,6 +1082,184 @@ def load_weights(path: Path, config: dict[str, int]) -> Model:
     return model.eval()
 
 
+def _create_exclusive_json(path: Path, value: dict[str, Any]) -> None:
+    """Create a one-use evaluation reservation without replacing an existing one."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+        json.dump(value, stream, indent=2, ensure_ascii=False)
+        stream.write("\\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def evaluate_final_test(
+    prepared_dir: Path,
+    weights_path: Path,
+    batch_size: int = 8,
+) -> dict[str, Any]:
+    """Open and score a prepared corpus's held-out final-test split exactly once."""
+    if type(batch_size) is not int or batch_size < 1:
+        raise ValueError("Evaluation batch_size must be a positive integer")
+
+    lock_path = prepared_dir / FINAL_EVALUATION_LOCK
+    report_path = prepared_dir / FINAL_EVALUATION_REPORT
+    if lock_path.exists() or report_path.exists():
+        raise TrainingArtifactError("Final-test evaluation has already been reserved or completed")
+
+    prepared_manifest, train_rows, validation_rows = load_prepared_dataset(prepared_dir)
+    prepared_manifest_path = prepared_dir / "manifest.json"
+    prepared_manifest_sha256 = sha256_file(prepared_manifest_path)
+    dataset_fingerprint = sha256_bytes(
+        json.dumps(prepared_manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    )
+
+    run_manifest_path = weights_path.parent / "manifest.json"
+    try:
+        run_manifest = json.loads(run_manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise TrainingArtifactError("Candidate run manifest is missing or invalid") from exc
+    if not isinstance(run_manifest, dict):
+        raise TrainingArtifactError("Candidate run manifest must be a JSON object")
+    if run_manifest.get("dataset_fingerprint") != dataset_fingerprint:
+        raise TrainingArtifactError("Candidate was not trained on this exact prepared corpus")
+    if run_manifest.get("prepared_manifest_sha256") != prepared_manifest_sha256:
+        raise TrainingArtifactError("Candidate training manifest hash differs from this prepared corpus")
+    if run_manifest.get("production_ready") is not False or run_manifest.get("qualification_status") != "experimental_unqualified":
+        raise TrainingArtifactError("Candidate run is missing the expected experimental qualification state")
+    config = run_manifest.get("config")
+    if not isinstance(config, dict):
+        raise TrainingArtifactError("Candidate run manifest is missing its model configuration")
+    if type(run_manifest.get("steps")) is not int or run_manifest["steps"] < 1:
+        raise TrainingArtifactError("Candidate run manifest has an invalid training step count")
+    if run_manifest.get("training_documents") != len(train_rows):
+        raise TrainingArtifactError("Candidate training document count differs from the prepared corpus")
+    if run_manifest.get("validation_documents") != len(validation_rows):
+        raise TrainingArtifactError("Candidate validation document count differs from the prepared corpus")
+    groups_by_split = prepared_manifest["groups_by_split"]
+    if run_manifest.get("training_source_groups") != len(groups_by_split["train"]):
+        raise TrainingArtifactError("Candidate training source-group count differs from the prepared corpus")
+    if run_manifest.get("validation_source_groups") != len(groups_by_split["validation"]):
+        raise TrainingArtifactError("Candidate validation source-group count differs from the prepared corpus")
+
+    model = load_weights(weights_path, config)
+    weight_record = run_manifest["files"][weights_path.name]
+    candidate_manifest_sha256 = sha256_file(run_manifest_path)
+    lock_record = {
+        "schema_version": 1,
+        "policy": "one_time_frozen_candidate_final_test_v1",
+        "status": "started",
+        "prepared_manifest_sha256": prepared_manifest_sha256,
+        "final_test_sha256": prepared_manifest["splits"]["final_test.jsonl"]["sha256"],
+        "candidate_manifest_sha256": candidate_manifest_sha256,
+        "candidate_weights_sha256": weight_record["sha256"],
+        "dataset_fingerprint": dataset_fingerprint,
+        "training_updates_during_evaluation": 0,
+    }
+    try:
+        _create_exclusive_json(lock_path, lock_record)
+    except FileExistsError as exc:
+        raise TrainingArtifactError("Another final-test evaluation has already reserved this dataset") from exc
+
+    try:
+        final_path = prepared_dir / "final_test.jsonl"
+        raw_final_rows: list[dict[str, Any]] = []
+        try:
+            with final_path.open("r", encoding="utf-8") as stream:
+                for line_number, line in enumerate(stream, 1):
+                    try:
+                        raw_final_rows.append(json.loads(line))
+                    except json.JSONDecodeError as exc:
+                        raise TrainingArtifactError(
+                            f"Invalid JSON in final_test.jsonl:{line_number}"
+                        ) from exc
+        except OSError as exc:
+            raise TrainingArtifactError("Final-test split is missing or unreadable") from exc
+
+        try:
+            final_rows = validate_records(raw_final_rows, minimum_documents=1)
+        except DataAdmissionError as exc:
+            raise TrainingArtifactError(f"Final-test provenance or license validation failed: {exc}") from exc
+
+        canonical_by_id = {row["doc_id"]: row for row in final_rows}
+        for index, row in enumerate(raw_final_rows):
+            if not isinstance(row, dict):
+                raise TrainingArtifactError(f"Invalid final-test document at row {index}")
+            canonical = canonical_by_id.get(row.get("doc_id"))
+            if canonical is None or row != canonical:
+                raise TrainingArtifactError(
+                    f"Final-test document is not in canonical sanitized form: {row.get('doc_id', index)}"
+                )
+
+        final_metadata = prepared_manifest["splits"]["final_test.jsonl"]
+        expected_groups = set(groups_by_split["final_test"])
+        final_groups = {row["source_group"] for row in final_rows}
+        if len(final_rows) != final_metadata["documents"]:
+            raise TrainingArtifactError("Final-test document count differs from the prepared manifest")
+        if len(final_groups) != final_metadata["source_groups"] or final_groups != expected_groups:
+            raise TrainingArtifactError("Final-test source groups differ from the prepared manifest")
+
+        prior_ids = {row["doc_id"] for row in train_rows + validation_rows}
+        prior_text_hashes = {row["normalized_sha256"] for row in train_rows + validation_rows}
+        prior_groups = (
+            set(groups_by_split["train"])
+            | set(groups_by_split["validation"])
+        )
+        final_ids = {row["doc_id"] for row in final_rows}
+        final_text_hashes = {row["normalized_sha256"] for row in final_rows}
+        if final_ids & prior_ids:
+            raise TrainingArtifactError("Final-test document IDs overlap training or validation")
+        if final_text_hashes & prior_text_hashes:
+            raise TrainingArtifactError("Final-test text overlaps training or validation")
+        if final_groups & prior_groups:
+            raise TrainingArtifactError("Final-test source groups overlap training or validation")
+
+        final_metrics = evaluate_loss(model, build_stream(final_rows), batch_size=batch_size)
+        eos_metrics = eos_boundary_metrics(model, final_rows)
+        report = {
+            "schema_version": 1,
+            "evaluation_protocol": "one_time_frozen_candidate_final_test_v1",
+            "qualification_status": "experimental_unqualified",
+            "candidate": {
+                "model": run_manifest["model"],
+                "config": config,
+                "seed": run_manifest["seed"],
+                "steps": run_manifest["steps"],
+                "run_manifest_sha256": candidate_manifest_sha256,
+                "weights_sha256": weight_record["sha256"],
+            },
+            "evaluation": {
+                "prepared_manifest_sha256": prepared_manifest_sha256,
+                "final_test_sha256": final_metadata["sha256"],
+                "documents": len(final_rows),
+                "source_groups": len(final_groups),
+                "loss": final_metrics["loss"],
+                "perplexity": final_metrics["perplexity"],
+                "scored_tokens": final_metrics["tokens"],
+                "eos_boundary": eos_metrics,
+            },
+            "controls": {
+                "final_test_loaded": True,
+                "final_test_scored": True,
+                "training_updates": 0,
+                "raw_text_retained": False,
+                "production_approved": False,
+            },
+        }
+        _atomic_json_write(report, report_path)
+        lock_record["status"] = "completed"
+        lock_record["report_sha256"] = sha256_file(report_path)
+        _atomic_json_write(lock_record, lock_path)
+        return report
+    except Exception as exc:
+        lock_record["status"] = "incomplete"
+        lock_record["failure_type"] = type(exc).__name__
+        try:
+            _atomic_json_write(lock_record, lock_path)
+        except OSError:
+            pass
+        raise
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1096,6 +1282,10 @@ def main() -> int:
     train_parser.add_argument("--warmup-steps", type=int, default=100)
     train_parser.add_argument("--save-every", type=int, default=100)
     train_parser.add_argument("--resume", action="store_true")
+    evaluate_parser = sub.add_parser("evaluate-final")
+    evaluate_parser.add_argument("--prepared", type=Path, required=True)
+    evaluate_parser.add_argument("--weights", type=Path, required=True)
+    evaluate_parser.add_argument("--batch-size", type=int, default=8)
     generate_parser = sub.add_parser("generate")
     generate_parser.add_argument("--weights", type=Path, required=True)
     generate_parser.add_argument("--prompt", required=True)
@@ -1124,6 +1314,8 @@ def main() -> int:
             save_every=args.save_every,
             resume=args.resume,
         )
+    elif args.command == "evaluate-final":
+        result = evaluate_final_test(args.prepared, args.weights, batch_size=args.batch_size)
     else:
         model = load_weights(
             args.weights,
