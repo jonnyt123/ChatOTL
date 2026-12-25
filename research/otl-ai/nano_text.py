@@ -620,8 +620,6 @@ def sample_batch(
         raise ValueError("batch_size must be a positive integer")
     if type(context) is not int or context < 1:
         raise ValueError("context must be a positive integer")
-    if len(stream) < context + 1:
-        raise ValueError("Token stream does not contain enough tokens for a training window")
     source = stream if isinstance(stream, torch.Tensor) else torch.tensor(stream, dtype=torch.long)
     if source.dtype != torch.long or source.ndim != 1:
         raise ValueError("Training stream must be a one-dimensional int64 sequence")
@@ -666,6 +664,9 @@ def sample_batch(
     elif document_weights is not None:
         raise ValueError("document_weights require a document_spans index")
     else:
+        # Generic flat streams need one full window; document streams can pad.
+        if len(source) < context + 1:
+            raise ValueError("Token stream does not contain enough tokens for a training window")
         # Retain generic flat-stream support for small model/sampler fixtures.
         starts = torch.randint(
             low=0,
