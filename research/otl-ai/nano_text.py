@@ -918,9 +918,13 @@ def train(
         if not isinstance(state, dict):
             raise TrainingArtifactError("Training checkpoint must contain a state dictionary")
         stored_integrity = state.get("integrity_sha256")
+        try:
+            computed_integrity = checkpoint_integrity_sha256(state)
+        except Exception as exc:
+            raise TrainingArtifactError("Training checkpoint structure is invalid") from exc
         if (not isinstance(stored_integrity, str)
                 or not re.fullmatch(r"[0-9a-f]{64}", stored_integrity)
-                or checkpoint_integrity_sha256(state) != stored_integrity):
+                or computed_integrity != stored_integrity):
             raise TrainingArtifactError("Training checkpoint content-integrity check failed")
         if state.get("dataset_fingerprint") != fingerprint:
             raise TrainingArtifactError("Resume dataset fingerprint differs from prepared corpus")
