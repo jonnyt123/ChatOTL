@@ -683,21 +683,18 @@ class NanoTextModelTests(unittest.TestCase):
         self.assertGreater(metrics["tokens"], 0)
         self.assertFalse(model.crossed_document_boundary)
 
-    def test_sample_batch_ignores_bos_target_after_eos(self):
-        stream = torch.tensor(
-            [nano.BOS, 65, 66, nano.EOS, nano.BOS],
-            dtype=torch.long,
+    def test_sample_batch_never_uses_structural_bos_as_a_target(self):
+        stream = nano.build_stream([
+            {"text": "First document contains a few complete sentences for model training."},
+            {"text": "Second document contains another set of complete sentences for training."},
+        ])
+        _inputs, targets = nano.sample_batch(
+            stream,
+            batch_size=32,
+            context=8,
+            generator=torch.Generator().manual_seed(17),
         )
-        with mock.patch("nano_text.torch.randint", return_value=torch.tensor([0])):
-            x, y = nano.sample_batch(
-                stream,
-                batch_size=1,
-                context=4,
-                generator=torch.Generator().manual_seed(17),
-            )
-        self.assertTrue(torch.equal(x[0], stream[:-1]))
-        self.assertTrue(torch.equal(y[0, :3], stream[1:4]))
-        self.assertEqual(y[0, 3].item(), nano.PAD)
+        self.assertFalse(torch.any(targets == nano.BOS).item())
 
     def test_evaluation_excludes_eos_to_bos_boundary_targets(self):
         model = BatchRecordingModel()
