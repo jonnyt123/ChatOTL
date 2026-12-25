@@ -28,7 +28,7 @@ from safetensors.torch import save_file, load_file
 PAD, BOS, EOS = 256, 257, 258
 VOCAB_SIZE = 259
 SCHEMA_VERSION = 1
-CHECKPOINT_SCHEMA_VERSION = 4
+CHECKPOINT_SCHEMA_VERSION = 5
 FINAL_EVALUATION_LOCK = ".nano-final-evaluation.lock.json"
 FINAL_EVALUATION_ACTIVITY_LOCK = ".nano-prepared-corpus-activity.lock.json"
 FINAL_EVALUATION_REPORT = "final-evaluation.json"
@@ -605,7 +605,12 @@ def sample_batch(
     )
     offsets = torch.arange(context + 1, dtype=torch.long)
     windows = source[starts[:, None] + offsets[None, :]]
-    return windows[:, :-1], windows[:, 1:]
+    inputs = windows[:, :-1]
+    targets = windows[:, 1:].clone()
+    # EOS terminates one document; the following BOS begins another.
+    # BOS is structural and generation forbids it, so do not train EOS -> BOS.
+    targets.masked_fill_(inputs == EOS, PAD)
+    return inputs, targets
 
 
 @torch.no_grad()
@@ -624,7 +629,8 @@ def evaluate_loss(model: Model, stream: list[int], batch_size: int = 8) -> dict[
         nonlocal total_loss, total_tokens
         batch = torch.stack(windows)
         x = batch[:, :-1]
-        y = batch[:, 1:]
+        y = batch[:, 1:].clone()
+        y.masked_fill_(x == EOS, PAD)
         logits = model(x)
         loss = nn.functional.cross_entropy(
             logits.reshape(-1, VOCAB_SIZE),
@@ -931,7 +937,8 @@ def train(
         "weight_decay": 0.1,
         "gradient_clip_norm": 1.0,
         "learning_rate_schedule": "linear_warmup_cosine_decay_10pct_floor_v1",
-        "loss_function": "cross_entropy",
+        "loss_function": "cross_entropy_ignore_pad_v1",
+        "target_masking": "ignore_eos_to_bos_boundary_v1",
         "batch_sampling": "uniform_contiguous_token_window_v1",
     }
     model = Model(**config)
@@ -1007,6 +1014,7 @@ def train(
             loss = nn.functional.cross_entropy(
                 model(x).reshape(-1, VOCAB_SIZE),
                 y.reshape(-1),
+                ignore_index=PAD,
             )
             (loss / grad_accum).backward()
             accumulated += float(loss.detach().item()) / grad_accum
