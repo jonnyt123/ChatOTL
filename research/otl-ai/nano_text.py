@@ -742,6 +742,17 @@ def evaluate_loss(model: Model, stream: list[int], batch_size: int = 8) -> dict[
     }
 
 
+def _mask_structural_generation_logits(logits: torch.Tensor) -> torch.Tensor:
+    """Return float logits over generation-legal tokens without mutating model output."""
+    if logits.ndim < 1 or logits.shape[-1] != VOCAB_SIZE:
+        raise ValueError("Generation logits must cover the complete Nano vocabulary")
+    masked = logits.float().clone()
+    masked[..., PAD] = -torch.inf
+    masked[..., BOS] = -torch.inf
+    return masked
+
+
+@torch.no_grad()
 def eos_boundary_metrics(model: Model, records: list[dict[str, Any]]) -> dict[str, Any]:
     """Compare EOS probability on the generation-legal vocabulary at real and internal boundaries."""
     was_training = model.training
@@ -780,6 +791,7 @@ def eos_boundary_metrics(model: Model, records: list[dict[str, Any]]) -> dict[st
         model.train(was_training)
 
 
+@torch.no_grad()
 def generate(
     model: Model,
     prompt: str,
