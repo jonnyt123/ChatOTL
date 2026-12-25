@@ -230,6 +230,56 @@ class NanoTextArtifactTests(unittest.TestCase):
         with self.assertRaises(nano.TrainingArtifactError):
             nano.load_weights(weights_path, config)
 
+    def test_train_restores_global_torch_state_after_success_and_failure(self):
+        original_threads = torch.get_num_threads()
+        original_deterministic = torch.are_deterministic_algorithms_enabled()
+        original_warn_only = torch.is_deterministic_algorithms_warn_only_enabled()
+        original_rng = torch.random.get_rng_state().clone()
+        try:
+            torch.set_num_threads(2)
+            torch.use_deterministic_algorithms(False)
+            torch.manual_seed(7319)
+            expected_rng = torch.random.get_rng_state().clone()
+            config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+            nano.train(
+                self.prepared,
+                self.root / "runtime-state-success",
+                config=config,
+                steps=1,
+                seed=7319,
+                batch_size=2,
+                grad_accum=1,
+                warmup_steps=0,
+                save_every=1,
+            )
+            self.assertEqual(torch.get_num_threads(), 2)
+            self.assertFalse(torch.are_deterministic_algorithms_enabled())
+            self.assertTrue(torch.equal(torch.random.get_rng_state(), expected_rng))
+
+            def interrupt(_value, _path):
+                raise RuntimeError("simulated checkpoint write failure")
+
+            with mock.patch.object(nano, "_atomic_torch_save", side_effect=interrupt):
+                with self.assertRaisesRegex(RuntimeError, "simulated checkpoint write failure"):
+                    nano.train(
+                        self.prepared,
+                        self.root / "runtime-state-failure",
+                        config=config,
+                        steps=1,
+                        seed=7319,
+                        batch_size=2,
+                        grad_accum=1,
+                        warmup_steps=0,
+                        save_every=1,
+                    )
+            self.assertEqual(torch.get_num_threads(), 2)
+            self.assertFalse(torch.are_deterministic_algorithms_enabled())
+            self.assertTrue(torch.equal(torch.random.get_rng_state(), expected_rng))
+        finally:
+            torch.set_num_threads(original_threads)
+            torch.random.set_rng_state(original_rng)
+            torch.use_deterministic_algorithms(original_deterministic, warn_only=original_warn_only)
+
     def test_train_rejects_non_integer_steps_before_creating_output(self):
         output = self.root / "invalid-step-run"
         with self.assertRaises(ValueError):
