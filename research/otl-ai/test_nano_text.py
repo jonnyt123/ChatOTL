@@ -354,6 +354,46 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.assertEqual(expected["final_validation"], resumed["final_validation"])
         self.assertEqual(resumed["resumed_from"], 1)
 
+    def test_resume_rejects_checkpoint_tensor_tampering(self):
+        output = self.root / "tampered-checkpoint"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        settings = {
+            "config": config,
+            "steps": 1,
+            "seed": 5307,
+            "batch_size": 2,
+            "grad_accum": 1,
+            "warmup_steps": 0,
+            "save_every": 1,
+        }
+        nano.train(self.prepared, output, **settings)
+        checkpoint = output / "training-state.pt"
+        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        key = next(iter(state["model"]))
+        altered = state["model"][key].clone()
+        altered.reshape(-1)[0] += 1
+        state["model"][key] = altered
+        torch.save(state, checkpoint)
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "content-integrity"):
+            nano.train(self.prepared, output, resume=True, **settings)
+
+    def test_resume_wraps_unreadable_checkpoint_as_artifact_error(self):
+        output = self.root / "unreadable-checkpoint"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        settings = {
+            "config": config,
+            "steps": 1,
+            "seed": 5308,
+            "batch_size": 2,
+            "grad_accum": 1,
+            "warmup_steps": 0,
+            "save_every": 1,
+        }
+        nano.train(self.prepared, output, **settings)
+        (output / "training-state.pt").write_bytes(b"not a PyTorch checkpoint")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "unreadable or corrupt"):
+            nano.train(self.prepared, output, resume=True, **settings)
+
     def test_resume_rejects_changed_training_hyperparameters(self):
         output = self.root / "resume-hyperparameters"
         config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
