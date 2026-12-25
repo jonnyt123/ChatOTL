@@ -208,7 +208,14 @@ class NanoTextArtifactTests(unittest.TestCase):
                 "grad_accum": 1,
                 "learning_rate": 3e-4,
                 "warmup_steps": 1,
+                "effective_warmup_steps": 1,
                 "save_every": 1,
+                "optimizer": "AdamW",
+                "weight_decay": 0.1,
+                "gradient_clip_norm": 1.0,
+                "learning_rate_schedule": "linear_warmup_cosine_decay_10pct_floor_v1",
+                "loss_function": "cross_entropy",
+                "batch_sampling": "uniform_contiguous_token_window_v1",
             },
         )
         self.assertEqual(report["effective_warmup_steps"], 1)
