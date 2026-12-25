@@ -7,6 +7,7 @@ The final-test file is integrity-checked but never loaded or scored by train().
 from __future__ import annotations
 
 import argparse
+from functools import wraps
 import hashlib
 import json
 import math
@@ -766,6 +767,25 @@ def _atomic_torch_save(value: Any, path: Path) -> None:
         raise
 
 
+def _preserve_torch_runtime_state(function: Any) -> Any:
+    """Keep this CPU trainer from mutating its caller's global PyTorch state."""
+    @wraps(function)
+    def wrapped(*args: Any, **kwargs: Any) -> Any:
+        threads = torch.get_num_threads()
+        deterministic = torch.are_deterministic_algorithms_enabled()
+        warn_only = torch.is_deterministic_algorithms_warn_only_enabled()
+        rng_state = torch.random.get_rng_state()
+        try:
+            return function(*args, **kwargs)
+        finally:
+            torch.set_num_threads(threads)
+            torch.random.set_rng_state(rng_state)
+            torch.use_deterministic_algorithms(deterministic, warn_only=warn_only)
+
+    return wrapped
+
+
+@_preserve_torch_runtime_state
 def train(
     prepared_dir: Path,
     output_dir: Path,
