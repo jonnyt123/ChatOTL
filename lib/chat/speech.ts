@@ -79,15 +79,16 @@ export function unlockSpeechSynthesis(): boolean {
 
   // iOS Safari requires the first speech request to originate from a user gesture.
   // A silent primer unlocks later automatic replies for this page session.
-  const primer = new SpeechSynthesisUtterance('');
+  let primer: SpeechSynthesisUtterance | null = null;
   try {
+    primer = new SpeechSynthesisUtterance('');
     primer.volume = 0;
     primer.rate = 10;
     retainUtterance(primer);
     window.speechSynthesis.speak(primer);
     return true;
   } catch {
-    retainedUtterances.delete(primer);
+    if (primer) retainedUtterances.delete(primer);
     return false;
   }
 }
