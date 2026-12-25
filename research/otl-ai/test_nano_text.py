@@ -640,6 +640,10 @@ class NanoTextModelTests(unittest.TestCase):
             [{"text": "A sufficiently long document for EOS boundary calibration."}],
         )
         expected_probability = math.exp(1.0) / (256.0 + math.exp(1.0))
+        self.assertEqual(
+            metrics["probability_policy"],
+            nano.EOS_BOUNDARY_METRIC_POLICY,
+        )
         self.assertAlmostEqual(
             metrics["mean_eos_probability_at_document_end"],
             expected_probability,

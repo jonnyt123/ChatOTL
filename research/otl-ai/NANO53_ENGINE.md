@@ -12,6 +12,7 @@ This engine is a from-scratch, CPU-first byte-level causal language model. It is
 - Supported widths: 32, 64, 96, 128, 192, 256; 1–8 layers; 2, 4 or 8 heads; context 32–1024.
 - Generation is byte-autoregressive, UTF-8 decoded with replacement for incomplete/invalid byte sequences, and stops on EOS. PAD and BOS are masked from output.
 - Training and held-out scoring mask the structural BOS target immediately after EOS. Each document ends at EOS; the next document's BOS starts a fresh sequence and is never treated as a generated token.
+- EOS-boundary calibration uses the same generation-legal vocabulary mask as decoding (UTF-8 bytes plus EOS; PAD and BOS excluded), before generation temperature and top-k filtering. The returned metric policy is recorded as `generation_legal_vocabulary_before_temperature_and_top_k_v1`; historical metrics computed over the unmasked 259-token vocabulary are not numerically comparable. Calibration restores the model's original train/eval mode.
 - Training windows are sampled from one document at a time, weighted by the number of eligible windows. Evaluation splits each document into its own context windows. Neither path allows attention context to span adjacent documents in the packed corpus.
 
 This is a compact research baseline, not evidence of general-purpose language competence. A successful training run, falling perplexity, or synthetically generated text does not qualify the model for production.

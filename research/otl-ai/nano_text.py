@@ -28,6 +28,7 @@ from safetensors.torch import save_file, load_file
 PAD, BOS, EOS = 256, 257, 258
 VOCAB_SIZE = 259
 SCHEMA_VERSION = 1
+EOS_BOUNDARY_METRIC_POLICY = "generation_legal_vocabulary_before_temperature_and_top_k_v1"
 CHECKPOINT_SCHEMA_VERSION = 6
 FINAL_EVALUATION_LOCK = ".nano-final-evaluation.lock.json"
 FINAL_EVALUATION_ACTIVITY_LOCK = ".nano-prepared-corpus-activity.lock.json"
@@ -741,40 +742,44 @@ def evaluate_loss(model: Model, stream: list[int], batch_size: int = 8) -> dict[
     }
 
 
-@torch.no_grad()
-def eos_boundary_metrics(model: Model, records: list[dict[str, Any]]) -> dict[str, float]:
+def eos_boundary_metrics(model: Model, records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compare EOS probability on the generation-legal vocabulary at real and internal boundaries."""
+    was_training = model.training
     model.eval()
     boundary_probs = []
     internal_probs = []
-    for record in records:
-        encoded = encode_document(record["text"])
-        if len(encoded) < 5:
-            continue
+    try:
+        for record in records:
+            encoded = encode_document(record["text"])
+            if len(encoded) < 5:
+                continue
 
-        boundary_prefix = encoded[:-1][-model.context:]
-        boundary_input = torch.tensor([boundary_prefix], dtype=torch.long)
-        boundary_logits = model(boundary_input)[0, -1]
-        boundary_probs.append(float(torch.softmax(boundary_logits, dim=-1)[EOS].item()))
+            boundary_prefix = encoded[:-1][-model.context:]
+            boundary_input = torch.tensor([boundary_prefix], dtype=torch.long)
+            boundary_logits = _mask_structural_generation_logits(model(boundary_input)[0, -1])
+            boundary_probs.append(float(torch.softmax(boundary_logits, dim=-1)[EOS].item()))
 
-        internal_target_index = max(2, min(len(encoded) - 3, len(encoded) // 2))
-        internal_prefix = encoded[:internal_target_index + 1][-model.context:]
-        internal_input = torch.tensor([internal_prefix], dtype=torch.long)
-        internal_logits = model(internal_input)[0, -1]
-        internal_probs.append(float(torch.softmax(internal_logits, dim=-1)[EOS].item()))
+            internal_target_index = max(2, min(len(encoded) - 3, len(encoded) // 2))
+            internal_prefix = encoded[:internal_target_index + 1][-model.context:]
+            internal_input = torch.tensor([internal_prefix], dtype=torch.long)
+            internal_logits = _mask_structural_generation_logits(model(internal_input)[0, -1])
+            internal_probs.append(float(torch.softmax(internal_logits, dim=-1)[EOS].item()))
 
-    if not boundary_probs:
-        raise ValueError("No validation documents were long enough for EOS calibration")
-    return {
-        "documents": len(boundary_probs),
-        "mean_eos_probability_at_document_end": sum(boundary_probs) / len(boundary_probs),
-        "mean_eos_probability_at_internal_position": sum(internal_probs) / len(internal_probs),
-        "end_probability_exceeds_internal_fraction": sum(
-            end > inner for end, inner in zip(boundary_probs, internal_probs)
-        ) / len(boundary_probs),
-    }
+        if not boundary_probs:
+            raise ValueError("No validation documents were long enough for EOS calibration")
+        return {
+            "probability_policy": EOS_BOUNDARY_METRIC_POLICY,
+            "documents": len(boundary_probs),
+            "mean_eos_probability_at_document_end": sum(boundary_probs) / len(boundary_probs),
+            "mean_eos_probability_at_internal_position": sum(internal_probs) / len(internal_probs),
+            "end_probability_exceeds_internal_fraction": sum(
+                end > inner for end, inner in zip(boundary_probs, internal_probs)
+            ) / len(boundary_probs),
+        }
+    finally:
+        model.train(was_training)
 
 
-@torch.no_grad()
 def generate(
     model: Model,
     prompt: str,
@@ -806,10 +811,7 @@ def generate(
     try:
         for _ in range(max_new_tokens):
             context = torch.tensor([tokens[-model.context:]], dtype=torch.long)
-            logits = model(context)[0, -1].float()
-            # PAD and BOS are structural tokens, never valid generation output.
-            logits[PAD] = -torch.inf
-            logits[BOS] = -torch.inf
+            logits = _mask_structural_generation_logits(model(context)[0, -1])
             if temperature == 0:
                 next_token = int(torch.argmax(logits).item())
             else:
