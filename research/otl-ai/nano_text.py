@@ -30,6 +30,7 @@ VOCAB_SIZE = 259
 SCHEMA_VERSION = 1
 CHECKPOINT_SCHEMA_VERSION = 4
 FINAL_EVALUATION_LOCK = ".nano-final-evaluation.lock.json"
+FINAL_EVALUATION_ACTIVITY_LOCK = ".nano-prepared-corpus-activity.lock.json"
 FINAL_EVALUATION_REPORT = "final-evaluation.json"
 ACCEPTED_LICENSES = {
     "CC0-1.0",
@@ -810,6 +811,38 @@ def _atomic_torch_save(value: Any, path: Path) -> None:
         raise
 
 
+def _prepared_dataset_activity_lock(function: Any) -> Any:
+    """Serialize training and final evaluation against one prepared corpus."""
+    @wraps(function)
+    def wrapped(prepared_dir: Path, *args: Any, **kwargs: Any) -> Any:
+        prepared_dir = Path(prepared_dir)
+        if not prepared_dir.is_dir():
+            raise TrainingArtifactError("Prepared dataset directory does not exist")
+        lock_path = prepared_dir / FINAL_EVALUATION_ACTIVITY_LOCK
+        try:
+            _create_exclusive_json(
+                lock_path,
+                {
+                    "schema_version": 1,
+                    "operation": function.__name__,
+                    "status": "active",
+                },
+            )
+        except FileExistsError as exc:
+            raise TrainingArtifactError(
+                "Another training or final-evaluation operation is active for this prepared corpus"
+            ) from exc
+        try:
+            return function(prepared_dir, *args, **kwargs)
+        finally:
+            try:
+                lock_path.unlink()
+            except FileNotFoundError:
+                pass
+
+    return wrapped
+
+
 def _preserve_torch_runtime_state(function: Any) -> Any:
     """Keep this CPU trainer from mutating its caller's global PyTorch state."""
     @wraps(function)
@@ -829,6 +862,7 @@ def _preserve_torch_runtime_state(function: Any) -> Any:
 
 
 @_preserve_torch_runtime_state
+@_prepared_dataset_activity_lock
 def train(
     prepared_dir: Path,
     output_dir: Path,
@@ -1092,6 +1126,7 @@ def _create_exclusive_json(path: Path, value: dict[str, Any]) -> None:
         os.fsync(stream.fileno())
 
 
+@_prepared_dataset_activity_lock
 def evaluate_final_test(
     prepared_dir: Path,
     weights_path: Path,
