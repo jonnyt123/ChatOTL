@@ -875,11 +875,6 @@ def train(
         raise TrainingArtifactError(
             "This prepared dataset's final-test split has been opened; training is permanently blocked"
         )
-    if ((prepared_dir / FINAL_EVALUATION_LOCK).exists()
-            or (prepared_dir / FINAL_EVALUATION_REPORT).exists()):
-        raise TrainingArtifactError(
-            "This prepared dataset's final-test split has been opened; training is permanently blocked"
-        )
     manifest, train_rows, validation_rows = load_prepared_dataset(prepared_dir)
     fingerprint = sha256_bytes(
         json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -1300,10 +1295,6 @@ def main() -> int:
     evaluate_parser.add_argument("--prepared", type=Path, required=True)
     evaluate_parser.add_argument("--weights", type=Path, required=True)
     evaluate_parser.add_argument("--batch-size", type=int, default=8)
-    evaluate_parser = sub.add_parser("evaluate-final")
-    evaluate_parser.add_argument("--prepared", type=Path, required=True)
-    evaluate_parser.add_argument("--weights", type=Path, required=True)
-    evaluate_parser.add_argument("--batch-size", type=int, default=8)
     generate_parser = sub.add_parser("generate")
     generate_parser.add_argument("--weights", type=Path, required=True)
     generate_parser.add_argument("--prompt", required=True)
@@ -1332,8 +1323,6 @@ def main() -> int:
             save_every=args.save_every,
             resume=args.resume,
         )
-    elif args.command == "evaluate-final":
-        result = evaluate_final_test(args.prepared, args.weights, batch_size=args.batch_size)
     elif args.command == "evaluate-final":
         result = evaluate_final_test(args.prepared, args.weights, batch_size=args.batch_size)
     else:
