@@ -1076,7 +1076,7 @@ def train(
         weight_decay=training_parameters["weight_decay"],
     )
     start_step = 0
-    initial_validation: dict[str, float] | None = None
+    initial_validation: dict[str, Any] | None = None
     last_loss = float("nan")
     checkpoint_path = output_dir / "training-state.pt"
 
