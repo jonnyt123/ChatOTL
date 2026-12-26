@@ -788,6 +788,28 @@ class NanoTextModelTests(unittest.TestCase):
         self.assertEqual(metrics["context_stride_tokens"], stride)
         self.assertTrue(model.training)
 
+    def test_evaluation_scores_each_document_target_exactly_once(self):
+        stream = [nano.BOS, *range(140), nano.EOS]
+        model = InputRecordingModel()
+        scored_targets = []
+        original_cross_entropy = torch.nn.functional.cross_entropy
+
+        def capture_targets(logits, targets, *args, **kwargs):
+            scored_targets.extend(
+                int(value)
+                for value in targets.reshape(-1).tolist()
+                if int(value) != nano.PAD
+            )
+            return original_cross_entropy(logits, targets, *args, **kwargs)
+
+        with mock.patch.object(torch.nn.functional, "cross_entropy", side_effect=capture_targets):
+            metrics = nano.evaluate_loss(model, stream, batch_size=3)
+
+        expected_targets = [*range(140), nano.EOS]
+        self.assertEqual(sorted(scored_targets), expected_targets)
+        self.assertEqual(len(scored_targets), len(set(scored_targets)))
+        self.assertEqual(metrics["tokens"], len(expected_targets))
+
     def test_evaluation_restores_model_mode_when_document_validation_fails(self):
         model = InputRecordingModel().train()
         with self.assertRaisesRegex(ValueError, "complete BOS/EOS pairs"):
