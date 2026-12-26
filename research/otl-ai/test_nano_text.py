@@ -202,6 +202,8 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.assertFalse(report["final_test_scored"])
         self.assertFalse(report["trained_on_final_test"])
         self.assertEqual(report["qualification_status"], "experimental_unqualified")
+        self.assertEqual(report["schema_version"], nano.RUN_MANIFEST_SCHEMA_VERSION)
+        self.assertEqual(report["validation_context_policy"], nano.EVALUATION_CONTEXT_POLICY)
         self.assertEqual(
             report["training_parameters"],
             {
@@ -394,6 +396,28 @@ class NanoTextArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(nano.TrainingArtifactError, "validation context policy"):
             nano.evaluate_final_test(self.prepared, output / "nano-text-v1.safetensors")
         self.assertFalse((self.prepared / nano.FINAL_EVALUATION_LOCK).exists())
+
+    def test_weight_loading_rejects_stale_evaluation_context_policy(self):
+        output = self.root / "stale-inference-policy-candidate"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared,
+            output,
+            config=config,
+            steps=1,
+            seed=5315,
+            batch_size=2,
+            grad_accum=1,
+            warmup_steps=0,
+            save_every=1,
+        )
+        manifest_path = output / "manifest.json"
+        run_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        run_manifest["validation_context_policy"] = "legacy_non_overlapping_v0"
+        manifest_path.write_text(json.dumps(run_manifest, indent=2) + "\\n", encoding="utf-8")
+
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "validation context policy"):
+            nano.load_weights(output / "nano-text-v1.safetensors", config)
 
     def test_final_evaluation_rejects_candidate_from_another_prepared_corpus(self):
         other_prepared = self.root / "other-prepared"
@@ -754,6 +778,28 @@ class NanoTextModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "complete BOS/EOS pairs"):
             nano.evaluate_loss(model, [nano.BOS, 65], batch_size=2)
         self.assertTrue(model.training)
+
+    def test_evaluation_scores_each_target_exactly_once(self):
+        stream = [nano.BOS, *range(140), nano.EOS]
+        model = ContextWindowRecordingModel()
+        scored_targets = []
+        original_cross_entropy = torch.nn.functional.cross_entropy
+
+        def capture_targets(logits, targets, *args, **kwargs):
+            scored_targets.extend(
+                int(value)
+                for value in targets.reshape(-1).tolist()
+                if int(value) != nano.PAD
+            )
+            return original_cross_entropy(logits, targets, *args, **kwargs)
+
+        with mock.patch.object(torch.nn.functional, "cross_entropy", side_effect=capture_targets):
+            metrics = nano.evaluate_loss(model, stream, batch_size=3)
+
+        expected_targets = [*range(140), nano.EOS]
+        self.assertEqual(sorted(scored_targets), expected_targets)
+        self.assertEqual(len(scored_targets), len(set(scored_targets)))
+        self.assertEqual(metrics["tokens"], len(expected_targets))
 
     def test_evaluation_rejects_nonpositive_batch_size(self):
         model = BatchRecordingModel()
