@@ -702,7 +702,6 @@ def evaluate_loss(model: Model, stream: list[int], batch_size: int = 8) -> dict[
     # history. A non-overlapping context-sized stride reset usable history to one
     # token at every block boundary and biased validation loss.
     stride = max(1, context // 4)
-    data = torch.tensor(stream, dtype=torch.long)
     pending_inputs: list[torch.Tensor] = []
     pending_targets: list[torch.Tensor] = []
 
@@ -720,9 +719,10 @@ def evaluate_loss(model: Model, stream: list[int], batch_size: int = 8) -> dict[
         total_loss += float(loss.item())
         total_tokens += int((y != PAD).sum().item())
 
-    spans = _document_spans(data)
-    segments = [data[start:end] for start, end in spans] if spans else [data]
     try:
+        data = torch.tensor(stream, dtype=torch.long)
+        spans = _document_spans(data)
+        segments = [data[start:end] for start, end in spans] if spans else [data]
         for segment in segments:
             scored_through = 0
             final_target = len(segment) - 1
