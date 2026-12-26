@@ -204,6 +204,7 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.assertEqual(report["qualification_status"], "experimental_unqualified")
         self.assertEqual(report["schema_version"], nano.RUN_MANIFEST_SCHEMA_VERSION)
         self.assertEqual(report["evaluation_context_policy"], nano.EVALUATION_CONTEXT_POLICY)
+        self.assertEqual(report["validation_context_policy"], nano.EVALUATION_CONTEXT_POLICY)
         self.assertEqual(
             report["training_parameters"],
             {
@@ -717,7 +718,7 @@ class NanoTextModelTests(unittest.TestCase):
         self.assertTrue(model.training)
 
     def test_weight_loading_rejects_stale_validation_context_policy(self):
-        for field in ("validation_context_policy", "training_parameters"):
+        for field in ("evaluation_context_policy", "validation_context_policy", "training_parameters"):
             with self.subTest(field=field):
                 output = self.root / f"stale-weight-policy-{field}"
                 config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
@@ -734,10 +735,10 @@ class NanoTextModelTests(unittest.TestCase):
                 )
                 manifest_path = output / "manifest.json"
                 run_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-                if field == "validation_context_policy":
-                    run_manifest[field] = "legacy_non_overlapping_v0"
-                else:
+                if field == "training_parameters":
                     run_manifest[field]["evaluation_context_policy"] = "legacy_non_overlapping_v0"
+                else:
+                    run_manifest[field] = "legacy_non_overlapping_v0"
                 manifest_path.write_text(
                     json.dumps(run_manifest, indent=2) + "\n",
                     encoding="utf-8",
@@ -812,9 +813,19 @@ class NanoTextModelTests(unittest.TestCase):
 
     def test_evaluation_restores_model_mode_when_document_validation_fails(self):
         model = InputRecordingModel().train()
+        valid_stream = nano.build_stream([{
+            "text": "A complete sample document for testing both model execution modes."
+        }])
+        nano.evaluate_loss(model, valid_stream, batch_size=1)
+        self.assertTrue(model.training)
+
+        model.eval()
+        nano.evaluate_loss(model, valid_stream, batch_size=1)
+        self.assertFalse(model.training)
+
         with self.assertRaisesRegex(ValueError, "complete BOS/EOS pairs"):
             nano.evaluate_loss(model, [nano.BOS, 65, nano.EOS, nano.BOS], batch_size=1)
-        self.assertTrue(model.training)
+        self.assertFalse(model.training)
 
     def test_evaluation_rejects_nonpositive_batch_size(self):
         model = BatchRecordingModel()
