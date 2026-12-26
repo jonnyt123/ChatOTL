@@ -94,7 +94,7 @@ export function unlockSpeechSynthesis(): boolean {
   }
 }
 
-export function speakReply(content: string, onComplete?: () => void): boolean {
+export function speakReply(content: string, onComplete?: (failed?: boolean) => void): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window) ||
       typeof SpeechSynthesisUtterance === 'undefined') return false;
 
@@ -123,7 +123,7 @@ export function speakReply(content: string, onComplete?: () => void): boolean {
       utterance.addEventListener('error', () => {
         if (generation === speechGeneration) {
           speechGeneration += 1;
-          onComplete?.();
+          onComplete?.(true);
         }
       }, { once: true });
       window.speechSynthesis.speak(utterance);
@@ -131,7 +131,7 @@ export function speakReply(content: string, onComplete?: () => void): boolean {
     } catch {
       if (utterance) retainedUtterances.delete(utterance);
       // Speech is optional: playback failures must not fail the chat reply.
-      onComplete?.();
+      onComplete?.(true);
       return false;
     }
   };
