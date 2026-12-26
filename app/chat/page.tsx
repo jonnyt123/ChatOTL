@@ -43,6 +43,7 @@ import {
   Trash2,
   Users,
   X,
+  Volume2,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
@@ -179,10 +180,33 @@ export default function ChatPage() {
   const referenceInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [autoReadResponses, setAutoReadResponses] = useState(false);
+  const [readingReplyId, setReadingReplyId] = useState<string | null>(null);
+  const [speechNotice, setSpeechNotice] = useState('');
+
+  function stopReplySpeech() {
+    cancelSpeech();
+    setReadingReplyId(null);
+  }
+
+  function readSelectedReply(message: Message) {
+    if (readingReplyId === message.id) {
+      stopReplySpeech();
+      return;
+    }
+    stopReplySpeech();
+    setSpeechNotice('');
+    setReadingReplyId(message.id);
+    const started = speakReply(message.content, () => setReadingReplyId(null));
+    if (!started) {
+      setReadingReplyId(null);
+      setSpeechNotice('Read-aloud is unavailable in this browser.');
+    }
+  }
+
   const autoReadResponsesRef = useRef(autoReadResponses);
   useEffect(() => {
     autoReadResponsesRef.current = autoReadResponses;
-    if (!autoReadResponses) cancelSpeech();
+    if (!autoReadResponses) stopReplySpeech();
   }, [autoReadResponses]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
@@ -250,7 +274,7 @@ export default function ChatPage() {
   const [revisionText, setRevisionText] = useState('');
   const [revisionFiles, setRevisionFiles] = useState<string[]>([]);
 
-  useEffect(() => () => cancelSpeech(), []);
+  useEffect(() => () => stopReplySpeech(), []);
 
   useEffect(() => {
     if (!autoReadResponses || !('speechSynthesis' in window)) return;
@@ -536,7 +560,7 @@ export default function ChatPage() {
     replyId?: string;
   } = {}) {
     if (isLoading || fusionBusy) return;
-    cancelSpeech();
+    stopReplySpeech();
     const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     setError(null);
@@ -620,7 +644,7 @@ export default function ChatPage() {
 
   function newChat() {
     if (isLoading || fusionBusy) return;
-    cancelSpeech();
+    stopReplySpeech();
     historyRequestRef.current++;
     teamLaunchRef.current = null;
     setHistoryLoading(false);
@@ -1049,7 +1073,7 @@ export default function ChatPage() {
         return;
       }
 
-      cancelSpeech();
+      stopReplySpeech();
       await streamReply(replyToRetry);
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
@@ -1080,7 +1104,7 @@ export default function ChatPage() {
       referencePlugin = { id: mode, input: referenceInput.trim() };
     }
 
-    cancelSpeech();
+    stopReplySpeech();
     submitInProgress.current = true;
     let messageSaved = false;
     let submissionDraftKey = draftKey;
@@ -1489,6 +1513,14 @@ export default function ChatPage() {
                   )}
                   {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (
                     <div className="chat-message-actions">
+                    {!message.image_url && (
+                      <button type="button" onClick={() => readSelectedReply(message)}
+                        aria-label={readingReplyId === message.id ? 'Stop reading this reply' : 'Read this reply aloud'}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10">
+                        {readingReplyId === message.id ? <Square size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+                        {readingReplyId === message.id ? 'Stop reading' : 'Read aloud'}
+                      </button>
+                    )}
                     <button type="button" onClick={() => void copyReply(message)}
                       className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10">
                       {copiedMessageId === message.id ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
@@ -1504,6 +1536,7 @@ export default function ChatPage() {
                         <RefreshCw size={14} aria-hidden="true" /> Regenerate in new chat
                       </button>
                     )}
+                    {speechNotice && <span role="status" className="text-xs text-slate-300">{speechNotice}</span>}
                     </div>
                   )}
                 </article>
