@@ -219,6 +219,7 @@ class NanoTextArtifactTests(unittest.TestCase):
                 "target_masking": "ignore_eos_to_bos_boundary_v1",
                 "document_boundary_policy": "isolate_context_per_document_v1",
                 "batch_sampling": "uniform_document_window_v2",
+                "evaluation_context_policy": nano.EVALUATION_CONTEXT_POLICY,
             },
         )
         self.assertEqual(report["effective_warmup_steps"], 1)
