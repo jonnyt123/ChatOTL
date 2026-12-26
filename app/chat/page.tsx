@@ -43,6 +43,7 @@ import {
   Trash2,
   Users,
   X,
+  Volume2,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
@@ -179,6 +180,37 @@ export default function ChatPage() {
   const referenceInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [autoReadResponses, setAutoReadResponses] = useState(false);
+  const [readingReplyId, setReadingReplyId] = useState<string | null>(null);
+  const [speechNotice, setSpeechNotice] = useState('');
+
+  function stopReplySpeech() {
+    cancelSpeech();
+    setReadingReplyId(null);
+  }
+
+  function readSelectedReply(message: Message) {
+    if (readingReplyId === message.id) {
+      stopReplySpeech();
+      return;
+    }
+    stopReplySpeech();
+    setSpeechNotice('');
+    setReadingReplyId(message.id);
+    const started = speakReply(message.content, (failed) => {
+      setReadingReplyId(null);
+      if (failed) setSpeechNotice(message.id);
+    });
+    if (!started) {
+      setReadingReplyId(null);
+      setSpeechNotice(message.id);
+    }
+  }
+
+  const autoReadResponsesRef = useRef(autoReadResponses);
+  useEffect(() => {
+    autoReadResponsesRef.current = autoReadResponses;
+    if (!autoReadResponses && !readingReplyId) cancelSpeech();
+  }, [autoReadResponses, readingReplyId]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -245,22 +277,22 @@ export default function ChatPage() {
   const [revisionText, setRevisionText] = useState('');
   const [revisionFiles, setRevisionFiles] = useState<string[]>([]);
 
-  useEffect(() => () => cancelSpeech(), []);
+  useEffect(() => () => stopReplySpeech(), []);
 
   useEffect(() => {
     if (!autoReadResponses || !('speechSynthesis' in window)) return;
     let unlocked = false;
     const unlock = () => {
       if (unlocked) return;
+      if (!unlockSpeechSynthesis()) return;
       unlocked = true;
-      unlockSpeechSynthesis();
       document.removeEventListener('touchstart', unlock);
       document.removeEventListener('click', unlock);
       document.removeEventListener('keydown', unlock);
     };
-    document.addEventListener('touchstart', unlock, { once: true, passive: true });
-    document.addEventListener('click', unlock, { once: true });
-    document.addEventListener('keydown', unlock, { once: true });
+    document.addEventListener('touchstart', unlock, { passive: true });
+    document.addEventListener('click', unlock);
+    document.addEventListener('keydown', unlock);
     return () => {
       document.removeEventListener('touchstart', unlock);
       document.removeEventListener('click', unlock);
@@ -531,7 +563,7 @@ export default function ChatPage() {
     replyId?: string;
   } = {}) {
     if (isLoading || fusionBusy) return;
-    cancelSpeech();
+    stopReplySpeech();
     const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     setError(null);
@@ -615,7 +647,7 @@ export default function ChatPage() {
 
   function newChat() {
     if (isLoading || fusionBusy) return;
-    cancelSpeech();
+    stopReplySpeech();
     historyRequestRef.current++;
     teamLaunchRef.current = null;
     setHistoryLoading(false);
@@ -1007,7 +1039,7 @@ export default function ChatPage() {
         setMessages([...history, { ...placeholder, content: accumulated }]);
       }, controller.signal);
       setMessages([...history, reply]);
-      if (autoReadResponses && reply.content.trim()) speakReply(reply.content);
+      if (autoReadResponsesRef.current && reply.content.trim()) speakReply(reply.content);
     } catch (caught) {
       setMessages(history);
       if (retryAllowed || controller.signal.aborted) setFailedReply(request);
@@ -1044,6 +1076,7 @@ export default function ChatPage() {
         return;
       }
 
+      stopReplySpeech();
       await streamReply(replyToRetry);
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
@@ -1074,6 +1107,7 @@ export default function ChatPage() {
       referencePlugin = { id: mode, input: referenceInput.trim() };
     }
 
+    stopReplySpeech();
     submitInProgress.current = true;
     let messageSaved = false;
     let submissionDraftKey = draftKey;
@@ -1482,6 +1516,14 @@ export default function ChatPage() {
                   )}
                   {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (
                     <div className="chat-message-actions">
+                    {!message.image_url && (
+                      <button type="button" disabled={isLoading || fusionBusy || historyLoading} onClick={() => readSelectedReply(message)}
+                        aria-label={readingReplyId === message.id ? 'Stop reading this reply' : 'Read this reply aloud'}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10">
+                        {readingReplyId === message.id ? <Square size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+                        {readingReplyId === message.id ? 'Stop reading' : 'Read aloud'}
+                      </button>
+                    )}
                     <button type="button" onClick={() => void copyReply(message)}
                       className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10">
                       {copiedMessageId === message.id ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
@@ -1497,6 +1539,7 @@ export default function ChatPage() {
                         <RefreshCw size={14} aria-hidden="true" /> Regenerate in new chat
                       </button>
                     )}
+                    {speechNotice === message.id && <span role="status" className="text-xs text-slate-300">Read-aloud could not finish. Try again or check your browser's speech settings.</span>}
                     </div>
                   )}
                 </article>

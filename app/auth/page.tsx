@@ -137,7 +137,7 @@ export default function AuthPage() {
   return (
     <main className="site-paper site-account">
       <div className="w-full max-w-[27.5rem]">
-        <Link href="/" className="mb-5 inline-flex" aria-label="ChatOTL home"><Brand /></Link>
+        <Link href="/" prefetch={false} className="mb-5 inline-flex" aria-label="ChatOTL home"><Brand /></Link>
 
         <section className="site-account-card" aria-busy={initializing}>
           {initializing ? (
