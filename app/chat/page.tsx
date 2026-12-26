@@ -179,6 +179,11 @@ export default function ChatPage() {
   const referenceInputRef = useRef<HTMLInputElement | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [autoReadResponses, setAutoReadResponses] = useState(false);
+  const autoReadResponsesRef = useRef(autoReadResponses);
+  useEffect(() => {
+    autoReadResponsesRef.current = autoReadResponses;
+    if (!autoReadResponses) cancelSpeech();
+  }, [autoReadResponses]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -1007,7 +1012,7 @@ export default function ChatPage() {
         setMessages([...history, { ...placeholder, content: accumulated }]);
       }, controller.signal);
       setMessages([...history, reply]);
-      if (autoReadResponses && reply.content.trim()) speakReply(reply.content);
+      if (autoReadResponsesRef.current && reply.content.trim()) speakReply(reply.content);
     } catch (caught) {
       setMessages(history);
       if (retryAllowed || controller.signal.aborted) setFailedReply(request);
