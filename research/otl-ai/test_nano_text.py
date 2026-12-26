@@ -202,6 +202,8 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.assertFalse(report["final_test_scored"])
         self.assertFalse(report["trained_on_final_test"])
         self.assertEqual(report["qualification_status"], "experimental_unqualified")
+        self.assertEqual(report["schema_version"], nano.RUN_MANIFEST_SCHEMA_VERSION)
+        self.assertEqual(report["evaluation_context_policy"], nano.EVALUATION_CONTEXT_POLICY)
         self.assertEqual(
             report["training_parameters"],
             {
@@ -219,6 +221,7 @@ class NanoTextArtifactTests(unittest.TestCase):
                 "target_masking": "ignore_eos_to_bos_boundary_v1",
                 "document_boundary_policy": "isolate_context_per_document_v1",
                 "batch_sampling": "uniform_document_window_v2",
+                "evaluation_context_policy": nano.EVALUATION_CONTEXT_POLICY,
             },
         )
         self.assertEqual(report["effective_warmup_steps"], 1)
@@ -618,6 +621,22 @@ class BatchRecordingModel(nano.Model):
         return super().forward(tokens)
 
 
+class InputRecordingModel(torch.nn.Module):
+    context = 32
+
+    def __init__(self):
+        super().__init__()
+        self.seen_inputs: list[list[int]] = []
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        self.seen_inputs.extend(tokens.detach().cpu().tolist())
+        return torch.zeros(
+            (*tokens.shape, nano.VOCAB_SIZE),
+            dtype=torch.float32,
+            device=tokens.device,
+        )
+
+
 class NanoTextModelTests(unittest.TestCase):
     def test_generation_decodes_bytes_and_stops_at_eos(self):
         model = FixedLogitModel([ord("H"), ord("i"), nano.EOS])
@@ -680,6 +699,31 @@ class NanoTextModelTests(unittest.TestCase):
         self.assertEqual(single["tokens"], batched["tokens"])
         self.assertAlmostEqual(single["loss"], batched["loss"], places=5)
         self.assertAlmostEqual(single["perplexity"], batched["perplexity"], places=4)
+
+    def test_evaluation_uses_overlapping_context_and_scores_each_target_once(self):
+        text = "".join(chr(33 + (index % 90)) for index in range(140))
+        stream = nano.build_stream([{"text": text}])
+        model = InputRecordingModel().train()
+
+        metrics = nano.evaluate_loss(model, stream, batch_size=1)
+
+        stride = model.context // 4
+        expected_starts = []
+        scored_through = 0
+        for start in range(0, len(stream) - 1, stride):
+            if scored_through >= len(stream) - 1:
+                break
+            expected_starts.append(start)
+            end = min(start + model.context + 1, len(stream))
+            scored_through = max(scored_through, end - 1)
+
+        self.assertEqual(len(model.seen_inputs), len(expected_starts))
+        self.assertEqual(model.seen_inputs[0], stream[:model.context])
+        self.assertEqual(model.seen_inputs[1], stream[stride:stride + model.context])
+        self.assertEqual(metrics["tokens"], len(stream) - 1)
+        self.assertEqual(metrics["context_policy"], nano.EVALUATION_CONTEXT_POLICY)
+        self.assertEqual(metrics["context_stride_tokens"], stride)
+        self.assertTrue(model.training)
 
     def test_evaluation_rejects_nonpositive_batch_size(self):
         model = BatchRecordingModel()
