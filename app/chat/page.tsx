@@ -199,7 +199,7 @@ export default function ChatPage() {
     const started = speakReply(message.content, () => setReadingReplyId(null));
     if (!started) {
       setReadingReplyId(null);
-      setSpeechNotice('Read-aloud is unavailable in this browser.');
+      setSpeechNotice(message.id);
     }
   }
 
@@ -1514,7 +1514,7 @@ export default function ChatPage() {
                   {message.role === 'assistant' && !message.id.startsWith('stream-') && Boolean(message.content) && (
                     <div className="chat-message-actions">
                     {!message.image_url && (
-                      <button type="button" onClick={() => readSelectedReply(message)}
+                      <button type="button" disabled={isLoading || fusionBusy || historyLoading} onClick={() => readSelectedReply(message)}
                         aria-label={readingReplyId === message.id ? 'Stop reading this reply' : 'Read this reply aloud'}
                         className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 hover:bg-white/10">
                         {readingReplyId === message.id ? <Square size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
@@ -1536,7 +1536,7 @@ export default function ChatPage() {
                         <RefreshCw size={14} aria-hidden="true" /> Regenerate in new chat
                       </button>
                     )}
-                    {speechNotice && <span role="status" className="text-xs text-slate-300">{speechNotice}</span>}
+                    {speechNotice === message.id && <span role="status" className="text-xs text-slate-300">Read-aloud is unavailable in this browser.</span>}
                     </div>
                   )}
                 </article>
