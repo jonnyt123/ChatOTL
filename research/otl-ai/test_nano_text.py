@@ -338,6 +338,16 @@ class NanoTextArtifactTests(unittest.TestCase):
         )
         expected_docs = self.manifest["splits"]["final_test.jsonl"]["documents"]
         self.assertEqual(report["evaluation"]["documents"], expected_docs)
+        self.assertEqual(report["evaluation_protocol"], nano.FINAL_EVALUATION_POLICY)
+        self.assertEqual(report["evaluation_context_policy"], nano.EVALUATION_CONTEXT_POLICY)
+        self.assertEqual(
+            report["evaluation"]["context_policy"],
+            nano.EVALUATION_CONTEXT_POLICY,
+        )
+        self.assertEqual(
+            report["evaluation"]["context_stride_tokens"],
+            config["context"] // 4,
+        )
         self.assertGreater(report["evaluation"]["perplexity"], 0)
         self.assertGreater(report["evaluation"]["scored_tokens"], 0)
         self.assertTrue(report["controls"]["final_test_loaded"])
@@ -367,6 +377,30 @@ class NanoTextArtifactTests(unittest.TestCase):
                 warmup_steps=0,
                 save_every=1,
             )
+
+    def test_final_evaluation_rejects_stale_context_policy_before_reserving_split(self):
+        output = self.root / "stale-context-policy-candidate"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared,
+            output,
+            config=config,
+            steps=1,
+            seed=5315,
+            batch_size=2,
+            grad_accum=1,
+            warmup_steps=0,
+            save_every=1,
+        )
+        manifest_path = output / "manifest.json"
+        run_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        run_manifest["validation_context_policy"] = "legacy_non_overlapping_v0"
+        manifest_path.write_text(json.dumps(run_manifest, indent=2) + "\n", encoding="utf-8")
+
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "validation context policy"):
+            nano.evaluate_final_test(self.prepared, output / "nano-text-v1.safetensors")
+        self.assertFalse((self.prepared / nano.FINAL_EVALUATION_LOCK).exists())
+        self.assertFalse((self.prepared / nano.FINAL_EVALUATION_REPORT).exists())
 
     def test_final_evaluation_rejects_candidate_from_another_prepared_corpus(self):
         other_prepared = self.root / "other-prepared"
@@ -698,7 +732,7 @@ class NanoTextModelTests(unittest.TestCase):
         self.assertLessEqual(max(model.seen_batch_sizes), 8)
         self.assertEqual(single["tokens"], batched["tokens"])
         self.assertAlmostEqual(single["loss"], batched["loss"], places=5)
-        self.assertAlmostEqual(single["perplexity"], batched["perplexity"], places=4)
+        self.assertTrue(math.isclose(single["perplexity"], batched["perplexity"], rel_tol=1e-6))
 
     def test_evaluation_uses_overlapping_context_and_scores_each_target_once(self):
         text = "".join(chr(33 + (index % 90)) for index in range(140))
