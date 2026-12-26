@@ -1049,6 +1049,7 @@ export default function ChatPage() {
         return;
       }
 
+      cancelSpeech();
       await streamReply(replyToRetry);
       await refreshConversations().catch(() => undefined);
     } catch (caught) {
@@ -1079,6 +1080,7 @@ export default function ChatPage() {
       referencePlugin = { id: mode, input: referenceInput.trim() };
     }
 
+    cancelSpeech();
     submitInProgress.current = true;
     let messageSaved = false;
     let submissionDraftKey = draftKey;
