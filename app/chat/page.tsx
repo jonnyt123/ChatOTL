@@ -206,8 +206,8 @@ export default function ChatPage() {
   const autoReadResponsesRef = useRef(autoReadResponses);
   useEffect(() => {
     autoReadResponsesRef.current = autoReadResponses;
-    if (!autoReadResponses) stopReplySpeech();
-  }, [autoReadResponses]);
+    if (!autoReadResponses && !readingReplyId) cancelSpeech();
+  }, [autoReadResponses, readingReplyId]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
