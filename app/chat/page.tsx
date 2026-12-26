@@ -196,7 +196,10 @@ export default function ChatPage() {
     stopReplySpeech();
     setSpeechNotice('');
     setReadingReplyId(message.id);
-    const started = speakReply(message.content, () => setReadingReplyId(null));
+    const started = speakReply(message.content, (failed) => {
+      setReadingReplyId(null);
+      if (failed) setSpeechNotice(message.id);
+    });
     if (!started) {
       setReadingReplyId(null);
       setSpeechNotice(message.id);
@@ -1536,7 +1539,7 @@ export default function ChatPage() {
                         <RefreshCw size={14} aria-hidden="true" /> Regenerate in new chat
                       </button>
                     )}
-                    {speechNotice === message.id && <span role="status" className="text-xs text-slate-300">Read-aloud is unavailable in this browser.</span>}
+                    {speechNotice === message.id && <span role="status" className="text-xs text-slate-300">Read-aloud could not finish. Try again or check your browser's speech settings.</span>}
                     </div>
                   )}
                 </article>
