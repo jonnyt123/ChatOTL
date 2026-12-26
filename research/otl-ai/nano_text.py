@@ -1232,8 +1232,12 @@ def load_weights(path: Path, config: dict[str, int]) -> Model:
         raise TrainingArtifactError("Nano run manifest is missing or invalid") from exc
     if not isinstance(manifest, dict) or manifest.get("schema_version") != RUN_MANIFEST_SCHEMA_VERSION:
         raise TrainingArtifactError("Unsupported Nano run-manifest schema")
-    if manifest.get("evaluation_context_policy") != EVALUATION_CONTEXT_POLICY:
-        raise TrainingArtifactError("Nano run manifest uses an unsupported evaluation-context policy")
+    training_parameters = manifest.get("training_parameters")
+    if (not isinstance(training_parameters, dict)
+            or manifest.get("evaluation_context_policy") != EVALUATION_CONTEXT_POLICY
+            or manifest.get("validation_context_policy") != EVALUATION_CONTEXT_POLICY
+            or training_parameters.get("evaluation_context_policy") != EVALUATION_CONTEXT_POLICY):
+        raise TrainingArtifactError("Nano run manifest has a missing or stale validation context policy")
     if manifest.get("model") != "otl-nano-text-v1-experimental":
         raise TrainingArtifactError("Run manifest does not describe this Nano model family")
     if manifest.get("production_ready") is not False or manifest.get("qualification_status") != "experimental_unqualified":
