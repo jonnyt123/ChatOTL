@@ -27,7 +27,8 @@ from safetensors.torch import save_file, load_file
 
 PAD, BOS, EOS = 256, 257, 258
 VOCAB_SIZE = 259
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 1  # Prepared-corpus manifest schema.
+RUN_MANIFEST_SCHEMA_VERSION = 2
 EOS_BOUNDARY_METRIC_POLICY = "generation_legal_vocabulary_before_temperature_and_top_k_v1"
 CHECKPOINT_SCHEMA_VERSION = 7
 EVALUATION_CONTEXT_POLICY = "document_isolated_overlapping_context_half_stride_v1"
@@ -1184,7 +1185,7 @@ def train(
     }
     _atomic_safetensors_save(export_state, weights_path)
     report = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": RUN_MANIFEST_SCHEMA_VERSION,
         "model": "otl-nano-text-v1-experimental",
         "config": config,
         "seed": seed,
@@ -1226,8 +1227,11 @@ def load_weights(path: Path, config: dict[str, int]) -> Model:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise TrainingArtifactError("Nano run manifest is missing or invalid") from exc
-    if not isinstance(manifest, dict) or manifest.get("schema_version") != SCHEMA_VERSION:
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != RUN_MANIFEST_SCHEMA_VERSION:
         raise TrainingArtifactError("Unsupported Nano run-manifest schema")
+    if (manifest.get("validation_context_policy") != EVALUATION_CONTEXT_POLICY
+            or manifest.get("training_parameters", {}).get("evaluation_context_policy") != EVALUATION_CONTEXT_POLICY):
+        raise TrainingArtifactError("Nano run manifest has a missing or stale validation context policy")
     if manifest.get("model") != "otl-nano-text-v1-experimental":
         raise TrainingArtifactError("Run manifest does not describe this Nano model family")
     if manifest.get("production_ready") is not False or manifest.get("qualification_status") != "experimental_unqualified":
@@ -1296,6 +1300,8 @@ def evaluate_final_test(
         raise TrainingArtifactError("Candidate run manifest is missing or invalid") from exc
     if not isinstance(run_manifest, dict):
         raise TrainingArtifactError("Candidate run manifest must be a JSON object")
+    if run_manifest.get("schema_version") != RUN_MANIFEST_SCHEMA_VERSION:
+        raise TrainingArtifactError("Candidate run manifest uses an unsupported schema")
     if run_manifest.get("dataset_fingerprint") != dataset_fingerprint:
         raise TrainingArtifactError("Candidate was not trained on this exact prepared corpus")
     if run_manifest.get("prepared_manifest_sha256") != prepared_manifest_sha256:
