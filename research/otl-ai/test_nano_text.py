@@ -656,6 +656,36 @@ class BatchRecordingModel(nano.Model):
         return super().forward(tokens)
 
 
+    def test_weight_loading_rejects_stale_validation_context_policy(self):
+        for field in ("evaluation_context_policy", "validation_context_policy", "training_parameters"):
+            with self.subTest(field=field):
+                output = self.root / f"stale-weight-policy-{field}"
+                config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+                nano.train(
+                    self.prepared,
+                    output,
+                    config=config,
+                    steps=1,
+                    seed=5316,
+                    batch_size=2,
+                    grad_accum=1,
+                    warmup_steps=0,
+                    save_every=1,
+                )
+                manifest_path = output / "manifest.json"
+                run_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                if field == "training_parameters":
+                    run_manifest[field]["evaluation_context_policy"] = "legacy_non_overlapping_v0"
+                else:
+                    run_manifest[field] = "legacy_non_overlapping_v0"
+                manifest_path.write_text(
+                    json.dumps(run_manifest, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(nano.TrainingArtifactError, "validation context policy"):
+                    nano.load_weights(output / "nano-text-v1.safetensors", config)
+
+
 class InputRecordingModel(torch.nn.Module):
     context = 32
 
@@ -716,35 +746,6 @@ class NanoTextModelTests(unittest.TestCase):
             [{"text": "A sufficiently long document for EOS boundary calibration."}],
         )
         self.assertTrue(model.training)
-
-    def test_weight_loading_rejects_stale_validation_context_policy(self):
-        for field in ("evaluation_context_policy", "validation_context_policy", "training_parameters"):
-            with self.subTest(field=field):
-                output = self.root / f"stale-weight-policy-{field}"
-                config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
-                nano.train(
-                    self.prepared,
-                    output,
-                    config=config,
-                    steps=1,
-                    seed=5316,
-                    batch_size=2,
-                    grad_accum=1,
-                    warmup_steps=0,
-                    save_every=1,
-                )
-                manifest_path = output / "manifest.json"
-                run_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-                if field == "training_parameters":
-                    run_manifest[field]["evaluation_context_policy"] = "legacy_non_overlapping_v0"
-                else:
-                    run_manifest[field] = "legacy_non_overlapping_v0"
-                manifest_path.write_text(
-                    json.dumps(run_manifest, indent=2) + "\n",
-                    encoding="utf-8",
-                )
-                with self.assertRaisesRegex(nano.TrainingArtifactError, "validation context policy"):
-                    nano.load_weights(output / "nano-text-v1.safetensors", config)
 
     def test_evaluation_uses_batch_size_without_changing_metrics(self):
         torch.manual_seed(91)
