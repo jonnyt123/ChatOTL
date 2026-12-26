@@ -252,15 +252,15 @@ export default function ChatPage() {
     let unlocked = false;
     const unlock = () => {
       if (unlocked) return;
+      if (!unlockSpeechSynthesis()) return;
       unlocked = true;
-      unlockSpeechSynthesis();
       document.removeEventListener('touchstart', unlock);
       document.removeEventListener('click', unlock);
       document.removeEventListener('keydown', unlock);
     };
-    document.addEventListener('touchstart', unlock, { once: true, passive: true });
-    document.addEventListener('click', unlock, { once: true });
-    document.addEventListener('keydown', unlock, { once: true });
+    document.addEventListener('touchstart', unlock, { passive: true });
+    document.addEventListener('click', unlock);
+    document.addEventListener('keydown', unlock);
     return () => {
       document.removeEventListener('touchstart', unlock);
       document.removeEventListener('click', unlock);
