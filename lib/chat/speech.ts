@@ -1,4 +1,5 @@
 const retainedUtterances = new Set<SpeechSynthesisUtterance>();
+let speechGeneration = 0;
 const MAX_SPEECH_CHUNK_LENGTH = 1800;
 
 function retainUtterance(utterance: SpeechSynthesisUtterance) {
@@ -100,28 +101,35 @@ export function speakReply(content: string): boolean {
   const text = speechTextFromReply(content);
   if (!text) return false;
 
-  // Queue instead of cancel-then-speak: Safari can discard a new utterance
-  // when cancel() is called immediately before speak().
   const language = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-US';
   const chunks = splitSpeechText(text);
-  for (const chunk of chunks) {
+  const generation = ++speechGeneration;
+  let index = 0;
+
+  const playNext = (): boolean => {
+    if (generation !== speechGeneration || index >= chunks.length) return false;
     let utterance: SpeechSynthesisUtterance | null = null;
     try {
-      utterance = new SpeechSynthesisUtterance(chunk);
+      utterance = new SpeechSynthesisUtterance(chunks[index++]);
       utterance.lang = language;
       retainUtterance(utterance);
+      utterance.addEventListener('end', () => {
+        if (generation === speechGeneration) playNext();
+      }, { once: true });
       window.speechSynthesis.speak(utterance);
+      return true;
     } catch {
       if (utterance) retainedUtterances.delete(utterance);
-      // Speech is optional: a browser speech failure must not fail the chat reply.
+      // Speech is optional: playback failures must not fail the chat reply.
       return false;
     }
-  }
+  };
 
-  return chunks.length > 0;
+  return playNext();
 }
 
 export function cancelSpeech(): void {
+  speechGeneration += 1;
   try {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
