@@ -29,7 +29,9 @@ PAD, BOS, EOS = 256, 257, 258
 VOCAB_SIZE = 259
 SCHEMA_VERSION = 1
 EOS_BOUNDARY_METRIC_POLICY = "generation_legal_vocabulary_before_temperature_and_top_k_v1"
-CHECKPOINT_SCHEMA_VERSION = 6
+CHECKPOINT_SCHEMA_VERSION = 7
+EVALUATION_CONTEXT_POLICY = "document_isolated_overlapping_context_half_stride_v1"
+FINAL_EVALUATION_POLICY = "one_time_frozen_candidate_final_test_v2"
 FINAL_EVALUATION_LOCK = ".nano-final-evaluation.lock.json"
 FINAL_EVALUATION_ACTIVITY_LOCK = ".nano-prepared-corpus-activity.lock.json"
 FINAL_EVALUATION_REPORT = "final-evaluation.json"
@@ -687,59 +689,84 @@ def sample_batch(
 
 
 @torch.no_grad()
-def evaluate_loss(model: Model, stream: list[int], batch_size: int = 8) -> dict[str, float]:
-    """Evaluate the causal stream in bounded batches without changing token weighting."""
+def evaluate_loss(model: Model, stream: list[int] | torch.Tensor, batch_size: int = 8) -> dict[str, Any]:
+    """Score each document with overlapping context windows and token-weighted loss."""
     if type(batch_size) is not int or batch_size < 1:
         raise ValueError("Evaluation batch_size must be a positive integer")
+
+    was_training = model.training
     model.eval()
     total_loss = 0.0
     total_tokens = 0
     context = model.context
-    data = torch.tensor(stream, dtype=torch.long)
-    pending_windows: list[torch.Tensor] = []
+    stride = max(1, context // 2)
+    data = torch.as_tensor(stream, dtype=torch.long)
+    pending_inputs: list[torch.Tensor] = []
+    pending_targets: list[torch.Tensor] = []
 
-    def score_windows(windows: list[torch.Tensor]) -> None:
+    def score_windows(inputs: list[torch.Tensor], targets: list[torch.Tensor]) -> None:
         nonlocal total_loss, total_tokens
-        batch = torch.stack(windows)
-        x = batch[:, :-1]
-        y = batch[:, 1:].clone()
-        y.masked_fill_(x == EOS, PAD)
-        logits = model(x)
+        input_batch = torch.stack(inputs)
+        target_batch = torch.stack(targets)
+        logits = model(input_batch)
         loss = nn.functional.cross_entropy(
             logits.reshape(-1, VOCAB_SIZE),
-            y.reshape(-1),
+            target_batch.reshape(-1),
             ignore_index=PAD,
             reduction="sum",
         )
         total_loss += float(loss.item())
-        total_tokens += int((y != PAD).sum().item())
+        total_tokens += int((target_batch != PAD).sum().item())
 
-    spans = _document_spans(data)
-    segments = [data[start:end] for start, end in spans] if spans else [data]
-    for segment in segments:
-        for start in range(0, len(segment) - 1, context):
-            window = segment[start:start + context + 1]
-            if len(window) < 2:
-                continue
-            if len(window) < context + 1:
-                padded = torch.full((context + 1,), PAD, dtype=torch.long)
-                padded[:len(window)] = window
-                window = padded
-            pending_windows.append(window)
-            if len(pending_windows) == batch_size:
-                score_windows(pending_windows)
-                pending_windows = []
+    try:
+        spans = _document_spans(data)
+        segments = [data[start:end] for start, end in spans] if spans else [data]
+        for segment in segments:
+            last_scored_target = 0
+            start = 0
+            while start < len(segment) - 1:
+                end = min(start + context + 1, len(segment))
+                window = segment[start:end]
+                window_inputs = window[:-1]
+                window_targets = window[1:].clone()
 
-    if pending_windows:
-        score_windows(pending_windows)
-    if total_tokens == 0:
-        raise ValueError("Validation stream produced no scored tokens")
-    mean_loss = total_loss / total_tokens
-    return {
-        "loss": mean_loss,
-        "perplexity": math.exp(min(mean_loss, 20.0)),
-        "tokens": total_tokens,
-    }
+                # Later windows overlap the previous context. Score only targets
+                # beyond the last completed window so every document token is
+                # counted once while later predictions retain earlier context.
+                score_start = max(0, last_scored_target - start)
+                window_targets[:score_start] = PAD
+
+                padded_inputs = torch.full((context,), PAD, dtype=torch.long)
+                padded_targets = torch.full((context,), PAD, dtype=torch.long)
+                padded_inputs[:len(window_inputs)] = window_inputs
+                padded_targets[:len(window_targets)] = window_targets
+                pending_inputs.append(padded_inputs)
+                pending_targets.append(padded_targets)
+
+                if len(pending_inputs) == batch_size:
+                    score_windows(pending_inputs, pending_targets)
+                    pending_inputs = []
+                    pending_targets = []
+
+                last_scored_target = max(last_scored_target, end - 1)
+                if end == len(segment):
+                    break
+                start += stride
+
+        if pending_inputs:
+            score_windows(pending_inputs, pending_targets)
+        if total_tokens == 0:
+            raise ValueError("Validation stream produced no scored tokens")
+        mean_loss = total_loss / total_tokens
+        return {
+            "loss": mean_loss,
+            "perplexity": math.exp(min(mean_loss, 20.0)),
+            "tokens": total_tokens,
+            "context_window_policy": EVALUATION_CONTEXT_POLICY,
+            "context_stride": stride,
+        }
+    finally:
+        model.train(was_training)
 
 
 def _mask_structural_generation_logits(logits: torch.Tensor) -> torch.Tensor:
@@ -1037,6 +1064,7 @@ def train(
         "target_masking": "ignore_eos_to_bos_boundary_v1",
         "document_boundary_policy": "isolate_context_per_document_v1",
         "batch_sampling": "uniform_document_window_v2",
+        "evaluation_context_policy": EVALUATION_CONTEXT_POLICY,
     }
     model = Model(**config)
     optimizer = torch.optim.AdamW(
@@ -1173,6 +1201,7 @@ def train(
         "validation_source_groups": manifest["splits"]["validation.jsonl"]["source_groups"],
         "initial_validation": initial_validation,
         "final_validation": final_validation,
+        "validation_context_policy": EVALUATION_CONTEXT_POLICY,
         "final_validation_eos_boundary": boundary,
         "last_training_loss": last_loss,
         "final_test_loaded": False,
@@ -1273,6 +1302,11 @@ def evaluate_final_test(
         raise TrainingArtifactError("Candidate training manifest hash differs from this prepared corpus")
     if run_manifest.get("production_ready") is not False or run_manifest.get("qualification_status") != "experimental_unqualified":
         raise TrainingArtifactError("Candidate run is missing the expected experimental qualification state")
+    training_parameters = run_manifest.get("training_parameters")
+    if (not isinstance(training_parameters, dict)
+            or training_parameters.get("evaluation_context_policy") != EVALUATION_CONTEXT_POLICY
+            or run_manifest.get("validation_context_policy") != EVALUATION_CONTEXT_POLICY):
+        raise TrainingArtifactError("Candidate validation context policy is missing or stale")
     config = run_manifest.get("config")
     if not isinstance(config, dict) or set(config) != {"width", "layers", "heads", "context"}:
         raise TrainingArtifactError("Candidate run manifest is missing its complete model configuration")
@@ -1298,7 +1332,7 @@ def evaluate_final_test(
     candidate_manifest_sha256 = sha256_file(run_manifest_path)
     lock_record = {
         "schema_version": 1,
-        "policy": "one_time_frozen_candidate_final_test_v1",
+        "policy": FINAL_EVALUATION_POLICY,
         "status": "started",
         "prepared_manifest_sha256": prepared_manifest_sha256,
         "final_test_sha256": prepared_manifest["splits"]["final_test.jsonl"]["sha256"],
@@ -1372,8 +1406,8 @@ def evaluate_final_test(
         final_metrics = evaluate_loss(model, build_stream(final_rows), batch_size=batch_size)
         eos_metrics = eos_boundary_metrics(model, final_rows)
         report = {
-            "schema_version": 1,
-            "evaluation_protocol": "one_time_frozen_candidate_final_test_v1",
+            "schema_version": 2,
+            "evaluation_protocol": FINAL_EVALUATION_POLICY,
             "qualification_status": "experimental_unqualified",
             "candidate": {
                 "model": run_manifest["model"],
@@ -1391,6 +1425,8 @@ def evaluate_final_test(
                 "loss": final_metrics["loss"],
                 "perplexity": final_metrics["perplexity"],
                 "scored_tokens": final_metrics["tokens"],
+                "context_window_policy": final_metrics["context_window_policy"],
+                "context_stride": final_metrics["context_stride"],
                 "eos_boundary": eos_metrics,
             },
             "controls": {
