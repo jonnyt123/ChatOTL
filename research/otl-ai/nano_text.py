@@ -31,6 +31,7 @@ SCHEMA_VERSION = 1  # Prepared-corpus manifest schema.
 RUN_MANIFEST_SCHEMA_VERSION = 2
 EOS_BOUNDARY_METRIC_POLICY = "generation_legal_vocabulary_before_temperature_and_top_k_v1"
 EVALUATION_CONTEXT_POLICY = "overlapping_quarter_context_stride_v2"
+FINAL_EVALUATION_POLICY = "one_time_frozen_candidate_final_test_v2"
 CHECKPOINT_SCHEMA_VERSION = 7
 FINAL_EVALUATION_LOCK = ".nano-final-evaluation.lock.json"
 FINAL_EVALUATION_ACTIVITY_LOCK = ".nano-prepared-corpus-activity.lock.json"
@@ -1189,6 +1190,7 @@ def train(
         "schema_version": RUN_MANIFEST_SCHEMA_VERSION,
         "model": "otl-nano-text-v1-experimental",
         "evaluation_context_policy": EVALUATION_CONTEXT_POLICY,
+        "validation_context_policy": EVALUATION_CONTEXT_POLICY,
         "config": config,
         "seed": seed,
         "steps": total_steps,
@@ -1300,6 +1302,14 @@ def evaluate_final_test(
         raise TrainingArtifactError("Candidate run manifest is missing or invalid") from exc
     if not isinstance(run_manifest, dict):
         raise TrainingArtifactError("Candidate run manifest must be a JSON object")
+    if run_manifest.get("schema_version") != RUN_MANIFEST_SCHEMA_VERSION:
+        raise TrainingArtifactError("Candidate run manifest uses an unsupported schema")
+    training_parameters = run_manifest.get("training_parameters")
+    if (not isinstance(training_parameters, dict)
+            or run_manifest.get("evaluation_context_policy") != EVALUATION_CONTEXT_POLICY
+            or run_manifest.get("validation_context_policy") != EVALUATION_CONTEXT_POLICY
+            or training_parameters.get("evaluation_context_policy") != EVALUATION_CONTEXT_POLICY):
+        raise TrainingArtifactError("Candidate validation context policy is missing or stale")
     if run_manifest.get("dataset_fingerprint") != dataset_fingerprint:
         raise TrainingArtifactError("Candidate was not trained on this exact prepared corpus")
     if run_manifest.get("prepared_manifest_sha256") != prepared_manifest_sha256:
@@ -1331,7 +1341,7 @@ def evaluate_final_test(
     candidate_manifest_sha256 = sha256_file(run_manifest_path)
     lock_record = {
         "schema_version": 1,
-        "policy": "one_time_frozen_candidate_final_test_overlap_context_v2",
+        "policy": FINAL_EVALUATION_POLICY,
         "status": "started",
         "prepared_manifest_sha256": prepared_manifest_sha256,
         "final_test_sha256": prepared_manifest["splits"]["final_test.jsonl"]["sha256"],
@@ -1405,8 +1415,8 @@ def evaluate_final_test(
         final_metrics = evaluate_loss(model, build_stream(final_rows), batch_size=batch_size)
         eos_metrics = eos_boundary_metrics(model, final_rows)
         report = {
-            "schema_version": 1,
-            "evaluation_protocol": "one_time_frozen_candidate_final_test_overlap_context_v2",
+            "schema_version": 2,
+            "evaluation_protocol": FINAL_EVALUATION_POLICY,
             "evaluation_context_policy": EVALUATION_CONTEXT_POLICY,
             "qualification_status": "experimental_unqualified",
             "candidate": {
@@ -1425,6 +1435,8 @@ def evaluate_final_test(
                 "loss": final_metrics["loss"],
                 "perplexity": final_metrics["perplexity"],
                 "scored_tokens": final_metrics["tokens"],
+                "context_policy": final_metrics["context_policy"],
+                "context_stride_tokens": final_metrics["context_stride_tokens"],
                 "eos_boundary": eos_metrics,
             },
             "controls": {
