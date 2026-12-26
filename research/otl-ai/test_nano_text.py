@@ -414,7 +414,7 @@ class NanoTextArtifactTests(unittest.TestCase):
         manifest_path = output / "manifest.json"
         run_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         run_manifest["validation_context_policy"] = "legacy_non_overlapping_v0"
-        manifest_path.write_text(json.dumps(run_manifest, indent=2) + "\\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(run_manifest, indent=2) + "\n", encoding="utf-8")
 
         with self.assertRaisesRegex(nano.TrainingArtifactError, "validation context policy"):
             nano.load_weights(output / "nano-text-v1.safetensors", config)
