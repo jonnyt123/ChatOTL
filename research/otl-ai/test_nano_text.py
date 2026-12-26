@@ -725,6 +725,12 @@ class NanoTextModelTests(unittest.TestCase):
         self.assertEqual(metrics["context_stride_tokens"], stride)
         self.assertTrue(model.training)
 
+    def test_evaluation_restores_model_mode_when_document_validation_fails(self):
+        model = InputRecordingModel().train()
+        with self.assertRaisesRegex(ValueError, "complete BOS/EOS pairs"):
+            nano.evaluate_loss(model, [nano.BOS, 65, nano.EOS, nano.BOS], batch_size=1)
+        self.assertTrue(model.training)
+
     def test_evaluation_rejects_nonpositive_batch_size(self):
         model = BatchRecordingModel()
         with self.assertRaises(ValueError):
