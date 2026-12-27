@@ -809,22 +809,34 @@ class NanoTextModelTests(unittest.TestCase):
                 current = []
         self.assertEqual(current, [])
 
+        # Independent per-target oracle: each target is assigned to the first
+        # overlapping window that introduces it. Its causal prefix is therefore
+        # the suffix beginning at that window's start, not an unbounded stream
+        # prefix. This independently checks the evaluator's window policy and
+        # model logits without reusing its batched loss implementation.
         expected_loss = 0.0
         expected_tokens = 0
+        stride = model.context // 4
         with torch.no_grad():
             for segment in segments:
-                for target_index in range(1, len(segment)):
-                    inputs = torch.tensor(
-                        segment[max(0, target_index - model.context):target_index],
-                        dtype=torch.long,
-                    ).unsqueeze(0)
-                    target = torch.tensor([segment[target_index]], dtype=torch.long)
-                    logits = model(inputs)[:, -1, :]
-                    token_loss = torch.nn.functional.cross_entropy(
-                        logits, target, reduction="sum"
-                    )
-                    expected_loss += float(token_loss.item())
-                    expected_tokens += 1
+                scored_through = 0
+                final_target = len(segment) - 1
+                for window_start in range(0, final_target, stride):
+                    if scored_through >= final_target:
+                        break
+                    window_end = min(window_start + model.context + 1, len(segment))
+                    first_new_target = max(window_start + 1, scored_through + 1)
+                    for target_index in range(first_new_target, window_end):
+                        prefix = segment[window_start:target_index]
+                        inputs = torch.tensor(prefix, dtype=torch.long).unsqueeze(0)
+                        target = torch.tensor([segment[target_index]], dtype=torch.long)
+                        logits = model(inputs)[:, -1, :]
+                        token_loss = torch.nn.functional.cross_entropy(
+                            logits, target, reduction="sum"
+                        )
+                        expected_loss += float(token_loss.item())
+                        expected_tokens += 1
+                    scored_through = max(scored_through, window_end - 1)
 
         self.assertEqual(actual["tokens"], expected_tokens)
         self.assertTrue(math.isclose(
