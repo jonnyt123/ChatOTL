@@ -791,6 +791,49 @@ class NanoTextModelTests(unittest.TestCase):
         self.assertEqual(metrics["context_stride_tokens"], stride)
         self.assertTrue(model.training)
 
+    def test_overlapping_evaluation_matches_independent_per_token_context_oracle(self):
+        torch.manual_seed(5317)
+        model = nano.Model(width=32, layers=1, heads=2, context=32).eval()
+        stream = nano.build_stream([
+            {"text": "First document has enough different words to exercise the full context window. " * 3},
+            {"text": "Second document must restart its context and never see the first document. " * 3},
+        ])
+
+        actual = nano.evaluate_loss(model, stream, batch_size=3)
+        segments = []
+        current = []
+        for token in stream:
+            current.append(token)
+            if token == nano.EOS:
+                segments.append(current)
+                current = []
+        self.assertEqual(current, [])
+
+        expected_loss = 0.0
+        expected_tokens = 0
+        with torch.no_grad():
+            for segment in segments:
+                for target_index in range(1, len(segment)):
+                    inputs = torch.tensor(
+                        segment[max(0, target_index - model.context):target_index],
+                        dtype=torch.long,
+                    ).unsqueeze(0)
+                    target = torch.tensor([segment[target_index]], dtype=torch.long)
+                    logits = model(inputs)[:, -1, :]
+                    token_loss = torch.nn.functional.cross_entropy(
+                        logits, target, reduction="sum"
+                    )
+                    expected_loss += float(token_loss.item())
+                    expected_tokens += 1
+
+        self.assertEqual(actual["tokens"], expected_tokens)
+        self.assertTrue(math.isclose(
+            actual["loss"],
+            expected_loss / expected_tokens,
+            rel_tol=1e-6,
+            abs_tol=1e-7,
+        ))
+
     def test_evaluation_scores_each_document_target_exactly_once(self):
         stream = [nano.BOS, *range(140), nano.EOS]
         model = InputRecordingModel()
