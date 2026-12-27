@@ -1539,7 +1539,7 @@ export default function ChatPage() {
                         <RefreshCw size={14} aria-hidden="true" /> Regenerate in new chat
                       </button>
                     )}
-                    {speechNotice === message.id && <span role="status" className="text-xs text-slate-300">Read-aloud could not finish. Try again or check your browser's speech settings.</span>}
+                    {speechNotice === message.id && <span role="status" className="text-xs text-slate-300">Read-aloud could not finish. Try again or check your browser&apos;s speech settings.</span>}
                     </div>
                   )}
                 </article>
