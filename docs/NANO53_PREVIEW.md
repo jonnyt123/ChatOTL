@@ -10,6 +10,8 @@ When Nano53 is selected, ChatOTL displays a persistent warning:
 
 The preview is opt-in. Existing conversations and users remain on their previously selected model unless they explicitly change it.
 
+Nano53's research engine now requires a detached Ed25519 approval over the exact raw input hash and prepared-manifest hash before training, final evaluation or weight loading. The reviewer's public key must already be provisioned in a separately administered keyring outside the repository. The offline signer and approval format are documented in [NANO53_ENGINE.md](../research/otl-ai/NANO53_ENGINE.md). The signing utility does not determine whether rights are cleared; that remains the independent reviewer's responsibility.
+
 ## Current availability
 
 The selector and routing boundary are implemented, but Nano53 is **not yet able to answer in the live application**:
@@ -49,5 +51,7 @@ Nano53 no longer treats per-record reviewer fields or a successful CI run as ind
 3. Independently evaluate a frozen candidate against pre-registered conversational, instruction-following, safety, refusal, robustness, calibration, termination and performance thresholds.
 4. Produce and verify the final model card, run manifest, checkpoint hashes, data statement and inference-service security review.
 5. Configure the private endpoint only after the candidate is approved for the intended preview scope. Keep DeepSeek as the default and retain immediate rollback.
+
+The signed approval mechanism authenticates the reviewer key and binds the decision to the exact data manifest. It does not independently establish legal rights or reviewer identity: the trust key and reviewer identity must be authenticated and provisioned out of band.
 
 The selector is a product integration milestone, not a claim that the model is trained or released.
