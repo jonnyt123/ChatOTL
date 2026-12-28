@@ -73,6 +73,10 @@ def _build_payload(
             or any(len(value) not in (2, 3) or not value.isalpha() or value.upper() != value
                    for value in normalized_jurisdictions)):
         raise ValueError("Provide one or more uppercase ISO-style jurisdiction codes")
+    required_jurisdictions = set(manifest.get("jurisdictions", []))
+    if not required_jurisdictions.issubset(set(normalized_jurisdictions)):
+        missing = ", ".join(sorted(required_jurisdictions - set(normalized_jurisdictions)))
+        raise ValueError("Reviewer scope must cover every source-record jurisdiction; missing: " + missing)
     normalized_evidence = sorted(set(evidence_urls))
     if not normalized_evidence or any(not nano._https_url(value) for value in normalized_evidence):
         raise ValueError("Provide one or more unique HTTPS evidence URLs")
