@@ -37,7 +37,7 @@ The preparation command writes into a sibling staging directory and atomically p
 
 ## Commands
 
-Run from the repository root. Keep the raw input JSONL, prepared corpus directory, approval file, reviewer private key and trusted public-key keyring outside the Git checkout. The prepare and signing tools reject repository-local input/prepared paths; preparation is non-training work and does not grant permission to train:
+Run from the repository root. Keep the raw input JSONL, prepared corpus directory, approval file, reviewer private key, trusted public-key keyring, training checkpoints, exported weights and model run manifests outside the Git checkout. The prepare and signing tools reject repository-local input/prepared paths; preparation is non-training work and does not grant permission to train:
 
     python research/otl-ai/nano_text.py prepare --input /path/to/reviewed-corpus.jsonl --out /path/to/prepared-corpus
 
