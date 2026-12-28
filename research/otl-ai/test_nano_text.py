@@ -90,6 +90,25 @@ class NanoTextAdmissionTests(unittest.TestCase):
         self.assertFalse(groups["train"] & groups["final_test"])
         self.assertFalse(groups["validation"] & groups["final_test"])
 
+    def test_smallest_supported_corpus_gets_balanced_deterministic_group_splits(self):
+        records = nano.validate_records(fixture_records(count=30))
+        first = nano.split_by_source_group(records, seed=5301)
+        second = nano.split_by_source_group(list(reversed(records)), seed=5301)
+        first_groups = {
+            name: sorted({row["source_group"] for row in rows})
+            for name, rows in first.items()
+        }
+        second_groups = {
+            name: sorted({row["source_group"] for row in rows})
+            for name, rows in second.items()
+        }
+        self.assertEqual(first_groups, second_groups)
+        self.assertEqual(
+            {name: len(groups) for name, groups in first_groups.items()},
+            {"train": 24, "validation": 3, "final_test": 3},
+        )
+        self.assertEqual(sum(len(groups) for groups in first_groups.values()), 30)
+
 
 class NanoTextArtifactTests(unittest.TestCase):
     def setUp(self):

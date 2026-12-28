@@ -269,10 +269,32 @@ def split_by_source_group(
     if len(groups) < 30:
         raise DataAdmissionError("At least 30 independent source groups are required")
 
+    # Hash-rank whole source groups, then allocate exact split counts. A
+    # modulo bucket split can randomly leave a small corpus with too few
+    # validation/final-test groups even when it has the required 30 groups.
+    # Ranking preserves deterministic seed-based assignment while guaranteeing
+    # the intended group proportions and at least three groups per split.
+    ranked_groups = sorted(
+        groups,
+        key=lambda group: (
+            sha256_bytes(f"{seed}:{group}".encode("utf-8")),
+            group,
+        ),
+    )
+    validation_count = max(3, round(len(groups) * 0.1))
+    final_test_count = max(3, round(len(groups) * 0.1))
+    train_count = len(groups) - validation_count - final_test_count
+    if train_count < 3:
+        raise DataAdmissionError("At least 9 independent source groups are required")
+
     assignments: dict[str, str] = {}
-    for group in groups:
-        value = int(sha256_bytes(f"{seed}:{group}".encode("utf-8"))[:8], 16) % 100
-        assignments[group] = "final_test" if value < 10 else "validation" if value < 20 else "train"
+    for index, group in enumerate(ranked_groups):
+        if index < train_count:
+            assignments[group] = "train"
+        elif index < train_count + validation_count:
+            assignments[group] = "validation"
+        else:
+            assignments[group] = "final_test"
 
     splits = {
         name: [record for record in records if assignments[record["source_group"]] == name]
@@ -363,7 +385,7 @@ def prepare_dataset(
         manifest = {
             "schema_version": SCHEMA_VERSION,
             "model_family": "OTL Nano text successor",
-            "split_policy": "deterministic source_group isolation; 80/10/10 hash buckets",
+            "split_policy": "deterministic seeded SHA-256 source_group ranking; balanced 80/10/10 group counts with minimum 3 groups per split",
             "seed": seed,
             "documents": len(records),
             "source_groups": len({item["source_group"] for item in records}),
