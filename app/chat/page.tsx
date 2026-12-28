@@ -1370,7 +1370,7 @@ export default function ChatPage() {
       </aside>
 
       <section inert={mobileDrawerActive} className="flex min-h-0 min-w-0 flex-col">
-        <header className="chat-topbar flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 sm:px-5">
+        <header className="chat-topbar flex min-h-16 shrink-0 items-center justify-between gap-1 border-b border-white/10 px-2 sm:gap-2 sm:px-5">
           <button ref={menuTriggerRef} type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open conversations" aria-expanded={mobileDrawerActive} aria-controls="chat-conversation-sidebar" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-200 md:hidden"><Menu size={19} /></button>
           <div className="chat-topbar-title min-w-0">
             <h1 className="truncate font-semibold">{activeWorkspace?.title ?? activeConversation?.title ?? 'New conversation'}</h1>
@@ -1393,7 +1393,7 @@ export default function ChatPage() {
               value={selectedModel}
               onChange={(event) => void changeChatModel(event.target.value)}
               disabled={modelUpdating || isLoading || historyLoading || fusionBusy}
-              className="max-w-[9.5rem] rounded-xl border border-white/10 bg-panel px-2 py-2 text-xs text-slate-100 outline-none focus:border-teal-200/50 disabled:opacity-50 sm:max-w-48 sm:px-3"
+              className="min-w-0 max-w-24 rounded-xl border border-white/10 bg-panel px-2 py-2 text-xs text-slate-100 outline-none focus:border-teal-200/50 disabled:opacity-50 sm:max-w-48 sm:px-3"
             >
               {!CHAT_MODEL_OPTIONS.some((option) => option.value === selectedModel) && (
                 <option value={selectedModel}>{chatModelLabel(selectedModel)}</option>
