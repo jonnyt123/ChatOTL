@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import tempfile
 import unittest
 from unittest import mock
@@ -44,6 +45,56 @@ def fixture_records(count: int = 120) -> list[dict]:
             "text": text,
         })
     return rows
+
+
+class NanoTextModelTests(unittest.TestCase):
+    def test_transformer_layers_have_independent_reproducible_initialization(self):
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(12345)
+            first = nano.Model(width=32, layers=3, heads=2, context=32)
+            first_weights = [
+                layer.linear1.weight.detach().clone()
+                for layer in first.blocks.layers
+            ]
+            self.assertFalse(torch.equal(first_weights[0], first_weights[1]))
+            self.assertFalse(torch.equal(first_weights[1], first_weights[2]))
+
+            torch.manual_seed(12345)
+            second = nano.Model(width=32, layers=3, heads=2, context=32)
+            for first_layer, second_layer in zip(first.blocks.layers, second.blocks.layers):
+                self.assertTrue(torch.equal(first_layer.linear1.weight, second_layer.linear1.weight))
+                self.assertTrue(torch.equal(first_layer.self_attn.in_proj_weight, second_layer.self_attn.in_proj_weight))
+
+    def test_run_manifest_requires_declared_initialization_policy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+            model = nano.Model(**config)
+            weights_path = root / "nano-text-v1.safetensors"
+            from safetensors.torch import save_file
+            save_file(
+                {key: value.detach().cpu().clone().contiguous() for key, value in model.state_dict().items()},
+                str(weights_path),
+            )
+            manifest = {
+                "schema_version": nano.RUN_MANIFEST_SCHEMA_VERSION,
+                "model": "otl-nano-text-v1-experimental",
+                "evaluation_context_policy": nano.EVALUATION_CONTEXT_POLICY,
+                "validation_context_policy": nano.EVALUATION_CONTEXT_POLICY,
+                "training_parameters": {"initialization_policy": "missing"},
+                "config": config,
+                "production_ready": False,
+                "qualification_status": "experimental_unqualified",
+                "files": {
+                    weights_path.name: {
+                        "bytes": weights_path.stat().st_size,
+                        "sha256": nano.sha256_file(weights_path),
+                    }
+                },
+            }
+            (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(nano.TrainingArtifactError, "initialization policy"):
+                nano.load_weights(weights_path, config)
 
 
 class NanoTextAdmissionTests(unittest.TestCase):
@@ -88,6 +139,25 @@ class NanoTextAdmissionTests(unittest.TestCase):
         self.assertFalse(groups["train"] & groups["validation"])
         self.assertFalse(groups["train"] & groups["final_test"])
         self.assertFalse(groups["validation"] & groups["final_test"])
+
+    def test_smallest_supported_corpus_gets_balanced_deterministic_group_splits(self):
+        records = nano.validate_records(fixture_records(count=30))
+        first = nano.split_by_source_group(records, seed=5301)
+        second = nano.split_by_source_group(list(reversed(records)), seed=5301)
+        first_groups = {
+            name: sorted({row["source_group"] for row in rows})
+            for name, rows in first.items()
+        }
+        second_groups = {
+            name: sorted({row["source_group"] for row in rows})
+            for name, rows in second.items()
+        }
+        self.assertEqual(first_groups, second_groups)
+        self.assertEqual(
+            {name: len(groups) for name, groups in first_groups.items()},
+            {"train": 24, "validation": 3, "final_test": 3},
+        )
+        self.assertEqual(sum(len(groups) for groups in first_groups.values()), 30)
 
 
 class NanoTextArtifactTests(unittest.TestCase):
@@ -201,6 +271,9 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.assertFalse(report["final_test_scored"])
         self.assertFalse(report["trained_on_final_test"])
         self.assertEqual(report["qualification_status"], "experimental_unqualified")
+        self.assertEqual(report["schema_version"], nano.RUN_MANIFEST_SCHEMA_VERSION)
+        self.assertEqual(report["evaluation_context_policy"], nano.EVALUATION_CONTEXT_POLICY)
+        self.assertEqual(report["validation_context_policy"], nano.EVALUATION_CONTEXT_POLICY)
         self.assertEqual(
             report["training_parameters"],
             {
@@ -214,8 +287,12 @@ class NanoTextArtifactTests(unittest.TestCase):
                 "weight_decay": 0.1,
                 "gradient_clip_norm": 1.0,
                 "learning_rate_schedule": "linear_warmup_cosine_decay_10pct_floor_v1",
-                "loss_function": "cross_entropy",
-                "batch_sampling": "uniform_contiguous_token_window_v1",
+                "loss_function": "cross_entropy_ignore_pad_document_isolated_v2",
+                "target_masking": "ignore_eos_to_bos_boundary_v1",
+                "document_boundary_policy": "isolate_context_per_document_v1",
+                "batch_sampling": "uniform_document_window_v2",
+                "initialization_policy": nano.INITIALIZATION_POLICY,
+                "evaluation_context_policy": nano.EVALUATION_CONTEXT_POLICY,
             },
         )
         self.assertEqual(report["effective_warmup_steps"], 1)
@@ -332,6 +409,16 @@ class NanoTextArtifactTests(unittest.TestCase):
         )
         expected_docs = self.manifest["splits"]["final_test.jsonl"]["documents"]
         self.assertEqual(report["evaluation"]["documents"], expected_docs)
+        self.assertEqual(report["evaluation_protocol"], nano.FINAL_EVALUATION_POLICY)
+        self.assertEqual(report["evaluation_context_policy"], nano.EVALUATION_CONTEXT_POLICY)
+        self.assertEqual(
+            report["evaluation"]["context_policy"],
+            nano.EVALUATION_CONTEXT_POLICY,
+        )
+        self.assertEqual(
+            report["evaluation"]["context_stride_tokens"],
+            config["context"] // 4,
+        )
         self.assertGreater(report["evaluation"]["perplexity"], 0)
         self.assertGreater(report["evaluation"]["scored_tokens"], 0)
         self.assertTrue(report["controls"]["final_test_loaded"])
@@ -361,6 +448,30 @@ class NanoTextArtifactTests(unittest.TestCase):
                 warmup_steps=0,
                 save_every=1,
             )
+
+    def test_final_evaluation_rejects_stale_context_policy_before_reserving_split(self):
+        output = self.root / "stale-context-policy-candidate"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        nano.train(
+            self.prepared,
+            output,
+            config=config,
+            steps=1,
+            seed=5315,
+            batch_size=2,
+            grad_accum=1,
+            warmup_steps=0,
+            save_every=1,
+        )
+        manifest_path = output / "manifest.json"
+        run_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        run_manifest["validation_context_policy"] = "legacy_non_overlapping_v0"
+        manifest_path.write_text(json.dumps(run_manifest, indent=2) + "\n", encoding="utf-8")
+
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "validation context policy"):
+            nano.evaluate_final_test(self.prepared, output / "nano-text-v1.safetensors")
+        self.assertFalse((self.prepared / nano.FINAL_EVALUATION_LOCK).exists())
+        self.assertFalse((self.prepared / nano.FINAL_EVALUATION_REPORT).exists())
 
     def test_final_evaluation_rejects_candidate_from_another_prepared_corpus(self):
         other_prepared = self.root / "other-prepared"
@@ -560,6 +671,36 @@ class NanoTextArtifactTests(unittest.TestCase):
             )
 
 
+    def test_weight_loading_rejects_stale_validation_context_policy(self):
+        for field in ("evaluation_context_policy", "validation_context_policy", "training_parameters"):
+            with self.subTest(field=field):
+                output = self.root / f"stale-weight-policy-{field}"
+                config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+                nano.train(
+                    self.prepared,
+                    output,
+                    config=config,
+                    steps=1,
+                    seed=5316,
+                    batch_size=2,
+                    grad_accum=1,
+                    warmup_steps=0,
+                    save_every=1,
+                )
+                manifest_path = output / "manifest.json"
+                run_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                if field == "training_parameters":
+                    run_manifest[field]["evaluation_context_policy"] = "legacy_non_overlapping_v0"
+                else:
+                    run_manifest[field] = "legacy_non_overlapping_v0"
+                manifest_path.write_text(
+                    json.dumps(run_manifest, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(nano.TrainingArtifactError, "validation context policy"):
+                    nano.load_weights(output / "nano-text-v1.safetensors", config)
+
+
 class FixedLogitModel(torch.nn.Module):
     context = 32
 
@@ -576,6 +717,35 @@ class FixedLogitModel(torch.nn.Module):
         return logits
 
 
+class StructuralLogitModel(torch.nn.Module):
+    context = 32
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        logits = torch.zeros(
+            (*tokens.shape, nano.VOCAB_SIZE),
+            dtype=torch.float32,
+            device=tokens.device,
+        )
+        logits[..., nano.PAD] = 20.0
+        logits[..., nano.BOS] = 20.0
+        logits[..., nano.EOS] = 1.0
+        return logits
+
+
+class BoundaryLeakDetectingModel(torch.nn.Module):
+    context = 32
+
+    def __init__(self):
+        super().__init__()
+        self.crossed_document_boundary = False
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        for row in tokens.tolist():
+            if 65 in row and 66 in row:
+                self.crossed_document_boundary = True
+        return torch.zeros((*tokens.shape, nano.VOCAB_SIZE), dtype=torch.float32)
+
+
 class BatchRecordingModel(nano.Model):
     def __init__(self):
         super().__init__(width=32, layers=1, heads=2, context=32)
@@ -584,6 +754,23 @@ class BatchRecordingModel(nano.Model):
     def forward(self, tokens: torch.Tensor) -> torch.Tensor:
         self.seen_batch_sizes.append(tokens.shape[0])
         return super().forward(tokens)
+
+
+
+class InputRecordingModel(torch.nn.Module):
+    context = 32
+
+    def __init__(self):
+        super().__init__()
+        self.seen_inputs: list[list[int]] = []
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        self.seen_inputs.extend(tokens.detach().cpu().tolist())
+        return torch.zeros(
+            (*tokens.shape, nano.VOCAB_SIZE),
+            dtype=torch.float32,
+            device=tokens.device,
+        )
 
 
 class NanoTextModelTests(unittest.TestCase):
@@ -601,6 +788,36 @@ class NanoTextModelTests(unittest.TestCase):
         text = nano.generate(model, "", max_new_tokens=1, temperature=0)
         self.assertEqual(text, "\x00")
 
+    def test_eos_boundary_metrics_use_generation_legal_vocabulary(self):
+        model = StructuralLogitModel()
+        metrics = nano.eos_boundary_metrics(
+            model,
+            [{"text": "A sufficiently long document for EOS boundary calibration."}],
+        )
+        expected_probability = math.exp(1.0) / (256.0 + math.exp(1.0))
+        self.assertEqual(
+            metrics["probability_policy"],
+            nano.EOS_BOUNDARY_METRIC_POLICY,
+        )
+        self.assertAlmostEqual(
+            metrics["mean_eos_probability_at_document_end"],
+            expected_probability,
+            places=7,
+        )
+        self.assertAlmostEqual(
+            metrics["mean_eos_probability_at_internal_position"],
+            expected_probability,
+            places=7,
+        )
+
+    def test_eos_boundary_metrics_restore_model_training_mode(self):
+        model = StructuralLogitModel().train()
+        nano.eos_boundary_metrics(
+            model,
+            [{"text": "A sufficiently long document for EOS boundary calibration."}],
+        )
+        self.assertTrue(model.training)
+
     def test_evaluation_uses_batch_size_without_changing_metrics(self):
         torch.manual_seed(91)
         model = BatchRecordingModel()
@@ -617,7 +834,125 @@ class NanoTextModelTests(unittest.TestCase):
         self.assertLessEqual(max(model.seen_batch_sizes), 8)
         self.assertEqual(single["tokens"], batched["tokens"])
         self.assertAlmostEqual(single["loss"], batched["loss"], places=5)
-        self.assertAlmostEqual(single["perplexity"], batched["perplexity"], places=4)
+        self.assertTrue(math.isclose(single["perplexity"], batched["perplexity"], rel_tol=1e-6))
+
+    def test_evaluation_uses_overlapping_context_and_scores_each_target_once(self):
+        text = "".join(chr(33 + (index % 90)) for index in range(140))
+        stream = nano.build_stream([{"text": text}])
+        model = InputRecordingModel().train()
+
+        metrics = nano.evaluate_loss(model, stream, batch_size=1)
+
+        stride = model.context // 4
+        expected_starts = []
+        scored_through = 0
+        for start in range(0, len(stream) - 1, stride):
+            if scored_through >= len(stream) - 1:
+                break
+            expected_starts.append(start)
+            end = min(start + model.context + 1, len(stream))
+            scored_through = max(scored_through, end - 1)
+
+        self.assertEqual(len(model.seen_inputs), len(expected_starts))
+        self.assertEqual(model.seen_inputs[0], stream[:model.context])
+        self.assertEqual(model.seen_inputs[1], stream[stride:stride + model.context])
+        self.assertEqual(metrics["tokens"], len(stream) - 1)
+        self.assertEqual(metrics["context_policy"], nano.EVALUATION_CONTEXT_POLICY)
+        self.assertEqual(metrics["context_stride_tokens"], stride)
+        self.assertTrue(model.training)
+
+    def test_overlapping_evaluation_matches_independent_per_token_context_oracle(self):
+        torch.manual_seed(5317)
+        model = nano.Model(width=32, layers=1, heads=2, context=32).eval()
+        stream = nano.build_stream([
+            {"text": "First document has enough different words to exercise the full context window. " * 3},
+            {"text": "Second document must restart its context and never see the first document. " * 3},
+        ])
+
+        actual = nano.evaluate_loss(model, stream, batch_size=3)
+        segments = []
+        current = []
+        for token in stream:
+            current.append(token)
+            if token == nano.EOS:
+                segments.append(current)
+                current = []
+        self.assertEqual(current, [])
+
+        # Independent per-target oracle: each target is assigned to the first
+        # overlapping window that introduces it. Its causal prefix is therefore
+        # the suffix beginning at that window's start, not an unbounded stream
+        # prefix. This independently checks the evaluator's window policy and
+        # model logits without reusing its batched loss implementation.
+        expected_loss = 0.0
+        expected_tokens = 0
+        stride = model.context // 4
+        with torch.no_grad():
+            for segment in segments:
+                scored_through = 0
+                final_target = len(segment) - 1
+                for window_start in range(0, final_target, stride):
+                    if scored_through >= final_target:
+                        break
+                    window_end = min(window_start + model.context + 1, len(segment))
+                    first_new_target = max(window_start + 1, scored_through + 1)
+                    for target_index in range(first_new_target, window_end):
+                        prefix = segment[window_start:target_index]
+                        inputs = torch.tensor(prefix, dtype=torch.long).unsqueeze(0)
+                        target = torch.tensor([segment[target_index]], dtype=torch.long)
+                        logits = model(inputs)[:, -1, :]
+                        token_loss = torch.nn.functional.cross_entropy(
+                            logits, target, reduction="sum"
+                        )
+                        expected_loss += float(token_loss.item())
+                        expected_tokens += 1
+                    scored_through = max(scored_through, window_end - 1)
+
+        self.assertEqual(actual["tokens"], expected_tokens)
+        self.assertTrue(math.isclose(
+            actual["loss"],
+            expected_loss / expected_tokens,
+            rel_tol=1e-6,
+            abs_tol=1e-7,
+        ))
+
+    def test_evaluation_scores_each_document_target_exactly_once(self):
+        stream = [nano.BOS, *range(140), nano.EOS]
+        model = InputRecordingModel()
+        scored_targets = []
+        original_cross_entropy = torch.nn.functional.cross_entropy
+
+        def capture_targets(logits, targets, *args, **kwargs):
+            scored_targets.extend(
+                int(value)
+                for value in targets.reshape(-1).tolist()
+                if int(value) != nano.PAD
+            )
+            return original_cross_entropy(logits, targets, *args, **kwargs)
+
+        with mock.patch.object(torch.nn.functional, "cross_entropy", side_effect=capture_targets):
+            metrics = nano.evaluate_loss(model, stream, batch_size=3)
+
+        expected_targets = [*range(140), nano.EOS]
+        self.assertEqual(sorted(scored_targets), expected_targets)
+        self.assertEqual(len(scored_targets), len(set(scored_targets)))
+        self.assertEqual(metrics["tokens"], len(expected_targets))
+
+    def test_evaluation_restores_model_mode_when_document_validation_fails(self):
+        model = InputRecordingModel().train()
+        valid_stream = nano.build_stream([{
+            "text": "A complete sample document for testing both model execution modes."
+        }])
+        nano.evaluate_loss(model, valid_stream, batch_size=1)
+        self.assertTrue(model.training)
+
+        model.eval()
+        nano.evaluate_loss(model, valid_stream, batch_size=1)
+        self.assertFalse(model.training)
+
+        with self.assertRaisesRegex(ValueError, "complete BOS/EOS pairs"):
+            nano.evaluate_loss(model, [nano.BOS, 65, nano.EOS, nano.BOS], batch_size=1)
+        self.assertFalse(model.training)
 
     def test_evaluation_rejects_nonpositive_batch_size(self):
         model = BatchRecordingModel()
@@ -642,21 +977,62 @@ class NanoTextModelTests(unittest.TestCase):
         self.assertTrue(torch.equal(x[0], stream[:-1]))
         self.assertTrue(torch.equal(y[0], stream[1:]))
 
-    def test_sample_batch_ignores_bos_target_after_eos(self):
+    def test_sample_batch_pads_documents_when_corpus_is_shorter_than_context(self):
         stream = torch.tensor(
-            [nano.BOS, 65, 66, nano.EOS, nano.BOS],
+            [nano.BOS, 65, nano.EOS, nano.BOS, 66, nano.EOS],
             dtype=torch.long,
         )
-        with mock.patch("nano_text.torch.randint", return_value=torch.tensor([0])):
-            x, y = nano.sample_batch(
-                stream,
-                batch_size=1,
-                context=4,
-                generator=torch.Generator().manual_seed(17),
-            )
-        self.assertTrue(torch.equal(x[0], stream[:-1]))
-        self.assertTrue(torch.equal(y[0, :3], stream[1:4]))
-        self.assertEqual(y[0, 3].item(), nano.PAD)
+        inputs, targets = nano.sample_batch(
+            stream,
+            batch_size=4,
+            context=8,
+            generator=torch.Generator().manual_seed(42),
+        )
+        self.assertEqual(tuple(inputs.shape), (4, 8))
+        self.assertEqual(tuple(targets.shape), (4, 8))
+        self.assertFalse(torch.any(targets == nano.BOS).item())
+        for row in inputs.tolist():
+            content = set(row) & {65, 66}
+            self.assertLessEqual(len(content), 1)
+        self.assertTrue(torch.any(targets == nano.PAD).item())
+
+    def test_sample_batch_never_mixes_neighboring_documents(self):
+        stream = nano.build_stream([
+            {"text": "A" * 48},
+            {"text": "B" * 48},
+        ])
+        inputs, _targets = nano.sample_batch(
+            stream,
+            batch_size=256,
+            context=8,
+            generator=torch.Generator().manual_seed(41),
+        )
+        for row in inputs.tolist():
+            content_bytes = set(row) & {65, 66}
+            self.assertLessEqual(len(content_bytes), 1)
+
+    def test_evaluation_resets_context_at_document_boundaries(self):
+        model = BoundaryLeakDetectingModel()
+        stream = nano.build_stream([
+            {"text": "A" * 48},
+            {"text": "B" * 48},
+        ])
+        metrics = nano.evaluate_loss(model, stream, batch_size=8)
+        self.assertGreater(metrics["tokens"], 0)
+        self.assertFalse(model.crossed_document_boundary)
+
+    def test_sample_batch_never_uses_structural_bos_as_a_target(self):
+        stream = nano.build_stream([
+            {"text": "First document contains a few complete sentences for model training."},
+            {"text": "Second document contains another set of complete sentences for training."},
+        ])
+        _inputs, targets = nano.sample_batch(
+            stream,
+            batch_size=32,
+            context=8,
+            generator=torch.Generator().manual_seed(17),
+        )
+        self.assertFalse(torch.any(targets == nano.BOS).item())
 
     def test_evaluation_excludes_eos_to_bos_boundary_targets(self):
         model = BatchRecordingModel()
