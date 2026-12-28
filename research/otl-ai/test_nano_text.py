@@ -1,15 +1,20 @@
 """Regression tests for the OTL Nano document-level training engine."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import math
+import os
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 from pathlib import Path
 
 import torch
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import nano_text as nano
 
@@ -166,12 +171,73 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.input = self.root / "reviewed.jsonl"
         self.prepared = self.root / "prepared"
+        self.private_key = Ed25519PrivateKey.generate()
+        public_key = self.private_key.public_key().public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )
+        self.keyring_path = self.root / "external-reviewer-keyring.json"
+        self.keyring_path.write_text(json.dumps({
+            "schema_version": 1,
+            "reviewers": [{
+                "key_id": "test-external-reviewer-key",
+                "reviewer_id": "synthetic-test-reviewer",
+                "public_key_base64": base64.b64encode(public_key).decode("ascii"),
+                "status": "active",
+                "independent": True,
+                "conflict_of_interest": False,
+                "scope": nano.CORPUS_REVIEW_SCOPE,
+            }],
+        }), encoding="utf-8")
+        self.previous_keyring_env = os.environ.get(nano.TRUSTED_REVIEWER_KEYS_ENV)
+        os.environ[nano.TRUSTED_REVIEWER_KEYS_ENV] = str(self.keyring_path)
         with self.input.open("w", encoding="utf-8") as stream:
             for row in fixture_records():
                 stream.write(json.dumps(row) + "\n")
         self.manifest = nano.prepare_dataset(self.input, self.prepared, seed=5301)
+        self.sign_approval(self.prepared)
+
+    def sign_approval(self, prepared_dir: Path) -> dict:
+        manifest_bytes = (prepared_dir / "manifest.json").read_bytes()
+        manifest = json.loads(manifest_bytes.decode("utf-8"))
+        issued_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        payload = {
+            "decision": "cleared_for_training",
+            "prepared_manifest_sha256": nano.sha256_bytes(manifest_bytes),
+            "input_corpus_sha256": manifest["input_corpus_sha256"],
+            "review_id": "synthetic-test-review-2026-001",
+            "reviewer_id": "synthetic-test-reviewer",
+            "reviewer_key_id": "test-external-reviewer-key",
+            "independent_review": True,
+            "conflict_of_interest": False,
+            "documents": manifest["documents"],
+            "source_groups": manifest["source_groups"],
+            "licenses": sorted(manifest["licenses"]),
+            "jurisdictions": ["CA", "US"],
+            "edition_scope": "Test fixture editions and the complete prepared split manifest.",
+            "review_summary": "Synthetic test-only approval signed by an ephemeral Ed25519 fixture key. This is not legal clearance and must never be used outside automated tests.",
+            "evidence_urls": ["https://example.org/synthetic-test-review"],
+            "issued_at": issued_at.isoformat(),
+            "expires_at": (issued_at + timedelta(days=30)).isoformat(),
+        }
+        approval = {
+            "schema_version": nano.CORPUS_APPROVAL_SCHEMA_VERSION,
+            "payload": payload,
+            "signature_ed25519": base64.b64encode(
+                self.private_key.sign(nano.canonical_json_bytes(payload))
+            ).decode("ascii"),
+        }
+        (prepared_dir / nano.CORPUS_APPROVAL_FILENAME).write_text(
+            json.dumps(approval, indent=2, ensure_ascii=False) + "\\n",
+            encoding="utf-8",
+        )
+        return approval
 
     def tearDown(self):
+        if self.previous_keyring_env is None:
+            os.environ.pop(nano.TRUSTED_REVIEWER_KEYS_ENV, None)
+        else:
+            os.environ[nano.TRUSTED_REVIEWER_KEYS_ENV] = self.previous_keyring_env
         self.temp.cleanup()
 
     def test_prepare_failure_does_not_leave_partial_dataset_directory(self):
@@ -254,6 +320,7 @@ class NanoTextArtifactTests(unittest.TestCase):
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest["splits"]["final_test.jsonl"]["sha256"] = nano.sha256_file(final_path)
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        self.sign_approval(self.prepared)
 
         config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
         report = nano.train(
@@ -277,6 +344,7 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.assertEqual(
             report["training_parameters"],
             {
+                "corpus_approval_sha256": nano.verify_independent_corpus_approval(self.prepared)["sha256"],
                 "batch_size": 2,
                 "grad_accum": 1,
                 "learning_rate": 3e-4,
@@ -476,6 +544,7 @@ class NanoTextArtifactTests(unittest.TestCase):
     def test_final_evaluation_rejects_candidate_from_another_prepared_corpus(self):
         other_prepared = self.root / "other-prepared"
         nano.prepare_dataset(self.input, other_prepared, seed=5302)
+        self.sign_approval(other_prepared)
         output = self.root / "wrong-panel-candidate"
         config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
         nano.train(
@@ -514,6 +583,7 @@ class NanoTextArtifactTests(unittest.TestCase):
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest["splits"]["final_test.jsonl"]["sha256"] = nano.sha256_file(final_path)
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        self.sign_approval(self.prepared)
 
         output = self.root / "leaked-final-candidate"
         config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
