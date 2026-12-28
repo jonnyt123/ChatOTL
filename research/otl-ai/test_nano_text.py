@@ -365,9 +365,9 @@ class NanoTextArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(nano.TrainingArtifactError, "not bound to this exact prepared-corpus manifest"):
             nano.verify_independent_corpus_approval(self.prepared)
 
-    def test_corpus_approval_requires_all_source_record_jurisdictions(self):
+    def test_corpus_approval_requires_exact_source_record_jurisdictions(self):
         self.sign_approval(self.prepared, jurisdictions=["US"])
-        with self.assertRaisesRegex(nano.TrainingArtifactError, "omits one or more source-record jurisdictions"):
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "exactly match the prepared corpus"):
             nano.verify_independent_corpus_approval(self.prepared)
 
     def test_corpus_approval_requires_the_trusted_reviewer_key(self):
