@@ -111,6 +111,7 @@ def _build_payload(
 
 def create_approval(
     prepared_dir: Path,
+    raw_input_corpus_path: Path,
     private_key_path: Path,
     trusted_reviewer_keys_path: Path,
     reviewer_id: str,
@@ -129,6 +130,12 @@ def create_approval(
     # Validate every manifest and split hash; this loads only train/validation.
     # final_test.jsonl remains hash-checked and is never parsed by the trainer.
     manifest, _, _ = nano.load_prepared_dataset(prepared_dir)
+    raw_input_corpus_path = nano.require_path_outside_repository(
+        raw_input_corpus_path, "Raw input corpus"
+    )
+    actual_input_sha256 = nano.sha256_file(raw_input_corpus_path)
+    if actual_input_sha256 != manifest.get("input_corpus_sha256"):
+        raise ValueError("Raw input corpus bytes do not match the prepared manifest SHA-256")
     manifest_bytes = (prepared_dir / "manifest.json").read_bytes()
     manifest_sha256 = nano.sha256_bytes(manifest_bytes)
 
@@ -194,6 +201,7 @@ def create_approval(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepared", type=Path, required=True)
+    parser.add_argument("--input-corpus", type=Path, required=True)
     parser.add_argument("--private-key", type=Path, required=True)
     parser.add_argument("--trusted-reviewer-keys", type=Path, required=True)
     parser.add_argument("--reviewer-id", required=True)
@@ -207,6 +215,7 @@ def main() -> int:
     args = parser.parse_args()
     result = create_approval(
         args.prepared,
+        args.input_corpus,
         args.private_key,
         args.trusted_reviewer_keys,
         args.reviewer_id,
