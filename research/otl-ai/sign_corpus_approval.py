@@ -122,7 +122,7 @@ def create_approval(
     evidence_urls: list[str],
     expires_days: int = 30,
 ) -> dict[str, Any]:
-    prepared_dir = Path(prepared_dir).resolve(strict=True)
+    prepared_dir = nano.require_path_outside_repository(prepared_dir, "Prepared corpus")
     if not prepared_dir.is_dir():
         raise ValueError("Prepared corpus path must be a directory")
 
