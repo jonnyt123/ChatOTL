@@ -1614,6 +1614,14 @@ try {
     const sourceConversation = conversations[0].id;
     const firstReply = page.getByText('A saved fixture reply.', { exact: true }).locator('..');
     await firstReply.getByRole('button', { name: 'Branch text from here' }).click();
+    const branchVisibility = await page.locator('.chat-topbar').evaluate(element => ({
+      inert: element.parentElement?.hasAttribute('inert') ?? false,
+      drawerExpanded: document.querySelector('[aria-label="Open conversations"]')?.getAttribute('aria-expanded'),
+      sidebarDisplay: document.querySelector('#chat-conversation-sidebar')
+        ? getComputedStyle(document.querySelector('#chat-conversation-sidebar')).display : 'missing',
+      title: document.querySelector('.chat-topbar h1')?.textContent?.trim() ?? '',
+    }));
+    console.log('Branch navigation visibility state at ' + viewport.width + 'px: ' + JSON.stringify(branchVisibility));
     await page.getByRole('heading', { name: 'Branch: My first fixture message' }).waitFor();
     const branch = conversations.find(({ id }) => id !== sourceConversation);
     assert.ok(branch, 'Expected a second conversation');
