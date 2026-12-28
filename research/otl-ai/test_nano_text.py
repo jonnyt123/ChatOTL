@@ -347,9 +347,13 @@ class NanoTextArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(nano.TrainingArtifactError, "has expired"):
             nano.verify_independent_corpus_approval(self.prepared)
 
-    def test_trusted_keyring_must_be_outside_the_repository(self):
+    def test_trusted_keyring_and_corpus_data_must_be_outside_the_repository(self):
         with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
             nano._trusted_reviewer_keyring(Path(nano.__file__).resolve())
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.require_path_outside_repository(Path(nano.__file__).resolve(), "Prepared corpus")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.require_path_outside_repository(Path(nano.__file__).resolve(), "Raw input corpus")
 
     def test_prepare_failure_does_not_leave_partial_dataset_directory(self):
         output = self.root / "atomic-prepared"
