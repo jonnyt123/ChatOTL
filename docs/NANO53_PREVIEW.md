@@ -10,7 +10,7 @@ When Nano53 is selected, ChatOTL displays a persistent warning:
 
 The preview is opt-in. Existing conversations and users remain on their previously selected model unless they explicitly change it.
 
-Nano53's research engine now requires a detached Ed25519 approval over the exact raw input hash and prepared-manifest hash before training, final evaluation or weight loading. The reviewer's public key must already be provisioned in a separately administered keyring outside the repository. The offline signer and approval format are documented in [NANO53_ENGINE.md](../research/otl-ai/NANO53_ENGINE.md). The signing utility does not determine whether rights are cleared; that remains the independent reviewer's responsibility.
+Nano53's research engine now requires a detached Ed25519 approval over the exact raw input hash and prepared-manifest hash before training, final evaluation or weight loading. Raw and prepared corpus files, approvals and reviewer keys are required to remain outside the Git checkout. The reviewer's public key must already be provisioned in a separately administered keyring outside the repository. The offline signer and approval format are documented in [NANO53_ENGINE.md](../research/otl-ai/NANO53_ENGINE.md). The signing utility does not determine whether rights are cleared; that remains the independent reviewer's responsibility.
 
 ## Current availability
 
