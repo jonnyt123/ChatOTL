@@ -103,16 +103,18 @@ def _trusted_reviewer_keyring(path: Path | None = None) -> dict[str, dict[str, A
         raise TrainingArtifactError("Trusted reviewer keyring path must be absolute")
     try:
         resolved = candidate.resolve(strict=True)
-        raw = resolved.read_text(encoding="utf-8")
-        keyring = json.loads(raw)
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except OSError as exc:
         raise TrainingArtifactError("Trusted reviewer keyring is missing or invalid") from exc
-
     repository_root = Path(__file__).resolve().parents[2]
     if resolved.is_relative_to(repository_root):
         raise TrainingArtifactError(
             "Trusted reviewer keyring must be provisioned outside the repository trust boundary"
         )
+    try:
+        raw = resolved.read_text(encoding="utf-8")
+        keyring = json.loads(raw)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise TrainingArtifactError("Trusted reviewer keyring is missing or invalid") from exc
     if not isinstance(keyring, dict) or keyring.get("schema_version") != 1:
         raise TrainingArtifactError("Unsupported trusted reviewer keyring schema")
     reviewers = keyring.get("reviewers")
@@ -295,17 +297,18 @@ def verify_embedded_run_approval(
     input_corpus_sha256 = run_manifest.get("input_corpus_sha256")
     if not isinstance(prepared_manifest_sha256, str) or not isinstance(input_corpus_sha256, str):
         raise TrainingArtifactError("Nano run manifest is missing its approved corpus hashes")
+    corpus_manifest = {
+        "documents": run_manifest.get("corpus_documents"),
+        "source_groups": run_manifest.get("corpus_source_groups"),
+        "licenses": {
+            license_id: 1 for license_id in run_manifest.get("corpus_licenses", [])
+        } if isinstance(run_manifest.get("corpus_licenses"), list) else {},
+    }
     payload = verify_corpus_approval_document(
         approval,
         prepared_manifest_sha256,
         input_corpus_sha256,
-        {
-            "documents": approval.get("payload", {}).get("documents") if isinstance(approval.get("payload"), dict) else None,
-            "source_groups": approval.get("payload", {}).get("source_groups") if isinstance(approval.get("payload"), dict) else None,
-            "licenses": {license_id: 1 for license_id in approval.get("payload", {}).get("licenses", [])}
-                if isinstance(approval.get("payload"), dict) and isinstance(approval.get("payload", {}).get("licenses"), list)
-                else {},
-        },
+        corpus_manifest,
         trusted_reviewer_keys_path,
     )
     training_parameters = run_manifest.get("training_parameters")
@@ -1508,6 +1511,9 @@ def train(
         "dataset_fingerprint": fingerprint,
         "training_documents": len(train_rows),
         "validation_documents": len(validation_rows),
+        "corpus_documents": manifest["documents"],
+        "corpus_source_groups": manifest["source_groups"],
+        "corpus_licenses": sorted(manifest["licenses"]),
         "training_source_groups": manifest["splits"]["train.jsonl"]["source_groups"],
         "validation_source_groups": manifest["splits"]["validation.jsonl"]["source_groups"],
         "initial_validation": initial_validation,
