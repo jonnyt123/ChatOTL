@@ -15,6 +15,7 @@ from pathlib import Path
 import torch
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from sign_corpus_approval import create_approval
 
 import nano_text as nano
 
@@ -176,6 +177,12 @@ class NanoTextArtifactTests(unittest.TestCase):
             encoding=serialization.Encoding.Raw,
             format=serialization.PublicFormat.Raw,
         )
+        self.private_key_path = self.root / "reviewer-private-key.pem"
+        self.private_key_path.write_bytes(self.private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        ))
         self.keyring_path = self.root / "external-reviewer-keyring.json"
         self.keyring_path.write_text(json.dumps({
             "schema_version": 1,
@@ -240,6 +247,52 @@ class NanoTextArtifactTests(unittest.TestCase):
             os.environ[nano.TRUSTED_REVIEWER_KEYS_ENV] = self.previous_keyring_env
         self.temp.cleanup()
 
+
+    def test_offline_signer_requires_the_trusted_reviewers_matching_private_key(self):
+        approval_path = self.prepared / nano.CORPUS_APPROVAL_FILENAME
+        approval_path.unlink()
+        result = create_approval(
+            self.prepared,
+            self.private_key_path,
+            self.keyring_path,
+            reviewer_id="synthetic-test-reviewer",
+            reviewer_key_id="test-external-reviewer-key",
+            review_id="synthetic-test-review-2026-002",
+            edition_scope="All source editions represented in the prepared corpus.",
+            review_summary="Synthetic test-only signing exercise; not legal clearance.",
+            jurisdictions=["CA", "US"],
+            evidence_urls=["https://example.org/synthetic-test-review"],
+            expires_days=30,
+        )
+        self.assertTrue(result["verified"])
+        self.assertEqual(
+            result["prepared_manifest_sha256"],
+            nano.sha256_file(self.prepared / "manifest.json"),
+        )
+        approval_path.unlink()
+
+        unrelated_key = Ed25519PrivateKey.generate()
+        unrelated_path = self.root / "unrelated-reviewer-private-key.pem"
+        unrelated_path.write_bytes(unrelated_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        ))
+        with self.assertRaisesRegex(ValueError, "does not match the independently trusted"):
+            create_approval(
+                self.prepared,
+                unrelated_path,
+                self.keyring_path,
+                reviewer_id="synthetic-test-reviewer",
+                reviewer_key_id="test-external-reviewer-key",
+                review_id="synthetic-test-review-2026-003",
+                edition_scope="All source editions represented in the prepared corpus.",
+                review_summary="Synthetic test-only signing exercise; not legal clearance.",
+                jurisdictions=["CA", "US"],
+                evidence_urls=["https://example.org/synthetic-test-review"],
+                expires_days=30,
+            )
+        self.assertFalse(approval_path.exists())
 
     def test_training_fails_closed_without_detached_signed_approval(self):
         (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
