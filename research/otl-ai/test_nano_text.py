@@ -317,7 +317,7 @@ class NanoTextArtifactTests(unittest.TestCase):
         manifest_path = self.prepared / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest["input_corpus_sha256"] = "0" * 64
-        manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         with self.assertRaisesRegex(nano.TrainingArtifactError, "not bound to this exact prepared-corpus manifest"):
             nano.verify_independent_corpus_approval(self.prepared)
 
