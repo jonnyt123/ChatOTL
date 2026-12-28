@@ -563,11 +563,12 @@ export default function ChatPage() {
     setConversations((data ?? []) as Conversation[]);
   }
 
-  async function loadConversation(conversationId: string, { project, replyId }: {
+  async function loadConversation(conversationId: string, { project, replyId, force }: {
     project?: ProjectChat;
     replyId?: string;
+    force?: boolean;
   } = {}) {
-    if (isLoading || fusionBusy) return;
+    if ((isLoading && !force) || fusionBusy) return;
     cancelSpeech();
     const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
@@ -922,7 +923,11 @@ export default function ChatPage() {
       setDrafts(current => moveConversationDraft(current, draftKey, conversationDraftKey(userId, branch.id)));
       setConversations((current) => [branch, ...current]);
       if (directionIndex === undefined && !revision) {
-        await loadConversation(branch.id);
+        // The branch action itself sets pendingMode while the request is in
+        // flight. Explicitly allow this transition to load the newly created
+        // conversation rather than having loadConversation reject its own
+        // branch navigation as another busy operation.
+        await loadConversation(branch.id, { force: true });
         composerRef.current?.focus();
         return;
       }
