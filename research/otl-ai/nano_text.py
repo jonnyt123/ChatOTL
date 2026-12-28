@@ -1340,6 +1340,9 @@ def train(
     resume: bool = False,
     trusted_reviewer_keys_path: Path | None = None,
 ) -> dict[str, Any]:
+    output_dir = require_path_outside_repository(
+        output_dir, "Nano training output", must_exist=False
+    )
     integer_parameters = {
         "steps": steps,
         "seed": seed,
@@ -1580,6 +1583,7 @@ def load_weights(
     trusted_reviewer_keys_path: Path | None = None,
 ) -> Model:
     """Check adjacent run-manifest consistency and weight SHA-256 before loading."""
+    path = require_path_outside_repository(path, "Nano model weights")
     manifest_path = path.parent / "manifest.json"
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -1645,6 +1649,8 @@ def evaluate_final_test(
     """Open and score a prepared corpus's held-out final-test split exactly once."""
     if type(batch_size) is not int or batch_size < 1:
         raise ValueError("Evaluation batch_size must be a positive integer")
+    prepared_dir = require_path_outside_repository(prepared_dir, "Prepared corpus")
+    weights_path = require_path_outside_repository(weights_path, "Nano model weights")
 
     lock_path = prepared_dir / FINAL_EVALUATION_LOCK
     report_path = prepared_dir / FINAL_EVALUATION_REPORT
