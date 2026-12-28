@@ -39,6 +39,37 @@ async function verifyConversationManagement(page, viewport) {
   await page.goto(appOrigin+'/chat');
   await open('Management fixture');
   await page.getByText('Management fixture original answer',{exact:true}).waitFor();
+
+  const modelSelect = page.getByRole('combobox', { name: 'Chat response model', exact: true });
+  assert.equal(await modelSelect.inputValue(), 'deepseek-chat');
+  await page.route('**/rest/v1/conversations?*', route => {
+    if (route.request().method() === 'PATCH' &&
+        route.request().postDataJSON()?.model === 'otl-nano53-preview') {
+      return route.fulfill({ status: 503, json: { message: 'fixture model update unavailable' } });
+    }
+    return route.fallback();
+  });
+  await modelSelect.selectOption('otl-nano53-preview');
+  await page.getByRole('alert').filter({ hasText: 'Could not confirm the model change' }).waitFor();
+  assert.equal(await modelSelect.inputValue(), 'deepseek-chat', 'A rejected model update must not change the selected model.');
+  assert.equal(conversations.find(row => row.id === id).model, 'deepseek-chat');
+  await page.unroute('**/rest/v1/conversations?*');
+
+  await modelSelect.selectOption('otl-nano53-preview');
+  await page.waitForFunction(() => document.querySelector('#chat-model-select')?.value === 'otl-nano53-preview');
+  assert.equal(conversations.find(row => row.id === id).model, 'otl-nano53-preview');
+  const nanoWarning = page.getByRole('note', { name: 'OTL Nano53 experimental warning', exact: true });
+  await nanoWarning.waitFor();
+  assert.match(await nanoWarning.innerText(), /incomplete, incorrect, or nonsensical/);
+  await page.reload();
+  await open('Management fixture');
+  assert.equal(await page.getByRole('combobox', { name: 'Chat response model', exact: true }).inputValue(), 'otl-nano53-preview');
+  await page.getByRole('note', { name: 'OTL Nano53 experimental warning', exact: true }).waitFor();
+  await page.getByRole('combobox', { name: 'Chat response model', exact: true }).selectOption('deepseek-chat');
+  await page.waitForFunction(() => document.querySelector('#chat-model-select')?.value === 'deepseek-chat');
+  assert.equal(conversations.find(row => row.id === id).model, 'deepseek-chat');
+  console.log('Nano53 model choice persistence, visible warning, and update failure recovery passed at ' + viewport.width + 'px.');
+
   await page.getByRole('button',{name:'Rename conversation',exact:true}).click();
   const rename = page.getByRole('dialog',{name:'Rename conversation',exact:true});
   await rename.getByLabel('Conversation name').fill('   ');
