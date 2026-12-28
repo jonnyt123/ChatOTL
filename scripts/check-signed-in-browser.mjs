@@ -1630,13 +1630,34 @@ try {
         copiedRoles: copiedMessages.map(row => row.role),
       }));
     }
-    const branchVisibility = await page.locator('.chat-topbar').evaluate(element => ({
-      inert: element.parentElement?.hasAttribute('inert') ?? false,
-      drawerExpanded: document.querySelector('[aria-label="Open conversations"]')?.getAttribute('aria-expanded'),
-      sidebarDisplay: document.querySelector('#chat-conversation-sidebar')
-        ? getComputedStyle(document.querySelector('#chat-conversation-sidebar')).display : 'missing',
-      title: document.querySelector('.chat-topbar h1')?.textContent?.trim() ?? '',
-    }));
+    const branchVisibility = await page.locator('.chat-topbar').evaluate(element => {
+      const heading = element.querySelector('h1');
+      const inspect = (node) => {
+        const style = getComputedStyle(node);
+        const rect = node.getBoundingClientRect();
+        return {
+          tag: node.tagName,
+          id: node.id || null,
+          className: typeof node.className === 'string' ? node.className : null,
+          display: style.display,
+          visibility: style.visibility,
+          opacity: style.opacity,
+          position: style.position,
+          rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+          inert: node.hasAttribute('inert'),
+          ariaHidden: node.getAttribute('aria-hidden'),
+        };
+      };
+      const ancestors = [];
+      for (let node = heading; node && ancestors.length < 7; node = node.parentElement) ancestors.push(inspect(node));
+      return {
+        drawerExpanded: document.querySelector('[aria-label="Open conversations"]')?.getAttribute('aria-expanded'),
+        sidebarDisplay: document.querySelector('#chat-conversation-sidebar')
+          ? getComputedStyle(document.querySelector('#chat-conversation-sidebar')).display : 'missing',
+        title: heading?.textContent?.trim() ?? '',
+        ancestors,
+      };
+    });
     console.log('Branch navigation visibility state at ' + viewport.width + 'px: ' + JSON.stringify(branchVisibility));
     await page.getByRole('heading', { name: 'Branch: My first fixture message' }).waitFor();
     const branch = conversations.find(({ id }) => id !== sourceConversation);
