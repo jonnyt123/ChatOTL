@@ -2,7 +2,7 @@
 
 ChatOTL is an independently built AI workspace for conversations, files and projects. It includes its own application, workspace features, orchestration and AI infrastructure, alongside third-party model integrations. ChatOTL also develops and trains its own experimental language model, OTL Nano, and associated neural architectures and inference systems.
 
-DeepSeek remains the production default. OTL Nano53 is selectable as an opt-in experimental preview in chat, with an explicit reliability warning; until an independently approved training corpus, trained checkpoint and private inference service are available, preview requests fail closed without consuming a message credit or falling back to DeepSeek. See [Nano53 preview status](docs/NANO53_PREVIEW.md), [technology and research](https://www.chatotl.com/research), [methodology](docs/model-research.md), [model cards](docs/model-cards.md) and the [research source](https://github.com/jonnyt123/ChatOTL/tree/research/otl-models/research/otl-ai) for technical evidence.
+DeepSeek remains the production default. OTL Nano53 is selectable as an opt-in experimental preview in chat, with an explicit reliability warning; until an independently approved, cryptographically signed corpus approval, trained checkpoint and private inference service are available, preview requests fail closed without consuming a message credit or falling back to DeepSeek. See [Nano53 preview status](docs/NANO53_PREVIEW.md), [technology and research](https://www.chatotl.com/research), [methodology](docs/model-research.md), [model cards](docs/model-cards.md) and the [research source](https://github.com/jonnyt123/ChatOTL/tree/research/otl-models/research/otl-ai) for technical evidence.
 
 [Use ChatOTL](https://www.chatotl.com)
 
