@@ -7,6 +7,8 @@ The final-test file is integrity-checked but never loaded or scored by train().
 from __future__ import annotations
 
 import argparse
+import base64
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 import hashlib
 import json
@@ -23,17 +25,23 @@ from urllib.parse import urlparse
 
 import torch
 from torch import nn
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from safetensors.torch import save_file, load_file
 
 PAD, BOS, EOS = 256, 257, 258
 VOCAB_SIZE = 259
-SCHEMA_VERSION = 1  # Prepared-corpus manifest schema.
-RUN_MANIFEST_SCHEMA_VERSION = 2
+SCHEMA_VERSION = 2  # Prepared-corpus manifest schema; binds raw input-corpus bytes.
+RUN_MANIFEST_SCHEMA_VERSION = 3
+CORPUS_APPROVAL_SCHEMA_VERSION = 1
+CORPUS_APPROVAL_FILENAME = "independent-approval.json"
+TRUSTED_REVIEWER_KEYS_ENV = "OTL_NANO_TRUSTED_REVIEWER_KEYS"
+CORPUS_REVIEW_SCOPE = "otl_nano_training_corpus"
 EOS_BOUNDARY_METRIC_POLICY = "generation_legal_vocabulary_before_temperature_and_top_k_v1"
 EVALUATION_CONTEXT_POLICY = "overlapping_quarter_context_stride_v2"
 INITIALIZATION_POLICY = "independent_xavier_transformer_layers_v1"
 FINAL_EVALUATION_POLICY = "one_time_frozen_candidate_final_test_v2"
-CHECKPOINT_SCHEMA_VERSION = 8
+CHECKPOINT_SCHEMA_VERSION = 9
 FINAL_EVALUATION_LOCK = ".nano-final-evaluation.lock.json"
 FINAL_EVALUATION_ACTIVITY_LOCK = ".nano-prepared-corpus-activity.lock.json"
 FINAL_EVALUATION_REPORT = "final-evaluation.json"
@@ -67,6 +75,242 @@ def sha256_file(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def canonical_json_bytes(value: Any) -> bytes:
+    """Serialize signed approval payloads with one deterministic UTF-8 form."""
+    try:
+        return json.dumps(
+            value,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise TrainingArtifactError("Corpus approval contains non-canonical JSON values") from exc
+
+
+def _trusted_reviewer_keyring(path: Path | None = None) -> dict[str, dict[str, Any]]:
+    configured = path if path is not None else os.environ.get(TRUSTED_REVIEWER_KEYS_ENV)
+    if configured is None or not str(configured).strip():
+        raise TrainingArtifactError(
+            f"An externally managed reviewer keyring is required ({TRUSTED_REVIEWER_KEYS_ENV})"
+        )
+    candidate = Path(configured).expanduser()
+    if not candidate.is_absolute():
+        raise TrainingArtifactError("Trusted reviewer keyring path must be absolute")
+    try:
+        resolved = candidate.resolve(strict=True)
+        raw = resolved.read_text(encoding="utf-8")
+        keyring = json.loads(raw)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise TrainingArtifactError("Trusted reviewer keyring is missing or invalid") from exc
+
+    repository_root = Path(__file__).resolve().parents[2]
+    if resolved.is_relative_to(repository_root):
+        raise TrainingArtifactError(
+            "Trusted reviewer keyring must be provisioned outside the repository trust boundary"
+        )
+    if not isinstance(keyring, dict) or keyring.get("schema_version") != 1:
+        raise TrainingArtifactError("Unsupported trusted reviewer keyring schema")
+    reviewers = keyring.get("reviewers")
+    if not isinstance(reviewers, list) or not reviewers:
+        raise TrainingArtifactError("Trusted reviewer keyring contains no approved reviewer keys")
+
+    trusted: dict[str, dict[str, Any]] = {}
+    for reviewer in reviewers:
+        if not isinstance(reviewer, dict):
+            raise TrainingArtifactError("Trusted reviewer keyring contains an invalid entry")
+        key_id = reviewer.get("key_id")
+        reviewer_id = reviewer.get("reviewer_id")
+        encoded = reviewer.get("public_key_base64")
+        if (not _nonempty(key_id) or not _nonempty(reviewer_id)
+                or not isinstance(encoded, str) or not encoded):
+            raise TrainingArtifactError("Trusted reviewer entry is missing its identity or public key")
+        if key_id in trusted:
+            raise TrainingArtifactError("Trusted reviewer key IDs must be unique")
+        if (reviewer.get("status") != "active"
+                or reviewer.get("independent") is not True
+                or reviewer.get("conflict_of_interest") is not False
+                or reviewer.get("scope") != CORPUS_REVIEW_SCOPE):
+            raise TrainingArtifactError("Trusted reviewer key is inactive or not authorized for corpus review")
+        try:
+            public_key = base64.b64decode(encoded, validate=True)
+        except (ValueError, base64.binascii.Error) as exc:
+            raise TrainingArtifactError("Trusted reviewer public key is not valid base64") from exc
+        if len(public_key) != 32:
+            raise TrainingArtifactError("Ed25519 reviewer public keys must be exactly 32 bytes")
+        trusted[key_id] = {
+            "reviewer_id": reviewer_id,
+            "public_key": public_key,
+        }
+    return trusted
+
+
+def _utc_timestamp(value: Any, field_name: str) -> datetime:
+    if not isinstance(value, str) or not value.strip():
+        raise TrainingArtifactError(f"Corpus approval is missing {field_name}")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise TrainingArtifactError(f"Corpus approval has an invalid {field_name}") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise TrainingArtifactError(f"Corpus approval {field_name} must include a timezone")
+    return parsed.astimezone(timezone.utc)
+
+
+def verify_corpus_approval_document(
+    approval: dict[str, Any],
+    prepared_manifest_sha256: str,
+    input_corpus_sha256: str,
+    manifest: dict[str, Any],
+    trusted_reviewer_keys_path: Path | None = None,
+) -> dict[str, Any]:
+    """Verify a detached Ed25519 approval against an out-of-repository trust root."""
+    if not isinstance(approval, dict) or approval.get("schema_version") != CORPUS_APPROVAL_SCHEMA_VERSION:
+        raise TrainingArtifactError("Missing or unsupported independent corpus approval document")
+    payload = approval.get("payload")
+    required = {
+        "decision", "prepared_manifest_sha256", "input_corpus_sha256",
+        "review_id", "reviewer_id", "reviewer_key_id", "independent_review",
+        "conflict_of_interest", "documents", "source_groups", "licenses",
+        "jurisdictions", "edition_scope", "review_summary", "evidence_urls",
+        "issued_at", "expires_at",
+    }
+    if not isinstance(payload, dict) or set(payload) != required:
+        raise TrainingArtifactError("Corpus approval payload is incomplete or has unsupported fields")
+    if payload.get("decision") != "cleared_for_training":
+        raise TrainingArtifactError("Independent reviewer has not cleared this corpus for training")
+    if payload.get("prepared_manifest_sha256") != prepared_manifest_sha256:
+        raise TrainingArtifactError("Independent approval is not bound to this exact prepared-corpus manifest")
+    if payload.get("input_corpus_sha256") != input_corpus_sha256:
+        raise TrainingArtifactError("Independent approval is not bound to this exact raw input corpus")
+    if type(payload.get("independent_review")) is not bool or payload["independent_review"] is not True:
+        raise TrainingArtifactError("Independent approval does not attest to an independent review")
+    if type(payload.get("conflict_of_interest")) is not bool or payload["conflict_of_interest"] is not False:
+        raise TrainingArtifactError("Independent approval does not clear reviewer conflicts of interest")
+    for field in ("review_id", "reviewer_id", "reviewer_key_id", "edition_scope", "review_summary"):
+        if not _nonempty(payload.get(field)):
+            raise TrainingArtifactError(f"Independent approval is missing {field}")
+    if len(payload["review_summary"]) > 4000 or len(payload["edition_scope"]) > 2000:
+        raise TrainingArtifactError("Independent approval review scope is oversized")
+    if type(payload.get("documents")) is not int or payload["documents"] != manifest.get("documents"):
+        raise TrainingArtifactError("Independent approval document count differs from the prepared corpus")
+    if type(payload.get("source_groups")) is not int or payload["source_groups"] != manifest.get("source_groups"):
+        raise TrainingArtifactError("Independent approval source-group count differs from the prepared corpus")
+    licenses = payload.get("licenses")
+    expected_licenses = sorted(manifest.get("licenses", {}).keys()) if isinstance(manifest.get("licenses"), dict) else []
+    if not isinstance(licenses, list) or licenses != expected_licenses:
+        raise TrainingArtifactError("Independent approval license inventory differs from the prepared corpus")
+    jurisdictions = payload.get("jurisdictions")
+    if (not isinstance(jurisdictions, list) or not jurisdictions
+            or any(not isinstance(item, str) or not re.fullmatch(r"[A-Z]{2,3}", item) for item in jurisdictions)
+            or len(jurisdictions) != len(set(jurisdictions))):
+        raise TrainingArtifactError("Independent approval must identify unique territorial jurisdictions")
+    evidence_urls = payload.get("evidence_urls")
+    if (not isinstance(evidence_urls, list) or not evidence_urls
+            or any(not _https_url(value) for value in evidence_urls)
+            or len(evidence_urls) != len(set(evidence_urls))):
+        raise TrainingArtifactError("Independent approval must include unique HTTPS evidence references")
+
+    issued_at = _utc_timestamp(payload.get("issued_at"), "issued_at")
+    expires_at = _utc_timestamp(payload.get("expires_at"), "expires_at")
+    now = datetime.now(timezone.utc)
+    if issued_at > now + timedelta(minutes=5):
+        raise TrainingArtifactError("Independent approval issue time is in the future")
+    if expires_at <= now or expires_at <= issued_at:
+        raise TrainingArtifactError("Independent corpus approval has expired")
+    if expires_at - issued_at > timedelta(days=90):
+        raise TrainingArtifactError("Independent corpus approval validity exceeds the 90-day limit")
+
+    trusted = _trusted_reviewer_keyring(trusted_reviewer_keys_path)
+    reviewer = trusted.get(payload["reviewer_key_id"])
+    if reviewer is None or reviewer["reviewer_id"] != payload["reviewer_id"]:
+        raise TrainingArtifactError("Independent approval signer is not in the external trusted reviewer keyring")
+    signature_text = approval.get("signature_ed25519")
+    if not isinstance(signature_text, str) or not signature_text:
+        raise TrainingArtifactError("Independent corpus approval is missing its Ed25519 signature")
+    try:
+        signature = base64.b64decode(signature_text, validate=True)
+        Ed25519PublicKey.from_public_bytes(reviewer["public_key"]).verify(
+            signature,
+            canonical_json_bytes(payload),
+        )
+    except (ValueError, base64.binascii.Error, InvalidSignature) as exc:
+        raise TrainingArtifactError("Independent corpus approval Ed25519 signature is invalid") from exc
+    return payload
+
+
+def verify_independent_corpus_approval(
+    prepared_dir: Path,
+    trusted_reviewer_keys_path: Path | None = None,
+) -> dict[str, Any]:
+    """Require a signed approval for the exact raw corpus and all prepared splits."""
+    prepared_dir = Path(prepared_dir)
+    manifest_path = prepared_dir / "manifest.json"
+    approval_path = prepared_dir / CORPUS_APPROVAL_FILENAME
+    try:
+        manifest_bytes = manifest_path.read_bytes()
+        manifest = json.loads(manifest_bytes.decode("utf-8"))
+        approval = json.loads(approval_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise TrainingArtifactError("Prepared corpus manifest or independent approval is missing or invalid") from exc
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != SCHEMA_VERSION:
+        raise TrainingArtifactError("Prepared corpus manifest schema is unsupported")
+    prepared_manifest_sha256 = sha256_bytes(manifest_bytes)
+    input_corpus_sha256 = manifest.get("input_corpus_sha256")
+    if not isinstance(input_corpus_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", input_corpus_sha256):
+        raise TrainingArtifactError("Prepared corpus manifest has no valid raw input-corpus SHA-256")
+    payload = verify_corpus_approval_document(
+        approval,
+        prepared_manifest_sha256,
+        input_corpus_sha256,
+        manifest,
+        trusted_reviewer_keys_path,
+    )
+    return {
+        "document": approval,
+        "sha256": sha256_bytes(canonical_json_bytes(approval)),
+        "payload": payload,
+        "prepared_manifest_sha256": prepared_manifest_sha256,
+        "input_corpus_sha256": input_corpus_sha256,
+    }
+
+
+def verify_embedded_run_approval(
+    run_manifest: dict[str, Any],
+    trusted_reviewer_keys_path: Path | None = None,
+) -> dict[str, Any]:
+    """Verify the signed corpus approval embedded in an immutable model manifest."""
+    approval = run_manifest.get("corpus_approval")
+    approval_sha256 = run_manifest.get("corpus_approval_sha256")
+    if not isinstance(approval, dict):
+        raise TrainingArtifactError("Nano run manifest has no independently signed corpus approval")
+    actual_approval_sha256 = sha256_bytes(canonical_json_bytes(approval))
+    if approval_sha256 != actual_approval_sha256:
+        raise TrainingArtifactError("Embedded corpus approval hash differs from the Nano run manifest")
+    prepared_manifest_sha256 = run_manifest.get("prepared_manifest_sha256")
+    input_corpus_sha256 = run_manifest.get("input_corpus_sha256")
+    if not isinstance(prepared_manifest_sha256, str) or not isinstance(input_corpus_sha256, str):
+        raise TrainingArtifactError("Nano run manifest is missing its approved corpus hashes")
+    payload = verify_corpus_approval_document(
+        approval,
+        prepared_manifest_sha256,
+        input_corpus_sha256,
+        {
+            "documents": approval.get("payload", {}).get("documents") if isinstance(approval.get("payload"), dict) else None,
+            "source_groups": approval.get("payload", {}).get("source_groups") if isinstance(approval.get("payload"), dict) else None,
+            "licenses": {license_id: 1 for license_id in approval.get("payload", {}).get("licenses", [])}
+                if isinstance(approval.get("payload"), dict) and isinstance(approval.get("payload", {}).get("licenses"), list)
+                else {},
+        },
+        trusted_reviewer_keys_path,
+    )
+    training_parameters = run_manifest.get("training_parameters")
+    if not isinstance(training_parameters, dict) or training_parameters.get("corpus_approval_sha256") != actual_approval_sha256:
+        raise TrainingArtifactError("Nano checkpoint is not bound to its independently signed corpus approval")
+    return {"document": approval, "sha256": actual_approval_sha256, "payload": payload}
 
 
 def checkpoint_integrity_sha256(state: dict[str, Any]) -> str:
@@ -351,14 +595,24 @@ def prepare_dataset(
     if output_dir.exists():
         raise FileExistsError(f"Refusing to overwrite prepared dataset: {output_dir}")
     raw_records = []
-    with input_path.open("r", encoding="utf-8") as stream:
-        for line_number, line in enumerate(stream, 1):
-            if not line.strip():
-                continue
-            try:
-                raw_records.append(json.loads(line))
-            except json.JSONDecodeError as exc:
-                raise DataAdmissionError(f"Invalid JSON on line {line_number}: {exc}") from exc
+    input_digest = hashlib.sha256()
+    try:
+        with input_path.open("rb") as stream:
+            for line_number, raw_line in enumerate(stream, 1):
+                input_digest.update(raw_line)
+                try:
+                    line = raw_line.decode("utf-8")
+                except UnicodeDecodeError as exc:
+                    raise DataAdmissionError(f"Invalid UTF-8 on line {line_number}") from exc
+                if not line.strip():
+                    continue
+                try:
+                    raw_records.append(json.loads(line))
+                except json.JSONDecodeError as exc:
+                    raise DataAdmissionError(f"Invalid JSON on line {line_number}: {exc}") from exc
+    except OSError as exc:
+        raise DataAdmissionError("Unable to read the raw input corpus") from exc
+    input_corpus_sha256 = input_digest.hexdigest()
 
     records = validate_records(raw_records)
     splits = split_by_source_group(records, seed=seed)
@@ -388,6 +642,7 @@ def prepare_dataset(
             "model_family": "OTL Nano text successor",
             "split_policy": "deterministic seeded SHA-256 source_group ranking; balanced 80/10/10 group counts with minimum 3 groups per split",
             "seed": seed,
+            "input_corpus_sha256": input_corpus_sha256,
             "documents": len(records),
             "source_groups": len({item["source_group"] for item in records}),
             "licenses": dict(sorted({
@@ -1041,6 +1296,7 @@ def train(
     warmup_steps: int = 100,
     save_every: int = 100,
     resume: bool = False,
+    trusted_reviewer_keys_path: Path | None = None,
 ) -> dict[str, Any]:
     integer_parameters = {
         "steps": steps,
@@ -1075,7 +1331,10 @@ def train(
         raise TrainingArtifactError(
             "This prepared dataset's final-test split has been opened; training is permanently blocked"
         )
+    corpus_approval = verify_independent_corpus_approval(prepared_dir, trusted_reviewer_keys_path)
     manifest, train_rows, validation_rows = load_prepared_dataset(prepared_dir)
+    if sha256_file(prepared_dir / "manifest.json") != corpus_approval["prepared_manifest_sha256"]:
+        raise TrainingArtifactError("Prepared corpus manifest changed after independent approval verification")
     fingerprint = sha256_bytes(
         json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
     )
@@ -1110,6 +1369,7 @@ def train(
         "batch_sampling": "uniform_document_window_v2",
         "initialization_policy": INITIALIZATION_POLICY,
         "evaluation_context_policy": EVALUATION_CONTEXT_POLICY,
+        "corpus_approval_sha256": corpus_approval["sha256"],
     }
     model = Model(**config)
     optimizer = torch.optim.AdamW(
@@ -1240,7 +1500,10 @@ def train(
         "effective_warmup_steps": effective_warmup,
         "resumed_from": start_step,
         "parameters": sum(parameter.numel() for parameter in model.parameters()),
-        "prepared_manifest_sha256": sha256_file(prepared_dir / "manifest.json"),
+        "prepared_manifest_sha256": corpus_approval["prepared_manifest_sha256"],
+        "input_corpus_sha256": corpus_approval["input_corpus_sha256"],
+        "corpus_approval": corpus_approval["document"],
+        "corpus_approval_sha256": corpus_approval["sha256"],
         "dataset_fingerprint": fingerprint,
         "training_documents": len(train_rows),
         "validation_documents": len(validation_rows),
@@ -1265,7 +1528,11 @@ def train(
 
 
 @_preserve_torch_runtime_state
-def load_weights(path: Path, config: dict[str, int]) -> Model:
+def load_weights(
+    path: Path,
+    config: dict[str, int],
+    trusted_reviewer_keys_path: Path | None = None,
+) -> Model:
     """Check adjacent run-manifest consistency and weight SHA-256 before loading."""
     manifest_path = path.parent / "manifest.json"
     try:
@@ -1288,6 +1555,7 @@ def load_weights(path: Path, config: dict[str, int]) -> Model:
         raise TrainingArtifactError("Run manifest does not carry the expected experimental qualification state")
     if manifest.get("config") != config:
         raise TrainingArtifactError("Requested model configuration differs from the run manifest")
+    verify_embedded_run_approval(manifest, trusted_reviewer_keys_path)
 
     file_record = manifest.get("files", {}).get(path.name) if isinstance(manifest.get("files"), dict) else None
     if not isinstance(file_record, dict):
@@ -1326,6 +1594,7 @@ def evaluate_final_test(
     prepared_dir: Path,
     weights_path: Path,
     batch_size: int = 8,
+    trusted_reviewer_keys_path: Path | None = None,
 ) -> dict[str, Any]:
     """Open and score a prepared corpus's held-out final-test split exactly once."""
     if type(batch_size) is not int or batch_size < 1:
@@ -1336,9 +1605,12 @@ def evaluate_final_test(
     if lock_path.exists() or report_path.exists():
         raise TrainingArtifactError("Final-test evaluation has already been reserved or completed")
 
+    corpus_approval = verify_independent_corpus_approval(prepared_dir, trusted_reviewer_keys_path)
     prepared_manifest, train_rows, validation_rows = load_prepared_dataset(prepared_dir)
     prepared_manifest_path = prepared_dir / "manifest.json"
     prepared_manifest_sha256 = sha256_file(prepared_manifest_path)
+    if prepared_manifest_sha256 != corpus_approval["prepared_manifest_sha256"]:
+        raise TrainingArtifactError("Prepared corpus manifest changed after independent approval verification")
     dataset_fingerprint = sha256_bytes(
         json.dumps(prepared_manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
     )
@@ -1362,6 +1634,9 @@ def evaluate_final_test(
         raise TrainingArtifactError("Candidate was not trained on this exact prepared corpus")
     if run_manifest.get("prepared_manifest_sha256") != prepared_manifest_sha256:
         raise TrainingArtifactError("Candidate training manifest hash differs from this prepared corpus")
+    if run_manifest.get("corpus_approval_sha256") != corpus_approval["sha256"]:
+        raise TrainingArtifactError("Candidate was trained under a different independent corpus approval")
+    verify_embedded_run_approval(run_manifest, trusted_reviewer_keys_path)
     if run_manifest.get("production_ready") is not False or run_manifest.get("qualification_status") != "experimental_unqualified":
         raise TrainingArtifactError("Candidate run is missing the expected experimental qualification state")
     config = run_manifest.get("config")
@@ -1381,7 +1656,7 @@ def evaluate_final_test(
     if run_manifest.get("validation_source_groups") != len(groups_by_split["validation"]):
         raise TrainingArtifactError("Candidate validation source-group count differs from the prepared corpus")
 
-    model = load_weights(weights_path, config)
+    model = load_weights(weights_path, config, trusted_reviewer_keys_path)
     files = run_manifest.get("files")
     weight_record = files.get(weights_path.name) if isinstance(files, dict) else None
     if not isinstance(weight_record, dict):
@@ -1532,10 +1807,12 @@ def main() -> int:
     train_parser.add_argument("--warmup-steps", type=int, default=100)
     train_parser.add_argument("--save-every", type=int, default=100)
     train_parser.add_argument("--resume", action="store_true")
+    train_parser.add_argument("--trusted-reviewer-keys", type=Path, required=True)
     evaluate_parser = sub.add_parser("evaluate-final")
     evaluate_parser.add_argument("--prepared", type=Path, required=True)
     evaluate_parser.add_argument("--weights", type=Path, required=True)
     evaluate_parser.add_argument("--batch-size", type=int, default=8)
+    evaluate_parser.add_argument("--trusted-reviewer-keys", type=Path, required=True)
     generate_parser = sub.add_parser("generate")
     generate_parser.add_argument("--weights", type=Path, required=True)
     generate_parser.add_argument("--prompt", required=True)
@@ -1547,6 +1824,10 @@ def main() -> int:
     generate_parser.add_argument("--layers", type=int, default=4)
     generate_parser.add_argument("--heads", type=int, default=4)
     generate_parser.add_argument("--context", type=int, default=256)
+    generate_parser.add_argument("--trusted-reviewer-keys", type=Path, required=True)
+    verify_parser = sub.add_parser("verify-approval")
+    verify_parser.add_argument("--prepared", type=Path, required=True)
+    verify_parser.add_argument("--trusted-reviewer-keys", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "prepare":
         result = prepare_dataset(args.input, args.out, args.seed)
@@ -1563,13 +1844,31 @@ def main() -> int:
             warmup_steps=args.warmup_steps,
             save_every=args.save_every,
             resume=args.resume,
+            trusted_reviewer_keys_path=args.trusted_reviewer_keys,
         )
     elif args.command == "evaluate-final":
-        result = evaluate_final_test(args.prepared, args.weights, batch_size=args.batch_size)
+        result = evaluate_final_test(
+            args.prepared,
+            args.weights,
+            batch_size=args.batch_size,
+            trusted_reviewer_keys_path=args.trusted_reviewer_keys,
+        )
+    elif args.command == "verify-approval":
+        approval = verify_independent_corpus_approval(args.prepared, args.trusted_reviewer_keys)
+        result = {
+            "approval_sha256": approval["sha256"],
+            "prepared_manifest_sha256": approval["prepared_manifest_sha256"],
+            "input_corpus_sha256": approval["input_corpus_sha256"],
+            "reviewer_id": approval["payload"]["reviewer_id"],
+            "review_id": approval["payload"]["review_id"],
+            "expires_at": approval["payload"]["expires_at"],
+            "verified": True,
+        }
     else:
         model = load_weights(
             args.weights,
             {"width": args.width, "layers": args.layers, "heads": args.heads, "context": args.context},
+            trusted_reviewer_keys_path=args.trusted_reviewer_keys,
         )
         result = generate(
             model,
