@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { getDefaultProvider, type ChatMessage } from '@/lib/ai/providers';
+import { getDefaultProvider, getNano53PreviewProvider, type ChatMessage } from '@/lib/ai/providers';
+import { OTL_NANO53_PREVIEW_MODEL } from '@/lib/ai/models';
 import { createClient } from '@/lib/supabase/server';
 import { getWebSearchConfig, searchWeb, webSearchContext, WebSearchQuotaError, type WebResult } from '@/lib/chat/web-sources';
 import { getPluginAvailability } from '@/lib/chat/plugin-availability';
@@ -287,7 +288,7 @@ export async function POST(request: Request) {
     }
 
     const requestedModel = typeof rawModel === 'string' && rawModel.trim() ? rawModel.trim() : null;
-    const allowedModels = new Set(['deepseek-chat', 'deepseek-reasoner']);
+    const allowedModels = new Set(['deepseek-chat', 'deepseek-reasoner', OTL_NANO53_PREVIEW_MODEL]);
     if (process.env.AI_MODEL) allowedModels.add(process.env.AI_MODEL);
     const model = requestedModel ?? conversation.model ?? 'deepseek-chat';
     if (!allowedModels.has(model)) {
@@ -327,7 +328,17 @@ export async function POST(request: Request) {
       });
     }
 
-    const provider = getDefaultProvider();
+    const provider = model === OTL_NANO53_PREVIEW_MODEL
+      ? getNano53PreviewProvider()
+      : getDefaultProvider();
+
+    // Nano53 is opt-in and fails closed: never silently send its requests to
+    // DeepSeek, and never charge a message credit while its service is absent.
+    if (!provider) {
+      return NextResponse.json({
+        error: 'OTL Nano53 Preview is not connected yet. A trained Nano53 checkpoint and private inference service must be configured before it can reply. No message credit was used.',
+      }, { status: 503 });
+    }
 
     // Validate model selection, document access and AI configuration before
     // charging the user a message credit for the request.
