@@ -66,6 +66,26 @@ class TrainingArtifactError(ValueError):
     """A prepared dataset or checkpoint fails integrity validation."""
 
 
+def require_path_outside_repository(
+    path: Path,
+    label: str,
+    *,
+    must_exist: bool = True,
+) -> Path:
+    """Resolve a data/key path and reject paths inside this Git checkout."""
+    candidate = Path(path).expanduser()
+    if not candidate.is_absolute():
+        raise TrainingArtifactError(f"{label} path must be absolute")
+    try:
+        resolved = candidate.resolve(strict=must_exist)
+    except OSError as exc:
+        raise TrainingArtifactError(f"{label} path is missing or cannot be resolved") from exc
+    repository_root = Path(__file__).resolve().parents[2]
+    if resolved.is_relative_to(repository_root):
+        raise TrainingArtifactError(f"{label} must be stored outside the repository")
+    return resolved
+
+
 def sha256_bytes(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
@@ -98,18 +118,15 @@ def _trusted_reviewer_keyring(path: Path | None = None) -> dict[str, dict[str, A
         raise TrainingArtifactError(
             f"An externally managed reviewer keyring is required ({TRUSTED_REVIEWER_KEYS_ENV})"
         )
-    candidate = Path(configured).expanduser()
-    if not candidate.is_absolute():
-        raise TrainingArtifactError("Trusted reviewer keyring path must be absolute")
     try:
-        resolved = candidate.resolve(strict=True)
-    except OSError as exc:
-        raise TrainingArtifactError("Trusted reviewer keyring is missing or invalid") from exc
-    repository_root = Path(__file__).resolve().parents[2]
-    if resolved.is_relative_to(repository_root):
-        raise TrainingArtifactError(
-            "Trusted reviewer keyring must be provisioned outside the repository trust boundary"
+        resolved = require_path_outside_repository(
+            Path(configured),
+            "Trusted reviewer keyring",
         )
+    except TrainingArtifactError as exc:
+        raise TrainingArtifactError(
+            "Trusted reviewer keyring must resolve outside the repository trust boundary"
+        ) from exc
     try:
         raw = resolved.read_text(encoding="utf-8")
         keyring = json.loads(raw)
@@ -254,7 +271,7 @@ def verify_independent_corpus_approval(
     trusted_reviewer_keys_path: Path | None = None,
 ) -> dict[str, Any]:
     """Require a signed approval for the exact raw corpus and all prepared splits."""
-    prepared_dir = Path(prepared_dir)
+    prepared_dir = require_path_outside_repository(prepared_dir, "Prepared corpus")
     manifest_path = prepared_dir / "manifest.json"
     approval_path = prepared_dir / CORPUS_APPROVAL_FILENAME
     try:
@@ -601,6 +618,8 @@ def prepare_dataset(
     seed: int = 5301,
 ) -> dict[str, Any]:
     """Atomically publish a deterministic train/validation/final-test dataset."""
+    input_path = require_path_outside_repository(input_path, "Raw input corpus")
+    output_dir = require_path_outside_repository(output_dir, "Prepared corpus output", must_exist=False)
     if output_dir.exists():
         raise FileExistsError(f"Refusing to overwrite prepared dataset: {output_dir}")
     raw_records = []
