@@ -42,7 +42,7 @@ def fixture_records(count: int = 120) -> list[dict]:
                 "review_record_url": f"https://example.org/reviews/{index}",
                 "review_record_sha256": hashlib.sha256(f"review-{index}".encode()).hexdigest(),
                 "edition_scope": f"Reviewed source edition {index}",
-                "jurisdictions": ["CA", "US"],
+                "jurisdictions": sorted(set(jurisdictions if jurisdictions is not None else ["CA", "US"])),
                 "conflict_of_interest": False,
                 "decision": "cleared_for_training",
                 "independent_review": True,
@@ -204,7 +204,7 @@ class NanoTextArtifactTests(unittest.TestCase):
         self.manifest = nano.prepare_dataset(self.input, self.prepared, seed=5301)
         self.sign_approval(self.prepared)
 
-    def sign_approval(self, prepared_dir: Path) -> dict:
+    def sign_approval(self, prepared_dir: Path, jurisdictions: list[str] | None = None) -> dict:
         manifest_bytes = (prepared_dir / "manifest.json").read_bytes()
         manifest = json.loads(manifest_bytes.decode("utf-8"))
         issued_at = datetime.now(timezone.utc) - timedelta(minutes=1)
@@ -319,6 +319,11 @@ class NanoTextArtifactTests(unittest.TestCase):
         manifest["input_corpus_sha256"] = "0" * 64
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         with self.assertRaisesRegex(nano.TrainingArtifactError, "not bound to this exact prepared-corpus manifest"):
+            nano.verify_independent_corpus_approval(self.prepared)
+
+    def test_corpus_approval_requires_all_source_record_jurisdictions(self):
+        self.sign_approval(self.prepared, jurisdictions=["US"])
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "omits one or more source-record jurisdictions"):
             nano.verify_independent_corpus_approval(self.prepared)
 
     def test_corpus_approval_requires_the_trusted_reviewer_key(self):
