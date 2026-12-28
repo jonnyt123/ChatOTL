@@ -27,6 +27,9 @@ test('chat UI persists model selection and keeps the Nano53 warning visible', ()
   assert.match(page, /id="chat-model-select"/);
   assert.match(page, /value=\{selectedModel\}/);
   assert.match(page, /update\(\{ model: nextModel \}\)/);
+  assert.match(page, /\.select\('id,model'\)/);
+  assert.match(page, /updatedConversation\?\.id !== conversationId/);
+  assert.match(page, /Could not confirm the model change/);
   assert.match(page, /OTL Nano53 experimental warning/);
   assert.match(page, /OTL_NANO53_PREVIEW_WARNING/);
   assert.match(page, /model: activeConversation\?\.model \?\? draftModel/);
