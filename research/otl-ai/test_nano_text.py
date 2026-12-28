@@ -87,7 +87,7 @@ class NanoTextModelTests(unittest.TestCase):
                 "model": "otl-nano-text-v1-experimental",
                 "evaluation_context_policy": nano.EVALUATION_CONTEXT_POLICY,
                 "validation_context_policy": nano.EVALUATION_CONTEXT_POLICY,
-                "training_parameters": {"initialization_policy": "missing"},
+                "training_parameters": {"evaluation_context_policy": nano.EVALUATION_CONTEXT_POLICY, "initialization_policy": "missing"},
                 "config": config,
                 "production_ready": False,
                 "qualification_status": "experimental_unqualified",
