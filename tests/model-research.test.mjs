@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { researchModels, modelEvidence, productionDisclosure, researchMetrics, researchDate, latestFoundationExperiment } from '../lib/model-research.ts';
+import { researchModels, modelEvidence, productionDisclosure, researchMetrics, researchDate, latestFoundationExperiment, nano53ReleaseCandidate } from '../lib/model-research.ts';
 test('research cards are dated, immutable, experimental and linked to matching evidence', () => {
   assert.equal(researchDate, '2026-12-21');
   assert.equal(researchModels.length, 4);
@@ -13,6 +13,11 @@ test('research cards are dated, immutable, experimental and linked to matching e
   assert.match(productionDisclosure, /DeepSeek remains ChatOTL’s production default/);
   assert.match(productionDisclosure, /opt-in experimental preview/);
   assert.match(productionDisclosure, /never fall back to DeepSeek/);
+  assert.equal(nano53ReleaseCandidate.status, 'selectable_experimental_preview');
+  assert.equal(nano53ReleaseCandidate.trainedCheckpointAvailable, false);
+  assert.equal(nano53ReleaseCandidate.inferenceServiceAvailable, false);
+  assert.equal(nano53ReleaseCandidate.productionQualified, false);
+  assert.match(nano53ReleaseCandidate.warning, /incomplete, incorrect, or nonsensical/);
   assert.equal(researchMetrics.trainingTokens, 1396737385);
   assert.ok(researchModels[3].perplexity > researchModels[3].parent);
   assert.match(researchModels[3].limitation, /regressed/);
