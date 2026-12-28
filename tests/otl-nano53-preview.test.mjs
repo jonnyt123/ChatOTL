@@ -36,8 +36,8 @@ test('Nano53 provider availability is checked before quota and never falls back'
   const route = readFileSync(new URL('../app/api/chat/route.ts', import.meta.url), 'utf8');
   assert.match(route, /new Set\(\['deepseek-chat', 'deepseek-reasoner', OTL_NANO53_PREVIEW_MODEL\]\)/);
   assert.match(route, /model === OTL_NANO53_PREVIEW_MODEL\s*\? getNano53PreviewProvider\(\)\s*:\s*getDefaultProvider\(\)/);
-  const providerSelection = route.indexOf('const provider = model === OTL_NANO53_PREVIEW_MODEL');
-  const unavailableGuard = route.indexOf('if (!provider)', providerSelection);
+  const providerSelection = route.indexOf('const candidateProvider = model === OTL_NANO53_PREVIEW_MODEL');
+  const unavailableGuard = route.indexOf('if (!candidateProvider)', providerSelection);
   const quotaCharge = route.indexOf("supabase.rpc('consume_message_quota')");
   assert.ok(providerSelection >= 0 && unavailableGuard > providerSelection);
   assert.ok(quotaCharge > unavailableGuard, 'Nano53 availability must be checked before charging message quota');
