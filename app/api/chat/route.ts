@@ -393,7 +393,7 @@ export async function POST(request: Request) {
     }
 
     const sources = results.map(({ title, url }) => ({ title, url }));
-    const ideaButtons = preferences?.chat_idea_buttons === false
+    const ideaButtons = model === OTL_NANO53_PREVIEW_MODEL || preferences?.chat_idea_buttons === false
       ? null : ideaDirectionsPrompt(randomUUID(), previousIdeaTitles);
     if (ideaButtons) providerMessages.push({ role: 'system', content: ideaButtons.prompt });
     providerMessages.push(...messages);
