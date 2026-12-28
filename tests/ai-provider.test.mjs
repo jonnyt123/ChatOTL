@@ -32,6 +32,19 @@ test('stream preserves split UTF-8 and the last frame without a newline', async 
   assert.deepEqual(await collect(provider.streamChatCompletion(input)), ['é', 'last']);
 });
 
+test('rejects an oversized complete SSE frame before parsing it', async (t) => {
+  const content = 'x'.repeat(256_001);
+  const frame = 'data: ' + JSON.stringify({
+    choices: [{ delta: { content }, finish_reason: null }],
+  }) + '\n';
+  t.mock.method(globalThis, 'fetch', async () => streamResponse([
+    new TextEncoder().encode(frame),
+  ]));
+  await assert.rejects(collect(provider.streamChatCompletion(input)), {
+    message: 'AI provider stream frame exceeded the size limit.',
+  });
+});
+
 test('stream stops at DONE and rejects provider error frames', async (t) => {
   const encoder = new TextEncoder();
   const fetch = t.mock.method(globalThis, 'fetch', async () => streamResponse([
@@ -139,6 +152,7 @@ test('Nano53 provider sends requests only to its configured authenticated endpoi
     const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
       assert.equal(String(url), 'https://nano.example/v1/chat/completions');
       assert.equal(options.headers.Authorization, 'Bearer nano-preview-test-key');
+      assert.equal(options.redirect, 'error', 'Provider redirects must fail closed to protect prompts.');
       const body = JSON.parse(options.body);
       assert.equal(body.model, 'otl-nano53-preview');
       return Response.json({ choices: [{ message: { content: 'experimental output' } }] });
