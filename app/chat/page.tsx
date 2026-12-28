@@ -45,6 +45,7 @@ import {
   X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { CHAT_MODEL_OPTIONS, DEEPSEEK_CHAT_MODEL, OTL_NANO53_PREVIEW_MODEL, OTL_NANO53_PREVIEW_WARNING, chatModelLabel } from '@/lib/ai/models';
 import { chatErrorText, isUpgradeRequired } from '@/lib/chat/error-policy';
 import { ideaDirectionsFromMetadata } from '@/lib/chat/idea-directions';
 import { readChatReply, ChatReplyDebugError } from '@/lib/chat/reply-stream';
@@ -181,6 +182,7 @@ export default function ChatPage() {
   const [autoReadResponses, setAutoReadResponses] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+  const [draftModel, setDraftModel] = useState<string>(DEEPSEEK_CHAT_MODEL);
   const [messages, setMessages] = useState<Message[]>([]);
   const [focusedReplyId, setFocusedReplyId] = useState<string | null>(null);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -274,6 +276,31 @@ export default function ChatPage() {
   const recoverableUpload = pendingRegistration && userId && parseUploadRegistration(pendingRegistration, userId).value &&
     !documents.some(document => document.id === pendingRegistration.id && isReadyDocument(document)) ? pendingRegistration : null;
   const activeConversation = conversations.find((conversation) => conversation.id === selectedConversationId) ?? null;
+  const selectedModel = activeConversation?.model ?? draftModel;
+
+  async function changeChatModel(nextModel: string) {
+    if (!CHAT_MODEL_OPTIONS.some((option) => option.value === nextModel) ||
+        isLoading || historyLoading || fusionBusy) return;
+    setError(null);
+    if (!activeConversation) {
+      setDraftModel(nextModel);
+      return;
+    }
+    if (!userId || activeConversation.model === nextModel) return;
+    const conversationId = activeConversation.id;
+    const { error: updateError } = await supabase.from('conversations')
+      .update({ model: nextModel })
+      .eq('id', conversationId)
+      .eq('user_id', userId);
+    if (updateError) {
+      setError('Could not change the model for this conversation. Please try again.');
+      return;
+    }
+    setConversations((current) => current.map((conversation) =>
+      conversation.id === conversationId ? { ...conversation, model: nextModel } : conversation
+    ));
+  }
+
   const previousIdea = useMemo(() => previousIdeaSource(messages), [messages]);
   const attachedDocuments = useMemo(() => documents.filter((document) => isReadyDocument(document) && attachedDocumentIds.includes(document.id)), [documents, attachedDocumentIds]);
   const visibleSavedFiles = useMemo(() => documents.filter(document => document.name.toLowerCase().includes(savedFileSearch.trim().toLowerCase())), [documents, savedFileSearch]);
@@ -621,6 +648,7 @@ export default function ChatPage() {
     setHistoryLoading(false);
     setFocusedReplyId(null);
     setSelectedConversationId(null);
+    setDraftModel(DEEPSEEK_CHAT_MODEL);
     setActiveWorkspace(null);
     setComposerMode('chat');
     setReferenceInput('');
@@ -1104,7 +1132,7 @@ export default function ChatPage() {
           .insert({
             user_id: userId,
             title: deriveTitle(content),
-            model: 'deepseek-chat',
+            model: draftModel,
           })
           .select('id,title,model,updated_at')
           .single();
@@ -1176,7 +1204,7 @@ export default function ChatPage() {
           conversationId,
           history: nextMessages,
           options: {
-            model: activeConversation?.model ?? 'deepseek-chat',
+            model: activeConversation?.model ?? draftModel,
             documentIds: attachedDocumentIds,
             webSearch: mode === 'web',
             workspaceId: activeWorkspace?.id,
@@ -1342,11 +1370,31 @@ export default function ChatPage() {
               <Download size={17} aria-hidden="true" />
             </button>
             <Link href="/pricing" className="hidden rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300 sm:inline">Plans</Link>
-            <span className="hidden max-w-40 truncate rounded-full border border-teal-300/20 px-3 py-1 text-xs text-teal-100 sm:inline">
-              {composerMode === 'image' ? 'FLUX.2' : composerMode === 'team' ? 'Builder and Reviewer' : composerMode === 'web' ? 'Web Search' : reference?.label ?? activeConversation?.model ?? 'deepseek-chat'}
-            </span>
+            <label className="sr-only" htmlFor="chat-model-select">Chat response model</label>
+            <select
+              id="chat-model-select"
+              aria-label="Chat response model"
+              value={selectedModel}
+              onChange={(event) => void changeChatModel(event.target.value)}
+              disabled={isLoading || historyLoading || fusionBusy}
+              className="max-w-[9.5rem] rounded-xl border border-white/10 bg-panel px-2 py-2 text-xs text-slate-100 outline-none focus:border-teal-200/50 disabled:opacity-50 sm:max-w-48 sm:px-3"
+            >
+              {!CHAT_MODEL_OPTIONS.some((option) => option.value === selectedModel) && (
+                <option value={selectedModel}>{chatModelLabel(selectedModel)}</option>
+              )}
+              {CHAT_MODEL_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
           </div>
         </header>
+        {selectedModel === OTL_NANO53_PREVIEW_MODEL && (
+          <aside role="note" aria-label="OTL Nano53 experimental warning"
+            className="border-b border-amber-300/20 bg-amber-300/[.08] px-4 py-3 text-xs leading-5 text-amber-100 sm:px-5">
+            <strong className="mr-1">OTL Nano53 · Experimental preview.</strong>
+            {OTL_NANO53_PREVIEW_WARNING} This candidate is not yet trained on an independently approved external corpus, and its inference service is not connected yet.
+          </aside>
+        )}
         <dialog ref={renameDialog} className="plugin-dialog chat-management-dialog" aria-labelledby="rename-chat-title"
           onCancel={event => { if (renameBusyRef.current) event.preventDefault(); }}>
           <form onSubmit={saveConversationName}>
@@ -1784,11 +1832,13 @@ export default function ChatPage() {
                   ? 'Send your brief to the Builder and Reviewer. Two-AI runs require Pro or Unlimited.'
                   : composerMode === 'web'
                   ? 'Web Search is on. Your current message is sent to an external search provider.'
-                  : reference
-                    ? 'Lookup data comes from ' + reference.provider + '. Your chat question goes to DeepSeek.'
-                    : attachedDocumentIds.length
-                    ? `${attachedDocumentIds.length} file${attachedDocumentIds.length === 1 ? '' : 's'} attached for grounded answers.`
-                  : 'Attach files for grounded answers. ChatOTL can cite the retrieved file chunks it uses.'}
+                  : selectedModel === OTL_NANO53_PREVIEW_MODEL
+                    ? 'Experimental model selected. Its output may be unreliable, and the preview will not fall back to DeepSeek.'
+                    : reference
+                      ? 'Lookup data comes from ' + reference.provider + '. Your chat question goes to ' + chatModelLabel(selectedModel) + '.'
+                      : attachedDocumentIds.length
+                      ? `${attachedDocumentIds.length} file${attachedDocumentIds.length === 1 ? '' : 's'} attached for grounded answers.`
+                    : 'Attach files for grounded answers. ChatOTL can cite the retrieved file chunks it uses.'}
             </p>
           </div>
         </form>
