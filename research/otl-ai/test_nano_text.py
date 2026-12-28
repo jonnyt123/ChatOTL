@@ -398,6 +398,22 @@ class NanoTextArtifactTests(unittest.TestCase):
             nano.require_path_outside_repository(Path(nano.__file__).resolve(), "Prepared corpus")
         with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
             nano.require_path_outside_repository(Path(nano.__file__).resolve(), "Raw input corpus")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.train(self.prepared, Path(nano.__file__).resolve())
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.load_weights(
+                Path(nano.__file__).resolve(),
+                {"width": 32, "layers": 1, "heads": 2, "context": 32},
+            )
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.evaluate_final_test(self.prepared, Path(nano.__file__).resolve())
+
+    def test_prepare_rejects_repository_local_raw_or_prepared_paths(self):
+        repository_file = Path(nano.__file__).resolve()
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.prepare_dataset(repository_file, self.root / "repo-input-prepared")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.prepare_dataset(self.input, repository_file)
 
     def test_prepare_failure_does_not_leave_partial_dataset_directory(self):
         output = self.root / "atomic-prepared"
