@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { OpenAICompatibleProvider } from '../lib/ai/providers.ts';
+import { getNano53PreviewProvider, OpenAICompatibleProvider } from '../lib/ai/providers.ts';
 
 const provider = new OpenAICompatibleProvider({
   apiKey: 'test-key',
@@ -89,4 +89,67 @@ test('accepts a complete fragmented greeting with the provider end marker', asyn
   for (let offset = 0; offset < bytes.length; offset += 7) chunks.push(bytes.slice(offset, offset + 7));
   t.mock.method(globalThis, 'fetch', async () => streamResponse(chunks));
   assert.equal((await collect(provider.streamChatCompletion(input))).join(''), 'Hello! How can I help you today?');
+});
+
+
+function restoreEnvironment(name, previous) {
+  if (previous === undefined) delete process.env[name];
+  else process.env[name] = previous;
+}
+
+test('Nano53 provider is unavailable until both server-only endpoint credentials exist', () => {
+  const previousUrl = process.env.OTL_NANO53_API_BASE_URL;
+  const previousKey = process.env.OTL_NANO53_API_KEY;
+  try {
+    delete process.env.OTL_NANO53_API_BASE_URL;
+    delete process.env.OTL_NANO53_API_KEY;
+    assert.equal(getNano53PreviewProvider(), null);
+    process.env.OTL_NANO53_API_BASE_URL = 'https://nano.example';
+    assert.equal(getNano53PreviewProvider(), null);
+  } finally {
+    restoreEnvironment('OTL_NANO53_API_BASE_URL', previousUrl);
+    restoreEnvironment('OTL_NANO53_API_KEY', previousKey);
+  }
+});
+
+test('Nano53 provider rejects insecure production endpoints', () => {
+  const previousUrl = process.env.OTL_NANO53_API_BASE_URL;
+  const previousKey = process.env.OTL_NANO53_API_KEY;
+  const previousNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = 'production';
+    process.env.OTL_NANO53_API_BASE_URL = 'http://nano.example';
+    process.env.OTL_NANO53_API_KEY = 'nano-preview-test-key';
+    assert.equal(getNano53PreviewProvider(), null);
+  } finally {
+    restoreEnvironment('OTL_NANO53_API_BASE_URL', previousUrl);
+    restoreEnvironment('OTL_NANO53_API_KEY', previousKey);
+    restoreEnvironment('NODE_ENV', previousNodeEnv);
+  }
+});
+
+test('Nano53 provider sends requests only to its configured authenticated endpoint', async (t) => {
+  const previousUrl = process.env.OTL_NANO53_API_BASE_URL;
+  const previousKey = process.env.OTL_NANO53_API_KEY;
+  const previousNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = 'production';
+    process.env.OTL_NANO53_API_BASE_URL = 'https://nano.example/';
+    process.env.OTL_NANO53_API_KEY = 'nano-preview-test-key';
+    const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+      assert.equal(String(url), 'https://nano.example/v1/chat/completions');
+      assert.equal(options.headers.Authorization, 'Bearer nano-preview-test-key');
+      const body = JSON.parse(options.body);
+      assert.equal(body.model, 'otl-nano53-preview');
+      return Response.json({ choices: [{ message: { content: 'experimental output' } }] });
+    });
+    const nanoProvider = getNano53PreviewProvider();
+    assert.ok(nanoProvider);
+    assert.equal(await nanoProvider.createChatCompletion(input), 'experimental output');
+    assert.equal(fetch.mock.callCount(), 1);
+  } finally {
+    restoreEnvironment('OTL_NANO53_API_BASE_URL', previousUrl);
+    restoreEnvironment('OTL_NANO53_API_KEY', previousKey);
+    restoreEnvironment('NODE_ENV', previousNodeEnv);
+  }
 });
