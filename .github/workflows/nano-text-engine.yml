@@ -43,13 +43,15 @@ jobs:
           python -m pip check
       - name: Compile Nano text engine and tests
         run: |
-          python -m py_compile research/otl-ai/nano_text.py research/otl-ai/test_nano_text.py
+          python -m py_compile research/otl-ai/nano_text.py research/otl-ai/test_nano_text.py research/otl-ai/sign_corpus_approval.py
       - name: Verify Nano CLI entry points
         run: |
           python research/otl-ai/nano_text.py --help
           python research/otl-ai/nano_text.py train --help
           python research/otl-ai/nano_text.py evaluate-final --help
           python research/otl-ai/nano_text.py generate --help
+          python research/otl-ai/nano_text.py verify-approval --help
+          python research/otl-ai/sign_corpus_approval.py --help
           python research/otl-ai/nano_text.py verify-approval --help
       - name: Run Nano text-engine regression tests
         working-directory: research/otl-ai
