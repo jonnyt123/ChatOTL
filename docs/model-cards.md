@@ -1,6 +1,6 @@
 # OTL Nano — experimental architecture cards
 
-Dated snapshot: 2026-12-21. These are variants of OTL Nano, not four separate customer-facing models. All four are independently trained compact causal language-model research checkpoints, with tied embeddings, 1,028-token vocabulary, 96 hidden width, four attention heads and 96-token context. They are not production assistants. Live ChatOTL chat uses DeepSeek.
+Dated snapshot: 2026-12-27. These are legacy variants of OTL Nano, not four separate customer-facing models. All four are independently trained compact causal language-model research checkpoints, with tied embeddings, 1,028-token vocabulary, 96 hidden width, four attention heads and 96-token context. They are not production assistants. DeepSeek remains the production default. OTL Nano53 is selectable as an opt-in experimental preview in chat, but its independent training corpus, trained checkpoint and inference service are not yet available. See [Nano53 preview status](NANO53_PREVIEW.md).
 
 | Model | Layers / FFN | Selected step | Parent unseen PPL | Unseen PPL | FP32 regression PPL | Stored INT8 regression PPL |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
