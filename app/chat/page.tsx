@@ -183,6 +183,7 @@ export default function ChatPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [draftModel, setDraftModel] = useState<string>(DEEPSEEK_CHAT_MODEL);
+  const [modelUpdating, setModelUpdating] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [focusedReplyId, setFocusedReplyId] = useState<string | null>(null);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -280,7 +281,7 @@ export default function ChatPage() {
 
   async function changeChatModel(nextModel: string) {
     if (!CHAT_MODEL_OPTIONS.some((option) => option.value === nextModel) ||
-        isLoading || historyLoading || fusionBusy) return;
+        isLoading || historyLoading || fusionBusy || modelUpdating) return;
     setError(null);
     if (!activeConversation) {
       setDraftModel(nextModel);
@@ -288,17 +289,26 @@ export default function ChatPage() {
     }
     if (!userId || activeConversation.model === nextModel) return;
     const conversationId = activeConversation.id;
-    const { error: updateError } = await supabase.from('conversations')
-      .update({ model: nextModel })
-      .eq('id', conversationId)
-      .eq('user_id', userId);
-    if (updateError) {
-      setError('Could not change the model for this conversation. Please try again.');
-      return;
+    setModelUpdating(true);
+    try {
+      const { data: updatedConversation, error: updateError } = await supabase.from('conversations')
+        .update({ model: nextModel })
+        .eq('id', conversationId)
+        .eq('user_id', userId)
+        .select('id,model')
+        .maybeSingle();
+      if (updateError || updatedConversation?.id !== conversationId || updatedConversation.model !== nextModel) {
+        setError('Could not confirm the model change for this conversation. Please try again.');
+        return;
+      }
+      setConversations((current) => current.map((conversation) =>
+        conversation.id === conversationId ? { ...conversation, model: nextModel } : conversation
+      ));
+    } catch {
+      setError('Could not confirm the model change for this conversation. Please try again.');
+    } finally {
+      setModelUpdating(false);
     }
-    setConversations((current) => current.map((conversation) =>
-      conversation.id === conversationId ? { ...conversation, model: nextModel } : conversation
-    ));
   }
 
   const previousIdea = useMemo(() => previousIdeaSource(messages), [messages]);
@@ -1376,7 +1386,7 @@ export default function ChatPage() {
               aria-label="Chat response model"
               value={selectedModel}
               onChange={(event) => void changeChatModel(event.target.value)}
-              disabled={isLoading || historyLoading || fusionBusy}
+              disabled={modelUpdating || isLoading || historyLoading || fusionBusy}
               className="max-w-[9.5rem] rounded-xl border border-white/10 bg-panel px-2 py-2 text-xs text-slate-100 outline-none focus:border-teal-200/50 disabled:opacity-50 sm:max-w-48 sm:px-3"
             >
               {!CHAT_MODEL_OPTIONS.some((option) => option.value === selectedModel) && (
