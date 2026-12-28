@@ -421,6 +421,98 @@ class NanoTextArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
             nano.prepare_dataset(self.input, repository_file)
 
+    def test_review_packet_exports_hash_bound_metadata_without_training_text(self):
+        (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
+        output = self.root / "independent-review-packet.json"
+        result = nano.export_corpus_review_packet(self.input, self.prepared, output)
+        packet = json.loads(output.read_text(encoding="utf-8"))
+        unsigned_packet = {key: value for key, value in packet.items() if key != "packet_content_sha256"}
+
+        self.assertEqual(result["review_status"], "awaiting_independent_human_review")
+        self.assertFalse(result["training_authorized"])
+        self.assertEqual(packet["training_authorized"], False)
+        self.assertFalse(packet["approval_signature_created"])
+        self.assertFalse(packet["contains_training_text"])
+        self.assertEqual(
+            packet["corpus"]["input_corpus_sha256"],
+            nano.sha256_file(self.input),
+        )
+        self.assertEqual(
+            packet["corpus"]["prepared_manifest_sha256"],
+            nano.sha256_file(self.prepared / "manifest.json"),
+        )
+        self.assertEqual(len(packet["records"]), len(fixture_records()))
+        self.assertEqual(
+            {record["split"] for record in packet["records"]},
+            {"train", "validation", "final_test"},
+        )
+        self.assertTrue(all("text" not in record for record in packet["records"]))
+        self.assertTrue(all(
+            record["declared_rights_review"]["verification_status"]
+            == "metadata_only_not_independently_verified"
+            for record in packet["records"]
+        ))
+        self.assertEqual(
+            packet["corpus"]["splits"]["final_test"]["sha256"],
+            self.manifest["splits"]["final_test.jsonl"]["sha256"],
+        )
+        self.assertEqual(
+            packet["packet_content_sha256"],
+            nano.sha256_bytes(nano.canonical_json_bytes(unsigned_packet)),
+        )
+        self.assertFalse((self.prepared / nano.CORPUS_APPROVAL_FILENAME).exists())
+
+    def test_review_packet_refuses_repository_local_paths(self):
+        (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
+        repository_file = Path(nano.__file__).resolve()
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.export_corpus_review_packet(repository_file, self.prepared, self.root / "packet.json")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.export_corpus_review_packet(self.input, repository_file, self.root / "packet.json")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.export_corpus_review_packet(self.input, self.prepared, repository_file)
+
+    def test_review_packet_rejects_changed_raw_corpus_bytes(self):
+        (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
+        with self.input.open("ab") as stream:
+            stream.write(b"\n")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "do not match the prepared manifest"):
+            nano.export_corpus_review_packet(
+                self.input, self.prepared, self.root / "mismatched-packet.json"
+            )
+        self.assertFalse((self.root / "mismatched-packet.json").exists())
+
+    def test_review_packet_reconstructs_final_test_hash_without_parsing_split(self):
+        (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
+        final_test_path = self.prepared / "final_test.jsonl"
+        tampered_bytes = b"this is intentionally not JSON and must never be parsed\n"
+        final_test_path.write_bytes(tampered_bytes)
+        manifest_path = self.prepared / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["splits"]["final_test.jsonl"]["sha256"] = nano.sha256_bytes(tampered_bytes)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+        with self.assertRaisesRegex(
+            nano.TrainingArtifactError,
+            "Prepared final_test.jsonl does not exactly match the original corpus",
+        ):
+            nano.export_corpus_review_packet(
+                self.input, self.prepared, self.root / "tampered-final-test-packet.json"
+            )
+        self.assertFalse((self.root / "tampered-final-test-packet.json").exists())
+
+    def test_review_packet_never_overwrites_an_existing_file_or_claims_existing_approval(self):
+        output = self.root / "review-packet.json"
+        output.write_text("preserve this file", encoding="utf-8")
+        with self.assertRaises(FileExistsError):
+            nano.export_corpus_review_packet(self.input, self.prepared, output)
+        self.assertEqual(output.read_text(encoding="utf-8"), "preserve this file")
+
+        output.unlink()
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "already contains an approval"):
+            nano.export_corpus_review_packet(self.input, self.prepared, output)
+        self.assertFalse(output.exists())
+
     def test_prepare_failure_does_not_leave_partial_dataset_directory(self):
         output = self.root / "atomic-prepared"
         with mock.patch.object(nano, "_write_jsonl", side_effect=OSError("simulated storage failure")):
