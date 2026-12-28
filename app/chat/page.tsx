@@ -1372,10 +1372,10 @@ export default function ChatPage() {
       <section inert={mobileDrawerActive} className="flex min-h-0 min-w-0 flex-col">
         <header className="chat-topbar flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 sm:px-5">
           <button ref={menuTriggerRef} type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open conversations" aria-expanded={mobileDrawerActive} aria-controls="chat-conversation-sidebar" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-200 md:hidden"><Menu size={19} /></button>
-          <div className="min-w-0">
+          <div className="chat-topbar-title min-w-0">
             <h1 className="truncate font-semibold">{activeWorkspace?.title ?? activeConversation?.title ?? 'New conversation'}</h1>
           </div>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="chat-topbar-actions flex shrink-0 items-center gap-1 sm:gap-2">
             {activeConversation && !activeWorkspace && <button type="button" onClick={openRename}
               disabled={isLoading || historyLoading || fusionBusy} aria-label="Rename conversation" title="Rename conversation"
               aria-haspopup="dialog" className="chat-header-action"><Pencil size={17} aria-hidden="true" /></button>}
