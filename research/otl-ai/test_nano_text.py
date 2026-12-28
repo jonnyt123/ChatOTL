@@ -253,6 +253,7 @@ class NanoTextArtifactTests(unittest.TestCase):
         approval_path.unlink()
         result = create_approval(
             self.prepared,
+            self.input,
             self.private_key_path,
             self.keyring_path,
             reviewer_id="synthetic-test-reviewer",
@@ -281,11 +282,34 @@ class NanoTextArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not match the independently trusted"):
             create_approval(
                 self.prepared,
+                self.input,
                 unrelated_path,
                 self.keyring_path,
                 reviewer_id="synthetic-test-reviewer",
                 reviewer_key_id="test-external-reviewer-key",
                 review_id="synthetic-test-review-2026-003",
+                edition_scope="All source editions represented in the prepared corpus.",
+                review_summary="Synthetic test-only signing exercise; not legal clearance.",
+                jurisdictions=["CA", "US"],
+                evidence_urls=["https://example.org/synthetic-test-review"],
+                expires_days=30,
+            )
+        self.assertFalse(approval_path.exists())
+
+    def test_offline_signer_rejects_raw_input_hash_mismatch(self):
+        approval_path = self.prepared / nano.CORPUS_APPROVAL_FILENAME
+        approval_path.unlink()
+        altered_input = self.root / "altered-reviewed.jsonl"
+        altered_input.write_bytes(self.input.read_bytes() + b" ")
+        with self.assertRaisesRegex(ValueError, "do not match the prepared manifest SHA-256"):
+            create_approval(
+                self.prepared,
+                altered_input,
+                self.private_key_path,
+                self.keyring_path,
+                reviewer_id="synthetic-test-reviewer",
+                reviewer_key_id="test-external-reviewer-key",
+                review_id="synthetic-test-review-2026-004",
                 edition_scope="All source editions represented in the prepared corpus.",
                 review_summary="Synthetic test-only signing exercise; not legal clearance.",
                 jurisdictions=["CA", "US"],
