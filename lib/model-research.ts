@@ -2,6 +2,16 @@
 export const researchDate = '2026-12-21';
 export const researchDescription = 'Explore ChatOTL’s independently trained language models, neural architectures, evaluation results and limitations.';
 export const productionDisclosure = 'DeepSeek remains ChatOTL’s production default. OTL Nano53 is an opt-in experimental preview choice, but no approved training checkpoint or inference service is connected yet. Nano53 requests fail closed and never fall back to DeepSeek.';
+export const nano53ReleaseCandidate = {
+  id: 'nano53',
+  name: 'OTL Nano53',
+  status: 'selectable_experimental_preview',
+  trainingCorpusApproval: 'pending_independent_review',
+  trainedCheckpointAvailable: false,
+  inferenceServiceAvailable: false,
+  productionQualified: false,
+  warning: 'Responses may be incomplete, incorrect, or nonsensical. Do not rely on them for important decisions.',
+} as const;
 export const researchRepo = 'https://github.com/jonnyt123/ChatOTL';
 export const researchBranch = researchRepo + '/tree/research/otl-models/research/otl-ai';
 export const researchModels = [
