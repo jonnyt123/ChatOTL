@@ -1613,7 +1613,23 @@ try {
     await sourceLink.waitFor();
     const sourceConversation = conversations[0].id;
     const firstReply = page.getByText('A saved fixture reply.', { exact: true }).locator('..');
+    const branchResponsePromise = page.waitForResponse(response =>
+      new URL(response.url()).pathname === '/api/chat/branch' &&
+      response.request().method() === 'POST');
     await firstReply.getByRole('button', { name: 'Branch text from here' }).click();
+    const branchResponse = await branchResponsePromise;
+    const branchPayload = await branchResponse.json().catch(() => null);
+    console.log('Branch API response at ' + viewport.width + 'px: ' +
+      JSON.stringify({ status: branchResponse.status(), payload: branchPayload }));
+    if (branchPayload?.conversation?.id) {
+      const branchFixture = conversations.find(row => row.id === branchPayload.conversation.id);
+      const copiedMessages = messages.filter(row => row.conversation_id === branchPayload.conversation.id);
+      console.log('Branch fixture write: ' + JSON.stringify({
+        conversation: branchFixture ?? null,
+        copiedMessageCount: copiedMessages.length,
+        copiedRoles: copiedMessages.map(row => row.role),
+      }));
+    }
     const branchVisibility = await page.locator('.chat-topbar').evaluate(element => ({
       inert: element.parentElement?.hasAttribute('inert') ?? false,
       drawerExpanded: document.querySelector('[aria-label="Open conversations"]')?.getAttribute('aria-expanded'),
