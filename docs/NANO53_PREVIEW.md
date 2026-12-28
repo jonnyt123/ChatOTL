@@ -14,7 +14,7 @@ The preview is opt-in. Existing conversations and users remain on their previous
 
 The selector and routing boundary are implemented, but Nano53 is **not yet able to answer in the live application**:
 
-- No independently approved external training corpus has been admitted.
+- No independently approved external training corpus has been admitted. Nano53's research engine now rejects training, final evaluation and weight loading unless a detached Ed25519 approval matches the exact raw input hash and prepared-manifest hash, and the reviewer key is present in an externally managed trust keyring.
 - No approved-corpus training run or trained Nano53 checkpoint exists.
 - No private Nano53 inference service is deployed or configured.
 
@@ -38,9 +38,13 @@ The service must:
 
 Only HTTPS endpoints are accepted in production. Local HTTP is allowed only for a local development host.
 
+## Signed corpus-approval gate
+
+Nano53 no longer treats per-record reviewer fields or a successful CI run as independent approval. A separate reviewer must inspect the exact raw corpus, source editions, jurisdictional rights, evidence and leakage/split assessment, then sign the prepared-manifest hash with an Ed25519 private key. The corresponding public key must be authenticated out of band and provisioned in a trusted reviewer keyring outside the Git checkout. The private key remains with the reviewer; it is never supplied to the training process. The offline signing utility is documented in [NANO53_ENGINE.md](../research/otl-ai/NANO53_ENGINE.md). No real reviewer keyring or signed approval has been supplied to this project, and no corpus has been admitted.
+
 ## Release gates before enabling a real endpoint
 
-1. An independent reviewer approves the exact external corpus, source editions, territorial rights, reviewer independence and overlap/leakage assessment. Bind the approval to the corpus hashes.
+1. Obtain a genuine, independent, signed approval for the exact corpus, source editions, territorial rights and held-out split manifest. The key must already be in the separately provisioned trusted keyring.
 2. Train Nano53 in an isolated, reproducible, zero-additional-spend run. Keep validation separate and final-test untouched.
 3. Independently evaluate a frozen candidate against pre-registered conversational, instruction-following, safety, refusal, robustness, calibration, termination and performance thresholds.
 4. Produce and verify the final model card, run manifest, checkpoint hashes, data statement and inference-service security review.
