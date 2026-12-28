@@ -4,7 +4,7 @@ Snapshot: 2026-12-27. All Foundation experiments belong to OTL Nano; architectur
 
 ## Nano53 release-candidate status
 
-Nano53 is the active release candidate for the next in-house assistant. The ChatOTL chat selector exposes an opt-in experimental preview with a persistent reliability warning. It is not yet an output-capable live model: independent corpus approval, training, conversational qualification and a private inference service remain outstanding. Requests fail closed without using a message credit or falling back to DeepSeek. The selector is a product-preview integration, not a model-release claim. [Preview integration and remaining gates](NANO53_PREVIEW.md).
+Nano53 is the active release candidate for the next in-house assistant. The ChatOTL chat selector exposes an opt-in experimental preview with a persistent reliability warning. It is not yet an output-capable live model: a real externally trusted Ed25519 corpus approval, training, conversational qualification and a private inference service remain outstanding. Requests fail closed without using a message credit or falling back to DeepSeek. The selector is a product-preview integration, not a model-release claim. [Preview integration and remaining gates](NANO53_PREVIEW.md).
 
 ## Evidence and methodology
 
