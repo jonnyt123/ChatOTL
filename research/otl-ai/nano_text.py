@@ -211,6 +211,10 @@ def verify_corpus_approval_document(
             or any(not isinstance(item, str) or not re.fullmatch(r"[A-Z]{2,3}", item) for item in jurisdictions)
             or len(jurisdictions) != len(set(jurisdictions))):
         raise TrainingArtifactError("Independent approval must identify unique territorial jurisdictions")
+    required_jurisdictions = manifest.get("jurisdictions")
+    if (not isinstance(required_jurisdictions, list) or not required_jurisdictions
+            or not set(required_jurisdictions).issubset(set(jurisdictions))):
+        raise TrainingArtifactError("Independent approval omits one or more source-record jurisdictions")
     evidence_urls = payload.get("evidence_urls")
     if (not isinstance(evidence_urls, list) or not evidence_urls
             or any(not _https_url(value) for value in evidence_urls)
@@ -303,6 +307,7 @@ def verify_embedded_run_approval(
         "licenses": {
             license_id: 1 for license_id in run_manifest.get("corpus_licenses", [])
         } if isinstance(run_manifest.get("corpus_licenses"), list) else {},
+        "jurisdictions": run_manifest.get("corpus_jurisdictions"),
     }
     payload = verify_corpus_approval_document(
         approval,
@@ -653,6 +658,11 @@ def prepare_dataset(
                 license_id: sum(item["license"] == license_id for item in records)
                 for license_id in {item["license"] for item in records}
             }.items())),
+            "jurisdictions": sorted({
+                jurisdiction
+                for item in records
+                for jurisdiction in item["rights_review"]["jurisdictions"]
+            }),
             "sources": [
                 {"source": source, "license": license_id, "source_url": url, "review_id": review_id}
                 for source, license_id, url, review_id in sources
@@ -1514,6 +1524,7 @@ def train(
         "corpus_documents": manifest["documents"],
         "corpus_source_groups": manifest["source_groups"],
         "corpus_licenses": sorted(manifest["licenses"]),
+        "corpus_jurisdictions": sorted(manifest["jurisdictions"]),
         "training_source_groups": manifest["splits"]["train.jsonl"]["source_groups"],
         "validation_source_groups": manifest["splits"]["validation.jsonl"]["source_groups"],
         "initial_validation": initial_validation,
