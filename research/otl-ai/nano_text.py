@@ -230,8 +230,13 @@ def verify_corpus_approval_document(
         raise TrainingArtifactError("Independent approval must identify unique territorial jurisdictions")
     required_jurisdictions = manifest.get("jurisdictions")
     if (not isinstance(required_jurisdictions, list) or not required_jurisdictions
-            or not set(required_jurisdictions).issubset(set(jurisdictions))):
-        raise TrainingArtifactError("Independent approval omits one or more source-record jurisdictions")
+            or any(not isinstance(item, str) or not re.fullmatch(r"[A-Z]{2,3}", item)
+                   for item in required_jurisdictions)
+            or len(required_jurisdictions) != len(set(required_jurisdictions))
+            or set(required_jurisdictions) != set(jurisdictions)):
+        raise TrainingArtifactError(
+            "Independent approval jurisdiction scope must exactly match the prepared corpus"
+        )
     evidence_urls = payload.get("evidence_urls")
     if (not isinstance(evidence_urls, list) or not evidence_urls
             or any(not _https_url(value) for value in evidence_urls)
