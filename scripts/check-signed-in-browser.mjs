@@ -1613,52 +1613,7 @@ try {
     await sourceLink.waitFor();
     const sourceConversation = conversations[0].id;
     const firstReply = page.getByText('A saved fixture reply.', { exact: true }).locator('..');
-    const branchResponsePromise = page.waitForResponse(response =>
-      new URL(response.url()).pathname === '/api/chat/branch' &&
-      response.request().method() === 'POST');
     await firstReply.getByRole('button', { name: 'Branch text from here' }).click();
-    const branchResponse = await branchResponsePromise;
-    const branchPayload = await branchResponse.json().catch(() => null);
-    console.log('Branch API response at ' + viewport.width + 'px: ' +
-      JSON.stringify({ status: branchResponse.status(), payload: branchPayload }));
-    if (branchPayload?.conversation?.id) {
-      const branchFixture = conversations.find(row => row.id === branchPayload.conversation.id);
-      const copiedMessages = messages.filter(row => row.conversation_id === branchPayload.conversation.id);
-      console.log('Branch fixture write: ' + JSON.stringify({
-        conversation: branchFixture ?? null,
-        copiedMessageCount: copiedMessages.length,
-        copiedRoles: copiedMessages.map(row => row.role),
-      }));
-    }
-    const branchVisibility = await page.locator('.chat-topbar').evaluate(element => {
-      const heading = element.querySelector('h1');
-      const inspect = (node) => {
-        const style = getComputedStyle(node);
-        const rect = node.getBoundingClientRect();
-        return {
-          tag: node.tagName,
-          id: node.id || null,
-          className: typeof node.className === 'string' ? node.className : null,
-          display: style.display,
-          visibility: style.visibility,
-          opacity: style.opacity,
-          position: style.position,
-          rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
-          inert: node.hasAttribute('inert'),
-          ariaHidden: node.getAttribute('aria-hidden'),
-        };
-      };
-      const ancestors = [];
-      for (let node = heading; node && ancestors.length < 7; node = node.parentElement) ancestors.push(inspect(node));
-      return {
-        drawerExpanded: document.querySelector('[aria-label="Open conversations"]')?.getAttribute('aria-expanded'),
-        sidebarDisplay: document.querySelector('#chat-conversation-sidebar')
-          ? getComputedStyle(document.querySelector('#chat-conversation-sidebar')).display : 'missing',
-        title: heading?.textContent?.trim() ?? '',
-        ancestors,
-      };
-    });
-    console.log('Branch navigation visibility state at ' + viewport.width + 'px: ' + JSON.stringify(branchVisibility));
     await page.getByRole('heading', { name: 'Branch: My first fixture message' }).waitFor();
     const branch = conversations.find(({ id }) => id !== sourceConversation);
     assert.ok(branch, 'Expected a second conversation');
