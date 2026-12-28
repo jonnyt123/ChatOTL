@@ -165,7 +165,7 @@ def create_approval(
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
             json.dump(approval, stream, indent=2, ensure_ascii=False)
-            stream.write("\\n")
+            stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
         verified = nano.verify_independent_corpus_approval(
