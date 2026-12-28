@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import {
   CHAT_MODEL_OPTIONS,
   OTL_NANO53_PREVIEW_MODEL,
@@ -18,4 +19,27 @@ test('Nano53 is an explicit experimental chat option without replacing DeepSeek 
   assert.match(OTL_NANO53_PREVIEW_WARNING, /active development/i);
   assert.match(OTL_NANO53_PREVIEW_WARNING, /incomplete, incorrect, or nonsensical/i);
   assert.match(OTL_NANO53_PREVIEW_WARNING, /never silently falls back/i);
+});
+
+
+test('chat UI persists model selection and keeps the Nano53 warning visible', () => {
+  const page = readFileSync(new URL('../app/chat/page.tsx', import.meta.url), 'utf8');
+  assert.match(page, /id="chat-model-select"/);
+  assert.match(page, /value=\{selectedModel\}/);
+  assert.match(page, /update\(\{ model: nextModel \}\)/);
+  assert.match(page, /OTL Nano53 experimental warning/);
+  assert.match(page, /OTL_NANO53_PREVIEW_WARNING/);
+  assert.match(page, /model: activeConversation\?\.model \?\? draftModel/);
+});
+
+test('Nano53 provider availability is checked before quota and never falls back', () => {
+  const route = readFileSync(new URL('../app/api/chat/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /new Set\(\['deepseek-chat', 'deepseek-reasoner', OTL_NANO53_PREVIEW_MODEL\]\)/);
+  assert.match(route, /model === OTL_NANO53_PREVIEW_MODEL\s*\? getNano53PreviewProvider\(\)\s*:\s*getDefaultProvider\(\)/);
+  const providerSelection = route.indexOf('const provider = model === OTL_NANO53_PREVIEW_MODEL');
+  const unavailableGuard = route.indexOf('if (!provider)', providerSelection);
+  const quotaCharge = route.indexOf("supabase.rpc('consume_message_quota')");
+  assert.ok(providerSelection >= 0 && unavailableGuard > providerSelection);
+  assert.ok(quotaCharge > unavailableGuard, 'Nano53 availability must be checked before charging message quota');
+  assert.match(route, /No message credit was used\./);
 });
