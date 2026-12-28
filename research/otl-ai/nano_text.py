@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import binascii
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 import hashlib
@@ -137,7 +138,7 @@ def _trusted_reviewer_keyring(path: Path | None = None) -> dict[str, dict[str, A
             raise TrainingArtifactError("Trusted reviewer key is inactive or not authorized for corpus review")
         try:
             public_key = base64.b64decode(encoded, validate=True)
-        except (ValueError, base64.binascii.Error) as exc:
+        except (ValueError, binascii.Error) as exc:
             raise TrainingArtifactError("Trusted reviewer public key is not valid base64") from exc
         if len(public_key) != 32:
             raise TrainingArtifactError("Ed25519 reviewer public keys must be exactly 32 bytes")
