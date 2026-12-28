@@ -118,6 +118,31 @@ export class OpenAICompatibleProvider implements AIProvider {
   }
 }
 
+export function getNano53PreviewProvider(): AIProvider | null {
+  const apiKey = process.env.OTL_NANO53_API_KEY?.trim();
+  const baseUrl = process.env.OTL_NANO53_API_BASE_URL?.trim();
+  if (!apiKey || !baseUrl) return null;
+
+  let endpoint: URL;
+  try {
+    endpoint = new URL(baseUrl);
+  } catch {
+    return null;
+  }
+  const localDevelopmentHost = ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname);
+  if (endpoint.protocol !== 'https:' &&
+      !(process.env.NODE_ENV !== 'production' && endpoint.protocol === 'http:' && localDevelopmentHost)) {
+    return null;
+  }
+  if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return null;
+
+  return new OpenAICompatibleProvider({
+    apiKey,
+    baseUrl: endpoint.toString().replace(/\/$/, ''),
+    defaultModel: 'otl-nano53-preview',
+  });
+}
+
 export function getDefaultProvider(): AIProvider {
   const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
 
