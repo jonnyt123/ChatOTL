@@ -407,6 +407,12 @@ class NanoTextArtifactTests(unittest.TestCase):
             )
         with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
             nano.evaluate_final_test(self.prepared, Path(nano.__file__).resolve())
+        repository_directory = Path(nano.__file__).resolve().parent
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.train(repository_directory, self.root / "repo-local-training-guard")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.evaluate_final_test(repository_directory, self.root / "repo-local-evaluation-guard")
+        self.assertFalse((repository_directory / nano.FINAL_EVALUATION_ACTIVITY_LOCK).exists())
 
     def test_prepare_rejects_repository_local_raw_or_prepared_paths(self):
         repository_file = Path(nano.__file__).resolve()
