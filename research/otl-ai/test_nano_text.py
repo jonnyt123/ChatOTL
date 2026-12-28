@@ -462,6 +462,62 @@ class NanoTextArtifactTests(unittest.TestCase):
         )
         self.assertFalse((self.prepared / nano.CORPUS_APPROVAL_FILENAME).exists())
 
+    def test_review_packet_verifier_confirms_integrity_and_unsigned_status(self):
+        (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
+        packet_path = self.root / "review-packet.json"
+        nano.export_corpus_review_packet(self.input, self.prepared, packet_path)
+        result = nano.verify_corpus_review_packet(packet_path)
+        self.assertTrue(result["verified"])
+        self.assertFalse(result["training_authorized"])
+        self.assertEqual(result["verification_scope"], "packet_integrity_and_schema_only")
+        self.assertEqual(result["documents"], len(fixture_records()))
+        self.assertEqual(
+            result["review_packet_sha256"],
+            json.loads(packet_path.read_text(encoding="utf-8"))["packet_content_sha256"],
+        )
+
+    def test_review_packet_verifier_rejects_payload_tampering(self):
+        (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
+        packet_path = self.root / "review-packet.json"
+        nano.export_corpus_review_packet(self.input, self.prepared, packet_path)
+        packet = json.loads(packet_path.read_text(encoding="utf-8"))
+        packet["records"][0]["source"] = "Changed after export"
+        packet_path.write_text(json.dumps(packet), encoding="utf-8")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "content SHA-256"):
+            nano.verify_corpus_review_packet(packet_path)
+
+    def test_review_packet_verifier_rejects_claims_of_authorization_and_text_inclusion(self):
+        (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
+        packet_path = self.root / "review-packet.json"
+        nano.export_corpus_review_packet(self.input, self.prepared, packet_path)
+        original = json.loads(packet_path.read_text(encoding="utf-8"))
+
+        for field, value in (
+            ("training_authorized", True),
+            ("approval_signature_created", True),
+            ("contains_training_text", True),
+        ):
+            packet = {**original, field: value}
+            packet.pop("packet_content_sha256")
+            packet["packet_content_sha256"] = nano.sha256_bytes(nano.canonical_json_bytes(packet))
+            packet_path.write_text(json.dumps(packet), encoding="utf-8")
+            with self.subTest(field=field):
+                with self.assertRaisesRegex(nano.TrainingArtifactError, "must remain unsigned"):
+                    nano.verify_corpus_review_packet(packet_path)
+
+        packet = json.loads(json.dumps(original))
+        packet["records"][0]["text"] = "This must never be present in an unsigned review packet."
+        packet.pop("packet_content_sha256")
+        packet["packet_content_sha256"] = nano.sha256_bytes(nano.canonical_json_bytes(packet))
+        packet_path.write_text(json.dumps(packet), encoding="utf-8")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "unsupported schema"):
+            nano.verify_corpus_review_packet(packet_path)
+
+    def test_review_packet_verifier_rejects_repository_local_paths(self):
+        repository_file = Path(nano.__file__).resolve()
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano.verify_corpus_review_packet(repository_file)
+
     def test_review_packet_refuses_repository_local_paths(self):
         (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
         repository_file = Path(nano.__file__).resolve()
