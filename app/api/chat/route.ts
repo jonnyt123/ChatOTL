@@ -328,17 +328,18 @@ export async function POST(request: Request) {
       });
     }
 
-    const provider = model === OTL_NANO53_PREVIEW_MODEL
+    const candidateProvider = model === OTL_NANO53_PREVIEW_MODEL
       ? getNano53PreviewProvider()
       : getDefaultProvider();
 
     // Nano53 is opt-in and fails closed: never silently send its requests to
     // DeepSeek, and never charge a message credit while its service is absent.
-    if (!provider) {
+    if (!candidateProvider) {
       return NextResponse.json({
         error: 'OTL Nano53 Preview is not connected yet. A trained Nano53 checkpoint and private inference service must be configured before it can reply. No message credit was used.',
       }, { status: 503 });
     }
+    const provider = candidateProvider;
 
     // Validate model selection, document access and AI configuration before
     // charging the user a message credit for the request.
