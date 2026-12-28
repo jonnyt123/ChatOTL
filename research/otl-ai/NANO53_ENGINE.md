@@ -49,6 +49,12 @@ The packet includes every record's source URL, license URL, declared attribution
 
 The packet is unsigned and explicitly marks all per-record rights fields as submitter-provided metadata that has not been independently verified. It creates no approval, changes no corpus files, and authorizes no training. If the reviewer rejects or excludes any record, rebuild the raw corpus and prepared splits, then export a new packet against the new hashes.
 
+After transferring the review packet, the reviewer can verify its content hash and schema independently:
+
+    python research/otl-ai/nano_text.py verify-review-packet --packet /secure/review/nano53-corpus-review.json
+
+Verification checks the packet's canonical SHA-256, required fields, source/license inventories, jurisdiction and source-group split totals, per-record evidence metadata, and the explicit unsigned/unapproved/text-free state. It rejects changed content, added training text, an authorization claim, an invalid split inventory, or a packet stored inside the repository. It does not fetch the cited sources, prove that rights statements are true, authenticate the reviewer, or grant permission to train.
+
 An independent reviewer must inspect the original JSONL and prepared files, supply that same original JSONL to the signer, and sign the exact manifest using their own Ed25519 private key. The signer re-hashes the original file and refuses to sign if it differs from the raw-input hash stored in the prepared manifest. Their matching public key must already be in a separately administered keyring stored outside this repository. The keyring schema is:
 
     {"schema_version":1,"reviewers":[{"key_id":"reviewer-key-id","reviewer_id":"reviewer-identity","public_key_base64":"RAW_ED25519_PUBLIC_KEY_BASE64","status":"active","independent":true,"conflict_of_interest":false,"scope":"otl_nano_training_corpus"}]}
