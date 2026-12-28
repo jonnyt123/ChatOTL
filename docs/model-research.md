@@ -1,6 +1,10 @@
 # OTL Nano — ChatOTL independent model research
 
-Snapshot: 2026-12-21. All Foundation experiments belong to OTL Nano; architecture names are internal variants. The [v1.0 completion charter](https://github.com/jonnyt123/ChatOTL/blob/714958cd094c972d5db63e3d8f5c2cab6fa161da/research/otl-ai/NANO_V1_COMPLETION.md) defines the bounded training schedule and qualification gates. OTL Flash, OTL Core and OTL Reason are planned model-family names, not released models. ChatOTL independently develops and trains compact experimental language models. The production workspace uses DeepSeek; experimental checkpoints are not available in live chat.
+Snapshot: 2026-12-27. All Foundation experiments belong to OTL Nano; architecture names are internal variants. The [v1.0 completion charter](https://github.com/jonnyt123/ChatOTL/blob/714958cd094c972d5db63e3d8f5c2cab6fa161da/research/otl-ai/NANO_V1_COMPLETION.md) defines the bounded training schedule and qualification gates. OTL Flash, OTL Core and OTL Reason are planned model-family names, not released models. ChatOTL independently develops and trains compact experimental language models. DeepSeek remains the production default. OTL Nano53 is now an opt-in experimental preview selection in chat, but it has no independently approved training corpus, trained checkpoint or connected inference service yet. See [Nano53 preview status and release gates](NANO53_PREVIEW.md).
+
+## Nano53 release-candidate status
+
+Nano53 is the active release candidate for the next in-house assistant. The ChatOTL chat selector exposes an opt-in experimental preview with a persistent reliability warning. It is not yet an output-capable live model: independent corpus approval, training, conversational qualification and a private inference service remain outstanding. Requests fail closed without using a message credit or falling back to DeepSeek. The selector is a product-preview integration, not a model-release claim. [Preview integration and remaining gates](NANO53_PREVIEW.md).
 
 ## Evidence and methodology
 
