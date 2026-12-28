@@ -101,7 +101,7 @@ async function verifyConversationManagement(page, viewport) {
   await page.reload();
   await open('Renamed fixture');
   await page.getByText('Management fixture original answer',{exact:true}).waitFor();
-  await page.getByRole('button',{name:'Edit in new chat',exact:true}).click();
+  await page.locator('article').filter({ hasText: original }).getByRole('button',{name:'Edit in new chat',exact:true}).click();
   const edit = page.getByRole('dialog',{name:'Edit message in a new chat',exact:true});
   assert.equal(await edit.getByRole('button',{name:'Create revised chat'}).isDisabled(),true);
   await edit.getByLabel('Revised message').fill('Management fixture revised prompt');
