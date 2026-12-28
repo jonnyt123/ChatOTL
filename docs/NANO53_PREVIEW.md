@@ -14,6 +14,14 @@ Nano53's research engine now requires a detached Ed25519 approval over the exact
 
 ## Current availability
 
+The independent-review workflow now supports both exporting and verifying a text-free packet. After preparing the exact corpus and splits, export the packet with the command documented in [NANO53_ENGINE.md](../research/otl-ai/NANO53_ENGINE.md), then independently run:
+
+```bash
+python research/otl-ai/nano_text.py verify-review-packet --packet /secure/review/nano53-corpus-review.json
+```
+
+This verifies the packet's canonical hash, inventory consistency and unsigned/text-free status. It does not establish legal clearance or authenticate the reviewer.
+
 The selector and routing boundary are implemented, but Nano53 is **not yet able to answer in the live application**:
 
 - No independently approved external training corpus has been admitted. Nano53's research engine now rejects training, final evaluation and weight loading unless a detached Ed25519 approval matches the exact raw input hash and prepared-manifest hash, and the reviewer key is present in an externally managed trust keyring.
