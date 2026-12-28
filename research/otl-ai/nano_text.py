@@ -993,6 +993,192 @@ def export_corpus_review_packet(
     }
 
 
+def verify_corpus_review_packet(packet_path: Path) -> dict[str, Any]:
+    """Verify an unsigned review packet's integrity and non-authorization claims.
+
+    This confirms packet bytes and schema only. It does not verify source rights,
+    reviewer identity, legal status, or approval to train.
+    """
+    packet_path = require_path_outside_repository(packet_path, "Corpus review packet")
+    if not packet_path.is_file():
+        raise TrainingArtifactError("Corpus review packet must be a regular file")
+    try:
+        packet_size = packet_path.stat().st_size
+        if packet_size < 1 or packet_size > 64 * 1024 * 1024:
+            raise TrainingArtifactError("Corpus review packet size is outside the 64 MiB verification limit")
+        packet = json.loads(packet_path.read_text(encoding="utf-8"))
+    except TrainingArtifactError:
+        raise
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise TrainingArtifactError("Corpus review packet is missing, unreadable, or invalid JSON") from exc
+
+    required_fields = {
+        "schema_version", "packet_type", "created_at", "review_status",
+        "training_authorized", "approval_signature_created", "contains_training_text",
+        "important_notice", "corpus", "records", "reviewer_checklist",
+        "required_signing_rule", "packet_content_sha256",
+    }
+    if not isinstance(packet, dict) or set(packet) != required_fields:
+        raise TrainingArtifactError("Corpus review packet has an unsupported or incomplete schema")
+    if (packet.get("schema_version") != REVIEW_PACKET_SCHEMA_VERSION
+            or packet.get("packet_type") != "otl_nano_independent_corpus_review"):
+        raise TrainingArtifactError("Unsupported corpus review packet version or type")
+    if packet.get("review_status") != "awaiting_independent_human_review":
+        raise TrainingArtifactError("Corpus review packet is not marked as awaiting independent review")
+    if (packet.get("training_authorized") is not False
+            or packet.get("approval_signature_created") is not False
+            or packet.get("contains_training_text") is not False):
+        raise TrainingArtifactError(
+            "Corpus review packet must remain unsigned, unapproved, and free of training text"
+        )
+    for field in ("created_at", "important_notice", "required_signing_rule"):
+        if not _nonempty(packet.get(field)):
+            raise TrainingArtifactError(f"Corpus review packet is missing {field}")
+    checklist = packet.get("reviewer_checklist")
+    if (not isinstance(checklist, list) or not checklist
+            or any(not _nonempty(item) for item in checklist)):
+        raise TrainingArtifactError("Corpus review packet has an invalid reviewer checklist")
+
+    packet_hash = packet.get("packet_content_sha256")
+    if not isinstance(packet_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", packet_hash):
+        raise TrainingArtifactError("Corpus review packet has no valid content SHA-256")
+    unsigned_packet = {key: value for key, value in packet.items() if key != "packet_content_sha256"}
+    if sha256_bytes(canonical_json_bytes(unsigned_packet)) != packet_hash:
+        raise TrainingArtifactError("Corpus review packet content SHA-256 does not match its contents")
+
+    corpus = packet.get("corpus")
+    corpus_fields = {
+        "input_filename", "input_corpus_sha256", "prepared_manifest_sha256",
+        "documents", "source_groups", "licenses", "jurisdictions",
+        "manifest_schema_version", "split_seed", "split_policy", "splits",
+    }
+    if not isinstance(corpus, dict) or set(corpus) != corpus_fields:
+        raise TrainingArtifactError("Corpus review packet has an invalid corpus inventory")
+    for field in ("input_corpus_sha256", "prepared_manifest_sha256"):
+        if not isinstance(corpus.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", corpus[field]):
+            raise TrainingArtifactError(f"Corpus review packet has an invalid {field}")
+    if (not _nonempty(corpus.get("input_filename"))
+            or type(corpus.get("documents")) is not int or corpus["documents"] < 30
+            or type(corpus.get("source_groups")) is not int or corpus["source_groups"] < 30
+            or type(corpus.get("manifest_schema_version")) is not int
+            or type(corpus.get("split_seed")) is not int
+            or corpus.get("split_policy") != SPLIT_POLICY):
+        raise TrainingArtifactError("Corpus review packet has invalid corpus counts or split policy")
+
+    licenses = corpus.get("licenses")
+    if (not isinstance(licenses, dict) or not licenses
+            or any(not _nonempty(key) or type(value) is not int or value < 1
+                   for key, value in licenses.items())
+            or sum(licenses.values()) != corpus["documents"]):
+        raise TrainingArtifactError("Corpus review packet has an invalid license inventory")
+    jurisdictions = corpus.get("jurisdictions")
+    if (not isinstance(jurisdictions, list) or not jurisdictions
+            or any(not isinstance(value, str) or not re.fullmatch(r"[A-Z]{2,3}", value)
+                   for value in jurisdictions)
+            or len(jurisdictions) != len(set(jurisdictions))):
+        raise TrainingArtifactError("Corpus review packet has an invalid jurisdiction inventory")
+
+    splits = corpus.get("splits")
+    expected_splits = {"train", "validation", "final_test"}
+    if not isinstance(splits, dict) or set(splits) != expected_splits:
+        raise TrainingArtifactError("Corpus review packet must inventory all three data splits")
+    seen_groups: set[str] = set()
+    split_documents = 0
+    for split_name in ("train", "validation", "final_test"):
+        split = splits[split_name]
+        if (not isinstance(split, dict)
+                or set(split) != {"documents", "source_groups", "sha256", "source_group_ids"}
+                or type(split.get("documents")) is not int or split["documents"] < 1
+                or type(split.get("source_groups")) is not int or split["source_groups"] < 1
+                or not isinstance(split.get("sha256"), str)
+                or not re.fullmatch(r"[0-9a-f]{64}", split["sha256"])):
+            raise TrainingArtifactError(f"Corpus review packet has an invalid {split_name} split record")
+        group_ids = split.get("source_group_ids")
+        if (not isinstance(group_ids, list) or len(group_ids) != split["source_groups"]
+                or any(not _nonempty(group) for group in group_ids)
+                or len(group_ids) != len(set(group_ids))):
+            raise TrainingArtifactError(f"Corpus review packet has an invalid {split_name} source-group list")
+        if seen_groups.intersection(group_ids):
+            raise TrainingArtifactError("Corpus review packet contains source-group leakage between splits")
+        seen_groups.update(group_ids)
+        split_documents += split["documents"]
+    if split_documents != corpus["documents"] or len(seen_groups) != corpus["source_groups"]:
+        raise TrainingArtifactError("Corpus review packet totals differ from its split inventory")
+
+    records = packet.get("records")
+    record_fields = {
+        "doc_id", "source_group", "split", "source", "source_url", "license",
+        "license_url", "attribution", "declared_rights_review", "utf8_bytes",
+        "word_count", "text_sha256", "normalized_text_sha256",
+    }
+    review_fields = {
+        "review_id", "reviewer_id", "decision", "independent_review",
+        "conflict_of_interest", "edition_scope", "jurisdictions",
+        "review_record_url", "review_record_sha256", "evidence_urls",
+        "results_only_use_reviewed", "verification_status",
+    }
+    if not isinstance(records, list) or len(records) != corpus["documents"]:
+        raise TrainingArtifactError("Corpus review packet record count differs from the corpus inventory")
+    seen_documents: set[str] = set()
+    observed_groups: set[str] = set()
+    split_group_ids = {
+        split_name: set(splits[split_name]["source_group_ids"])
+        for split_name in expected_splits
+    }
+    for index, record in enumerate(records):
+        if not isinstance(record, dict) or set(record) != record_fields:
+            raise TrainingArtifactError(f"Corpus review packet record {index} has an unsupported schema")
+        doc_id = record.get("doc_id")
+        group_id = record.get("source_group")
+        split_name = record.get("split")
+        if (not _nonempty(doc_id) or doc_id in seen_documents
+                or not _nonempty(group_id) or split_name not in expected_splits
+                or group_id not in split_group_ids[split_name]):
+            raise TrainingArtifactError(f"Corpus review packet record {index} has invalid identity or split metadata")
+        seen_documents.add(doc_id)
+        observed_groups.add(group_id)
+        for field in ("source", "source_url", "license", "license_url"):
+            if not _nonempty(record.get(field)):
+                raise TrainingArtifactError(f"Corpus review packet record {doc_id} is missing {field}")
+        if (type(record.get("utf8_bytes")) is not int or record["utf8_bytes"] < 40
+                or type(record.get("word_count")) is not int or record["word_count"] < 8):
+            raise TrainingArtifactError(f"Corpus review packet record {doc_id} has invalid text statistics")
+        for field in ("text_sha256", "normalized_text_sha256"):
+            if not isinstance(record.get(field), str) or not re.fullmatch(r"[0-9a-f]{64}", record[field]):
+                raise TrainingArtifactError(f"Corpus review packet record {doc_id} has an invalid {field}")
+        review = record.get("declared_rights_review")
+        if not isinstance(review, dict) or set(review) != review_fields:
+            raise TrainingArtifactError(f"Corpus review packet record {doc_id} has invalid rights-review metadata")
+        if review.get("verification_status") != "metadata_only_not_independently_verified":
+            raise TrainingArtifactError(f"Corpus review packet record {doc_id} overstates rights-review verification")
+        for field in ("review_id", "reviewer_id", "edition_scope", "review_record_url"):
+            if not _nonempty(review.get(field)):
+                raise TrainingArtifactError(f"Corpus review packet record {doc_id} is missing rights field {field}")
+        if (not isinstance(review.get("jurisdictions"), list) or not review["jurisdictions"]
+                or any(value not in jurisdictions for value in review["jurisdictions"])
+                or not isinstance(review.get("evidence_urls"), list) or not review["evidence_urls"]
+                or any(not _https_url(value) for value in review["evidence_urls"])
+                or not _https_url(review["review_record_url"])
+                or not isinstance(review.get("review_record_sha256"), str)
+                or not re.fullmatch(r"[0-9a-f]{64}", review["review_record_sha256"])):
+            raise TrainingArtifactError(f"Corpus review packet record {doc_id} has invalid rights evidence")
+    if observed_groups != seen_groups:
+        raise TrainingArtifactError("Corpus review packet records do not cover the declared source groups")
+
+    return {
+        "review_packet_path": str(packet_path),
+        "review_packet_sha256": packet_hash,
+        "input_corpus_sha256": corpus["input_corpus_sha256"],
+        "prepared_manifest_sha256": corpus["prepared_manifest_sha256"],
+        "documents": corpus["documents"],
+        "source_groups": corpus["source_groups"],
+        "review_status": packet["review_status"],
+        "training_authorized": False,
+        "verified": True,
+        "verification_scope": "packet_integrity_and_schema_only",
+    }
+
+
 def load_prepared_dataset(
     prepared_dir: Path,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
@@ -2129,6 +2315,11 @@ def main() -> int:
     review_packet_parser.add_argument("--input", type=Path, required=True)
     review_packet_parser.add_argument("--prepared", type=Path, required=True)
     review_packet_parser.add_argument("--out", type=Path, required=True)
+    verify_review_packet_parser = sub.add_parser(
+        "verify-review-packet",
+        help="Verify review-packet integrity and confirm it remains unsigned and text-free",
+    )
+    verify_review_packet_parser.add_argument("--packet", type=Path, required=True)
     train_parser = sub.add_parser("train")
     train_parser.add_argument("--prepared", type=Path, required=True)
     train_parser.add_argument("--out", type=Path, required=True)
@@ -2170,6 +2361,8 @@ def main() -> int:
         result = prepare_dataset(args.input, args.out, args.seed)
     elif args.command == "review-packet":
         result = export_corpus_review_packet(args.input, args.prepared, args.out)
+    elif args.command == "verify-review-packet":
+        result = verify_corpus_review_packet(args.packet)
     elif args.command == "train":
         result = train(
             args.prepared,
