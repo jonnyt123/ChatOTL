@@ -282,6 +282,10 @@ def verify_independent_corpus_approval(
         raise TrainingArtifactError("Prepared corpus manifest or independent approval is missing or invalid") from exc
     if not isinstance(manifest, dict) or manifest.get("schema_version") != SCHEMA_VERSION:
         raise TrainingArtifactError("Prepared corpus manifest schema is unsupported")
+    # Revalidate all split hashes and document/group inventories before reporting
+    # that an approval is valid. The loader parses only train/validation; final
+    # test remains hash-checked and unopened.
+    load_prepared_dataset(prepared_dir)
     prepared_manifest_sha256 = sha256_bytes(manifest_bytes)
     input_corpus_sha256 = manifest.get("input_corpus_sha256")
     if not isinstance(input_corpus_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", input_corpus_sha256):
