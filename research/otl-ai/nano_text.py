@@ -746,6 +746,10 @@ def export_corpus_review_packet(
         raise TrainingArtifactError("Prepared corpus path must be a directory")
     if output_path.exists():
         raise FileExistsError(f"Refusing to overwrite corpus review packet: {output_path}")
+    if (prepared_dir / CORPUS_APPROVAL_FILENAME).exists():
+        raise TrainingArtifactError(
+            "Prepared corpus already contains an approval; refusing to label it as awaiting review"
+        )
 
     manifest, train_rows, validation_rows = load_prepared_dataset(prepared_dir)
     manifest_bytes = (prepared_dir / "manifest.json").read_bytes()
@@ -969,7 +973,7 @@ def export_corpus_review_packet(
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
             json.dump(packet_document, stream, indent=2, ensure_ascii=False)
-            stream.write("\\n")
+            stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
         _fsync_directory(output_path.parent)
