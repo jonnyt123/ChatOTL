@@ -296,6 +296,26 @@ class NanoTextArtifactTests(unittest.TestCase):
             )
         self.assertFalse(approval_path.exists())
 
+    def test_offline_signer_requires_exact_corpus_jurisdiction_scope(self):
+        approval_path = self.prepared / nano.CORPUS_APPROVAL_FILENAME
+        approval_path.unlink()
+        with self.assertRaisesRegex(ValueError, "must exactly match source-record scope"):
+            create_approval(
+                self.prepared,
+                self.input,
+                self.private_key_path,
+                self.keyring_path,
+                reviewer_id="synthetic-test-reviewer",
+                reviewer_key_id="test-external-reviewer-key",
+                review_id="synthetic-test-review-2026-005",
+                edition_scope="All source editions represented in the prepared corpus.",
+                review_summary="Synthetic test-only signing exercise; not legal clearance.",
+                jurisdictions=["CA", "US", "GB"],
+                evidence_urls=["https://example.org/synthetic-test-review"],
+                expires_days=30,
+            )
+        self.assertFalse(approval_path.exists())
+
     def test_offline_signer_rejects_raw_input_hash_mismatch(self):
         approval_path = self.prepared / nano.CORPUS_APPROVAL_FILENAME
         approval_path.unlink()
