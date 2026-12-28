@@ -928,6 +928,7 @@ export default function ChatPage() {
         // conversation rather than having loadConversation reject its own
         // branch navigation as another busy operation.
         await loadConversation(branch.id, { force: true });
+        setMobileMenuOpen(false);
         composerRef.current?.focus();
         return;
       }
