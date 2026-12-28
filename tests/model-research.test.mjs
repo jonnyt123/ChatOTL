@@ -10,8 +10,9 @@ test('research cards are dated, immutable, experimental and linked to matching e
     assert.match(modelEvidence(model), /github\.com\/jonnyt123\/ChatOTL\/tree\/[a-f0-9]{40}\/research\/otl-ai\//);
     assert.ok(Number.isFinite(model.perplexity) && model.perplexity > 0);
   }
-  assert.match(productionDisclosure, /currently use DeepSeek/);
-  assert.match(productionDisclosure, /not available in live chat/);
+  assert.match(productionDisclosure, /DeepSeek remains ChatOTL’s production default/);
+  assert.match(productionDisclosure, /opt-in experimental preview/);
+  assert.match(productionDisclosure, /never fall back to DeepSeek/);
   assert.equal(researchMetrics.trainingTokens, 1396737385);
   assert.ok(researchModels[3].perplexity > researchModels[3].parent);
   assert.match(researchModels[3].limitation, /regressed/);
