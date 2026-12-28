@@ -41,13 +41,14 @@ Run from the repository root. Keep the raw input JSONL, prepared corpus director
 
     python research/otl-ai/nano_text.py prepare --input /path/to/reviewed-corpus.jsonl --out /path/to/prepared-corpus
 
-An independent reviewer must inspect the original JSONL and prepared files, then sign the exact manifest using their own Ed25519 private key. Their matching public key must already be in a separately administered keyring stored outside this repository. The keyring schema is:
+An independent reviewer must inspect the original JSONL and prepared files, supply that same original JSONL to the signer, and sign the exact manifest using their own Ed25519 private key. The signer re-hashes the original file and refuses to sign if it differs from the raw-input hash stored in the prepared manifest. Their matching public key must already be in a separately administered keyring stored outside this repository. The keyring schema is:
 
     {"schema_version":1,"reviewers":[{"key_id":"reviewer-key-id","reviewer_id":"reviewer-identity","public_key_base64":"RAW_ED25519_PUBLIC_KEY_BASE64","status":"active","independent":true,"conflict_of_interest":false,"scope":"otl_nano_training_corpus"}]}
 
-The public key must be authenticated out of band before it is added to that trust file. Do not place private keys or the trusted keyring in Git. The signer works offline and creates `independent-approval.json` only after making the independent review decision:
+The public key must be authenticated out of band before it is added to that trust file. Do not place private keys or the trusted keyring in Git. The signer works offline and creates `independent-approval.json` only after making the independent review decision. It also re-verifies all prepared split hashes before reporting success; the final-test file is hash-checked but never parsed or loaded:
 
-    python research/otl-ai/sign_corpus_approval.py --prepared /path/to/prepared-corpus --private-key /secure/reviewer-ed25519-private.pem --trusted-reviewer-keys /secure/trusted-reviewer-keys.json --reviewer-id "reviewer-identity" --reviewer-key-id "reviewer-key-id" --review-id "review-record-id" --edition-scope "Exact works, source editions and corpus scope reviewed" --review-summary "Reviewer-authored description of the rights, territory and leakage decision" --jurisdiction CA --jurisdiction US --evidence-url https://example.org/review-evidence
+
+    python research/otl-ai/sign_corpus_approval.py --prepared /path/to/prepared-corpus --input-corpus /path/to/reviewed-corpus.jsonl --private-key /secure/reviewer-ed25519-private.pem --trusted-reviewer-keys /secure/trusted-reviewer-keys.json --reviewer-id "reviewer-identity" --reviewer-key-id "reviewer-key-id" --review-id "review-record-id" --edition-scope "Exact works, source editions and corpus scope reviewed" --review-summary "Reviewer-authored description of the rights, territory and leakage decision" --jurisdiction CA --jurisdiction US --evidence-url https://example.org/review-evidence
 
 Verify the detached signature with the same externally managed public-key trust root:
 
