@@ -41,6 +41,8 @@ CORPUS_REVIEW_SCOPE = "otl_nano_training_corpus"
 EOS_BOUNDARY_METRIC_POLICY = "generation_legal_vocabulary_before_temperature_and_top_k_v1"
 EVALUATION_CONTEXT_POLICY = "overlapping_quarter_context_stride_v2"
 INITIALIZATION_POLICY = "independent_xavier_transformer_layers_v1"
+SPLIT_POLICY = "deterministic seeded SHA-256 source_group ranking; balanced 80/10/10 group counts with minimum 3 groups per split"
+REVIEW_PACKET_SCHEMA_VERSION = 1
 FINAL_EVALUATION_POLICY = "one_time_frozen_candidate_final_test_v2"
 CHECKPOINT_SCHEMA_VERSION = 9
 FINAL_EVALUATION_LOCK = ".nano-final-evaluation.lock.json"
@@ -602,10 +604,16 @@ def split_by_source_group(
     return splits
 
 
+def _jsonl_bytes(records: list[dict[str, Any]]) -> bytes:
+    return "".join(
+        json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n"
+        for record in records
+    ).encode("utf-8")
+
+
 def _write_jsonl(path: Path, records: list[dict[str, Any]]) -> None:
-    with path.open("w", encoding="utf-8", newline="\n") as stream:
-        for record in records:
-            stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+    with path.open("wb") as stream:
+        stream.write(_jsonl_bytes(records))
         stream.flush()
         os.fsync(stream.fileno())
 
@@ -677,7 +685,7 @@ def prepare_dataset(
         manifest = {
             "schema_version": SCHEMA_VERSION,
             "model_family": "OTL Nano text successor",
-            "split_policy": "deterministic seeded SHA-256 source_group ranking; balanced 80/10/10 group counts with minimum 3 groups per split",
+            "split_policy": SPLIT_POLICY,
             "seed": seed,
             "input_corpus_sha256": input_corpus_sha256,
             "documents": len(records),
@@ -713,6 +721,272 @@ def prepare_dataset(
     except Exception:
         shutil.rmtree(staging_dir, ignore_errors=True)
         raise
+
+
+def export_corpus_review_packet(
+    input_path: Path,
+    prepared_dir: Path,
+    output_path: Path,
+) -> dict[str, Any]:
+    """Export an unsigned, text-free inventory for an independent corpus reviewer.
+
+    The raw input hash and each deterministic split hash are reconstructed from the
+    original JSONL. The prepared final-test file is hash-checked but never parsed.
+    This packet is evidence for review only; it does not create approval or authorize
+    training.
+    """
+    input_path = require_path_outside_repository(input_path, "Raw input corpus")
+    prepared_dir = require_path_outside_repository(prepared_dir, "Prepared corpus")
+    output_path = require_path_outside_repository(
+        output_path, "Corpus review packet output", must_exist=False
+    )
+    if not input_path.is_file():
+        raise TrainingArtifactError("Raw input corpus must be a regular file")
+    if not prepared_dir.is_dir():
+        raise TrainingArtifactError("Prepared corpus path must be a directory")
+    if output_path.exists():
+        raise FileExistsError(f"Refusing to overwrite corpus review packet: {output_path}")
+
+    manifest, train_rows, validation_rows = load_prepared_dataset(prepared_dir)
+    manifest_bytes = (prepared_dir / "manifest.json").read_bytes()
+    manifest_sha256 = sha256_bytes(manifest_bytes)
+
+    raw_records: list[dict[str, Any]] = []
+    input_digest = hashlib.sha256()
+    try:
+        with input_path.open("rb") as stream:
+            for line_number, raw_line in enumerate(stream, 1):
+                input_digest.update(raw_line)
+                try:
+                    line = raw_line.decode("utf-8")
+                except UnicodeDecodeError as exc:
+                    raise TrainingArtifactError(
+                        f"Raw input corpus contains invalid UTF-8 on line {line_number}"
+                    ) from exc
+                if not line.strip():
+                    continue
+                try:
+                    raw_records.append(json.loads(line))
+                except json.JSONDecodeError as exc:
+                    raise TrainingArtifactError(
+                        f"Raw input corpus contains invalid JSON on line {line_number}"
+                    ) from exc
+    except OSError as exc:
+        raise TrainingArtifactError("Raw input corpus is missing or unreadable") from exc
+
+    input_corpus_sha256 = input_digest.hexdigest()
+    if input_corpus_sha256 != manifest.get("input_corpus_sha256"):
+        raise TrainingArtifactError(
+            "Raw input corpus bytes do not match the prepared manifest SHA-256"
+        )
+    try:
+        records = validate_records(raw_records)
+    except DataAdmissionError as exc:
+        raise TrainingArtifactError(
+            f"Raw input corpus provenance or license validation failed: {exc}"
+        ) from exc
+
+    seed = manifest.get("seed")
+    if type(seed) is not int or manifest.get("split_policy") != SPLIT_POLICY:
+        raise TrainingArtifactError("Prepared corpus split policy or seed is unsupported")
+    expected_splits = split_by_source_group(records, seed=seed)
+    expected_groups_by_split = {
+        name: sorted({row["source_group"] for row in rows})
+        for name, rows in expected_splits.items()
+    }
+    if manifest.get("groups_by_split") != expected_groups_by_split:
+        raise TrainingArtifactError(
+            "Prepared source-group allocation differs from the deterministic raw-corpus split"
+        )
+
+    license_counts = {
+        license_id: sum(row["license"] == license_id for row in records)
+        for license_id in sorted({row["license"] for row in records})
+    }
+    jurisdictions = sorted({
+        jurisdiction
+        for row in records
+        for jurisdiction in row["rights_review"]["jurisdictions"]
+    })
+    source_inventory = sorted({
+        (
+            row["source"],
+            row["license"],
+            row["source_url"],
+            row["rights_review"]["review_id"],
+        )
+        for row in records
+    })
+    expected_sources = [
+        {
+            "source": source,
+            "license": license_id,
+            "source_url": url,
+            "review_id": review_id,
+        }
+        for source, license_id, url, review_id in source_inventory
+    ]
+    if (manifest.get("documents") != len(records)
+            or manifest.get("source_groups") != len({row["source_group"] for row in records})
+            or manifest.get("licenses") != license_counts
+            or manifest.get("jurisdictions") != jurisdictions
+            or manifest.get("sources") != expected_sources
+            or manifest.get("model_family") != "OTL Nano text successor"
+            or manifest.get("production_approved") is not False):
+        raise TrainingArtifactError(
+            "Prepared manifest inventory differs from the original corpus metadata"
+        )
+
+    split_metadata = manifest.get("splits")
+    if not isinstance(split_metadata, dict):
+        raise TrainingArtifactError("Prepared manifest has no split inventory")
+    actual_split_hashes: dict[str, str] = {}
+    split_document_counts: dict[str, int] = {}
+    split_source_group_counts: dict[str, int] = {}
+    for split_name, rows in expected_splits.items():
+        filename = f"{split_name}.jsonl"
+        metadata = split_metadata.get(filename)
+        if not isinstance(metadata, dict):
+            raise TrainingArtifactError(f"Prepared manifest is missing {filename}")
+        split_bytes = _jsonl_bytes(rows)
+        split_sha256 = sha256_bytes(split_bytes)
+        split_groups = {row["source_group"] for row in rows}
+        utf8_bytes = sum(len(row["text"].encode("utf-8")) for row in rows)
+        if (metadata.get("sha256") != split_sha256
+                or metadata.get("documents") != len(rows)
+                or metadata.get("source_groups") != len(split_groups)
+                or metadata.get("utf8_bytes") != utf8_bytes):
+            raise TrainingArtifactError(
+                f"Prepared {filename} does not exactly match the original corpus and split policy"
+            )
+        actual_split_hashes[filename] = split_sha256
+        split_document_counts[split_name] = len(rows)
+        split_source_group_counts[split_name] = len(split_groups)
+
+    # Compare the loaded training-eligible files directly with the deterministic
+    # source records. final_test remains unread; its exact expected bytes are
+    # reconstructed from the raw input and compared with the already checked hash.
+    if train_rows != expected_splits["train"] or validation_rows != expected_splits["validation"]:
+        raise TrainingArtifactError(
+            "Prepared train/validation rows differ from the deterministic raw-corpus split"
+        )
+
+    group_to_split = {
+        group: split_name
+        for split_name, groups in expected_groups_by_split.items()
+        for group in groups
+    }
+    review_records = []
+    for row in records:
+        review = row["rights_review"]
+        text_bytes = row["text"].encode("utf-8")
+        review_records.append({
+            "doc_id": row["doc_id"],
+            "source_group": row["source_group"],
+            "split": group_to_split[row["source_group"]],
+            "source": row["source"],
+            "source_url": row["source_url"],
+            "license": row["license"],
+            "license_url": row["license_url"],
+            "attribution": row["attribution"],
+            "declared_rights_review": {
+                "review_id": review["review_id"],
+                "reviewer_id": review["reviewer_id"],
+                "decision": review["decision"],
+                "independent_review": review["independent_review"],
+                "conflict_of_interest": review["conflict_of_interest"],
+                "edition_scope": review["edition_scope"],
+                "jurisdictions": review["jurisdictions"],
+                "review_record_url": review["review_record_url"],
+                "review_record_sha256": review["review_record_sha256"],
+                "evidence_urls": review["evidence_urls"],
+                "results_only_use_reviewed": review["results_only_use_reviewed"],
+                "verification_status": "metadata_only_not_independently_verified",
+            },
+            "utf8_bytes": len(text_bytes),
+            "word_count": len(WORD_RE.findall(row["text"])),
+            "text_sha256": row["text_sha256"],
+            "normalized_text_sha256": row["normalized_sha256"],
+        })
+
+    created_at = datetime.now(timezone.utc).isoformat()
+    packet = {
+        "schema_version": REVIEW_PACKET_SCHEMA_VERSION,
+        "packet_type": "otl_nano_independent_corpus_review",
+        "created_at": created_at,
+        "review_status": "awaiting_independent_human_review",
+        "training_authorized": False,
+        "approval_signature_created": False,
+        "contains_training_text": False,
+        "important_notice": (
+            "This unsigned packet is a source and split inventory only. Per-record "
+            "rights fields are submitter-provided metadata, not independently verified "
+            "clearance. It does not authorize preparation, training, evaluation, "
+            "inference, or production use."
+        ),
+        "corpus": {
+            "input_filename": input_path.name,
+            "input_corpus_sha256": input_corpus_sha256,
+            "prepared_manifest_sha256": manifest_sha256,
+            "documents": len(records),
+            "source_groups": len({row["source_group"] for row in records}),
+            "licenses": license_counts,
+            "jurisdictions": jurisdictions,
+            "manifest_schema_version": manifest["schema_version"],
+            "split_seed": seed,
+            "split_policy": SPLIT_POLICY,
+            "splits": {
+                split_name: {
+                    "documents": split_document_counts[split_name],
+                    "source_groups": split_source_group_counts[split_name],
+                    "sha256": actual_split_hashes[f"{split_name}.jsonl"],
+                    "source_group_ids": expected_groups_by_split[split_name],
+                }
+                for split_name in ("train", "validation", "final_test")
+            },
+        },
+        "records": review_records,
+        "reviewer_checklist": [
+            "Verify every source URL resolves to the exact work and edition represented by the record.",
+            "Read the actual license and confirm it permits the intended model-training use, including any restrictions on text mining, derivatives, attribution, share-alike obligations, and redistribution of outputs.",
+            "Independently verify copyright status and territorial rights for every required jurisdiction and for the exact source edition, not only the underlying work.",
+            "Check that review-record URLs resolve to immutable evidence whose bytes match the declared SHA-256; inspect the evidence rather than relying on the submitted summary.",
+            "Check public-domain assertions for edition-specific introductions, translations, annotations, illustrations, scans, OCR corrections, and third-party contributions.",
+            "Review source-group assignments and the train/validation/final-test separation for author, work, collection, and near-duplicate leakage.",
+            "Record exclusions explicitly. If any record is rejected or changed, rebuild the raw corpus and prepared manifest, then review the new hashes.",
+            "Authenticate the reviewer's identity and Ed25519 public key out of band; verify independence, conflicts, authorization scope, and the reviewer's right to make this decision.",
+            "Do not sign until the exact raw corpus and all three split hashes in this packet have been reviewed.",
+        ],
+        "required_signing_rule": (
+            "Only the independent reviewer may make the clearance decision and sign "
+            "the exact raw input and prepared-manifest hashes using their own private key."
+        ),
+    }
+    packet_sha256 = sha256_bytes(canonical_json_bytes(packet))
+    packet_document = {**packet, "packet_content_sha256": packet_sha256}
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(output_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            json.dump(packet_document, stream, indent=2, ensure_ascii=False)
+            stream.write("\\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        _fsync_directory(output_path.parent)
+    except Exception:
+        output_path.unlink(missing_ok=True)
+        raise
+
+    return {
+        "review_packet_path": str(output_path),
+        "review_packet_sha256": packet_sha256,
+        "input_corpus_sha256": input_corpus_sha256,
+        "prepared_manifest_sha256": manifest_sha256,
+        "documents": len(records),
+        "source_groups": len({row["source_group"] for row in records}),
+        "review_status": packet["review_status"],
+        "training_authorized": False,
+    }
 
 
 def load_prepared_dataset(
@@ -1844,6 +2118,13 @@ def main() -> int:
     prepare_parser.add_argument("--input", type=Path, required=True)
     prepare_parser.add_argument("--out", type=Path, required=True)
     prepare_parser.add_argument("--seed", type=int, default=5301)
+    review_packet_parser = sub.add_parser(
+        "review-packet",
+        help="Export a text-free, unsigned rights/provenance inventory for an independent reviewer",
+    )
+    review_packet_parser.add_argument("--input", type=Path, required=True)
+    review_packet_parser.add_argument("--prepared", type=Path, required=True)
+    review_packet_parser.add_argument("--out", type=Path, required=True)
     train_parser = sub.add_parser("train")
     train_parser.add_argument("--prepared", type=Path, required=True)
     train_parser.add_argument("--out", type=Path, required=True)
@@ -1883,6 +2164,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.command == "prepare":
         result = prepare_dataset(args.input, args.out, args.seed)
+    elif args.command == "review-packet":
+        result = export_corpus_review_packet(args.input, args.prepared, args.out)
     elif args.command == "train":
         result = train(
             args.prepared,
