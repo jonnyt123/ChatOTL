@@ -1084,6 +1084,8 @@ def verify_corpus_review_packet(packet_path: Path) -> dict[str, Any]:
         raise TrainingArtifactError("Corpus review packet must inventory all three data splits")
     seen_groups: set[str] = set()
     split_documents = 0
+    observed_split_documents = {name: 0 for name in expected_splits}
+    observed_split_groups = {name: set() for name in expected_splits}
     for split_name in ("train", "validation", "final_test"):
         split = splits[split_name]
         if (not isinstance(split, dict)
@@ -1132,14 +1134,23 @@ def verify_corpus_review_packet(packet_path: Path) -> dict[str, Any]:
         group_id = record.get("source_group")
         split_name = record.get("split")
         if (not _nonempty(doc_id) or doc_id in seen_documents
-                or not _nonempty(group_id) or split_name not in expected_splits
+                or not _nonempty(group_id) or not isinstance(split_name, str)
+                or split_name not in expected_splits
                 or group_id not in split_group_ids[split_name]):
             raise TrainingArtifactError(f"Corpus review packet record {index} has invalid identity or split metadata")
         seen_documents.add(doc_id)
         observed_groups.add(group_id)
+        observed_split_documents[split_name] += 1
+        observed_split_groups[split_name].add(group_id)
         for field in ("source", "source_url", "license", "license_url"):
             if not _nonempty(record.get(field)):
                 raise TrainingArtifactError(f"Corpus review packet record {doc_id} is missing {field}")
+        if (record["license"] not in ACCEPTED_LICENSES
+                or record["license"] not in licenses
+                or not isinstance(record.get("attribution"), str)
+                or not _https_url(record["source_url"])
+                or not _https_url(record["license_url"])):
+            raise TrainingArtifactError(f"Corpus review packet record {doc_id} has invalid source or license metadata")
         if (type(record.get("utf8_bytes")) is not int or record["utf8_bytes"] < 40
                 or type(record.get("word_count")) is not int or record["word_count"] < 8):
             raise TrainingArtifactError(f"Corpus review packet record {doc_id} has invalid text statistics")
@@ -1151,6 +1162,11 @@ def verify_corpus_review_packet(packet_path: Path) -> dict[str, Any]:
             raise TrainingArtifactError(f"Corpus review packet record {doc_id} has invalid rights-review metadata")
         if review.get("verification_status") != "metadata_only_not_independently_verified":
             raise TrainingArtifactError(f"Corpus review packet record {doc_id} overstates rights-review verification")
+        if (review.get("decision") != "cleared_for_training"
+                or review.get("independent_review") is not True
+                or review.get("conflict_of_interest") is not False
+                or type(review.get("results_only_use_reviewed")) is not bool):
+            raise TrainingArtifactError(f"Corpus review packet record {doc_id} has invalid declared review controls")
         for field in ("review_id", "reviewer_id", "edition_scope", "review_record_url"):
             if not _nonempty(review.get(field)):
                 raise TrainingArtifactError(f"Corpus review packet record {doc_id} is missing rights field {field}")
@@ -1164,6 +1180,23 @@ def verify_corpus_review_packet(packet_path: Path) -> dict[str, Any]:
             raise TrainingArtifactError(f"Corpus review packet record {doc_id} has invalid rights evidence")
     if observed_groups != seen_groups:
         raise TrainingArtifactError("Corpus review packet records do not cover the declared source groups")
+    if any(observed_split_documents[name] != splits[name]["documents"]
+           or observed_split_groups[name] != split_group_ids[name]
+           for name in expected_splits):
+        raise TrainingArtifactError("Corpus review packet record totals differ from the split inventory")
+    observed_license_counts = {
+        license_id: sum(record["license"] == license_id for record in records)
+        for license_id in licenses
+    }
+    if observed_license_counts != licenses:
+        raise TrainingArtifactError("Corpus review packet license counts differ from its records")
+    observed_jurisdictions = sorted({
+        jurisdiction
+        for record in records
+        for jurisdiction in record["declared_rights_review"]["jurisdictions"]
+    })
+    if observed_jurisdictions != jurisdictions:
+        raise TrainingArtifactError("Corpus review packet jurisdictions differ from its record metadata")
 
     return {
         "review_packet_path": str(packet_path),
