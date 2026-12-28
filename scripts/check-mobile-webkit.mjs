@@ -57,7 +57,10 @@ try {
     assert.match(researchDisclosure,/DeepSeek remains ChatOTL’s production default/);
     assert.match(researchDisclosure,/OTL Nano53 is an opt-in experimental preview/);
     assert.match(researchDisclosure,/never fall back to DeepSeek/);
-    await page.getByRole('link',{name:'Pricing',exact:true}).tap();
+    await Promise.all([
+      page.waitForURL(url => url.pathname === '/pricing'),
+      page.getByRole('link',{name:'Pricing',exact:true}).tap(),
+    ]);
     assert.equal(new URL(page.url()).pathname,'/pricing');
     const plans=page.getByRole('region',{name:'Available plans'});
     await plans.getByRole('button',{name:'Availability unverified',exact:true}).first().waitFor();
