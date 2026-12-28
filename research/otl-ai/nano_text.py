@@ -31,8 +31,9 @@ SCHEMA_VERSION = 1  # Prepared-corpus manifest schema.
 RUN_MANIFEST_SCHEMA_VERSION = 2
 EOS_BOUNDARY_METRIC_POLICY = "generation_legal_vocabulary_before_temperature_and_top_k_v1"
 EVALUATION_CONTEXT_POLICY = "overlapping_quarter_context_stride_v2"
+INITIALIZATION_POLICY = "independent_xavier_transformer_layers_v1"
 FINAL_EVALUATION_POLICY = "one_time_frozen_candidate_final_test_v2"
-CHECKPOINT_SCHEMA_VERSION = 7
+CHECKPOINT_SCHEMA_VERSION = 8
 FINAL_EVALUATION_LOCK = ".nano-final-evaluation.lock.json"
 FINAL_EVALUATION_ACTIVITY_LOCK = ".nano-prepared-corpus-activity.lock.json"
 FINAL_EVALUATION_REPORT = "final-evaluation.json"
@@ -587,6 +588,24 @@ class Model(nn.Module):
             norm_first=True,
         )
         self.blocks = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
+        # TransformerEncoder deep-copies one prototype layer, so its layers
+        # begin with identical parameters unless each clone is reinitialized.
+        # Give every block an independent Xavier initialization before training.
+        for block in self.blocks.layers:
+            nn.init.xavier_uniform_(block.self_attn.in_proj_weight)
+            if block.self_attn.in_proj_bias is not None:
+                nn.init.zeros_(block.self_attn.in_proj_bias)
+            nn.init.xavier_uniform_(block.self_attn.out_proj.weight)
+            if block.self_attn.out_proj.bias is not None:
+                nn.init.zeros_(block.self_attn.out_proj.bias)
+            nn.init.xavier_uniform_(block.linear1.weight)
+            nn.init.zeros_(block.linear1.bias)
+            nn.init.xavier_uniform_(block.linear2.weight)
+            nn.init.zeros_(block.linear2.bias)
+            nn.init.ones_(block.norm1.weight)
+            nn.init.zeros_(block.norm1.bias)
+            nn.init.ones_(block.norm2.weight)
+            nn.init.zeros_(block.norm2.bias)
         self.norm = nn.LayerNorm(width)
         self.head = nn.Linear(width, VOCAB_SIZE, bias=False)
         self.head.weight = self.emb.weight
@@ -1089,6 +1108,7 @@ def train(
         "target_masking": "ignore_eos_to_bos_boundary_v1",
         "document_boundary_policy": "isolate_context_per_document_v1",
         "batch_sampling": "uniform_document_window_v2",
+        "initialization_policy": INITIALIZATION_POLICY,
         "evaluation_context_policy": EVALUATION_CONTEXT_POLICY,
     }
     model = Model(**config)
@@ -1260,6 +1280,8 @@ def load_weights(path: Path, config: dict[str, int]) -> Model:
             or manifest.get("validation_context_policy") != EVALUATION_CONTEXT_POLICY
             or training_parameters.get("evaluation_context_policy") != EVALUATION_CONTEXT_POLICY):
         raise TrainingArtifactError("Nano run manifest has a missing or stale validation context policy")
+    if training_parameters.get("initialization_policy") != INITIALIZATION_POLICY:
+        raise TrainingArtifactError("Nano run manifest has a missing or unsupported initialization policy")
     if manifest.get("model") != "otl-nano-text-v1-experimental":
         raise TrainingArtifactError("Run manifest does not describe this Nano model family")
     if manifest.get("production_ready") is not False or manifest.get("qualification_status") != "experimental_unqualified":

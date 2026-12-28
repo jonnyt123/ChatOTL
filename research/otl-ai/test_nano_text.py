@@ -47,6 +47,56 @@ def fixture_records(count: int = 120) -> list[dict]:
     return rows
 
 
+class NanoTextModelTests(unittest.TestCase):
+    def test_transformer_layers_have_independent_reproducible_initialization(self):
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(12345)
+            first = nano.Model(width=32, layers=3, heads=2, context=32)
+            first_weights = [
+                layer.linear1.weight.detach().clone()
+                for layer in first.blocks.layers
+            ]
+            self.assertFalse(torch.equal(first_weights[0], first_weights[1]))
+            self.assertFalse(torch.equal(first_weights[1], first_weights[2]))
+
+            torch.manual_seed(12345)
+            second = nano.Model(width=32, layers=3, heads=2, context=32)
+            for first_layer, second_layer in zip(first.blocks.layers, second.blocks.layers):
+                self.assertTrue(torch.equal(first_layer.linear1.weight, second_layer.linear1.weight))
+                self.assertTrue(torch.equal(first_layer.self_attn.in_proj_weight, second_layer.self_attn.in_proj_weight))
+
+    def test_run_manifest_requires_declared_initialization_policy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+            model = nano.Model(**config)
+            weights_path = root / "nano-text-v1.safetensors"
+            from safetensors.torch import save_file
+            save_file(
+                {key: value.detach().cpu().clone().contiguous() for key, value in model.state_dict().items()},
+                str(weights_path),
+            )
+            manifest = {
+                "schema_version": nano.RUN_MANIFEST_SCHEMA_VERSION,
+                "model": "otl-nano-text-v1-experimental",
+                "evaluation_context_policy": nano.EVALUATION_CONTEXT_POLICY,
+                "validation_context_policy": nano.EVALUATION_CONTEXT_POLICY,
+                "training_parameters": {"initialization_policy": "missing"},
+                "config": config,
+                "production_ready": False,
+                "qualification_status": "experimental_unqualified",
+                "files": {
+                    weights_path.name: {
+                        "bytes": weights_path.stat().st_size,
+                        "sha256": nano.sha256_file(weights_path),
+                    }
+                },
+            }
+            (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(nano.TrainingArtifactError, "initialization policy"):
+                nano.load_weights(weights_path, config)
+
+
 class NanoTextAdmissionTests(unittest.TestCase):
     def test_requires_independent_rights_review(self):
         rows = fixture_records()
@@ -241,6 +291,7 @@ class NanoTextArtifactTests(unittest.TestCase):
                 "target_masking": "ignore_eos_to_bos_boundary_v1",
                 "document_boundary_policy": "isolate_context_per_document_v1",
                 "batch_sampling": "uniform_document_window_v2",
+                "initialization_policy": nano.INITIALIZATION_POLICY,
                 "evaluation_context_policy": nano.EVALUATION_CONTEXT_POLICY,
             },
         )
