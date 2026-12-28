@@ -30,7 +30,7 @@ async function verifyConversationManagement(page, viewport) {
   documents.push({id:docId,user_id:user.id,name:'Revision notes.txt',status:'ready',mime_type:'text/plain',size_bytes:42,created_at:'2021-01-01T12:00:00Z'});
   chunks.push({document_id:docId,user_id:user.id,chunk_index:0,content:'Revision fixture context: silver notebook.'});
   linkedDocs.push({conversation_id:id,document_id:docId,user_id:user.id});
-  const initialSnapshot = JSON.stringify(initial);
+  let initialSnapshot = JSON.stringify(initial);
   const open = async title => {
     if (viewport.width < 768) await page.getByRole('button',{name:'Open conversations',exact:true}).click();
     await page.getByRole('button',{name:title,exact:true}).click();
@@ -65,10 +65,23 @@ async function verifyConversationManagement(page, viewport) {
   await open('Management fixture');
   assert.equal(await page.getByRole('combobox', { name: 'Chat response model', exact: true }).inputValue(), 'otl-nano53-preview');
   await page.getByRole('note', { name: 'OTL Nano53 experimental warning', exact: true }).waitFor();
+
+  const quotaBeforeNanoRequest = quotaConsumes;
+  const nanoPrompt = 'Check Nano53 preview availability';
+  await page.getByRole('textbox', { name: 'Chat message', exact: true }).fill(nanoPrompt);
+  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  await page.getByRole('alert').filter({ hasText: 'OTL Nano53 Preview is not connected yet' }).waitFor();
+  assert.equal(quotaConsumes, quotaBeforeNanoRequest, 'Unavailable Nano53 must not consume a message credit.');
+  assert.equal(messages.filter(row => row.conversation_id === id && row.role === 'assistant').length, 1,
+    'An unavailable Nano53 request must not save a fake assistant response.');
+  assert.ok(messages.some(row => row.conversation_id === id && row.role === 'user' && row.content === nanoPrompt));
+  initialSnapshot = JSON.stringify(messages.filter(row => row.conversation_id === id));
+
   await page.getByRole('combobox', { name: 'Chat response model', exact: true }).selectOption('deepseek-chat');
   await page.waitForFunction(() => document.querySelector('#chat-model-select')?.value === 'deepseek-chat');
   assert.equal(conversations.find(row => row.id === id).model, 'deepseek-chat');
-  console.log('Nano53 model choice persistence, visible warning, and update failure recovery passed at ' + viewport.width + 'px.');
+  assert.equal(await page.getByRole('note', { name: 'OTL Nano53 experimental warning', exact: true }).count(), 0);
+  console.log('Nano53 selector persistence, warning, fail-closed no-credit response, and DeepSeek recovery passed at ' + viewport.width + 'px.');
 
   await page.getByRole('button',{name:'Rename conversation',exact:true}).click();
   const rename = page.getByRole('dialog',{name:'Rename conversation',exact:true});
@@ -224,6 +237,7 @@ const signature = createHmac('sha256', randomBytes(32)).update(jwtHeader + '.' +
 const session = { access_token: [jwtHeader, jwtBody, signature].join('.'), refresh_token: 'fixture-refresh',
   expires_in: 3600, expires_at: claims.exp, token_type: 'bearer', user };
 let conversations = [];
+let quotaConsumes = 0;
 let workspaces = [];
 let workspaceRuns = [];
 let teamLaunchRequests = [];
@@ -783,7 +797,7 @@ const fixture = createServer(async (request, response) => {
         row.content.includes('ranked evidence marker') ? 1 : 0;
       json([...rows].sort((a,b) => priority(b) - priority(a) || a.chunk_index - b.chunk_index).slice(0,10)); return;
     }
-    if (pathname === '/rest/v1/rpc/consume_message_quota') { json({ allowed: true, plan: 'free' }); return; }
+    if (pathname === '/rest/v1/rpc/consume_message_quota') { quotaConsumes++; json({ allowed: true, plan: 'free' }); return; }
     const object = pathname.match(/^\/storage\/v1\/object\/(?:authenticated\/)?chatotl-files\/(.+)$/);
     if (object && request.method === 'POST') {
       const buffers = [];
@@ -1062,6 +1076,7 @@ try {
 
   for (const viewport of (webkitRecovery ? [{ width: 390, height: 844 }, { width: 844, height: 390 }] : [{ width: 1440, height: 900 }, { width: 320, height: 720 }])) {
     conversations = [];
+    quotaConsumes = 0;
     workspaces = [];
     workspaceRuns = [];
     teamLaunchRequests = [];
