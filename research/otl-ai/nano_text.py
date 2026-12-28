@@ -1278,7 +1278,7 @@ def _prepared_dataset_activity_lock(function: Any) -> Any:
     """Serialize training and final evaluation against one prepared corpus."""
     @wraps(function)
     def wrapped(prepared_dir: Path, *args: Any, **kwargs: Any) -> Any:
-        prepared_dir = Path(prepared_dir)
+        prepared_dir = require_path_outside_repository(prepared_dir, "Prepared corpus")
         if not prepared_dir.is_dir():
             raise TrainingArtifactError("Prepared dataset directory does not exist")
         lock_path = prepared_dir / FINAL_EVALUATION_ACTIVITY_LOCK
