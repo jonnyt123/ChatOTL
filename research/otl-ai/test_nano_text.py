@@ -228,7 +228,7 @@ class NanoTextArtifactTests(unittest.TestCase):
             ).decode("ascii"),
         }
         (prepared_dir / nano.CORPUS_APPROVAL_FILENAME).write_text(
-            json.dumps(approval, indent=2, ensure_ascii=False) + "\\n",
+            json.dumps(approval, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
         return approval
@@ -239,6 +239,59 @@ class NanoTextArtifactTests(unittest.TestCase):
         else:
             os.environ[nano.TRUSTED_REVIEWER_KEYS_ENV] = self.previous_keyring_env
         self.temp.cleanup()
+
+
+    def test_training_fails_closed_without_detached_signed_approval(self):
+        (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
+        output = self.root / "unapproved-run"
+        config = {"width": 32, "layers": 1, "heads": 2, "context": 32}
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "approval is missing or invalid"):
+            nano.train(
+                self.prepared, output, config=config, steps=1,
+                batch_size=2, grad_accum=1, warmup_steps=0, save_every=1,
+            )
+        self.assertFalse(output.exists())
+
+    def test_corpus_approval_rejects_payload_tampering(self):
+        approval_path = self.prepared / nano.CORPUS_APPROVAL_FILENAME
+        approval = json.loads(approval_path.read_text(encoding="utf-8"))
+        approval["payload"]["review_summary"] = "Tampered after the reviewer signed."
+        approval_path.write_text(json.dumps(approval, indent=2), encoding="utf-8")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "signature is invalid"):
+            nano.verify_independent_corpus_approval(self.prepared)
+
+    def test_corpus_approval_rejects_a_changed_prepared_manifest(self):
+        manifest_path = self.prepared / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["input_corpus_sha256"] = "0" * 64
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "not bound to this exact prepared-corpus manifest"):
+            nano.verify_independent_corpus_approval(self.prepared)
+
+    def test_corpus_approval_requires_the_trusted_reviewer_key(self):
+        keyring = json.loads(self.keyring_path.read_text(encoding="utf-8"))
+        keyring["reviewers"] = []
+        self.keyring_path.write_text(json.dumps(keyring), encoding="utf-8")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "contains no approved reviewer keys"):
+            nano.verify_independent_corpus_approval(self.prepared)
+
+    def test_corpus_approval_rejects_expired_signed_decisions(self):
+        approval_path = self.prepared / nano.CORPUS_APPROVAL_FILENAME
+        approval = json.loads(approval_path.read_text(encoding="utf-8"))
+        payload = approval["payload"]
+        issued_at = datetime.now(timezone.utc) - timedelta(days=32)
+        payload["issued_at"] = issued_at.isoformat()
+        payload["expires_at"] = (issued_at + timedelta(days=30)).isoformat()
+        approval["signature_ed25519"] = base64.b64encode(
+            self.private_key.sign(nano.canonical_json_bytes(payload))
+        ).decode("ascii")
+        approval_path.write_text(json.dumps(approval, indent=2), encoding="utf-8")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "has expired"):
+            nano.verify_independent_corpus_approval(self.prepared)
+
+    def test_trusted_keyring_must_be_outside_the_repository(self):
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
+            nano._trusted_reviewer_keyring(Path(nano.__file__).resolve())
 
     def test_prepare_failure_does_not_leave_partial_dataset_directory(self):
         output = self.root / "atomic-prepared"
