@@ -41,6 +41,14 @@ Run from the repository root. Keep the raw input JSONL, prepared corpus director
 
     python research/otl-ai/nano_text.py prepare --input /path/to/reviewed-corpus.jsonl --out /path/to/prepared-corpus
 
+Before sending the source corpus for review, export a text-free, hash-bound inventory for the independent reviewer:
+
+    python research/otl-ai/nano_text.py review-packet --input /path/to/reviewed-corpus.jsonl --prepared /path/to/prepared-corpus --out /secure/review/nano53-corpus-review.json
+
+The packet includes every record's source URL, license URL, declared attribution, per-record rights-review metadata and hashes, plus the exact train/validation/final-test group allocation and split hashes. It deliberately excludes the training text and private keys. The exporter re-hashes the original JSONL, reconstructs all three split hashes from that exact input and seed, checks the train/validation rows, and verifies the prepared final-test file by hash without parsing its contents. It refuses repository-local paths, refuses to overwrite an existing packet, and refuses to call a corpus "awaiting review" if an approval file is already present. Transfer the original corpus separately to the reviewer through an appropriate private channel; the review packet alone is not enough to inspect the source text.
+
+The packet is unsigned and explicitly marks all per-record rights fields as submitter-provided metadata that has not been independently verified. It creates no approval, changes no corpus files, and authorizes no training. If the reviewer rejects or excludes any record, rebuild the raw corpus and prepared splits, then export a new packet against the new hashes.
+
 An independent reviewer must inspect the original JSONL and prepared files, supply that same original JSONL to the signer, and sign the exact manifest using their own Ed25519 private key. The signer re-hashes the original file and refuses to sign if it differs from the raw-input hash stored in the prepared manifest. Their matching public key must already be in a separately administered keyring stored outside this repository. The keyring schema is:
 
     {"schema_version":1,"reviewers":[{"key_id":"reviewer-key-id","reviewer_id":"reviewer-identity","public_key_base64":"RAW_ED25519_PUBLIC_KEY_BASE64","status":"active","independent":true,"conflict_of_interest":false,"scope":"otl_nano_training_corpus"}]}
