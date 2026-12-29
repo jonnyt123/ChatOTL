@@ -466,25 +466,26 @@ class NanoTextArtifactTests(unittest.TestCase):
         (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
         packet_path = self.root / "review-packet.json"
         nano.export_corpus_review_packet(self.input, self.prepared, packet_path)
-        result = nano.verify_corpus_review_packet(packet_path)
+        packet = json.loads(packet_path.read_text(encoding="utf-8"))
+        result = nano.verify_corpus_review_packet(packet_path, packet["packet_content_sha256"])
         self.assertTrue(result["verified"])
         self.assertFalse(result["training_authorized"])
+        self.assertTrue(result["independent_fingerprint_match"])
+        self.assertTrue(result["packet_checksum_is_unkeyed"])
         self.assertEqual(result["verification_scope"], "packet_integrity_and_schema_only")
         self.assertEqual(result["documents"], len(fixture_records()))
-        self.assertEqual(
-            result["review_packet_sha256"],
-            json.loads(packet_path.read_text(encoding="utf-8"))["packet_content_sha256"],
-        )
+        self.assertEqual(result["review_packet_sha256"], packet["packet_content_sha256"])
 
     def test_review_packet_verifier_rejects_payload_tampering(self):
         (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
         packet_path = self.root / "review-packet.json"
         nano.export_corpus_review_packet(self.input, self.prepared, packet_path)
         packet = json.loads(packet_path.read_text(encoding="utf-8"))
+        expected_sha256 = packet["packet_content_sha256"]
         packet["records"][0]["source"] = "Changed after export"
         packet_path.write_text(json.dumps(packet), encoding="utf-8")
         with self.assertRaisesRegex(nano.TrainingArtifactError, "content SHA-256"):
-            nano.verify_corpus_review_packet(packet_path)
+            nano.verify_corpus_review_packet(packet_path, expected_sha256)
 
     def test_review_packet_verifier_rejects_rebalanced_but_non_deterministic_splits(self):
         (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
@@ -520,7 +521,15 @@ class NanoTextArtifactTests(unittest.TestCase):
             nano.TrainingArtifactError,
             "do not match the deterministic seeded 80/10/10 split",
         ):
-            nano.verify_corpus_review_packet(packet_path)
+            nano.verify_corpus_review_packet(packet_path, packet["packet_content_sha256"])
+
+    def test_review_packet_verifier_requires_the_separately_supplied_fingerprint(self):
+        (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
+        packet_path = self.root / "review-packet.json"
+        nano.export_corpus_review_packet(self.input, self.prepared, packet_path)
+        packet = json.loads(packet_path.read_text(encoding="utf-8"))
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "independently supplied SHA-256"):
+            nano.verify_corpus_review_packet(packet_path, "0" * 64)
 
     def test_review_packet_verifier_rejects_claims_of_authorization_and_text_inclusion(self):
         (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
@@ -539,7 +548,7 @@ class NanoTextArtifactTests(unittest.TestCase):
             packet_path.write_text(json.dumps(packet), encoding="utf-8")
             with self.subTest(field=field):
                 with self.assertRaisesRegex(nano.TrainingArtifactError, "must remain unsigned"):
-                    nano.verify_corpus_review_packet(packet_path)
+                    nano.verify_corpus_review_packet(packet_path, packet["packet_content_sha256"])
 
         packet = json.loads(json.dumps(original))
         packet["records"][0]["text"] = "This must never be present in an unsigned review packet."
@@ -552,7 +561,7 @@ class NanoTextArtifactTests(unittest.TestCase):
     def test_review_packet_verifier_rejects_repository_local_paths(self):
         repository_file = Path(nano.__file__).resolve()
         with self.assertRaisesRegex(nano.TrainingArtifactError, "outside the repository"):
-            nano.verify_corpus_review_packet(repository_file)
+            nano.verify_corpus_review_packet(repository_file, "0" * 64)
 
     def test_review_packet_refuses_repository_local_paths(self):
         (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
