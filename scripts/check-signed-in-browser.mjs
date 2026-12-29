@@ -30,7 +30,7 @@ async function verifyConversationManagement(page, viewport) {
   documents.push({id:docId,user_id:user.id,name:'Revision notes.txt',status:'ready',mime_type:'text/plain',size_bytes:42,created_at:'2021-01-01T12:00:00Z'});
   chunks.push({document_id:docId,user_id:user.id,chunk_index:0,content:'Revision fixture context: silver notebook.'});
   linkedDocs.push({conversation_id:id,document_id:docId,user_id:user.id});
-  const initialSnapshot = JSON.stringify(initial);
+  let initialSnapshot = JSON.stringify(initial);
   const open = async title => {
     if (viewport.width < 768) await page.getByRole('button',{name:'Open conversations',exact:true}).click();
     await page.getByRole('button',{name:title,exact:true}).click();
@@ -39,6 +39,50 @@ async function verifyConversationManagement(page, viewport) {
   await page.goto(appOrigin+'/chat');
   await open('Management fixture');
   await page.getByText('Management fixture original answer',{exact:true}).waitFor();
+
+  const modelSelect = page.getByRole('combobox', { name: 'Chat response model', exact: true });
+  assert.equal(await modelSelect.inputValue(), 'deepseek-chat');
+  await page.route('**/rest/v1/conversations?*', route => {
+    if (route.request().method() === 'PATCH' &&
+        route.request().postDataJSON()?.model === 'otl-nano53-preview') {
+      return route.fulfill({ status: 503, json: { message: 'fixture model update unavailable' } });
+    }
+    return route.fallback();
+  });
+  await modelSelect.selectOption('otl-nano53-preview');
+  await page.getByRole('alert').filter({ hasText: 'Could not confirm the model change' }).waitFor();
+  assert.equal(await modelSelect.inputValue(), 'deepseek-chat', 'A rejected model update must not change the selected model.');
+  assert.equal(conversations.find(row => row.id === id).model, 'deepseek-chat');
+  await page.unroute('**/rest/v1/conversations?*');
+
+  await modelSelect.selectOption('otl-nano53-preview');
+  await page.waitForFunction(() => document.querySelector('#chat-model-select')?.value === 'otl-nano53-preview');
+  assert.equal(conversations.find(row => row.id === id).model, 'otl-nano53-preview');
+  const nanoWarning = page.getByRole('note', { name: 'OTL Nano53 experimental warning', exact: true });
+  await nanoWarning.waitFor();
+  assert.match(await nanoWarning.innerText(), /incomplete, incorrect, or nonsensical/);
+  await page.reload();
+  await open('Management fixture');
+  assert.equal(await page.getByRole('combobox', { name: 'Chat response model', exact: true }).inputValue(), 'otl-nano53-preview');
+  await page.getByRole('note', { name: 'OTL Nano53 experimental warning', exact: true }).waitFor();
+
+  const quotaBeforeNanoRequest = quotaConsumes;
+  const nanoPrompt = 'Check Nano53 preview availability';
+  await page.getByRole('textbox', { name: 'Chat message', exact: true }).fill(nanoPrompt);
+  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  await page.getByRole('alert').filter({ hasText: 'OTL Nano53 Preview is not connected yet' }).waitFor();
+  assert.equal(quotaConsumes, quotaBeforeNanoRequest, 'Unavailable Nano53 must not consume a message credit.');
+  assert.equal(messages.filter(row => row.conversation_id === id && row.role === 'assistant').length, 1,
+    'An unavailable Nano53 request must not save a fake assistant response.');
+  assert.ok(messages.some(row => row.conversation_id === id && row.role === 'user' && row.content === nanoPrompt));
+  initialSnapshot = JSON.stringify(messages.filter(row => row.conversation_id === id));
+
+  await page.getByRole('combobox', { name: 'Chat response model', exact: true }).selectOption('deepseek-chat');
+  await page.waitForFunction(() => document.querySelector('#chat-model-select')?.value === 'deepseek-chat');
+  assert.equal(conversations.find(row => row.id === id).model, 'deepseek-chat');
+  assert.equal(await page.getByRole('note', { name: 'OTL Nano53 experimental warning', exact: true }).count(), 0);
+  console.log('Nano53 selector persistence, warning, fail-closed no-credit response, and DeepSeek recovery passed at ' + viewport.width + 'px.');
+
   await page.getByRole('button',{name:'Rename conversation',exact:true}).click();
   const rename = page.getByRole('dialog',{name:'Rename conversation',exact:true});
   await rename.getByLabel('Conversation name').fill('   ');
@@ -57,7 +101,7 @@ async function verifyConversationManagement(page, viewport) {
   await page.reload();
   await open('Renamed fixture');
   await page.getByText('Management fixture original answer',{exact:true}).waitFor();
-  await page.getByRole('button',{name:'Edit in new chat',exact:true}).click();
+  await page.locator('article').filter({ hasText: original }).getByRole('button',{name:'Edit in new chat',exact:true}).click();
   const edit = page.getByRole('dialog',{name:'Edit message in a new chat',exact:true});
   assert.equal(await edit.getByRole('button',{name:'Create revised chat'}).isDisabled(),true);
   await edit.getByLabel('Revised message').fill('Management fixture revised prompt');
@@ -193,6 +237,7 @@ const signature = createHmac('sha256', randomBytes(32)).update(jwtHeader + '.' +
 const session = { access_token: [jwtHeader, jwtBody, signature].join('.'), refresh_token: 'fixture-refresh',
   expires_in: 3600, expires_at: claims.exp, token_type: 'bearer', user };
 let conversations = [];
+let quotaConsumes = 0;
 let workspaces = [];
 let workspaceRuns = [];
 let teamLaunchRequests = [];
@@ -752,7 +797,7 @@ const fixture = createServer(async (request, response) => {
         row.content.includes('ranked evidence marker') ? 1 : 0;
       json([...rows].sort((a,b) => priority(b) - priority(a) || a.chunk_index - b.chunk_index).slice(0,10)); return;
     }
-    if (pathname === '/rest/v1/rpc/consume_message_quota') { json({ allowed: true, plan: 'free' }); return; }
+    if (pathname === '/rest/v1/rpc/consume_message_quota') { quotaConsumes++; json({ allowed: true, plan: 'free' }); return; }
     const object = pathname.match(/^\/storage\/v1\/object\/(?:authenticated\/)?chatotl-files\/(.+)$/);
     if (object && request.method === 'POST') {
       const buffers = [];
@@ -1031,6 +1076,7 @@ try {
 
   for (const viewport of (webkitRecovery ? [{ width: 390, height: 844 }, { width: 844, height: 390 }] : [{ width: 1440, height: 900 }, { width: 320, height: 720 }])) {
     conversations = [];
+    quotaConsumes = 0;
     workspaces = [];
     workspaceRuns = [];
     teamLaunchRequests = [];
@@ -2201,16 +2247,15 @@ try {
     assert.equal(await rendered.getByRole('heading',{name:'Preview fixture'}).evaluate(el=>getComputedStyle(el).color),'rgb(17, 34, 51)');
     const previewSummary = rendered.locator('details > summary').filter({hasText:'Open details'});
     const nativeDetails = rendered.locator('details');
-    // Scroll inside the isolated document, then send a real top-level pointer
-    // event at its rendered coordinates. Playwright's locator scrolling can
-    // time out on an iframe whose dimensions are being updated by layout.
+    // Scroll inside the isolated document before a frame-scoped locator click.
+    // The locator sends a real pointer event in the iframe's coordinate space;
+    // this avoids stale top-level coordinates while the iframe layout settles.
     await previewSummary.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
     const previewSummaryBox = await previewSummary.boundingBox();
     assert.ok(previewSummaryBox && previewSummaryBox.width > 0 && previewSummaryBox.height > 0,
       'The isolated preview summary must have a rendered pointer target.');
     assert.equal(await nativeDetails.evaluate(el=>el.open),false);
-    // This remains a physical pointer interaction, not HTMLElement.click().
-    await page.mouse.click(previewSummaryBox.x + 12, previewSummaryBox.y + 8);
+    await previewSummary.click({position:{x:12,y:8},timeout:10000});
     await rendered.getByText('Native interaction',{exact:true}).waitFor();
     assert.equal(await nativeDetails.evaluate(el=>el.open),true);
     await previewSummary.focus();

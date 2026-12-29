@@ -53,8 +53,15 @@ try {
     await page.goto(origin+'/research');
     await page.getByRole('heading',{level:1,name:'Technology and research'}).waitFor();
     await width();
-    assert.match(await page.locator('.site-research-disclosure').innerText(),/currently use DeepSeek/);
-    await page.goto(origin+'/pricing');
+    const researchDisclosure=await page.locator('.site-research-disclosure').innerText();
+    assert.match(researchDisclosure,/DeepSeek remains ChatOTL’s production default/);
+    assert.match(researchDisclosure,/OTL Nano53 is an opt-in experimental preview/);
+    assert.match(researchDisclosure,/never fall back to DeepSeek/);
+    await Promise.all([
+      page.waitForURL(url => url.pathname === '/pricing'),
+      page.getByRole('link',{name:'Pricing',exact:true}).tap(),
+    ]);
+    assert.equal(new URL(page.url()).pathname,'/pricing');
     const plans=page.getByRole('region',{name:'Available plans'});
     await plans.getByRole('button',{name:'Availability unverified',exact:true}).first().waitFor();
     const retry=page.getByRole('button',{name:'Retry availability check'});

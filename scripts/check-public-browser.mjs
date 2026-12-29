@@ -304,7 +304,10 @@ try {
     await checkHome(page, name);
     await openPage(page, '/research');
     await page.getByRole('heading', { level: 1, name: 'Technology and research' }).waitFor();
-    assert.match(await page.locator('.site-research-disclosure').innerText(), /currently use DeepSeek/);
+    const researchDisclosure = await page.locator('.site-research-disclosure').innerText();
+    assert.match(researchDisclosure, /DeepSeek remains ChatOTL’s production default/);
+    assert.match(researchDisclosure, /OTL Nano53 is an opt-in experimental preview/);
+    assert.match(researchDisclosure, /never fall back to DeepSeek/);
     assert.equal(await page.getByRole('article').count(), 4);
     assert.equal(await page.getByRole('contentinfo').getByRole('link', { name: 'Technology', exact: true }).getAttribute('href'), '/research');
     await checkWidth(page, name + ' research');

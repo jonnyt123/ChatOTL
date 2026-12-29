@@ -1,3 +1,5 @@
+const MAX_SSE_FRAME_CHARS = 256_000;
+
 export type ChatRole = 'system' | 'user' | 'assistant';
 
 export type ChatMessage = {
@@ -49,6 +51,9 @@ export class OpenAICompatibleProvider implements AIProvider {
         const lines = pending.split(/\r?\n/);
         pending = done ? '' : (lines.pop() ?? '');
         for (const line of lines) {
+          if (line.length > MAX_SSE_FRAME_CHARS) {
+            throw new Error('AI provider stream frame exceeded the size limit.');
+          }
           if (!line.startsWith('data:')) continue;
           const data = line.slice(5).trim();
           if (!data) continue;
@@ -73,7 +78,9 @@ export class OpenAICompatibleProvider implements AIProvider {
           if (!finished) throw new Error('AI provider stream ended before confirming completion.');
           return;
         }
-        if (pending.length > 256_000) throw new Error('AI provider stream frame exceeded the size limit.');
+        if (pending.length > MAX_SSE_FRAME_CHARS) {
+          throw new Error('AI provider stream frame exceeded the size limit.');
+        }
       }
     } finally {
       await reader.cancel().catch(() => undefined);
@@ -89,6 +96,8 @@ export class OpenAICompatibleProvider implements AIProvider {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${this.options.apiKey}`,
       },
+      // Do not forward prompts through an unexpected redirect target.
+      redirect: 'error',
       signal: input.signal ? AbortSignal.any([input.signal, timeout]) : timeout,
       body: JSON.stringify({
         model: input.model ?? this.options.defaultModel,
@@ -116,6 +125,31 @@ export class OpenAICompatibleProvider implements AIProvider {
 
     return content;
   }
+}
+
+export function getNano53PreviewProvider(): AIProvider | null {
+  const apiKey = process.env.OTL_NANO53_API_KEY?.trim();
+  const baseUrl = process.env.OTL_NANO53_API_BASE_URL?.trim();
+  if (!apiKey || !baseUrl) return null;
+
+  let endpoint: URL;
+  try {
+    endpoint = new URL(baseUrl);
+  } catch {
+    return null;
+  }
+  const localDevelopmentHost = ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname);
+  if (endpoint.protocol !== 'https:' &&
+      !(process.env.NODE_ENV !== 'production' && endpoint.protocol === 'http:' && localDevelopmentHost)) {
+    return null;
+  }
+  if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return null;
+
+  return new OpenAICompatibleProvider({
+    apiKey,
+    baseUrl: endpoint.toString().replace(/\/$/, ''),
+    defaultModel: 'otl-nano53-preview',
+  });
 }
 
 export function getDefaultProvider(): AIProvider {
