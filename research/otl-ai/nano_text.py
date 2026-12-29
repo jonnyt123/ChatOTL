@@ -1107,6 +1107,28 @@ def verify_corpus_review_packet(packet_path: Path) -> dict[str, Any]:
     if split_documents != corpus["documents"] or len(seen_groups) != corpus["source_groups"]:
         raise TrainingArtifactError("Corpus review packet totals differ from its split inventory")
 
+    validation_count = max(3, round(corpus["source_groups"] * 0.1))
+    final_test_count = max(3, round(corpus["source_groups"] * 0.1))
+    train_count = corpus["source_groups"] - validation_count - final_test_count
+    if train_count < 3:
+        raise TrainingArtifactError("Corpus review packet has too few source groups for three isolated splits")
+    ranked_groups = sorted(
+        seen_groups,
+        key=lambda group: (sha256_bytes(f"{corpus['split_seed']}:{group}".encode("utf-8")), group),
+    )
+    expected_groups_by_split = {
+        "train": set(ranked_groups[:train_count]),
+        "validation": set(ranked_groups[train_count:train_count + validation_count]),
+        "final_test": set(ranked_groups[train_count + validation_count:]),
+    }
+    if any(
+        set(splits[name]["source_group_ids"]) != expected_groups_by_split[name]
+        for name in expected_splits
+    ):
+        raise TrainingArtifactError(
+            "Corpus review packet source groups do not match the deterministic seeded 80/10/10 split"
+        )
+
     records = packet.get("records")
     record_fields = {
         "doc_id", "source_group", "split", "source", "source_url", "license",
