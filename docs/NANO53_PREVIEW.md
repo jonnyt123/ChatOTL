@@ -17,10 +17,10 @@ Nano53's research engine now requires a detached Ed25519 approval over the exact
 The independent-review workflow now supports both exporting and verifying a text-free packet. After preparing the exact corpus and splits, export the packet with the command documented in [NANO53_ENGINE.md](../research/otl-ai/NANO53_ENGINE.md), then independently run:
 
 ```bash
-python research/otl-ai/nano_text.py verify-review-packet --packet /secure/review/nano53-corpus-review.json
+python research/otl-ai/nano_text.py verify-review-packet --packet /secure/review/nano53-corpus-review.json --expected-sha256 "$EXPECTED_REVIEW_PACKET_SHA256"
 ```
 
-This verifies the packet's canonical hash, inventory consistency and unsigned/text-free status. It does not establish legal clearance or authenticate the reviewer.
+Send the expected fingerprint from the export command through a separate authenticated channel; the checksum inside the packet is unkeyed and can be recomputed by anyone who edits the file. Verification compares the received packet against that independently communicated fingerprint, then checks inventory consistency and unsigned/text-free status. It does not establish legal clearance or authenticate the reviewer.
 
 The selector and routing boundary are implemented, but Nano53 is **not yet able to answer in the live application**:
 
