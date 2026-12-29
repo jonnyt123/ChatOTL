@@ -528,8 +528,15 @@ class NanoTextArtifactTests(unittest.TestCase):
         packet_path = self.root / "review-packet.json"
         nano.export_corpus_review_packet(self.input, self.prepared, packet_path)
         packet = json.loads(packet_path.read_text(encoding="utf-8"))
-        with self.assertRaisesRegex(nano.TrainingArtifactError, "independently supplied SHA-256"):
-            nano.verify_corpus_review_packet(packet_path, "0" * 64)
+        trusted_fingerprint = packet["packet_content_sha256"]
+        packet["records"][0]["source"] = "Changed after export with recomputed self-checksum"
+        packet.pop("packet_content_sha256")
+        packet["packet_content_sha256"] = nano.sha256_bytes(nano.canonical_json_bytes(packet))
+        packet_path.write_text(json.dumps(packet), encoding="utf-8")
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "independently supplied SHA-256 fingerprint"):
+            nano.verify_corpus_review_packet(packet_path, trusted_fingerprint)
+        with self.assertRaisesRegex(nano.TrainingArtifactError, "64-character SHA-256 fingerprint"):
+            nano.verify_corpus_review_packet(packet_path, "not-a-hash")
 
     def test_review_packet_verifier_rejects_claims_of_authorization_and_text_inclusion(self):
         (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
