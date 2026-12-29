@@ -556,7 +556,7 @@ class NanoTextArtifactTests(unittest.TestCase):
         packet["packet_content_sha256"] = nano.sha256_bytes(nano.canonical_json_bytes(packet))
         packet_path.write_text(json.dumps(packet), encoding="utf-8")
         with self.assertRaisesRegex(nano.TrainingArtifactError, "unsupported schema"):
-            nano.verify_corpus_review_packet(packet_path)
+            nano.verify_corpus_review_packet(packet_path, packet["packet_content_sha256"])
 
     def test_review_packet_verifier_rejects_repository_local_paths(self):
         repository_file = Path(nano.__file__).resolve()
