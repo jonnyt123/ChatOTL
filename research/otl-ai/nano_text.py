@@ -993,10 +993,15 @@ def export_corpus_review_packet(
     }
 
 
-def verify_corpus_review_packet(packet_path: Path) -> dict[str, Any]:
-    """Verify an unsigned review packet's integrity and non-authorization claims.
+def verify_corpus_review_packet(
+    packet_path: Path,
+    expected_sha256: str,
+) -> dict[str, Any]:
+    """Verify a packet against a separately supplied, trusted SHA-256 fingerprint.
 
-    This confirms packet bytes and schema only. It does not verify source rights,
+    The checksum embedded in the packet is unkeyed and can be recomputed after an
+    edit. Callers must obtain expected_sha256 separately through an authenticated
+    channel. This verifies packet bytes and schema only, not source rights,
     reviewer identity, legal status, or approval to train.
     """
     packet_path = require_path_outside_repository(packet_path, "Corpus review packet")
@@ -1045,6 +1050,10 @@ def verify_corpus_review_packet(packet_path: Path) -> dict[str, Any]:
     unsigned_packet = {key: value for key, value in packet.items() if key != "packet_content_sha256"}
     if sha256_bytes(canonical_json_bytes(unsigned_packet)) != packet_hash:
         raise TrainingArtifactError("Corpus review packet content SHA-256 does not match its contents")
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise TrainingArtifactError("An independently supplied 64-character SHA-256 fingerprint is required")
+    if not hmac.compare_digest(packet_hash, expected_sha256):
+        raise TrainingArtifactError("Corpus review packet does not match the independently supplied SHA-256 fingerprint")
 
     corpus = packet.get("corpus")
     corpus_fields = {
@@ -1230,6 +1239,8 @@ def verify_corpus_review_packet(packet_path: Path) -> dict[str, Any]:
         "review_status": packet["review_status"],
         "training_authorized": False,
         "verified": True,
+        "independent_fingerprint_match": True,
+        "packet_checksum_is_unkeyed": True,
         "verification_scope": "packet_integrity_and_schema_only",
     }
 
@@ -2375,6 +2386,11 @@ def main() -> int:
         help="Verify review-packet integrity and confirm it remains unsigned and text-free",
     )
     verify_review_packet_parser.add_argument("--packet", type=Path, required=True)
+    verify_review_packet_parser.add_argument(
+        "--expected-sha256",
+        required=True,
+        help="Fingerprint received separately through an authenticated channel",
+    )
     train_parser = sub.add_parser("train")
     train_parser.add_argument("--prepared", type=Path, required=True)
     train_parser.add_argument("--out", type=Path, required=True)
@@ -2417,7 +2433,7 @@ def main() -> int:
     elif args.command == "review-packet":
         result = export_corpus_review_packet(args.input, args.prepared, args.out)
     elif args.command == "verify-review-packet":
-        result = verify_corpus_review_packet(args.packet)
+        result = verify_corpus_review_packet(args.packet, args.expected_sha256)
     elif args.command == "train":
         result = train(
             args.prepared,
