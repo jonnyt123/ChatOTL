@@ -65,7 +65,7 @@ jobs:
 
       - name: Audit production dependencies
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev --audit-level=moderate
 
   workspace-schema:
     runs-on: ubuntu-latest

@@ -15,9 +15,9 @@ export function PublicHeader({ home = false, current }: { home?: boolean; curren
     <header className="site-wrap site-header">
       <Link href="/" prefetch={false} aria-label="ChatOTL home"><Brand /></Link>
       <nav aria-label="Main navigation" className="site-nav">
-        {!home && <Link href="/#features" className="site-nav-features">Features</Link>}
-        <Link href="/pricing" aria-current={current === 'pricing' ? 'page' : undefined}>Pricing</Link>
-        <Link href="/auth" className="site-button site-nav-signin">Sign in</Link>
+        {!home && <Link href="/#features" prefetch={false} className="site-nav-features">Features</Link>}
+        <Link href="/pricing" prefetch={false} aria-current={current === 'pricing' ? 'page' : undefined}>Pricing</Link>
+        <Link href="/auth" prefetch={false} className="site-button site-nav-signin">Sign in</Link>
       </nav>
     </header>
   );

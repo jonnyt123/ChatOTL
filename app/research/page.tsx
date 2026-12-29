@@ -27,7 +27,7 @@ export default function ResearchPage() {
           <h1>Technology and research</h1>
           <p>ChatOTL builds its own application, workspace features and AI infrastructure. We also independently design, train and evaluate our experimental language model, OTL Nano. This technical page documents that work.</p>
           <p className="site-research-disclosure">{productionDisclosure}</p>
-          <div className="site-research-links"><a href={researchBranch} className="site-button site-quiet">Research source <ArrowRight size={17} aria-hidden="true" /></a><Link href="/" className="site-button site-quiet">Back to ChatOTL</Link></div>
+          <div className="site-research-links"><a href={researchBranch} className="site-button site-quiet">Research source <ArrowRight size={17} aria-hidden="true" /></a><Link href="/" prefetch={false} className="site-button site-quiet">Back to ChatOTL</Link></div>
         </header>
         <dl className="site-research-stats" aria-label="Verified research milestones">
           <div className="site-research-stat"><dt>Qualified corpus tokens</dt><dd>1.397B<span className="site-research-stat-detail">{researchMetrics.documents.toLocaleString('en-US')} documents; distinct from training exposures.</span></dd></div>
