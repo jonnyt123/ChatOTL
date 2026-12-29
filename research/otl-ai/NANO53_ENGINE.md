@@ -49,11 +49,13 @@ The packet includes every record's source URL, license URL, declared attribution
 
 The packet is unsigned and explicitly marks all per-record rights fields as submitter-provided metadata that has not been independently verified. It creates no approval, changes no corpus files, and authorizes no training. If the reviewer rejects or excludes any record, rebuild the raw corpus and prepared splits, then export a new packet against the new hashes.
 
-After transferring the review packet, the reviewer can verify its content hash and schema independently:
+The export command prints a `review_packet_sha256` fingerprint. Send the packet file to the reviewer through the private review channel, but send that expected fingerprint separately through an authenticated channel. The checksum embedded in the packet is unkeyed: anyone who edits the packet can also recompute the embedded checksum, so it is not an authenticity signature.
 
-    python research/otl-ai/nano_text.py verify-review-packet --packet /secure/review/nano53-corpus-review.json
+After receiving both the packet and the independently communicated fingerprint, the reviewer runs:
 
-Verification checks the packet's canonical SHA-256, required fields, source/license inventories, jurisdiction and source-group split totals, per-record evidence metadata, and the explicit unsigned/unapproved/text-free state. It rejects changed content, added training text, an authorization claim, an invalid split inventory, or a packet stored inside the repository. It does not fetch the cited sources, prove that rights statements are true, authenticate the reviewer, or grant permission to train.
+    python research/otl-ai/nano_text.py verify-review-packet --packet /secure/review/nano53-corpus-review.json --expected-sha256 "$EXPECTED_REVIEW_PACKET_SHA256"
+
+Verification requires that separately supplied SHA-256 and compares it with the packet's canonical content hash before checking the strict schema, source/license inventories, jurisdictions, deterministic source-group allocation, per-record evidence metadata, and unsigned/unapproved/text-free state. It rejects a missing or mismatched external fingerprint, changed content, added training text, an authorization claim, a non-deterministic split inventory, or a packet stored inside the repository. This fingerprint match confirms the received bytes match the fingerprint delivered through the trusted channel; it does not fetch cited sources, prove rights statements, authenticate reviewer identity, or grant permission to train.
 
 An independent reviewer must inspect the original JSONL and prepared files, supply that same original JSONL to the signer, and sign the exact manifest using their own Ed25519 private key. The signer re-hashes the original file and refuses to sign if it differs from the raw-input hash stored in the prepared manifest. Their matching public key must already be in a separately administered keyring stored outside this repository. The keyring schema is:
 
