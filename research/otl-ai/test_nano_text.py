@@ -486,6 +486,42 @@ class NanoTextArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(nano.TrainingArtifactError, "content SHA-256"):
             nano.verify_corpus_review_packet(packet_path)
 
+    def test_review_packet_verifier_rejects_rebalanced_but_non_deterministic_splits(self):
+        (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
+        packet_path = self.root / "review-packet.json"
+        nano.export_corpus_review_packet(self.input, self.prepared, packet_path)
+        packet = json.loads(packet_path.read_text(encoding="utf-8"))
+        splits = packet["corpus"]["splits"]
+
+        # Keep three validation groups but move the remaining validation groups
+        # into train. All record assignments and aggregate counts stay internally
+        # consistent; only the promised deterministic 80/10/10 policy is violated.
+        moved_groups = splits["validation"]["source_group_ids"][:-3]
+        splits["validation"]["source_group_ids"] = splits["validation"]["source_group_ids"][-3:]
+        splits["train"]["source_group_ids"].extend(moved_groups)
+        for name in ("train", "validation", "final_test"):
+            splits[name]["source_groups"] = len(splits[name]["source_group_ids"])
+        assignments = {
+            group: name
+            for name in ("train", "validation", "final_test")
+            for group in splits[name]["source_group_ids"]
+        }
+        split_counts = {name: 0 for name in ("train", "validation", "final_test")}
+        for record in packet["records"]:
+            record["split"] = assignments[record["source_group"]]
+            split_counts[record["split"]] += 1
+        for name, count in split_counts.items():
+            splits[name]["documents"] = count
+
+        packet.pop("packet_content_sha256")
+        packet["packet_content_sha256"] = nano.sha256_bytes(nano.canonical_json_bytes(packet))
+        packet_path.write_text(json.dumps(packet), encoding="utf-8")
+        with self.assertRaisesRegex(
+            nano.TrainingArtifactError,
+            "do not match the deterministic seeded 80/10/10 split",
+        ):
+            nano.verify_corpus_review_packet(packet_path)
+
     def test_review_packet_verifier_rejects_claims_of_authorization_and_text_inclusion(self):
         (self.prepared / nano.CORPUS_APPROVAL_FILENAME).unlink()
         packet_path = self.root / "review-packet.json"
