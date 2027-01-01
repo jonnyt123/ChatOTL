@@ -68,6 +68,18 @@ test('invalid application origins fail closed without contacting the auth provid
     error: 'Could not request a password-reset link. Check your connection and try again.',
   });
   assert.equal(calls, 0);
+
+  const nonHttp = await requestPasswordRecovery({
+    async resetPasswordForEmail() {
+      calls += 1;
+      return { error: null };
+    },
+  }, 'user@example.com', 'javascript:alert(1)');
+  assert.deepEqual(nonHttp, {
+    ok: false,
+    error: 'Could not request a password-reset link. Check your connection and try again.',
+  });
+  assert.equal(calls, 0, 'Non-HTTP application origins must never reach the auth provider.');
 });
 
 test('provider errors without a usable message receive a safe fallback', async () => {
