@@ -9,7 +9,7 @@ test('password recovery trims email and pins the callback to the reset-password 
       received = { email, options };
       return { error: null };
     },
-  }, '  user@example.com  ', 'https://www.chatotl.com');
+  }, '  user@example.com  ', 'https://www.chatotl.com/account/recovery?source=fixture');
   assert.deepEqual(result, { ok: true });
   assert.equal(received.email, 'user@example.com');
   const redirect = new URL(received.options.redirectTo);
@@ -51,4 +51,43 @@ test('password update handles provider errors and rejected requests without thro
   assert.deepEqual(await saveRecoveredPassword({
     async updateUser() { throw new Error('Connection dropped'); },
   }, 'long-enough-password'), { ok: false, error: 'Connection dropped' });
+});
+
+
+test('invalid application origins fail closed without contacting the auth provider', async () => {
+  let calls = 0;
+  const result = await requestPasswordRecovery({
+    async resetPasswordForEmail() {
+      calls += 1;
+      return { error: null };
+    },
+  }, 'user@example.com', 'not a valid origin');
+
+  assert.deepEqual(result, {
+    ok: false,
+    error: 'Could not request a password-reset link. Check your connection and try again.',
+  });
+  assert.equal(calls, 0);
+});
+
+test('provider errors without a usable message receive a safe fallback', async () => {
+  const request = await requestPasswordRecovery({
+    async resetPasswordForEmail() { return { error: { message: '  ' } }; },
+  }, 'user@example.com', 'https://www.chatotl.com');
+  assert.deepEqual(request, { ok: false, error: 'Could not request a password-reset link.' });
+
+  const update = await saveRecoveredPassword({
+    async updateUser() { return { error: {} }; },
+  }, 'long-enough-password');
+  assert.deepEqual(update, { ok: false, error: 'Could not update your password.' });
+});
+
+test('password update uses a safe fallback for non-Error transport failures', async () => {
+  const result = await saveRecoveredPassword({
+    async updateUser() { throw 'transport failure'; },
+  }, 'long-enough-password');
+  assert.deepEqual(result, {
+    ok: false,
+    error: 'Could not update your password. Check your connection and try again.',
+  });
 });
