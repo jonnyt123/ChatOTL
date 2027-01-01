@@ -30,12 +30,21 @@ export async function requestPasswordRecovery(
     return { ok: false, error: 'Enter the email address attached to your ChatOTL account.' };
   }
 
+  let redirectTo: string;
   try {
-    const callback = new URL('/auth/callback', origin);
+    const applicationOrigin = new URL(origin);
+    if (applicationOrigin.protocol !== 'https:' && applicationOrigin.protocol !== 'http:') {
+      return { ok: false, error: 'Could not request a password-reset link. Check your connection and try again.' };
+    }
+    const callback = new URL('/auth/callback', applicationOrigin.origin);
     callback.searchParams.set('next', '/auth/reset-password');
-    const { error } = await auth.resetPasswordForEmail(normalizedEmail, {
-      redirectTo: callback.toString(),
-    });
+    redirectTo = callback.toString();
+  } catch {
+    return { ok: false, error: 'Could not request a password-reset link. Check your connection and try again.' };
+  }
+
+  try {
+    const { error } = await auth.resetPasswordForEmail(normalizedEmail, { redirectTo });
     return error
       ? { ok: false, error: errorMessage(error, 'Could not request a password-reset link.') }
       : { ok: true };
