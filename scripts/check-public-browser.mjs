@@ -248,6 +248,66 @@ async function checkConfirmationRetry(page) {
   }
 }
 
+async function checkPasswordRecovery(page) {
+  // Never send a real email. Exercise the rendered form against a disposable
+  // Supabase Auth response, including a recoverable provider failure and retry.
+  let attempts = 0;
+  let recoveryRequest;
+  const routePattern = 'http://127.0.0.1:3101/auth/v1/**';
+  const authFixture = async route => {
+    const request = route.request();
+    const headers = {
+      'access-control-allow-origin': origin,
+      'access-control-allow-methods': 'POST, OPTIONS',
+      'access-control-allow-headers': request.headers()['access-control-request-headers'] || '*',
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const url = new URL(request.url());
+    if (url.pathname.endsWith('/recover')) {
+      assert.equal(request.method(), 'POST');
+      recoveryRequest = { body: request.postDataJSON(), url };
+      attempts++;
+      return route.fulfill({
+        status: attempts === 1 ? 429 : 200,
+        headers,
+        json: attempts === 1
+          ? { code: 'over_email_send_rate_limit', msg: 'Fixture recovery rate limit', message: 'Fixture recovery rate limit' }
+          : {},
+      });
+    }
+    return route.fallback();
+  };
+
+  await page.route(routePattern, authFixture);
+  try {
+    const email = 'recovery-fixture@example.invalid';
+    const field = page.getByRole('textbox', { name: 'Email address' });
+    const submit = page.getByRole('button', { name: 'Send reset link', exact: true });
+    await field.fill(email);
+    await submit.click();
+    await page.getByRole('alert').getByText('Fixture recovery rate limit', { exact: true }).waitFor();
+    assert.equal(await field.inputValue(), email, 'A failed request must retain the address for retry.');
+    await submit.waitFor({ state: 'visible' });
+    assert.equal(await submit.isEnabled(), true, 'The form must become usable after a failed request.');
+
+    await submit.click();
+    await page.getByRole('status').getByText(
+      'If an account matches that email, a ChatOTL password-reset link will arrive shortly. Check your inbox and spam folder.',
+      { exact: true },
+    ).waitFor();
+    assert.equal(attempts, 2, 'The recovery form must allow a retry after a provider failure.');
+    assert.equal(recoveryRequest.body.email, email);
+    const redirect = recoveryRequest.url.searchParams.get('redirect_to');
+    assert.ok(redirect, 'The recovery request must carry a callback redirect.');
+    const callback = new URL(redirect);
+    assert.equal(callback.origin, origin);
+    assert.equal(callback.pathname, '/auth/callback');
+    assert.equal(callback.searchParams.get('next'), '/auth/reset-password');
+  } finally {
+    await page.unroute(routePattern, authFixture);
+  }
+}
+
 async function checkCallbackRecovery(page) {
   await openPage(page, '/auth?mode=signup&error_code=otp_expired#error=access_denied&error_description=Fixture%20expired');
   await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor({ timeout: 8000 });
@@ -273,6 +333,7 @@ async function checkAccount(page, name) {
   await page.getByRole('link', { name: 'Forgot password?' }).click();
   await page.waitForURL(origin + '/auth/forgot-password');
   await page.getByRole('textbox', { name: 'Email address' }).waitFor();
+  await checkPasswordRecovery(page);
   await checkWidth(page, `${name} password recovery`);
 }
 

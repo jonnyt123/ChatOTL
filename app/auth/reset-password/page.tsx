@@ -4,6 +4,7 @@ import { FormEvent, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { saveRecoveredPassword } from '@/lib/auth/password-recovery';
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -23,15 +24,18 @@ export default function ResetPasswordPage() {
 
     setBusy(true);
     setError(null);
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    if (updateError) {
-      setError(updateError.message);
-      setBusy(false);
-      return;
-    }
+    try {
+      const result = await saveRecoveredPassword(supabase.auth, password);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
 
-    router.replace('/chat');
-    router.refresh();
+      router.replace('/chat');
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

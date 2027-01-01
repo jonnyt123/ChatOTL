@@ -4,6 +4,7 @@ import { FormEvent, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { requestPasswordRecovery } from '@/lib/auth/password-recovery';
 
 export default function ForgotPasswordPage() {
   const supabase = useMemo(() => createClient(), []);
@@ -19,12 +20,16 @@ export default function ForgotPasswordPage() {
     setStatus(null);
     setError(null);
 
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent('/auth/reset-password')}`;
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-
-    if (resetError) setError(resetError.message);
-    else setStatus('Check your email for a ChatOTL password-reset link.');
-    setBusy(false);
+    try {
+      const result = await requestPasswordRecovery(supabase.auth, email, window.location.origin);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setStatus('If an account matches that email, a ChatOTL password-reset link will arrive shortly. Check your inbox and spam folder.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -46,7 +51,7 @@ export default function ForgotPasswordPage() {
           />
           {status && <p role="status" className="site-form-status">{status}</p>}
           {error && <p role="alert" className="site-form-error">{error}</p>}
-          <button type="submit" disabled={busy} className="site-button site-primary">
+          <button type="submit" disabled={busy || !email.trim()} className="site-button site-primary">
             {busy && <Loader2 size={17} className="animate-spin" />}
             Send reset link
           </button>
