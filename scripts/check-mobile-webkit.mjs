@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { isExpectedWebKitPrefetchCancellation } from './webkit-page-error.mjs';
 const origin='http://127.0.0.1:3100';
 const require=createRequire(join(process.env.CHATOTL_BROWSER_DIR,'package.json'));
 const {webkit,devices}=require('playwright');
@@ -18,7 +19,14 @@ try {
   for(const [name,viewport] of [['portrait',{width:390,height:844}],['landscape',{width:844,height:390}],['small',{width:320,height:720}]]){
     const context=await browser.newContext({...devices['iPhone 13'],viewport,screen:viewport});
     const page=await context.newPage();
-    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const errors=[];
+    page.on('pageerror',e=>{
+      // WebKit can report same-origin RSC prefetches cancelled while their
+      // document is being replaced as access-control page errors. These are
+      // browser lifecycle cancellations, not CORS or application failures.
+      // Keep all other page errors fatal.
+      if (!isExpectedWebKitPrefetchCancellation(e.message, origin)) errors.push(e.message);
+    });
     const width=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'horizontal overflow: '+name);
     await page.goto(origin);
     await page.getByRole('heading',{level:1,name:'Your AI. Your space.'}).waitFor();
