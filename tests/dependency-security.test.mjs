@@ -25,3 +25,19 @@ test('sharp resolves its nested semver dependency to the patched release', () =>
     'sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==',
   );
 });
+
+
+test('ws resolves to the patched release that closes production WebSocket DoS advisories', () => {
+  const websocket = packageLock.packages['node_modules/ws'];
+
+  assert.equal(packageJson.overrides.ws, '8.23.4');
+  assert.equal(websocket.version, '8.23.4');
+  assert.equal(
+    websocket.resolved,
+    'https://registry.npmjs.org/ws/-/ws-8.23.4.tgz',
+  );
+  assert.equal(
+    websocket.integrity,
+    'sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==',
+  );
+});
