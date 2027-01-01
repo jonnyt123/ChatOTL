@@ -249,10 +249,38 @@ BEGIN
   IF v_count <> 1 THEN RAISE EXCEPTION 'Duplicate fusion policy removal changed row isolation'; END IF;
   SELECT count(*) INTO v_count FROM public.context_fusions;
   IF v_count <> 1 THEN RAISE EXCEPTION 'Duplicate fusion policy removal changed row isolation'; END IF;
+
+  -- Preserve normal self-service writes after splitting the old ALL policies.
+  UPDATE public.conversations SET title='user updated own conversation'
+    WHERE user_id='22222222-2222-4222-8222-222222222222';
+  IF NOT FOUND THEN RAISE EXCEPTION 'User lost own conversation UPDATE access'; END IF;
+  UPDATE public.messages SET content='user updated own message'
+    WHERE user_id='22222222-2222-4222-8222-222222222222';
+  IF NOT FOUND THEN RAISE EXCEPTION 'User lost own message UPDATE access'; END IF;
+  UPDATE public.prompt_presets SET name='user updated own preset'
+    WHERE user_id='22222222-2222-4222-8222-222222222222';
+  IF NOT FOUND THEN RAISE EXCEPTION 'User lost own preset UPDATE access'; END IF;
+  UPDATE public.profiles SET id=id
+    WHERE id='22222222-2222-4222-8222-222222222222';
+  IF NOT FOUND THEN RAISE EXCEPTION 'User lost own profile UPDATE access'; END IF;
+  UPDATE public.user_settings SET system_instructions='user own setting'
+    WHERE user_id='22222222-2222-4222-8222-222222222222';
+  IF NOT FOUND THEN RAISE EXCEPTION 'User lost own settings UPDATE access'; END IF;
+
   BEGIN
     INSERT INTO public.conversations(id,user_id,title)
       VALUES (101,'11111111-1111-4111-8111-111111111111','forbidden');
     RAISE EXCEPTION 'User inserted a conversation for another account';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO public.profiles(id) VALUES ('11111111-1111-4111-8111-111111111111');
+    RAISE EXCEPTION 'User inserted a profile for another account';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO public.user_settings(user_id) VALUES ('11111111-1111-4111-8111-111111111111');
+    RAISE EXCEPTION 'User inserted settings for another account';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 END;
