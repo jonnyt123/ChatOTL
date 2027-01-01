@@ -108,15 +108,34 @@ INSERT INTO public.prompt_presets(user_id,name) VALUES
 DO $catalog_checks$
 DECLARE v_count integer;
 BEGIN
+  -- Remove the exact scalar-subquery token before checking for any remaining
+  -- auth.uid() call. This catches a mixed expression that contains both wrapped
+  -- and unwrapped calls (a simple "contains SELECT" check would miss it).
   SELECT count(*) INTO v_count
   FROM pg_policies
   WHERE schemaname = 'public'
     AND (
-      (qual IS NOT NULL AND position('auth.uid()' in lower(qual)) > 0 AND position('select auth.uid()' in lower(qual)) = 0)
+      (qual IS NOT NULL AND position(
+        'auth.uid()' in replace(lower(qual), 'select auth.uid()', '')
+      ) > 0)
       OR
-      (with_check IS NOT NULL AND position('auth.uid()' in lower(with_check)) > 0 AND position('select auth.uid()' in lower(with_check)) = 0)
+      (with_check IS NOT NULL AND position(
+        'auth.uid()' in replace(lower(with_check), 'select auth.uid()', '')
+      ) > 0)
     );
-  IF v_count <> 0 THEN RAISE EXCEPTION 'Found % RLS policies with per-row auth.uid() calls', v_count; END IF;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Found % RLS policies with unwrapped auth.uid() calls', v_count; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND (
+      (qual IS NOT NULL AND position('private.is_owner(' in lower(qual)) > 0
+        AND position('select private.is_owner(' in lower(qual)) = 0)
+      OR
+      (with_check IS NOT NULL AND position('private.is_owner(' in lower(with_check)) > 0
+        AND position('select private.is_owner(' in lower(with_check)) = 0)
+    );
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Found % RLS policies with per-row private.is_owner() calls', v_count; END IF;
 
   WITH expanded AS (
     SELECT p.tablename,p.cmd,p.policyname,role_name
